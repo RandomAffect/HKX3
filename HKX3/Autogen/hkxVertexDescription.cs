@@ -1,0 +1,55 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Xml.Linq;
+
+namespace HKX3
+{
+    // hkxVertexDescription Signatire: 0x2df6313d size: 16 flags: FLAGS_NONE
+
+    // m_decls m_class: hkxVertexDescriptionElementDecl Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
+    public partial class hkxVertexDescription : IHavokObject, IEquatable<hkxVertexDescription?>
+    {
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
+        public IList<hkxVertexDescriptionElementDecl> m_decls { set; get; } = Array.Empty<hkxVertexDescriptionElementDecl>();
+
+        public virtual uint Signature { set; get; } = 0x2df6313d;
+
+        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        {
+            m_decls = des.ReadClassArray<hkxVertexDescriptionElementDecl>(br);
+        }
+
+        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        {
+            s.WriteClassArray(bw, m_decls);
+        }
+
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        {
+            m_decls = xd.ReadClassArray<hkxVertexDescriptionElementDecl>(xe, nameof(m_decls));
+        }
+
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        {
+            xs.WriteClassArray(xe, nameof(m_decls), m_decls);
+        }
+
+        public override bool Equals(object? obj)
+        {
+            return Equals(obj as hkxVertexDescription);
+        }
+
+        public bool Equals(hkxVertexDescription? other)
+        {
+            return HavokValueEquality.AreEqual(this, other);
+        }
+
+        public override int GetHashCode()
+        {
+            return HavokValueEquality.GetHashCode(this);
+        }
+    }
+}
+

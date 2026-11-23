@@ -1,0 +1,246 @@
+using System;
+using System.Collections.Generic;
+using System.Xml.Linq;
+
+namespace HKX3
+{
+    // hkbBehaviorGraph Signatire: 0xb1218f86 size: 304 flags: FLAGS_NONE
+
+    // m_variableMode m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 72 flags: FLAGS_NONE enum: VariableMode
+    // m_uniqueIdPool m_class:  Type.TYPE_ARRAY Type.TYPE_VOID arrSize: 0 offset: 80 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_idToStateMachineTemplateMap m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 96 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_mirroredExternalIdMap m_class:  Type.TYPE_ARRAY Type.TYPE_VOID arrSize: 0 offset: 104 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_pseudoRandomGenerator m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 120 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_rootGenerator m_class: hkbGenerator Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 128 flags: FLAGS_NONE enum: 
+    // m_data m_class: hkbBehaviorGraphData Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 136 flags: FLAGS_NONE enum: 
+    // m_rootGeneratorClone m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 144 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_activeNodes m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 152 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_activeNodeTemplateToIndexMap m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 160 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_activeNodesChildrenIndices m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 168 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_globalTransitionData m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 176 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_eventIdMap m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 184 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_attributeIdMap m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 192 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_variableIdMap m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 200 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_characterPropertyIdMap m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 208 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_variableValueSet m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 216 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_nodeTemplateToCloneMap m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 224 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_nodeCloneToTemplateMap m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 232 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_stateListenerTemplateToCloneMap m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 240 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_nodePartitionInfo m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 248 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_numIntermediateOutputs m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 256 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_jobs m_class:  Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 264 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_allPartitionMemory m_class:  Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 280 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_numStaticNodes m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 296 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_nextUniqueId m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 298 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_isActive m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 300 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_isLinked m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 301 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_updateActiveNodes m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 302 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_stateOrTransitionChanged m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 303 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    public partial class hkbBehaviorGraph : hkbGenerator, IEquatable<hkbBehaviorGraph?>
+    {
+        [field: HavokValueMember]
+        public sbyte m_variableMode { set; get; }
+        private IList<object> m_uniqueIdPool { set; get; } = Array.Empty<object>();
+        private object? m_idToStateMachineTemplateMap { set; get; }
+        private IList<object> m_mirroredExternalIdMap { set; get; } = Array.Empty<object>();
+        private object? m_pseudoRandomGenerator { set; get; }
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
+        public hkbGenerator? m_rootGenerator { set; get; }
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
+        public hkbBehaviorGraphData? m_data { set; get; }
+        private object? m_rootGeneratorClone { set; get; }
+        private object? m_activeNodes { set; get; }
+        private object? m_activeNodeTemplateToIndexMap { set; get; }
+        private object? m_activeNodesChildrenIndices { set; get; }
+        private object? m_globalTransitionData { set; get; }
+        private object? m_eventIdMap { set; get; }
+        private object? m_attributeIdMap { set; get; }
+        private object? m_variableIdMap { set; get; }
+        private object? m_characterPropertyIdMap { set; get; }
+        private object? m_variableValueSet { set; get; }
+        private object? m_nodeTemplateToCloneMap { set; get; }
+        private object? m_nodeCloneToTemplateMap { set; get; }
+        private object? m_stateListenerTemplateToCloneMap { set; get; }
+        private object? m_nodePartitionInfo { set; get; }
+        [field: HavokValueMember]
+        private int m_numIntermediateOutputs { set; get; }
+        private IList<object> m_jobs { set; get; } = Array.Empty<object>();
+        private IList<object> m_allPartitionMemory { set; get; } = Array.Empty<object>();
+        [field: HavokValueMember]
+        private short m_numStaticNodes { set; get; }
+        [field: HavokValueMember]
+        private short m_nextUniqueId { set; get; }
+        [field: HavokValueMember]
+        private bool m_isActive { set; get; }
+        [field: HavokValueMember]
+        private bool m_isLinked { set; get; }
+        [field: HavokValueMember]
+        private bool m_updateActiveNodes { set; get; }
+        [field: HavokValueMember]
+        private bool m_stateOrTransitionChanged { set; get; }
+
+        public override uint Signature { set; get; } = 0xb1218f86;
+
+        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        {
+            base.Read(des, br);
+            m_variableMode = br.ReadSByte();
+            br.Position += 7;
+            des.ReadEmptyArray(br);
+            des.ReadEmptyPointer(br);
+            des.ReadEmptyArray(br);
+            des.ReadEmptyPointer(br);
+            m_rootGenerator = des.ReadClassPointer<hkbGenerator>(br);
+            m_data = des.ReadClassPointer<hkbBehaviorGraphData>(br);
+            des.ReadEmptyPointer(br);
+            des.ReadEmptyPointer(br);
+            des.ReadEmptyPointer(br);
+            des.ReadEmptyPointer(br);
+            des.ReadEmptyPointer(br);
+            des.ReadEmptyPointer(br);
+            des.ReadEmptyPointer(br);
+            des.ReadEmptyPointer(br);
+            des.ReadEmptyPointer(br);
+            des.ReadEmptyPointer(br);
+            des.ReadEmptyPointer(br);
+            des.ReadEmptyPointer(br);
+            des.ReadEmptyPointer(br);
+            des.ReadEmptyPointer(br);
+            m_numIntermediateOutputs = br.ReadInt32();
+            br.Position += 4;
+            des.ReadEmptyArray(br);
+            des.ReadEmptyArray(br);
+            m_numStaticNodes = br.ReadInt16();
+            m_nextUniqueId = br.ReadInt16();
+            m_isActive = br.ReadBoolean();
+            m_isLinked = br.ReadBoolean();
+            m_updateActiveNodes = br.ReadBoolean();
+            m_stateOrTransitionChanged = br.ReadBoolean();
+        }
+
+        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        {
+            base.Write(s, bw);
+            bw.WriteSByte(m_variableMode);
+            bw.Position += 7;
+            s.WriteVoidArray(bw);
+            s.WriteVoidPointer(bw);
+            s.WriteVoidArray(bw);
+            s.WriteVoidPointer(bw);
+            s.WriteClassPointer(bw, m_rootGenerator);
+            s.WriteClassPointer(bw, m_data);
+            s.WriteVoidPointer(bw);
+            s.WriteVoidPointer(bw);
+            s.WriteVoidPointer(bw);
+            s.WriteVoidPointer(bw);
+            s.WriteVoidPointer(bw);
+            s.WriteVoidPointer(bw);
+            s.WriteVoidPointer(bw);
+            s.WriteVoidPointer(bw);
+            s.WriteVoidPointer(bw);
+            s.WriteVoidPointer(bw);
+            s.WriteVoidPointer(bw);
+            s.WriteVoidPointer(bw);
+            s.WriteVoidPointer(bw);
+            s.WriteVoidPointer(bw);
+            bw.WriteInt32(m_numIntermediateOutputs);
+            bw.Position += 4;
+            s.WriteVoidArray(bw);
+            s.WriteVoidArray(bw);
+            bw.WriteInt16(m_numStaticNodes);
+            bw.WriteInt16(m_nextUniqueId);
+            bw.WriteBoolean(m_isActive);
+            bw.WriteBoolean(m_isLinked);
+            bw.WriteBoolean(m_updateActiveNodes);
+            bw.WriteBoolean(m_stateOrTransitionChanged);
+        }
+
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        {
+            base.ReadXML(xd, xe);
+            m_variableMode = xd.ReadFlag<VariableMode, sbyte>(xe, nameof(m_variableMode));
+            xd.ReadEmptyArray(xe, nameof(m_uniqueIdPool));
+            xd.ReadEmptyPointer(xe, nameof(m_idToStateMachineTemplateMap));
+            xd.ReadEmptyArray(xe, nameof(m_mirroredExternalIdMap));
+            xd.ReadEmptyPointer(xe, nameof(m_pseudoRandomGenerator));
+            m_rootGenerator = xd.ReadClassPointer<hkbGenerator>(xe, nameof(m_rootGenerator));
+            m_data = xd.ReadClassPointer<hkbBehaviorGraphData>(xe, nameof(m_data));
+            xd.ReadEmptyPointer(xe, nameof(m_rootGeneratorClone));
+            xd.ReadEmptyPointer(xe, nameof(m_activeNodes));
+            xd.ReadEmptyPointer(xe, nameof(m_activeNodeTemplateToIndexMap));
+            xd.ReadEmptyPointer(xe, nameof(m_activeNodesChildrenIndices));
+            xd.ReadEmptyPointer(xe, nameof(m_globalTransitionData));
+            xd.ReadEmptyPointer(xe, nameof(m_eventIdMap));
+            xd.ReadEmptyPointer(xe, nameof(m_attributeIdMap));
+            xd.ReadEmptyPointer(xe, nameof(m_variableIdMap));
+            xd.ReadEmptyPointer(xe, nameof(m_characterPropertyIdMap));
+            xd.ReadEmptyPointer(xe, nameof(m_variableValueSet));
+            xd.ReadEmptyPointer(xe, nameof(m_nodeTemplateToCloneMap));
+            xd.ReadEmptyPointer(xe, nameof(m_nodeCloneToTemplateMap));
+            xd.ReadEmptyPointer(xe, nameof(m_stateListenerTemplateToCloneMap));
+            xd.ReadEmptyPointer(xe, nameof(m_nodePartitionInfo));
+            m_numIntermediateOutputs = xd.ReadInt32(xe, nameof(m_numIntermediateOutputs));
+            xd.ReadEmptyArray(xe, nameof(m_jobs));
+            xd.ReadEmptyArray(xe, nameof(m_allPartitionMemory));
+            m_numStaticNodes = xd.ReadInt16(xe, nameof(m_numStaticNodes));
+            m_nextUniqueId = xd.ReadInt16(xe, nameof(m_nextUniqueId));
+            m_isActive = xd.ReadBoolean(xe, nameof(m_isActive));
+            m_isLinked = xd.ReadBoolean(xe, nameof(m_isLinked));
+            m_updateActiveNodes = xd.ReadBoolean(xe, nameof(m_updateActiveNodes));
+            m_stateOrTransitionChanged = xd.ReadBoolean(xe, nameof(m_stateOrTransitionChanged));
+        }
+
+        public override void WriteXML(XMLSerializer xs, XElement xe)
+        {
+            base.WriteXML(xs, xe);
+            xs.WriteEnum<VariableMode, sbyte>(xe, nameof(m_variableMode), m_variableMode);
+            xs.WriteEmptyArray(xe, nameof(m_uniqueIdPool));
+            xs.WriteEmptyPointer(xe, nameof(m_idToStateMachineTemplateMap));
+            xs.WriteEmptyArray(xe, nameof(m_mirroredExternalIdMap));
+            xs.WriteEmptyPointer(xe, nameof(m_pseudoRandomGenerator));
+            xs.WriteClassPointer(xe, nameof(m_rootGenerator), m_rootGenerator);
+            xs.WriteClassPointer(xe, nameof(m_data), m_data);
+            xs.WriteEmptyPointer(xe, nameof(m_rootGeneratorClone));
+            xs.WriteEmptyPointer(xe, nameof(m_activeNodes));
+            xs.WriteEmptyPointer(xe, nameof(m_activeNodeTemplateToIndexMap));
+            xs.WriteEmptyPointer(xe, nameof(m_activeNodesChildrenIndices));
+            xs.WriteEmptyPointer(xe, nameof(m_globalTransitionData));
+            xs.WriteEmptyPointer(xe, nameof(m_eventIdMap));
+            xs.WriteEmptyPointer(xe, nameof(m_attributeIdMap));
+            xs.WriteEmptyPointer(xe, nameof(m_variableIdMap));
+            xs.WriteEmptyPointer(xe, nameof(m_characterPropertyIdMap));
+            xs.WriteEmptyPointer(xe, nameof(m_variableValueSet));
+            xs.WriteEmptyPointer(xe, nameof(m_nodeTemplateToCloneMap));
+            xs.WriteEmptyPointer(xe, nameof(m_nodeCloneToTemplateMap));
+            xs.WriteEmptyPointer(xe, nameof(m_stateListenerTemplateToCloneMap));
+            xs.WriteEmptyPointer(xe, nameof(m_nodePartitionInfo));
+            xs.WriteNumber(xe, nameof(m_numIntermediateOutputs), m_numIntermediateOutputs);
+            xs.WriteEmptyArray(xe, nameof(m_jobs));
+            xs.WriteEmptyArray(xe, nameof(m_allPartitionMemory));
+            xs.WriteNumber(xe, nameof(m_numStaticNodes), m_numStaticNodes);
+            xs.WriteNumber(xe, nameof(m_nextUniqueId), m_nextUniqueId);
+            xs.WriteBoolean(xe, nameof(m_isActive), m_isActive);
+            xs.WriteBoolean(xe, nameof(m_isLinked), m_isLinked);
+            xs.WriteBoolean(xe, nameof(m_updateActiveNodes), m_updateActiveNodes);
+            xs.WriteBoolean(xe, nameof(m_stateOrTransitionChanged), m_stateOrTransitionChanged);
+        }
+
+        public override bool Equals(object? obj)
+        {
+            return Equals(obj as hkbBehaviorGraph);
+        }
+
+        public bool Equals(hkbBehaviorGraph? other)
+        {
+            return HavokValueEquality.AreEqual(this, other);
+        }
+
+        public override int GetHashCode()
+        {
+            return HavokValueEquality.GetHashCode(this);
+        }
+    }
+}
+

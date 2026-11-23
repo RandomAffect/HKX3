@@ -1,0 +1,1062 @@
+using HKX3.Tests.Support;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Globalization;
+using System.Numerics;
+using System.Reflection;
+using System.Xml.Linq;
+
+namespace HKX3.Tests
+{
+    [TestClass]
+    public class PackFileStreamTests
+    {
+        [TestMethod]
+        public void ReadHKXAndWriteXMLPreserveValuesAndSharedReferences()
+        {
+            var header = HKXHeader.SkyrimSE();
+            var expected = CreateRoot();
+            using var hkx = new MemoryStream();
+            Util.WriteHKX(PackFileFixture.Create(expected, header), hkx);
+            var binaryOrder = ReadHKXObjectOrder(hkx);
+            hkx.Position = 0;
+
+            var packFile = Util.ReadHKX(hkx);
+
+            Assert.IsTrue(expected.Equals(packFile.Root), "The HKX read lost fixture values.");
+            Assert.AreEqual(header.FileVersion, packFile.Header.FileVersion);
+            Assert.AreEqual(header.ContentsVersionString, packFile.Header.ContentsVersionString);
+            CollectionAssert.AreEqual(binaryOrder, packFile.SortedObjects.Select(obj => obj.GetType().Name).ToArray());
+
+            using var xml = new MemoryStream();
+            Util.WriteXML(packFile, xml);
+            xml.Position = 0;
+            var document = XDocument.Load(xml);
+            Assert.AreEqual((int?)header.FileVersion, (int?)document.Root!.Attribute("classversion"));
+            Assert.AreEqual(header.ContentsVersionString, (string?)document.Root.Attribute("contentsversion"));
+
+            xml.Position = 0;
+            var actual = (hkRootLevelContainer)Util.ReadXML(xml, header).Root;
+            Assert.IsTrue(packFile.Root.Equals(actual), "The XML output lost HKX values.");
+            var binding = (hkaAnimationBinding)actual.m_namedVariants[0]!.m_variant!;
+            Assert.AreSame(actual.m_namedVariants[2]!.m_variant, binding.m_animation);
+        }
+
+        [TestMethod]
+        public void HKXThroughXMLPreservesNestedHierarchyAndDefinitionOrder()
+        {
+            var sharedFrame = new hkSimpleLocalFrame
+            {
+                m_name = "shared leaf",
+                m_transform = Matrix4x4.CreateTranslation(1.5f, -2f, 3f)
+            };
+            var parentFrame = new hkSimpleLocalFrame
+            {
+                m_name = "parent frame",
+                m_transform = Matrix4x4.Identity,
+                m_children = new[] { sharedFrame }
+            };
+            var modifier = new hkbEvaluateHandleModifier
+            {
+                m_handle = new hkbHandle { m_animationBoneIndex = 11, m_frame = parentFrame },
+                m_oldHandle = new hkbHandle { m_animationBoneIndex = 17, m_frame = sharedFrame },
+                m_handlePositionOut = new Vector4(1.25f, -2.5f, 3.75f, 1f),
+                m_isValidOut = true
+            };
+            var original = new hkRootLevelContainer
+            {
+                m_namedVariants = new[]
+                {
+                    new hkRootLevelContainerNamedVariant
+                    {
+                        m_name = "modifier",
+                        m_className = nameof(hkbEvaluateHandleModifier),
+                        m_variant = modifier
+                    },
+                    new hkRootLevelContainerNamedVariant
+                    {
+                        m_name = "parent frame",
+                        m_className = nameof(hkSimpleLocalFrame),
+                        m_variant = parentFrame
+                    }
+                }
+            };
+            var header = HKXHeader.SkyrimSE();
+            var fromBinary = Util.ReadHKX(PackFileFixture.WriteHKX(original, header));
+            Assert.AreEqual(original, (hkRootLevelContainer)fromBinary.Root);
+            AssertHierarchyReferences((hkRootLevelContainer)fromBinary.Root);
+
+            using var xml = new MemoryStream();
+            Util.WriteXML(fromBinary, xml);
+            xml.Position = 0;
+            var fromXML = Util.ReadXML(xml, header);
+
+            Assert.AreEqual(fromBinary.Root, fromXML.Root);
+            AssertHierarchyReferences((hkRootLevelContainer)fromXML.Root);
+            Assert.AreEqual(5, fromBinary.SortedObjects.Count);
+            CollectionAssert.AreEqual(fromBinary.SortedObjects.ToArray(), fromXML.SortedObjects.ToArray());
+
+            static void AssertHierarchyReferences(hkRootLevelContainer root)
+            {
+                var actualModifier = (hkbEvaluateHandleModifier)root.m_namedVariants[0]!.m_variant!;
+                var actualParentFrame = (hkSimpleLocalFrame)root.m_namedVariants[1]!.m_variant!;
+                Assert.AreSame(actualParentFrame, actualModifier.m_handle!.m_frame);
+                Assert.AreSame(actualParentFrame.m_children.Single(), actualModifier.m_oldHandle.m_frame);
+                Assert.AreEqual((short)17, actualModifier.m_oldHandle.m_animationBoneIndex);
+            }
+        }
+
+        [DataTestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public void HKXThroughXMLPreservesFloatingPointBitsAcrossCultures(bool bigEndian)
+        {
+            static hkaInterleavedUncompressedAnimation GetAnimation(IHavokObject root) =>
+                (hkaInterleavedUncompressedAnimation)((hkRootLevelContainer)root).m_namedVariants[2]!.m_variant!;
+
+            var header = HKXHeader.SkyrimSE();
+            header.Endian = bigEndian ? (byte)0 : (byte)1;
+            var root = CreateRoot();
+            var animation = GetAnimation(root);
+            const int negativeQuietNaNBits = unchecked((int)0xFFC54321);
+            const int signalingNaNBits = 0x7F812345;
+            var expectedBits = new[]
+            {
+                BitConverter.SingleToInt32Bits(MathF.BitIncrement(1f)),
+                BitConverter.SingleToInt32Bits(float.Epsilon),
+                BitConverter.SingleToInt32Bits(-float.Epsilon),
+                BitConverter.SingleToInt32Bits(0.0f),
+                BitConverter.SingleToInt32Bits(-0.0f),
+                BitConverter.SingleToInt32Bits(float.MaxValue),
+                BitConverter.SingleToInt32Bits(float.PositiveInfinity),
+                BitConverter.SingleToInt32Bits(float.NegativeInfinity),
+                negativeQuietNaNBits,
+                signalingNaNBits
+            };
+            var values = expectedBits.Select(BitConverter.Int32BitsToSingle).ToArray();
+            // Reuse the runtime-created value so constant folding cannot quiet the signaling NaN.
+            animation.m_duration = values[^1];
+            animation.m_floats = values;
+            animation.m_numberOfFloatTracks = values.Length;
+            var transform = animation.m_transforms[0];
+            transform.M11 = values[0];
+            transform.M12 = values[1];
+            transform.M13 = BitConverter.Int32BitsToSingle(negativeQuietNaNBits);
+            transform.M14 = values[4];
+            transform.M34 = values[9];
+            animation.m_transforms[0] = transform;
+
+            var packFile = Util.ReadHKX(PackFileFixture.WriteHKX(root, header));
+            using var xml = new MemoryStream();
+            var originalCulture = CultureInfo.CurrentCulture;
+            PackFile fromXML;
+            try
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+                Util.WriteXML(packFile, xml);
+                xml.Position = 0;
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+                fromXML = Util.ReadXML(xml, header);
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = originalCulture;
+            }
+
+            using var hkx = new MemoryStream();
+            Util.WriteHKX(fromXML, hkx);
+            hkx.Position = 0;
+            var actual = GetAnimation(Util.ReadHKX(hkx).Root);
+            Assert.AreEqual(signalingNaNBits, BitConverter.SingleToInt32Bits(actual.m_duration));
+            CollectionAssert.AreEqual(expectedBits,
+                actual.m_floats.Select(BitConverter.SingleToInt32Bits).ToArray());
+            var actualTransform = actual.m_transforms.Single();
+            CollectionAssert.AreEqual(new[] { expectedBits[0], expectedBits[1], negativeQuietNaNBits, expectedBits[4], expectedBits[9] },
+                new[] { actualTransform.M11, actualTransform.M12, actualTransform.M13, actualTransform.M14, actualTransform.M34 }
+                    .Select(BitConverter.SingleToInt32Bits).ToArray());
+        }
+
+        [TestMethod]
+        public void XMLPreservesHalfScalarAndArrayBitsAcrossCultures()
+        {
+            const short signalingNaNBits = 0x7C15;
+            const short negativeQuietNaNBits = unchecked((short)0xFE53);
+            var expectedBits = new[]
+            {
+                BitConverter.HalfToInt16Bits((Half)0.3333f),
+                BitConverter.HalfToInt16Bits(Half.Epsilon),
+                BitConverter.HalfToInt16Bits(-Half.Epsilon),
+                BitConverter.HalfToInt16Bits((Half)0),
+                short.MinValue,
+                BitConverter.HalfToInt16Bits(Half.PositiveInfinity),
+                BitConverter.HalfToInt16Bits(Half.NegativeInfinity),
+                signalingNaNBits,
+                negativeQuietNaNBits
+            };
+            var values = expectedBits.Select(BitConverter.Int16BitsToHalf).ToArray();
+            var originalCulture = CultureInfo.CurrentCulture;
+            try
+            {
+                var node = new XElement("hkobject");
+                var writer = new XMLSerializer();
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+                writer.WriteFloat(node, "scalar", BitConverter.Int16BitsToHalf(signalingNaNBits));
+                writer.WriteFloatArray(node, "array", values);
+
+                var reader = new XMLDeserializer();
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+                Assert.AreEqual(signalingNaNBits, BitConverter.HalfToInt16Bits(reader.ReadHalf(node, "scalar")));
+                CollectionAssert.AreEqual(expectedBits,
+                    reader.ReadHalfArray(node, "array").Select(BitConverter.HalfToInt16Bits).ToArray());
+                CollectionAssert.AreEqual(expectedBits,
+                    reader.ReadHalfCStyleArray(node, "array", (short)values.Length)
+                        .Select(BitConverter.HalfToInt16Bits).ToArray());
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = originalCulture;
+            }
+        }
+
+        [TestMethod]
+        public void XMLReadsLegacyNaNsWithoutTurningThemIntoZero()
+        {
+            var node = new XElement("hkobject",
+                new XElement("hkparam", new XAttribute("name", "scalar"), "NaN"),
+                new XElement("hkparam", new XAttribute("name", "vector"), "(-1.#IND00 0 0 0)"));
+            var reader = new XMLDeserializer();
+
+            Assert.IsTrue(float.IsNaN(reader.ReadSingle(node, "scalar")));
+            Assert.IsTrue(Half.IsNaN(reader.ReadHalf(node, "scalar")));
+            Assert.AreEqual(0xFFC0_0000u, BitConverter.SingleToUInt32Bits(reader.ReadVector4(node, "vector").X));
+        }
+
+        [DataTestMethod]
+        [DataRow("NaN:7F800000", "NaN:7C00")]
+        [DataRow("NaN:3FC00000", "NaN:3E00")]
+        [DataRow("NaN:1234", "NaN:12")]
+        [DataRow("NaN:7FC0000G", "NaN:7E0G")]
+        public void XMLRejectsMalformedNaNBitPatterns(string singleToken, string halfToken)
+        {
+            var node = new XElement("hkobject",
+                new XElement("hkparam", new XAttribute("name", "single"), singleToken),
+                new XElement("hkparam", new XAttribute("name", "half"), halfToken));
+            var reader = new XMLDeserializer();
+
+            Assert.ThrowsException<FormatException>(() => reader.ReadSingle(node, "single"));
+            Assert.ThrowsException<FormatException>(() => reader.ReadHalf(node, "half"));
+        }
+
+        [TestMethod]
+        public void WriteXMLPreservesPhysicalHKXObjectOrder()
+        {
+            using var hkx = new MemoryStream();
+            new PackFileSerializer().Serialize(CreateRoot(), new BinaryWriterEx(hkx), HKXHeader.SkyrimSE());
+            var binaryOrder = ReadHKXObjectOrder(hkx);
+            CollectionAssert.AreEqual(new[]
+            {
+                nameof(hkRootLevelContainer), nameof(hkaAnimationBinding),
+                nameof(hkMemoryResourceContainer), nameof(hkaInterleavedUncompressedAnimation)
+            }, binaryOrder, "The fixture must store the resource before the binding's animation.");
+
+            hkx.Position = 0;
+            var packFile = Util.ReadHKX(hkx);
+            using var xml = new MemoryStream();
+            Util.WriteXML(packFile, xml);
+            xml.Position = 0;
+
+            var documentRoot = XDocument.Load(xml).Root!;
+            var definitions = documentRoot.Elements("hksection")
+                .Single(section => (string?)section.Attribute("name") == "__data__")
+                .Elements("hkobject")
+                .ToArray();
+            var xmlOrder = definitions.Select(obj => (string?)obj.Attribute("class")).ToArray();
+
+            CollectionAssert.AreEqual(binaryOrder, xmlOrder,
+                $"HKX order: {string.Join(", ", binaryOrder)}. XML order: {string.Join(", ", xmlOrder)}.");
+            var ids = definitions.Select(obj => obj.Attribute("name")!.Value).ToArray();
+            Assert.IsTrue(ids.All(id => Uri.IsWellFormedUriString(id, UriKind.Absolute)));
+            Assert.AreEqual(definitions.Length, ids.Distinct().Count());
+            Assert.AreEqual(ids[0], (string?)documentRoot.Attribute("toplevelobject"));
+            Assert.AreEqual(ids[3], definitions[1].Elements("hkparam")
+                .Single(parameter => (string?)parameter.Attribute("name") == "animation").Value);
+        }
+
+        [TestMethod]
+        public void XMLKeepsSameClassDefinitionOrderAndRestoresTheirReferences()
+        {
+            var first = new hkSimpleLocalFrame { m_name = "first" };
+            var second = new hkSimpleLocalFrame { m_name = "second" };
+            first.m_parentFrame = second;
+            second.m_parentFrame = first;
+            var root = new hkSimpleLocalFrame
+            {
+                m_name = "root",
+                m_children = new hkLocalFrame[] { second, null!, first, second }
+            };
+            var header = HKXHeader.SkyrimSE();
+            var packFile = new PackFile(header, root, new Dictionary<uint, IHavokObject>
+            {
+                [0] = first,
+                [16] = root,
+                [32] = second
+            });
+
+            using var xml = new MemoryStream();
+            var serializer = new XMLSerializer();
+            serializer.Serialize(packFile, xml);
+            using var repeatedXML = new MemoryStream();
+            serializer.Serialize(packFile, repeatedXML);
+            CollectionAssert.AreEqual(xml.ToArray(), repeatedXML.ToArray());
+
+            xml.Position = 0;
+            var documentRoot = XDocument.Load(xml).Root!;
+            var definitions = documentRoot.Element("hksection")!.Elements("hkobject").ToArray();
+            var ids = definitions.Select(obj => obj.Attribute("name")!.Value).ToArray();
+            Assert.IsTrue(ids.All(id => Uri.IsWellFormedUriString(id, UriKind.Absolute)));
+            Assert.AreEqual(definitions.Length, ids.Distinct().Count());
+            CollectionAssert.AreEqual(new[] { "first", "root", "second" },
+                definitions.Select(obj => obj.Elements("hkparam")
+                    .Single(parameter => (string?)parameter.Attribute("name") == "name").Value).ToArray());
+            Assert.AreEqual(ids[1], (string?)documentRoot.Attribute("toplevelobject"));
+            Assert.AreEqual($"{ids[2]} null {ids[0]} {ids[2]}", definitions[1].Elements("hkparam")
+                .Single(parameter => (string?)parameter.Attribute("name") == "children").Value);
+
+            xml.Position = 0;
+            var actual = (hkSimpleLocalFrame)Util.ReadXML(xml, header).Root;
+            Assert.AreEqual("root", actual.m_name);
+            Assert.IsNull(actual.m_children[1]);
+            var actualSecond = (hkSimpleLocalFrame)actual.m_children[0];
+            var actualFirst = (hkSimpleLocalFrame)actual.m_children[2];
+            Assert.AreSame(actualSecond, actual.m_children[3]);
+            Assert.AreSame(actualFirst, actualSecond.m_parentFrame);
+            Assert.AreSame(actualSecond, actualFirst.m_parentFrame);
+        }
+
+        [TestMethod]
+        public void NormalizeXMLObjectIdsReplacesLegacyNumbersAndRetainsUrisAndReferences()
+        {
+            const string uri = "urn:uuid:179ca8bd-a09f-41a3-92c9-fde69e7ddf31";
+            string input = $$"""
+                <hkpackfile toplevelobject="#0042">
+                  <hksection name="__data__">
+                    <hkobject name="{{uri}}" class="hkSimpleLocalFrame">
+                      <hkparam name="name">existing</hkparam>
+                      <hkparam name="parentFrame">7</hkparam>
+                    </hkobject>
+                    <hkobject name="#0042" class="hkSimpleLocalFrame">
+                      <hkparam name="name">#0042</hkparam>
+                      <hkparam name="children" numelements="4">7 {{uri}} <!-- keep this comment -->null <![CDATA[7]]></hkparam>
+                    </hkobject>
+                    <hkobject name="7" class="hkSimpleLocalFrame">
+                      <hkparam name="name">integer</hkparam>
+                      <hkparam name="parentFrame">#0042</hkparam>
+                    </hkobject>
+                    <hkobject name="18" class="hkSimpleLocalFrame">
+                      <hkparam name="name">disconnected</hkparam>
+                      <hkparam name="parentFrame">7</hkparam>
+                    </hkobject>
+                  </hksection>
+                </hkpackfile>
+                """;
+            var header = HKXHeader.SkyrimSE();
+            using var legacyXML = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(input));
+            using var normalizedXML = new MemoryStream();
+
+            Util.NormalizeXMLObjectIds(legacyXML, normalizedXML);
+
+            normalizedXML.Position = 0;
+            var documentRoot = XDocument.Load(normalizedXML).Root!;
+            var definitions = documentRoot.Element("hksection")!.Elements("hkobject").ToArray();
+            var ids = definitions.Select(definition => definition.Attribute("name")!.Value).ToArray();
+            CollectionAssert.AreEqual(new[] { "existing", "#0042", "integer", "disconnected" },
+                definitions.Select(definition => definition.Elements("hkparam")
+                    .Single(param => (string?)param.Attribute("name") == "name").Value).ToArray());
+            Assert.IsTrue(ids.All(id => Uri.IsWellFormedUriString(id, UriKind.Absolute)));
+            Assert.AreEqual(definitions.Length, ids.Distinct().Count());
+            Assert.AreEqual(uri, ids[0]);
+            Assert.AreEqual(ids[1], (string?)documentRoot.Attribute("toplevelobject"));
+            Assert.AreEqual(" keep this comment ", documentRoot.DescendantNodes().OfType<XComment>().Single().Value);
+            Assert.AreEqual(ids[2], definitions[3].Elements("hkparam")
+                .Single(param => (string?)param.Attribute("name") == "parentFrame").Value);
+
+            normalizedXML.Position = 0;
+            var packFile = Util.ReadXML(normalizedXML, header);
+            var root = (hkSimpleLocalFrame)packFile.Root;
+            var integerChild = (hkSimpleLocalFrame)root.m_children[0];
+            var uriChild = (hkSimpleLocalFrame)root.m_children[1];
+            Assert.AreEqual("integer", integerChild.m_name);
+            Assert.AreEqual("existing", uriChild.m_name);
+            Assert.AreSame(root, integerChild.m_parentFrame);
+            Assert.AreSame(integerChild, uriChild.m_parentFrame);
+            Assert.IsNull(root.m_children[2]);
+            Assert.AreSame(integerChild, root.m_children[3]);
+
+            using var rewrittenXML = new MemoryStream();
+            Util.WriteXML(packFile, rewrittenXML);
+            rewrittenXML.Position = 0;
+            CollectionAssert.AreEqual(ids[..3], XDocument.Load(rewrittenXML).Root!.Element("hksection")!
+                .Elements("hkobject").Select(definition => definition.Attribute("name")!.Value).ToArray());
+        }
+
+        [TestMethod]
+        public void HKXThroughXMLPreservesMemoryResourceParent()
+        {
+            var parent = new hkMemoryResourceContainer { m_name = "parent" };
+            var child = new hkMemoryResourceContainer { m_name = "child" };
+            var parentProperty = typeof(hkMemoryResourceContainer).GetProperty("m_parent",
+                BindingFlags.Instance | BindingFlags.NonPublic)!;
+            parentProperty.SetValue(child, parent);
+            var header = HKXHeader.SkyrimSE();
+            var packFile = Util.ReadHKX(PackFileFixture.WriteHKX(child, header));
+
+            using var xml = new MemoryStream();
+            Util.WriteXML(packFile, xml);
+            xml.Position = 0;
+            var definitions = XDocument.Load(xml).Root!.Element("hksection")!.Elements("hkobject").ToArray();
+            Assert.AreEqual(2, definitions.Length);
+            Assert.AreEqual((string?)definitions[1].Attribute("name"), definitions[0].Elements("hkparam")
+                .Single(parameter => (string?)parameter.Attribute("name") == "parent").Value);
+
+            xml.Position = 0;
+            var actual = (hkMemoryResourceContainer)Util.ReadXML(xml, header).Root;
+            Assert.AreEqual("child", actual.m_name);
+            Assert.AreEqual("parent", ((hkMemoryResourceContainer)parentProperty.GetValue(actual)!).m_name);
+        }
+
+        [TestMethod]
+        public void HKXThroughXMLPreservesInlineHandleAndItsFrameReference()
+        {
+            var modifier = new hkbEvaluateHandleModifier
+            {
+                m_memSizeAndFlags = 42,
+                m_referenceCount = -3,
+                m_padModifier = new[] { true, false, true },
+                m_oldHandle = new hkbHandle
+                {
+                    m_animationBoneIndex = 17,
+                    m_frame = new hkSimpleLocalFrame { m_name = "local frame" }
+                }
+            };
+            var header = HKXHeader.SkyrimSE();
+            var packFile = Util.ReadHKX(PackFileFixture.WriteHKX(modifier, header));
+
+            using var xml = new MemoryStream();
+            Util.WriteXML(packFile, xml);
+            xml.Position = 0;
+            var definitions = XDocument.Load(xml).Root!.Element("hksection")!.Elements("hkobject").ToArray();
+            CollectionAssert.AreEqual(new[] { nameof(hkbEvaluateHandleModifier), nameof(hkSimpleLocalFrame) },
+                definitions.Select(obj => (string?)obj.Attribute("class")).ToArray());
+            var inlineHandle = definitions[0].Elements("hkparam")
+                .Single(parameter => (string?)parameter.Attribute("name") == "oldHandle").Element("hkobject")!;
+            Assert.AreEqual((string?)definitions[1].Attribute("name"), inlineHandle.Elements("hkparam")
+                .Single(parameter => (string?)parameter.Attribute("name") == "frame").Value);
+
+            xml.Position = 0;
+            var actual = (hkbEvaluateHandleModifier)Util.ReadXML(xml, header).Root;
+            Assert.AreEqual((ushort)42, actual.m_memSizeAndFlags);
+            Assert.AreEqual((short)-3, actual.m_referenceCount);
+            CollectionAssert.AreEqual(modifier.m_padModifier, actual.m_padModifier);
+            Assert.AreEqual((short)17, actual.m_oldHandle.m_animationBoneIndex);
+            Assert.AreEqual("local frame", ((hkSimpleLocalFrame)actual.m_oldHandle.m_frame!).m_name);
+        }
+
+        [TestMethod]
+        public void ReadXMLSupportsLegacyRootWithoutToplevelObject()
+        {
+            const string xmlText = """
+                <hkpackfile>
+                  <hksection name="__data__">
+                    <hkobject name="#0050" class="hkRootLevelContainer" signature="0x2772c11e" />
+                  </hksection>
+                </hkpackfile>
+                """;
+            using var xml = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xmlText));
+
+            var root = Util.ReadXML(xml, HKXHeader.SkyrimSE()).Root;
+
+            Assert.IsInstanceOfType(root, typeof(hkRootLevelContainer));
+        }
+
+        [TestMethod]
+        public void XMLPackFileRestoresHeaderSignaturesAndDefinitionOrder()
+        {
+            var child = new hkSimpleLocalFrame { m_name = "  \t\r\n  ", Signature = 456 };
+            var root = new hkSimpleLocalFrame { m_name = "  root  ", Signature = 123, m_children = new[] { child } };
+            var header = HKXHeader.SkyrimSE();
+            header.FileVersion = 11;
+            header.ContentsVersionString = "hk_2014.1.0-r1";
+            var input = new PackFile(header, root, new Dictionary<uint, IHavokObject> { [0] = child, [16] = root });
+            using var xml = new MemoryStream();
+            Util.WriteXML(input, xml);
+
+            xml.Position = 0;
+            var template = HKXHeader.SkyrimSE();
+            int originalVersion = template.FileVersion;
+            string originalContentsVersion = template.ContentsVersionString;
+            var actual = Util.ReadXML(xml, template);
+            var actualRoot = (hkSimpleLocalFrame)actual.Root;
+            var actualChild = (hkSimpleLocalFrame)actualRoot.m_children.Single();
+
+            Assert.AreEqual(header.FileVersion, actual.Header.FileVersion);
+            Assert.AreEqual(header.ContentsVersionString, actual.Header.ContentsVersionString);
+            Assert.AreEqual(template.Endian, actual.Header.Endian);
+            Assert.AreEqual(originalVersion, template.FileVersion);
+            Assert.AreEqual(originalContentsVersion, template.ContentsVersionString);
+            Assert.AreEqual(root.Signature, actualRoot.Signature);
+            Assert.AreEqual(child.Signature, actualChild.Signature);
+            Assert.AreEqual(root.m_name, actualRoot.m_name);
+            Assert.AreEqual(child.m_name, actualChild.m_name);
+            Assert.AreSame(actualChild, actual.SortedObjects[0]);
+            Assert.AreSame(actualRoot, actual.SortedObjects[1]);
+
+            using var binary = new MemoryStream();
+            var error = Assert.ThrowsException<InvalidDataException>(() => Util.WriteHKX(actual, binary));
+            StringAssert.Contains(error.Message, nameof(hkSimpleLocalFrame));
+            StringAssert.Contains(error.Message, "0x000001C8 and 0x0000007B");
+            Assert.AreEqual(0L, binary.Length);
+        }
+
+        [DataTestMethod]
+        [DataRow("late", "root", "early")]
+        [DataRow("root", "early", "late")]
+        public void XMLPackFilePreservesDocumentOrderWithOutOfOrderIds(string first, string second, string third)
+        {
+            const string earlyId = "#000009";
+            const string rootId = "#999999";
+            const string lateId = "#1000000";
+            var definitions = new Dictionary<string, XElement>
+            {
+                ["early"] = Frame(earlyId, "early"),
+                ["root"] = Frame(rootId, "root", new XElement("hkparam", new XAttribute("name", "children"),
+                    new XAttribute("numelements", 3), $"{lateId} {earlyId} {lateId}")),
+                ["late"] = Frame(lateId, "late", new XElement("hkparam", new XAttribute("name", "parentFrame"), earlyId))
+            };
+            var document = new XDocument(new XElement("hkpackfile", new XAttribute("toplevelobject", rootId),
+                new XElement("hksection", new XAttribute("name", "__data__"), definitions[first], definitions[second], definitions[third])));
+            using var xml = new MemoryStream();
+            document.Save(xml);
+            xml.Position = 0;
+
+            var packFile = Util.ReadXML(xml, HKXHeader.SkyrimSE());
+            var root = (hkSimpleLocalFrame)packFile.Root;
+            var sortedObjects = packFile.SortedObjects.Cast<hkSimpleLocalFrame>().ToArray();
+
+            CollectionAssert.AreEqual(new[] { first, second, third }, sortedObjects.Select(frame => frame.m_name).ToArray());
+            Assert.AreSame(root, sortedObjects.Single(frame => frame.m_name == "root"));
+            Assert.AreSame(root.m_children[0], sortedObjects.Single(frame => frame.m_name == "late"));
+            Assert.AreSame(root.m_children[1], sortedObjects.Single(frame => frame.m_name == "early"));
+            Assert.AreSame(root.m_children[0], root.m_children[2]);
+            Assert.AreSame(root.m_children[1], ((hkSimpleLocalFrame)root.m_children[0]).m_parentFrame);
+
+            static XElement Frame(string id, string name, params XElement[] fields) =>
+                new XElement("hkobject", new XAttribute("name", id), new XAttribute("class", nameof(hkSimpleLocalFrame)),
+                    new XElement("hkparam", new XAttribute("name", "name"), name), fields);
+        }
+
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void WriteHKXPreservesXMLDefinitionOrderWithRootInTheMiddle(bool includeSidecar)
+        {
+            const string input = """
+                <hkpackfile toplevelobject="urn:hkx:root">
+                  <hksection name="__data__">
+                    <hkobject name="urn:hkx:first" class="hkSimpleLocalFrame">
+                      <hkparam name="name">first</hkparam>
+                      <hkparam name="children" numelements="2">urn:hkx:last urn:hkx:last</hkparam>
+                    </hkobject>
+                    <hkobject name="urn:hkx:root" class="hkRootLevelContainer">
+                      <hkparam name="namedVariants" numelements="2">
+                        <hkobject>
+                          <hkparam name="name">Last variant</hkparam>
+                          <hkparam name="className">hkSimpleLocalFrame</hkparam>
+                          <hkparam name="variant">urn:hkx:last</hkparam>
+                        </hkobject>
+                        <hkobject>
+                          <hkparam name="name">First variant</hkparam>
+                          <hkparam name="className">hkSimpleLocalFrame</hkparam>
+                          <hkparam name="variant">urn:hkx:first</hkparam>
+                        </hkobject>
+                      </hkparam>
+                    </hkobject>
+                    <hkobject name="urn:hkx:last" class="hkSimpleLocalFrame">
+                      <hkparam name="name">last</hkparam>
+                      <hkparam name="parentFrame">urn:hkx:first</hkparam>
+                    </hkobject>
+                  </hksection>
+                </hkpackfile>
+                """;
+            using var xml = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(input));
+            var packFile = Util.ReadXML(xml, HKXHeader.SkyrimSE());
+            int originalRootOffset = packFile.Header.ContentsSectionOffset;
+            int originalClassOffset = packFile.Header.ContentsClassNameSectionOffset;
+            using var hkx = new MemoryStream();
+            using var sidecar = new MemoryStream();
+
+            if (includeSidecar)
+                Util.WriteHKX(packFile, hkx, sidecar);
+            else
+                Util.WriteHKX(packFile, hkx);
+
+            var definitions = ReadHKXDefinitionsByOffset(hkx);
+            CollectionAssert.AreEqual(new[] { nameof(hkSimpleLocalFrame), nameof(hkRootLevelContainer), nameof(hkSimpleLocalFrame) },
+                definitions.Select(definition => definition.ClassName).ToArray());
+            var headerReader = new BinaryReaderEx(hkx) { Position = 0x18 };
+            Assert.AreEqual(2, headerReader.ReadInt32());
+            Assert.AreEqual(definitions[1].Offset, headerReader.ReadUInt32());
+            Assert.AreEqual(0, headerReader.ReadInt32());
+            Assert.AreEqual(definitions[1].ClassOffset, headerReader.ReadUInt32());
+            Assert.AreEqual(originalRootOffset, packFile.Header.ContentsSectionOffset);
+            Assert.AreEqual(originalClassOffset, packFile.Header.ContentsClassNameSectionOffset);
+
+            hkx.Position = 0;
+            sidecar.Position = 0;
+            var reloaded = includeSidecar ? Util.ReadHKX(hkx, sidecar) : Util.ReadHKX(hkx);
+            var root = (hkRootLevelContainer)reloaded.Root;
+            var first = (hkSimpleLocalFrame)reloaded.SortedObjects[0];
+            var last = (hkSimpleLocalFrame)reloaded.SortedObjects[2];
+            Assert.AreEqual("first", first.m_name);
+            Assert.AreEqual("last", last.m_name);
+            Assert.AreSame(root, reloaded.SortedObjects[1]);
+            Assert.AreSame(last, root.m_namedVariants[0]!.m_variant);
+            Assert.AreSame(first, root.m_namedVariants[1]!.m_variant);
+            Assert.AreEqual(2, first.m_children.Count);
+            Assert.AreSame(last, first.m_children[0]);
+            Assert.AreSame(last, first.m_children[1]);
+            Assert.AreSame(first, last.m_parentFrame);
+
+            var rootOnly = Util.ReadHKX(PackFileFixture.WriteHKX(reloaded.Root, reloaded.Header));
+            Assert.IsInstanceOfType(rootOnly.Root, typeof(hkRootLevelContainer));
+            Assert.AreSame(rootOnly.Root, rootOnly.SortedObjects[0]);
+            Assert.AreEqual(0, rootOnly.Header.ContentsSectionOffset);
+            Assert.AreEqual((int)definitions[1].Offset, reloaded.Header.ContentsSectionOffset);
+
+            if (includeSidecar)
+            {
+                using var output = new MemoryStream();
+                Util.WriteXML(reloaded, output);
+                output.Position = 0;
+                var document = XDocument.Load(output);
+                Assert.AreEqual("urn:hkx:root", (string?)document.Root!.Attribute("toplevelobject"));
+                CollectionAssert.AreEqual(new[] { "urn:hkx:first", "urn:hkx:root", "urn:hkx:last" },
+                    document.Root.Element("hksection")!.Elements("hkobject")
+                        .Select(definition => (string?)definition.Attribute("name")).ToArray());
+            }
+        }
+
+        [DataTestMethod]
+        [DataRow(1, 0)]
+        [DataRow(2, -1)]
+        [DataRow(2, 1)]
+        [DataRow(2, int.MaxValue)]
+        public void ReadHKXRejectsInvalidRootLocation(int rootSection, int rootOffset)
+        {
+            using var hkx = new MemoryStream();
+            Util.WriteHKX(PackFileFixture.Create(new hkRootLevelContainer(), HKXHeader.SkyrimSE()), hkx);
+            var headerWriter = new BinaryWriterEx(hkx) { Position = 0x18 };
+            headerWriter.WriteInt32(rootSection);
+            headerWriter.WriteInt32(rootOffset);
+            hkx.Position = 0;
+
+            Assert.ThrowsException<InvalidDataException>(() => Util.ReadHKX(hkx));
+        }
+
+        [TestMethod]
+        public void WriteHKXRejectsPointerToAnUnscheduledDefinitionBeforeWritingOutput()
+        {
+            var packFile = new PackFile(HKXHeader.SkyrimSE(), new FrameWithUnannotatedPointer(),
+                new Dictionary<uint, IHavokObject>());
+            using var hkx = new MemoryStream();
+
+            Assert.ThrowsException<InvalidDataException>(() =>
+                new PackFileSerializer().Serialize(packFile, new BinaryWriterEx(hkx)));
+            Assert.AreEqual(0L, hkx.Length);
+        }
+
+        [TestMethod]
+        public void HKXThroughXMLPreservesRotationWComponents()
+        {
+            var rotation = new Matrix4x4 { M14 = 7.25f, M24 = -0.0f, M34 = BitConverter.Int32BitsToSingle(0x7F812345) };
+            var root = new hkpSetLocalRotationsConstraintAtom { m_rotationA = rotation };
+            var header = HKXHeader.SkyrimSE();
+            var input = Util.ReadHKX(PackFileFixture.WriteHKX(root, header));
+            using var xml = new MemoryStream();
+            Util.WriteXML(input, xml);
+            xml.Position = 0;
+            var actual = Util.ReadXML(xml, header);
+            using var hkx = new MemoryStream();
+            Util.WriteHKX(actual, hkx);
+            hkx.Position = 0;
+            var roundTrip = (hkpSetLocalRotationsConstraintAtom)Util.ReadHKX(hkx).Root;
+
+            CollectionAssert.AreEqual(new[] { rotation.M14, rotation.M24, rotation.M34 }.Select(BitConverter.SingleToInt32Bits).ToArray(),
+                new[] { roundTrip.m_rotationA.M14, roundTrip.m_rotationA.M24, roundTrip.m_rotationA.M34 }.Select(BitConverter.SingleToInt32Bits).ToArray());
+        }
+
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void HKXThroughXMLPreservesTransformWComponents(bool bigEndian)
+        {
+            var scalarBits = new[] { 0x40E8_0000, int.MinValue, 0x7F81_2345, 0 };
+            var childBits = new[] { 0x3F00_0000, 0, unchecked((int)0xC020_0000), 0x3E80_0000 };
+            var defaults = new[] { 0, 0, 0, 0x3F80_0000 };
+            var shape = new hkpShapeInfo
+            {
+                m_transform = TransformFromWBits(scalarBits),
+                m_childTransforms = new[] { Matrix4x4.Identity, TransformFromWBits(childBits) }
+            };
+            var header = HKXHeader.SkyrimSE();
+            header.Endian = bigEndian ? (byte)0 : (byte)1;
+            byte[] hkx = PackFileFixture.WriteHKX(shape, header);
+            var original = Util.ReadHKX(hkx);
+            AssertStoredWBits((hkpShapeInfo)original.Root);
+
+            using var xml = new MemoryStream();
+            Util.WriteXML(original, xml);
+            xml.Position = 0;
+            var fromXML = Util.ReadXML(xml, header);
+            AssertStoredWBits((hkpShapeInfo)fromXML.Root);
+
+            using var roundTrip = new MemoryStream();
+            Util.WriteHKX(fromXML, roundTrip);
+            CollectionAssert.AreEqual(hkx, roundTrip.ToArray());
+
+            void AssertStoredWBits(hkpShapeInfo actual)
+            {
+                CollectionAssert.AreEqual(scalarBits, WBits(actual.m_transform));
+                Assert.AreEqual(2, actual.m_childTransforms.Count);
+                CollectionAssert.AreEqual(defaults, WBits(actual.m_childTransforms[0]));
+                CollectionAssert.AreEqual(childBits, WBits(actual.m_childTransforms[1]));
+            }
+
+            static int[] WBits(Matrix4x4 value) => new[] { value.M14, value.M24, value.M34, value.M44 }
+                .Select(BitConverter.SingleToInt32Bits).ToArray();
+
+            static Matrix4x4 TransformFromWBits(int[] bits)
+            {
+                var w = bits.Select(BitConverter.Int32BitsToSingle).ToArray();
+                return new Matrix4x4(1, 0, 0, w[0], 0, 1, 0, w[1], 0, 0, 1, w[2], 2, 3, 4, w[3]);
+            }
+        }
+
+        [TestMethod]
+        public void XMLTransformsWithoutWComponentsUseAffineDefaults()
+        {
+            const string transform = "(1 0 0)(0 1 0)(0 0 1)(2 3 4)";
+            var node = new XElement("hkobject",
+                new XElement("hkparam", new XAttribute("name", "scalar"), transform),
+                new XElement("hkparam", new XAttribute("name", "array"), new XAttribute("numelements", 1), transform));
+            var reader = new XMLDeserializer();
+            var expected = Matrix4x4.CreateTranslation(2, 3, 4);
+
+            Assert.AreEqual(expected, reader.ReadTransform(node, "scalar"));
+            Assert.AreEqual(expected, reader.ReadTransformArray(node, "array").Single());
+        }
+
+        [TestMethod]
+        public void XMLOmitsOnlyBitwiseDefaultWComponents()
+        {
+            const string attribute = "wcomponents";
+            var node = new XElement("hkobject");
+            var writer = new XMLSerializer();
+            var negativeZero = Matrix4x4.Identity;
+            negativeZero.M24 = BitConverter.Int32BitsToSingle(int.MinValue);
+
+            Assert.IsNull(writer.WriteMatrix3(node, "matrix", Matrix4x4.Identity).Attribute(attribute));
+            Assert.IsNull(writer.WriteTransformArray(node, "transforms", new[] { Matrix4x4.Identity }).Attribute(attribute));
+            Assert.AreEqual("0 -0 0", (string?)writer.WriteMatrix3(node, "signedZero", negativeZero).Attribute(attribute));
+            Assert.AreEqual("0 0 0 1 0 -0 0 1", (string?)writer.WriteTransformArray(node, "signedZeroTransforms",
+                new[] { Matrix4x4.Identity, negativeZero }).Attribute(attribute));
+
+            Assert.IsNull(writer.WriteQSTransform(node, "quaternion", negativeZero).Attribute(attribute));
+            var quaternion = new XMLDeserializer().ReadQSTransform(node, "quaternion");
+            Assert.AreEqual(int.MinValue, BitConverter.SingleToInt32Bits(quaternion.M24));
+        }
+
+        [DataTestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void SanitizeHKXNormalizesTransformsAndOrdersGlobalFixups(bool bigEndian)
+        {
+            var shape = new hkpShapeInfo
+            {
+                m_transform = Matrix4x4.CreateTranslation(2, 3, 4),
+                m_childTransforms = new[] { Matrix4x4.Identity, Matrix4x4.CreateTranslation(-3, 5, 7) }
+            };
+            var matrix = Matrix4x4.Identity;
+            matrix.M14 = 13;
+            matrix.M44 = 17;
+            var attachment = new hkaBoneAttachment { m_boneFromAttachment = matrix };
+            var skeleton = new hkaSkeleton
+            {
+                m_referencePose = new[] { new Matrix4x4(2, 3, 4, 13, 0.6f, 0, 0, 0.8f, 1, 1, 1, 17, 0, 0, 0, 0) }
+            };
+            var root = new hkRootLevelContainer { m_namedVariants = new[] { Variant(shape), Variant(attachment), Variant(skeleton) } };
+            var header = HKXHeader.SkyrimSE();
+            header.Endian = bigEndian ? (byte)0 : (byte)1;
+            byte[] expected = PackFileFixture.WriteHKX(root, header);
+            using var fixture = new MemoryStream(expected);
+            var definitions = ReadHKXDefinitionsByOffset(fixture, bigEndian);
+            var shapeDefinition = definitions.Single(entry => entry.ClassName == nameof(hkpShapeInfo));
+            var attachmentDefinition = definitions.Single(entry => entry.ClassName == nameof(hkaBoneAttachment));
+            var reader = new BinaryReaderEx(fixture) { BigEndian = bigEndian, Position = 0xB4 };
+            uint dataStart = reader.ReadUInt32();
+            uint localFixupsStart = dataStart + reader.ReadUInt32();
+            uint globalFixupsStart = dataStart + reader.ReadUInt32();
+            uint virtualFixupsStart = dataStart + reader.ReadUInt32();
+            uint? childArrayOffset = null;
+            for (reader.Position = localFixupsStart; reader.Position + 8 <= globalFixupsStart;)
+            {
+                uint source = reader.ReadUInt32();
+                uint target = reader.ReadUInt32();
+                if (source == shapeDefinition.Offset + 48)
+                {
+                    childArrayOffset = target;
+                    break;
+                }
+            }
+            uint childArray = childArrayOffset ?? throw new AssertFailedException("Missing child-transform array fixup.");
+
+            // Re-root the fixture to make the shape unreachable from the top-level object.
+            var headerWriter = new BinaryWriterEx(fixture) { BigEndian = bigEndian, Position = 0x1C };
+            headerWriter.WriteUInt32(attachmentDefinition.Offset);
+            headerWriter.Position = 0x24;
+            headerWriter.WriteUInt32(attachmentDefinition.ClassOffset);
+            // Nonzero padding detects any accidental reserialization of the fixture.
+            expected[dataStart + shapeDefinition.Offset + 26] = 0x7A;
+
+            // Reverse two complete fixups to exercise sorting without changing their pointers.
+            const int fixupSize = 3 * sizeof(uint);
+            Assert.IsTrue(virtualFixupsStart - globalFixupsStart >= 2 * fixupSize);
+            reader.Position = globalFixupsStart;
+            uint firstSource = reader.ReadUInt32();
+            reader.Position = globalFixupsStart + fixupSize;
+            uint secondSource = reader.ReadUInt32();
+            Assert.IsTrue(firstSource < secondSource && secondSource != uint.MaxValue);
+
+            byte[] unsanitized = (byte[])expected.Clone();
+            var firstFixup = unsanitized.AsSpan((int)globalFixupsStart, fixupSize);
+            var secondFixup = unsanitized.AsSpan((int)globalFixupsStart + fixupSize, fixupSize);
+            Span<byte> savedFixup = stackalloc byte[fixupSize];
+            firstFixup.CopyTo(savedFixup);
+            secondFixup.CopyTo(firstFixup);
+            savedFixup.CopyTo(secondFixup);
+
+            using var input = new MemoryStream(unsanitized);
+            var writer = new BinaryWriterEx(input) { BigEndian = bigEndian };
+            var incorrectW = new[] { 0x40E8_0000, int.MinValue, 0x7F81_2345, 0 };
+            foreach (uint offset in new[] { shapeDefinition.Offset + 64, childArray, childArray + 64 })
+                for (int lane = 0; lane < incorrectW.Length; lane++)
+                {
+                    writer.Position = (long)dataStart + offset + 12 + lane * 16;
+                    writer.WriteInt32(incorrectW[lane]);
+                }
+            input.Position = 0;
+
+            byte[] sanitized = Util.ReadSanitizedHKX(input);
+
+            CollectionAssert.AreEqual(expected, sanitized);
+            using var alreadySanitized = new MemoryStream(sanitized);
+            CollectionAssert.AreEqual(expected, Util.ReadSanitizedHKX(alreadySanitized));
+
+            static hkRootLevelContainerNamedVariant Variant(hkReferencedObject value)
+            {
+                string className = value.GetType().Name;
+                return new hkRootLevelContainerNamedVariant { m_name = className, m_className = className, m_variant = value };
+            }
+        }
+
+        [TestMethod]
+        public void XMLRoundTripPreservesStringArrayWhitespace()
+        {
+            var names = new[] { "  ", "\t first\r\n", "last " };
+            var root = new hkbAuxiliaryNodeInfo { m_selfTransitionNames = names };
+            var header = HKXHeader.SkyrimSE();
+            using var xml = new MemoryStream();
+            Util.WriteXML(new PackFile(header, root, new Dictionary<uint, IHavokObject>()), xml);
+            xml.Position = 0;
+
+            var actual = (hkbAuxiliaryNodeInfo)Util.ReadXML(xml, header).Root;
+
+            CollectionAssert.AreEqual(names, actual.m_selfTransitionNames.ToArray());
+        }
+
+        [TestMethod]
+        public void XMLRoundTripPreservesNullAndLiteralStringValues()
+        {
+            var strings = new[] { null!, string.Empty, "null", "\u2400" };
+            var root = new hkbProjectStringData
+            {
+                m_rootPath = strings[0],
+                m_animationPath = strings[1],
+                m_behaviorPath = strings[2],
+                m_characterPath = strings[3],
+                m_eventNames = strings
+            };
+            var header = HKXHeader.SkyrimSE();
+            using var xml = new MemoryStream();
+            Util.WriteXML(new PackFile(header, root, new Dictionary<uint, IHavokObject>()), xml);
+
+            xml.Position = 0;
+            var document = XDocument.Load(xml);
+            var fields = document.Root!.Element("hksection")!.Element("hkobject")!.Elements("hkparam")
+                .ToDictionary(parameter => (string)parameter.Attribute("name")!);
+            Assert.AreEqual("true", (string?)fields["rootPath"].Attribute("null"));
+            Assert.AreEqual(string.Empty, fields["rootPath"].Value);
+            Assert.IsNull(fields["animationPath"].Attribute("null"));
+            Assert.AreEqual("false", (string?)fields["characterPath"].Attribute("null"));
+            var entries = fields["eventNames"].Elements("hkcstring").ToArray();
+            Assert.AreEqual("true", (string?)entries[0].Attribute("null"));
+            Assert.AreEqual("false", (string?)entries[3].Attribute("null"));
+
+            xml.Position = 0;
+            var actual = (hkbProjectStringData)Util.ReadXML(xml, header).Root;
+
+            Assert.IsNull(actual.m_rootPath);
+            Assert.AreEqual(string.Empty, actual.m_animationPath);
+            Assert.AreEqual("null", actual.m_behaviorPath);
+            Assert.AreEqual("\u2400", actual.m_characterPath);
+            CollectionAssert.AreEqual(strings, actual.m_eventNames.ToArray());
+        }
+
+        [DataTestMethod]
+        [DataRow("<!--rootPath SERIALIZE_IGNORED-->", true)]
+        [DataRow("<hkparam name=\"rootPath\">&#x2400;</hkparam>", true)]
+        [DataRow("<hkparam name=\"rootPath\" null=\"true\" />", true)]
+        [DataRow("<hkparam name=\"rootPath\" />", false)]
+        public void ReadXMLPreservesLegacyStringValues(string rootPathParameter, bool nullRootPath)
+        {
+            var actual = ReadXMLProjectStrings($"""
+                <hkparam name="fullPathToSource">&#x2400;</hkparam>
+                <hkparam name="eventNames" numelements="2"><hkcstring /> <hkcstring>&#x2400;</hkcstring></hkparam>
+                {rootPathParameter}
+                """);
+
+            Assert.AreEqual(nullRootPath ? null : string.Empty, actual.m_rootPath);
+            Assert.IsNull(actual.m_fullPathToSource);
+            CollectionAssert.AreEqual(new[] { string.Empty, "\u2400" }, actual.m_eventNames.ToArray());
+
+            var model = new hkbProjectStringData();
+            model.ReadXML(new XMLDeserializer(), XElement.Parse($"<hkobject>{rootPathParameter}</hkobject>"));
+            Assert.AreEqual(nullRootPath ? null : string.Empty, model.m_rootPath);
+        }
+
+        [DataTestMethod]
+        [DataRow("<hkparam name=\"rootPath\" null=\"yes\" />")]
+        [DataRow("<hkparam name=\"rootPath\" null=\"true\">unexpected path</hkparam>")]
+        [DataRow("<hkparam name=\"eventNames\" numelements=\"1\"><hkcstring null=\"true\">unexpected name</hkcstring></hkparam>")]
+        public void ReadXMLRejectsInvalidStringNullMarkers(string parameter)
+        {
+            Assert.ThrowsException<FormatException>(() => ReadXMLProjectStrings(parameter));
+        }
+
+        private static hkbProjectStringData ReadXMLProjectStrings(string parameters)
+        {
+            string xmlText = $"""
+                <hkpackfile toplevelobject="#0050">
+                  <hksection name="__data__">
+                    <hkobject name="#0050" class="hkbProjectStringData" signature="0x076ad60a">
+                      {parameters}
+                    </hkobject>
+                  </hksection>
+                </hkpackfile>
+                """;
+            using var xml = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xmlText));
+            return (hkbProjectStringData)Util.ReadXML(xml, HKXHeader.SkyrimSE()).Root;
+        }
+
+        private static hkRootLevelContainer CreateRoot()
+        {
+            // The first three rows store the translation, rotation quaternion, and scale.
+            var transform = new Matrix4x4(
+                2, 3, 4, 0,
+                0, 0, 0, 1,
+                1, 1, 1, 0,
+                0, 0, 0, 0);
+            var animation = new hkaInterleavedUncompressedAnimation
+            {
+                m_type = (int)AnimationType.HK_INTERLEAVED_ANIMATION,
+                m_duration = 1.25f,
+                m_numberOfTransformTracks = 1,
+                m_numberOfFloatTracks = 2,
+                m_transforms = new[] { transform },
+                m_floats = new[] { 0.5f, -2.25f }
+            };
+            var binding = new hkaAnimationBinding
+            {
+                m_originalSkeletonName = "fixture & skeleton",
+                m_animation = animation,
+                m_transformTrackToBoneIndices = new short[] { 2 },
+                m_floatTrackToFloatSlotIndices = new short[] { 0, 3 },
+                m_blendHint = (sbyte)BlendHint.ADDITIVE
+            };
+            return new hkRootLevelContainer
+            {
+                m_namedVariants = new[]
+                {
+                    new hkRootLevelContainerNamedVariant
+                    {
+                        m_name = "Binding", m_className = nameof(hkaAnimationBinding), m_variant = binding
+                    },
+                    new hkRootLevelContainerNamedVariant
+                    {
+                        m_name = "Resources", m_className = nameof(hkMemoryResourceContainer),
+                        m_variant = new hkMemoryResourceContainer { m_name = "fixture resources" }
+                    },
+                    new hkRootLevelContainerNamedVariant
+                    {
+                        m_name = "Animation", m_className = nameof(hkaInterleavedUncompressedAnimation),
+                        m_variant = animation
+                    }
+                }
+            };
+        }
+
+        private static string[] ReadHKXObjectOrder(Stream hkx) => ReadHKXDefinitionsByOffset(hkx)
+            .Select(definition => definition.ClassName).ToArray();
+
+        private static (uint Offset, uint ClassOffset, string ClassName)[] ReadHKXDefinitionsByOffset(Stream hkx, bool bigEndian = false)
+        {
+            // Read physical object offsets from the fixture's Skyrim SE virtual fixup table.
+            const int classSectionHeader = 0x40;
+            const int dataSectionHeader = classSectionHeader + 2 * 0x30;
+            const int sectionDataStart = 0x14;
+            const int virtualFixupSize = 3 * sizeof(uint);
+            var reader = new BinaryReaderEx(hkx) { BigEndian = bigEndian, Position = classSectionHeader + sectionDataStart };
+            var classStart = reader.ReadUInt32();
+            reader.Position = dataSectionHeader + sectionDataStart;
+            var dataStart = reader.ReadUInt32();
+            reader.Position += 2 * sizeof(uint);
+            var virtualFixupsStart = dataStart + reader.ReadUInt32();
+            var exportsStart = dataStart + reader.ReadUInt32();
+
+            var classesByOffset = new SortedDictionary<uint, (uint ClassOffset, string ClassName)>();
+            for (reader.Position = virtualFixupsStart; reader.Position + virtualFixupSize <= exportsStart;)
+            {
+                var objectOffset = reader.ReadUInt32();
+                var classSection = reader.ReadUInt32();
+                var classOffset = reader.ReadUInt32();
+                if (objectOffset == uint.MaxValue)
+                    continue;
+
+                Assert.AreEqual(0u, classSection);
+                reader.StepIn(classStart + classOffset);
+                classesByOffset.Add(objectOffset, (classOffset, reader.ReadASCII()));
+                reader.StepOut();
+            }
+            return classesByOffset.Select(entry => (entry.Key, entry.Value.ClassOffset, entry.Value.ClassName)).ToArray();
+        }
+
+        private sealed class FrameWithUnannotatedPointer : hkSimpleLocalFrame
+        {
+            private readonly hkSimpleLocalFrame _target = new();
+
+            public override void Write(PackFileSerializer serializer, BinaryWriterEx writer)
+            {
+                base.Write(serializer, writer);
+                serializer.WriteClassPointer(writer, _target);
+            }
+        }
+    }
+}

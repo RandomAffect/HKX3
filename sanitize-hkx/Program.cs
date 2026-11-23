@@ -1,5 +1,5 @@
-using HKX2;
-using HKX2.CommandLine;
+using HKX3;
+using HKX3.CommandLine;
 
 return ConversionCommand.RunInPlace(args, "sanitize-hkx",
     "Repair a Skyrim SE binary HKX packfile and overwrite it after the repaired bytes pass validation.",

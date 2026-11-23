@@ -1,0 +1,194 @@
+using System;
+using System.Numerics;
+using System.Xml.Linq;
+
+namespace HKX3
+{
+    // hkbLookAtModifier Signatire: 0x3d28e066 size: 240 flags: FLAGS_NONE
+
+    // m_targetWS m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
+    // m_headForwardLS m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 
+    // m_neckForwardLS m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
+    // m_neckRightLS m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 128 flags: FLAGS_NONE enum: 
+    // m_eyePositionHS m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 144 flags: FLAGS_NONE enum: 
+    // m_newTargetGain m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 160 flags: FLAGS_NONE enum: 
+    // m_onGain m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 164 flags: FLAGS_NONE enum: 
+    // m_offGain m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 168 flags: FLAGS_NONE enum: 
+    // m_limitAngleDegrees m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 172 flags: FLAGS_NONE enum: 
+    // m_limitAngleLeft m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 176 flags: FLAGS_NONE enum: 
+    // m_limitAngleRight m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 180 flags: FLAGS_NONE enum: 
+    // m_limitAngleUp m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 184 flags: FLAGS_NONE enum: 
+    // m_limitAngleDown m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 188 flags: FLAGS_NONE enum: 
+    // m_headIndex m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 192 flags: FLAGS_NONE enum: 
+    // m_neckIndex m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 194 flags: FLAGS_NONE enum: 
+    // m_isOn m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 196 flags: FLAGS_NONE enum: 
+    // m_individualLimitsOn m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 197 flags: FLAGS_NONE enum: 
+    // m_isTargetInsideLimitCone m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 198 flags: FLAGS_NONE enum: 
+    // m_lookAtLastTargetWS m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 208 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_lookAtWeight m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 224 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    public partial class hkbLookAtModifier : hkbModifier, IEquatable<hkbLookAtModifier?>
+    {
+        [field: HavokValueMember]
+        public Vector4 m_targetWS { set; get; }
+        [field: HavokValueMember]
+        public Vector4 m_headForwardLS { set; get; }
+        [field: HavokValueMember]
+        public Vector4 m_neckForwardLS { set; get; }
+        [field: HavokValueMember]
+        public Vector4 m_neckRightLS { set; get; }
+        [field: HavokValueMember]
+        public Vector4 m_eyePositionHS { set; get; }
+        [field: HavokValueMember]
+        public float m_newTargetGain { set; get; }
+        [field: HavokValueMember]
+        public float m_onGain { set; get; }
+        [field: HavokValueMember]
+        public float m_offGain { set; get; }
+        [field: HavokValueMember]
+        public float m_limitAngleDegrees { set; get; }
+        [field: HavokValueMember]
+        public float m_limitAngleLeft { set; get; }
+        [field: HavokValueMember]
+        public float m_limitAngleRight { set; get; }
+        [field: HavokValueMember]
+        public float m_limitAngleUp { set; get; }
+        [field: HavokValueMember]
+        public float m_limitAngleDown { set; get; }
+        [field: HavokValueMember]
+        public short m_headIndex { set; get; }
+        [field: HavokValueMember]
+        public short m_neckIndex { set; get; }
+        [field: HavokValueMember]
+        public bool m_isOn { set; get; }
+        [field: HavokValueMember]
+        public bool m_individualLimitsOn { set; get; }
+        [field: HavokValueMember]
+        public bool m_isTargetInsideLimitCone { set; get; }
+        [field: HavokValueMember]
+        private Vector4 m_lookAtLastTargetWS { set; get; }
+        [field: HavokValueMember]
+        private float m_lookAtWeight { set; get; }
+
+        public override uint Signature { set; get; } = 0x3d28e066;
+
+        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        {
+            base.Read(des, br);
+            m_targetWS = br.ReadVector4();
+            m_headForwardLS = br.ReadVector4();
+            m_neckForwardLS = br.ReadVector4();
+            m_neckRightLS = br.ReadVector4();
+            m_eyePositionHS = br.ReadVector4();
+            m_newTargetGain = br.ReadSingle();
+            m_onGain = br.ReadSingle();
+            m_offGain = br.ReadSingle();
+            m_limitAngleDegrees = br.ReadSingle();
+            m_limitAngleLeft = br.ReadSingle();
+            m_limitAngleRight = br.ReadSingle();
+            m_limitAngleUp = br.ReadSingle();
+            m_limitAngleDown = br.ReadSingle();
+            m_headIndex = br.ReadInt16();
+            m_neckIndex = br.ReadInt16();
+            m_isOn = br.ReadBoolean();
+            m_individualLimitsOn = br.ReadBoolean();
+            m_isTargetInsideLimitCone = br.ReadBoolean();
+            br.Position += 9;
+            m_lookAtLastTargetWS = br.ReadVector4();
+            m_lookAtWeight = br.ReadSingle();
+            br.Position += 12;
+        }
+
+        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        {
+            base.Write(s, bw);
+            bw.WriteVector4(m_targetWS);
+            bw.WriteVector4(m_headForwardLS);
+            bw.WriteVector4(m_neckForwardLS);
+            bw.WriteVector4(m_neckRightLS);
+            bw.WriteVector4(m_eyePositionHS);
+            bw.WriteSingle(m_newTargetGain);
+            bw.WriteSingle(m_onGain);
+            bw.WriteSingle(m_offGain);
+            bw.WriteSingle(m_limitAngleDegrees);
+            bw.WriteSingle(m_limitAngleLeft);
+            bw.WriteSingle(m_limitAngleRight);
+            bw.WriteSingle(m_limitAngleUp);
+            bw.WriteSingle(m_limitAngleDown);
+            bw.WriteInt16(m_headIndex);
+            bw.WriteInt16(m_neckIndex);
+            bw.WriteBoolean(m_isOn);
+            bw.WriteBoolean(m_individualLimitsOn);
+            bw.WriteBoolean(m_isTargetInsideLimitCone);
+            bw.Position += 9;
+            bw.WriteVector4(m_lookAtLastTargetWS);
+            bw.WriteSingle(m_lookAtWeight);
+            bw.Position += 12;
+        }
+
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        {
+            base.ReadXML(xd, xe);
+            m_targetWS = xd.ReadVector4(xe, nameof(m_targetWS));
+            m_headForwardLS = xd.ReadVector4(xe, nameof(m_headForwardLS));
+            m_neckForwardLS = xd.ReadVector4(xe, nameof(m_neckForwardLS));
+            m_neckRightLS = xd.ReadVector4(xe, nameof(m_neckRightLS));
+            m_eyePositionHS = xd.ReadVector4(xe, nameof(m_eyePositionHS));
+            m_newTargetGain = xd.ReadSingle(xe, nameof(m_newTargetGain));
+            m_onGain = xd.ReadSingle(xe, nameof(m_onGain));
+            m_offGain = xd.ReadSingle(xe, nameof(m_offGain));
+            m_limitAngleDegrees = xd.ReadSingle(xe, nameof(m_limitAngleDegrees));
+            m_limitAngleLeft = xd.ReadSingle(xe, nameof(m_limitAngleLeft));
+            m_limitAngleRight = xd.ReadSingle(xe, nameof(m_limitAngleRight));
+            m_limitAngleUp = xd.ReadSingle(xe, nameof(m_limitAngleUp));
+            m_limitAngleDown = xd.ReadSingle(xe, nameof(m_limitAngleDown));
+            m_headIndex = xd.ReadInt16(xe, nameof(m_headIndex));
+            m_neckIndex = xd.ReadInt16(xe, nameof(m_neckIndex));
+            m_isOn = xd.ReadBoolean(xe, nameof(m_isOn));
+            m_individualLimitsOn = xd.ReadBoolean(xe, nameof(m_individualLimitsOn));
+            m_isTargetInsideLimitCone = xd.ReadBoolean(xe, nameof(m_isTargetInsideLimitCone));
+            m_lookAtLastTargetWS = xd.ReadVector4(xe, nameof(m_lookAtLastTargetWS));
+            m_lookAtWeight = xd.ReadSingle(xe, nameof(m_lookAtWeight));
+        }
+
+        public override void WriteXML(XMLSerializer xs, XElement xe)
+        {
+            base.WriteXML(xs, xe);
+            xs.WriteVector4(xe, nameof(m_targetWS), m_targetWS);
+            xs.WriteVector4(xe, nameof(m_headForwardLS), m_headForwardLS);
+            xs.WriteVector4(xe, nameof(m_neckForwardLS), m_neckForwardLS);
+            xs.WriteVector4(xe, nameof(m_neckRightLS), m_neckRightLS);
+            xs.WriteVector4(xe, nameof(m_eyePositionHS), m_eyePositionHS);
+            xs.WriteFloat(xe, nameof(m_newTargetGain), m_newTargetGain);
+            xs.WriteFloat(xe, nameof(m_onGain), m_onGain);
+            xs.WriteFloat(xe, nameof(m_offGain), m_offGain);
+            xs.WriteFloat(xe, nameof(m_limitAngleDegrees), m_limitAngleDegrees);
+            xs.WriteFloat(xe, nameof(m_limitAngleLeft), m_limitAngleLeft);
+            xs.WriteFloat(xe, nameof(m_limitAngleRight), m_limitAngleRight);
+            xs.WriteFloat(xe, nameof(m_limitAngleUp), m_limitAngleUp);
+            xs.WriteFloat(xe, nameof(m_limitAngleDown), m_limitAngleDown);
+            xs.WriteNumber(xe, nameof(m_headIndex), m_headIndex);
+            xs.WriteNumber(xe, nameof(m_neckIndex), m_neckIndex);
+            xs.WriteBoolean(xe, nameof(m_isOn), m_isOn);
+            xs.WriteBoolean(xe, nameof(m_individualLimitsOn), m_individualLimitsOn);
+            xs.WriteBoolean(xe, nameof(m_isTargetInsideLimitCone), m_isTargetInsideLimitCone);
+            xs.WriteVector4(xe, nameof(m_lookAtLastTargetWS), m_lookAtLastTargetWS);
+            xs.WriteFloat(xe, nameof(m_lookAtWeight), m_lookAtWeight);
+        }
+
+        public override bool Equals(object? obj)
+        {
+            return Equals(obj as hkbLookAtModifier);
+        }
+
+        public bool Equals(hkbLookAtModifier? other)
+        {
+            return HavokValueEquality.AreEqual(this, other);
+        }
+
+        public override int GetHashCode()
+        {
+            return HavokValueEquality.GetHashCode(this);
+        }
+    }
+}
+

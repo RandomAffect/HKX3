@@ -1,4 +1,4 @@
-# HKX2Library
+# HKX3
 
 A standalone customized version of Katalash's HKX2 library for Havok packfile deserialization and serialization used in DSMapStudio.
 
@@ -18,7 +18,7 @@ This fork modified classes for Skyrim SE hkx file.
 
 ### Command-line usage
 
-Use the .NET 8 SDK from the solution directory. Build `HKX2Library.sln` to produce `hkx-to-xml`, `xml-to-hkx`, `check-hkx`, and `sanitize-hkx` in the respective project output directories. Run each project with one input path.
+Use the .NET 8 SDK from the solution directory. Build `HKX3.sln` to produce `hkx-to-xml`, `xml-to-hkx`, `check-hkx`, and `sanitize-hkx` in the respective project output directories. Run each project with one input path.
 
 ```sh
 dotnet run --project hkx-to-xml -- "path/to/skeleton.hkx"
@@ -41,7 +41,7 @@ By default, NaNs, infinities, and unrepresentable string bytes stop sanitization
 
 For the converters and `sanitize-hkx`, exit status `0` indicates success or help (`-h` or `--help`), `1` indicates a processing or file error, and `2` indicates invalid arguments. Errors go to standard error.
 
-`check-hkx` checks Skyrim SE binary packfiles. It reports counts on standard output for NaNs, infinities, transform problems, unrepresentable string bytes, and structural problems. `-d` or `--diagnostic` adds the findings with byte offsets and object information where available. A fatal layout error marks the check incomplete. The checker covers headers, sections, fixups, and fields decoded by HKX2 and treats compressed or opaque buffers as bytes.
+`check-hkx` checks Skyrim SE binary packfiles. It reports counts on standard output for NaNs, infinities, transform problems, unrepresentable string bytes, and structural problems. `-d` or `--diagnostic` adds the findings with byte offsets and object information where available. A fatal layout error marks the check incomplete. The checker covers headers, sections, fixups, and fields decoded by HKX3 and treats compressed or opaque buffers as bytes.
 
 The float checks interpret `hkHalf` as the high 16 bits of a single-precision float. The transform checks report non-default stored W components and test the rotation for orthonormality with an absolute tolerance of `0.001`. [Havok SDK numeric types](https://github.com/nitaigao/engine-showcase/blob/master/etc/vendor/havok/Source/Common/Base/Types/hkBaseTypes.h#L384-L419) · [Havok SDK transform documentation](https://github.com/nitaigao/engine-showcase/blob/master/etc/vendor/havok/Source/Common/Base/Math/Matrix/hkTransform.h#L12-L17)
 
@@ -49,14 +49,14 @@ The float checks interpret `hkHalf` as the high 16 bits of a single-precision fl
 
 ### Library usage
 
-`git submodule add https://github.com/ret2end/HKX2Library <your-repo-dir>/some/path/HKX2Library`
+`git submodule add https://github.com/ret2end/HKX2Library <your-repo-dir>/some/path/HKX3`
 
 Then reference it in your solution and project.
 
 `Util.ReadHKX` and `Util.ReadXML` return a `PackFile`. Pass it to `Util.WriteHKX` or `Util.WriteXML`, or access its root object through `PackFile.Root`.
 
 ```C#
-using HKX2;
+using HKX3;
 using System.IO;
 
 PackFile pack = Util.UpdateHKXIdSidecar("skeleton.hkx");
@@ -74,16 +74,16 @@ The sidecar records every standalone binary definition, including disconnected o
 
 ### Technical details
 
-- `./HKX2/Autogen/` contains Havok classes generated from Skyrim class data dumped by an SKSE plugin. The exporter source is absent from this repository. Future exports need an exporter that emits [hkxBinaryMember.cs](HKX2/Autogen/hkxBinaryMember.cs) and the binary member annotations and follows the checked-in naming and visibility conventions.
-- With Python 3.9 or later, run `python3 tools/regenerate-model-equality.py` from this directory to regenerate equality and hashing after changing or refreshing the exported writers. Run it with `--check` to verify that the checked-in exports match. [Regeneration script](tools/regenerate-model-equality.py)
+- `./HKX3/Autogen/` contains Havok classes generated from Skyrim class data dumped by an SKSE plugin. The exporter source is absent from this repository. Future exports need an exporter that emits [hkxBinaryMember.cs](HKX3/Autogen/hkxBinaryMember.cs) and the binary member annotations and follows the checked-in naming and visibility conventions. Keep the nullable `rootPath` XML field when refreshing [hkbProjectStringData](HKX3/Autogen/hkbProjectStringData.cs).
+- With Python 3.9 or later, run `python3 tools/regenerate-model-equality.py` from this directory to normalize the exported namespace to `HKX3` and regenerate equality and hashing after changing or refreshing the exported writers. Run it with `--check` to verify that the checked-in exports match. [Regeneration script](tools/regenerate-model-equality.py)
 - The checked-in exports spell the acronyms `XML` and `HKX` in mixed-case identifiers and declare ignored array placeholders private. Fields preserved by the binary codecs retain their existing visibility.
-- `./HKX2/Manual/` contains separately maintained Havok classes. [hkbProjectStringData](HKX2/Manual/hkbProjectStringData.cs) owns its nullable `rootPath` XML field. The build uses this maintained definition when an export also contains the class.
+- `./HKX3/Manual/` contains separately maintained Havok classes.
 - `hkxBinaryMember` records whether an object-valued field or array element is a pointer, an inline value, or ignored by the binary writer. `PackFile.SortedObjects` reads these roles to determine which objects have standalone binary definitions.
 - Model equality and `GetHashCode` use the stored values, concrete types, signatures, and collection order. Pointer targets preserve sharing and cycles. Inline occurrences compare by value. Null and empty strings compare differently. Floating-point comparison uses .NET value semantics, which treat signed zeros alike and NaNs with different payload bits alike. Havok `hkHalf` values are decoded as the upper 16 bits of a single-precision float before comparison. Keep model graphs unchanged while using them as keys, and use the resulting hash codes only within the current process.
-- HKX2 XML emits named standalone definitions in `PackFile.SortedObjects` order. Definitions, pointer fields, and `toplevelobject` use the same persistent URIs. Inline objects remain embedded in their owning definitions.
-- For fields HKX2 treats as serialization-ignored, it emits a `SERIALIZE_IGNORED` comment and requires the matching comment if an XML value is supplied.
-- HKX2 XML uses `null="true"` on an empty `<hkparam>` or `<hkcstring>` to represent a null string pointer. Empty text without the attribute represents an empty string and retains a local fixup when written to HKX. Legacy scalar fields use `␀` for null, and `null="false"` preserves `␀` as literal XML text. Unmarked `␀` in a legacy array entry remains text. Binary NUL-terminated strings accept ASCII text without embedded NUL characters. HKX2 preserves `hkbProjectStringData.rootPath` and reads a legacy omission as null.
-- HKX2 XML uses invariant round-trip formatting for `float` and `Half`. NaN values use `NaN:<hex>` with eight hexadecimal digits for `float` or four for `Half`, preserving the exact bits.
+- HKX3 XML emits named standalone definitions in `PackFile.SortedObjects` order. Definitions, pointer fields, and `toplevelobject` use the same persistent URIs. Inline objects remain embedded in their owning definitions.
+- For fields HKX3 treats as serialization-ignored, it emits a `SERIALIZE_IGNORED` comment and requires the matching comment if an XML value is supplied.
+- HKX3 XML uses `null="true"` on an empty `<hkparam>` or `<hkcstring>` to represent a null string pointer. Empty text without the attribute represents an empty string and retains a local fixup when written to HKX. Legacy scalar fields use `␀` for null, and `null="false"` preserves `␀` as literal XML text. Unmarked `␀` in a legacy array entry remains text. Binary NUL-terminated strings accept ASCII text without embedded NUL characters. HKX3 preserves `hkbProjectStringData.rootPath` and reads a legacy omission as null.
+- HKX3 XML uses invariant round-trip formatting for `float` and `Half`. NaN values use `NaN:<hex>` with eight hexadecimal digits for `float` or four for `Half`, preserving the exact bits.
 - Opaque binary buffers use two-digit hexadecimal bytes in XML, with up to 32 bytes per line. Matrix3 and QSTransform parameters use an optional `wcomponents` attribute for binary lanes outside their standard XML tuples.
 - Havok's `hkTransform` represents a rigid rotation and translation. Its stored fourth components may contain arbitrary values, and Havok's rigid-transform math assumes `M14 = M24 = M34 = 0` and `M44 = 1`. Set those defaults on the matrix before using the stored transform directly as an affine 4×4 matrix. HKX and XML reads and writes preserve the model's stored values. Transform XML uses an optional `wcomponents` attribute for the four values outside its XYZ tuples, with the Havok defaults when the attribute is absent. [Havok SDK documentation](https://github.com/nitaigao/engine-showcase/blob/master/etc/vendor/havok/Source/Common/Base/Math/Matrix/hkTransform.h#L13-L18)
 - `Util.ReadXML` restores `classversion`, `contentsversion`, `usertag`, `flags`, and `maxpredicate` on a copy of the supplied binary header and uses the supplied values for any missing attributes. The supplied header selects the binary layout. Reachable named definitions retain document order, and XML IDs resolve references.

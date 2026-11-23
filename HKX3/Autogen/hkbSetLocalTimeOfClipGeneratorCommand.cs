@@ -1,0 +1,72 @@
+using System;
+using System.Xml.Linq;
+
+namespace HKX3
+{
+    // hkbSetLocalTimeOfClipGeneratorCommand Signatire: 0xfab12b45 size: 32 flags: FLAGS_NONE
+
+    // m_characterId m_class:  Type.TYPE_UINT64 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
+    // m_localTime m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 
+    // m_nodeId m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 28 flags: FLAGS_NONE enum: 
+    public partial class hkbSetLocalTimeOfClipGeneratorCommand : hkReferencedObject, IEquatable<hkbSetLocalTimeOfClipGeneratorCommand?>
+    {
+        [field: HavokValueMember]
+        public ulong m_characterId { set; get; }
+        [field: HavokValueMember]
+        public float m_localTime { set; get; }
+        [field: HavokValueMember]
+        public short m_nodeId { set; get; }
+
+        public override uint Signature { set; get; } = 0xfab12b45;
+
+        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        {
+            base.Read(des, br);
+            m_characterId = br.ReadUInt64();
+            m_localTime = br.ReadSingle();
+            m_nodeId = br.ReadInt16();
+            br.Position += 2;
+        }
+
+        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        {
+            base.Write(s, bw);
+            bw.WriteUInt64(m_characterId);
+            bw.WriteSingle(m_localTime);
+            bw.WriteInt16(m_nodeId);
+            bw.Position += 2;
+        }
+
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        {
+            base.ReadXML(xd, xe);
+            m_characterId = xd.ReadUInt64(xe, nameof(m_characterId));
+            m_localTime = xd.ReadSingle(xe, nameof(m_localTime));
+            m_nodeId = xd.ReadInt16(xe, nameof(m_nodeId));
+        }
+
+        public override void WriteXML(XMLSerializer xs, XElement xe)
+        {
+            base.WriteXML(xs, xe);
+            xs.WriteNumber(xe, nameof(m_characterId), m_characterId);
+            xs.WriteFloat(xe, nameof(m_localTime), m_localTime);
+            xs.WriteNumber(xe, nameof(m_nodeId), m_nodeId);
+        }
+
+        public override bool Equals(object? obj)
+        {
+            return Equals(obj as hkbSetLocalTimeOfClipGeneratorCommand);
+        }
+
+        public bool Equals(hkbSetLocalTimeOfClipGeneratorCommand? other)
+        {
+            return HavokValueEquality.AreEqual(this, other);
+        }
+
+        public override int GetHashCode()
+        {
+            return HavokValueEquality.GetHashCode(this);
+        }
+    }
+}
+

@@ -12,6 +12,7 @@ import tempfile
 from hkx_model_members import annotate_model_members
 
 
+EXPORT_NAMESPACE = re.compile(r"^(\ufeff?namespace )HKX2\b", re.MULTILINE)
 MODEL = re.compile(r"^    public partial class (\w+) : [^\n]+, IEquatable<(\w+)\?>$", re.MULTILINE)
 EQUALITY_METHOD = re.compile(r"^        public (?:override )?(?:bool Equals|int GetHashCode)\(", re.MULTILINE)
 OBJECT_EQUALS = re.compile(
@@ -73,16 +74,15 @@ def main() -> int:
     args = parser.parse_args(arguments)
 
     project = Path(__file__).resolve().parents[1]
-    autogen = project / "HKX2" / "Autogen"
+    autogen = project / "HKX3" / "Autogen"
     pending_updates = []
     model_count = 0
     updated_count = 0
     try:
         if not autogen.resolve().is_relative_to(project):
             raise ValueError("Autogen resolves outside the project")
-        for path in sorted(autogen.glob("*.cs")):
-            if path.name == "hkxBinaryMember.cs":
-                continue
+        paths = sorted(autogen.rglob("*.cs"))
+        for path in paths:
             if path.is_symlink():
                 raise ValueError(f"refusing to process symbolic link {path.name}")
             source = path.read_bytes().decode("utf-8")
@@ -90,10 +90,13 @@ def main() -> int:
             normalized = source.replace("\r\n", "\n")
             if "\r" in normalized or (newline == "\r\n" and "\n" in source.replace("\r\n", "")):
                 raise ValueError(f"{path.name} has unsupported mixed line endings")
-            updated = regenerate(normalized, path).replace("\n", newline)
+            normalized = EXPORT_NAMESPACE.sub(r"\g<1>HKX3", normalized)
+            if path.parent == autogen and path.name != "hkxBinaryMember.cs":
+                normalized = regenerate(normalized, path)
+                model_count += 1
+            updated = normalized.replace("\n", newline)
             if updated != source:
                 pending_updates.append((path, updated.encode("utf-8")))
-            model_count += 1
         if model_count == 0:
             raise ValueError("no exported model classes found")
         if not args.check:
@@ -107,9 +110,9 @@ def main() -> int:
         return 2
 
     if args.check and pending_updates:
-        print(f"{len(pending_updates)} of {model_count} generated model files need regeneration", file=sys.stderr)
+        print(f"{len(pending_updates)} of {len(paths)} generated C# files need regeneration", file=sys.stderr)
         return 1
-    print(f"{model_count} generated model files checked, {updated_count} updated")
+    print(f"{len(paths)} generated C# files checked, {updated_count} updated")
     return 0
 
 

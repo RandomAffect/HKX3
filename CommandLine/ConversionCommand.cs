@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Runtime.ExceptionServices;
 
-namespace HKX2.CommandLine;
+namespace HKX3.CommandLine;
 
 internal static class ConversionCommand
 {

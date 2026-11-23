@@ -1,0 +1,52 @@
+using System;
+using System.Xml.Linq;
+
+namespace HKX3
+{
+    // hkbVariableValue Signatire: 0xb99bd6a size: 4 flags: FLAGS_NONE
+
+    // m_value m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
+    public partial class hkbVariableValue : IHavokObject, IEquatable<hkbVariableValue?>
+    {
+        [field: HavokValueMember]
+        public int m_value { set; get; }
+
+        public virtual uint Signature { set; get; } = 0xb99bd6a;
+
+        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        {
+            m_value = br.ReadInt32();
+        }
+
+        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        {
+            bw.WriteInt32(m_value);
+        }
+
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        {
+            m_value = xd.ReadInt32(xe, nameof(m_value));
+        }
+
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        {
+            xs.WriteNumber(xe, nameof(m_value), m_value);
+        }
+
+        public override bool Equals(object? obj)
+        {
+            return Equals(obj as hkbVariableValue);
+        }
+
+        public bool Equals(hkbVariableValue? other)
+        {
+            return HavokValueEquality.AreEqual(this, other);
+        }
+
+        public override int GetHashCode()
+        {
+            return HavokValueEquality.GetHashCode(this);
+        }
+    }
+}
+

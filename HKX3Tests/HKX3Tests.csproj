@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CompareNETObjects" Version="4.78.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.3.2" />
+    <PackageReference Include="MSTest.TestAdapter" Version="2.2.10" />
+    <PackageReference Include="MSTest.TestFramework" Version="2.2.10" />
+    <PackageReference Include="coverlet.collector" Version="3.1.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="WorkspaceDataDirectory" Value="$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../data'))" />
+    <ProjectReference Include="..\HKX3\HKX3.csproj" />
+    <ProjectReference Include="..\hkx-to-xml\hkx-to-xml.csproj" />
+    <ProjectReference Include="..\xml-to-hkx\xml-to-hkx.csproj" />
+    <ProjectReference Include="..\check-hkx\check-hkx.csproj" />
+    <ProjectReference Include="..\sanitize-hkx\sanitize-hkx.csproj" />
+  </ItemGroup>
+
+</Project>

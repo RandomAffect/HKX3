@@ -1,0 +1,75 @@
+using System;
+using System.Xml.Linq;
+
+namespace HKX3
+{
+    // hkClassEnum Signatire: 0x8a3609cf size: 40 flags: FLAGS_NONE
+
+    // m_name m_class:  Type.TYPE_CSTRING Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
+    // m_items m_class: hkClassEnumItem Type.TYPE_SIMPLEARRAY Type.TYPE_STRUCT arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
+    // m_attributes m_class: hkCustomAttributes Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 24 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
+    // m_flags m_class:  Type.TYPE_FLAGS Type.TYPE_UINT32 arrSize: 0 offset: 32 flags: FLAGS_NONE enum: FlagValues
+    public partial class hkClassEnum : IHavokObject, IEquatable<hkClassEnum?>
+    {
+        [field: HavokValueMember]
+        public string m_name { set; get; } = "";
+        public object? m_items { set; get; }
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
+        private hkCustomAttributes? m_attributes { set; get; }
+        [field: HavokValueMember]
+        public uint m_flags { set; get; }
+
+        public virtual uint Signature { set; get; } = 0x8a3609cf;
+
+        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        {
+            m_name = des.ReadCString(br);
+            throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            m_attributes = des.ReadClassPointer<hkCustomAttributes>(br);
+            m_flags = br.ReadUInt32();
+            br.Position += 4;
+        }
+
+        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        {
+            s.WriteCString(bw, m_name);
+            throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            s.WriteClassPointer(bw, m_attributes);
+            bw.WriteUInt32(m_flags);
+            bw.Position += 4;
+        }
+
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        {
+            m_name = xd.ReadString(xe, nameof(m_name));
+            throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            xd.ReadEmptyPointer(xe, nameof(m_attributes));
+            m_flags = xd.ReadFlag<FlagValues, uint>(xe, nameof(m_flags));
+        }
+
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        {
+            xs.WriteString(xe, nameof(m_name), m_name);
+            throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            xs.WriteEmptyPointer(xe, nameof(m_attributes));
+            xs.WriteFlag<FlagValues, uint>(xe, nameof(m_flags), m_flags);
+        }
+
+        public override bool Equals(object? obj)
+        {
+            return Equals(obj as hkClassEnum);
+        }
+
+        public bool Equals(hkClassEnum? other)
+        {
+            return HavokValueEquality.AreEqual(this, other);
+        }
+
+        public override int GetHashCode()
+        {
+            return HavokValueEquality.GetHashCode(this);
+        }
+    }
+}
+
