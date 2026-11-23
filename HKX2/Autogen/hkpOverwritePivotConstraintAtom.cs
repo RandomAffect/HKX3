@@ -8,6 +8,7 @@ namespace HKX2
     // m_copyToPivotBFromPivotA m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 2 flags: FLAGS_NONE enum: 
     public partial class hkpOverwritePivotConstraintAtom : hkpConstraintAtom, IEquatable<hkpOverwritePivotConstraintAtom?>
     {
+        [field: HavokValueMember]
         public byte m_copyToPivotBFromPivotA { set; get; }
 
         public override uint Signature { set; get; } = 0x1f11b467;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkpOverwritePivotConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_copyToPivotBFromPivotA.Equals(other.m_copyToPivotBFromPivotA) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_copyToPivotBFromPivotA);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

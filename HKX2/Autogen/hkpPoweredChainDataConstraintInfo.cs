@@ -15,12 +15,18 @@ namespace HKX2
     // m_switchBodies m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 
     public partial class hkpPoweredChainDataConstraintInfo : IHavokObject, IEquatable<hkpPoweredChainDataConstraintInfo?>
     {
+        [field: HavokValueMember]
         public Vector4 m_pivotInA { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_pivotInB { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_aTc { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_bTc { set; get; }
         [HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [HavokValueMember]
         public hkpConstraintMotor?[] m_motors = new hkpConstraintMotor?[3];
+        [field: HavokValueMember]
         public bool m_switchBodies { set; get; }
 
         public virtual uint Signature { set; get; } = 0xf88aee25;
@@ -74,27 +80,12 @@ namespace HKX2
 
         public bool Equals(hkpPoweredChainDataConstraintInfo? other)
         {
-            return other is not null &&
-                   m_pivotInA.Equals(other.m_pivotInA) &&
-                   m_pivotInB.Equals(other.m_pivotInB) &&
-                   m_aTc.Equals(other.m_aTc) &&
-                   m_bTc.Equals(other.m_bTc) &&
-                   m_motors.SequenceEqual(other.m_motors) &&
-                   m_switchBodies.Equals(other.m_switchBodies) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_pivotInA);
-            hashcode.Add(m_pivotInB);
-            hashcode.Add(m_aTc);
-            hashcode.Add(m_bTc);
-            hashcode.Add(m_motors.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_switchBodies);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

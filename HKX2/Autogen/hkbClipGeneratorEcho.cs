@@ -10,8 +10,11 @@ namespace HKX2
     // m_dwdt m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkbClipGeneratorEcho : IHavokObject, IEquatable<hkbClipGeneratorEcho?>
     {
+        [field: HavokValueMember]
         public float m_offsetLocalTime { set; get; }
+        [field: HavokValueMember]
         public float m_weight { set; get; }
+        [field: HavokValueMember]
         public float m_dwdt { set; get; }
 
         public virtual uint Signature { set; get; } = 0x750edf40;
@@ -53,21 +56,12 @@ namespace HKX2
 
         public bool Equals(hkbClipGeneratorEcho? other)
         {
-            return other is not null &&
-                   m_offsetLocalTime.Equals(other.m_offsetLocalTime) &&
-                   m_weight.Equals(other.m_weight) &&
-                   m_dwdt.Equals(other.m_dwdt) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_offsetLocalTime);
-            hashcode.Add(m_weight);
-            hashcode.Add(m_dwdt);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

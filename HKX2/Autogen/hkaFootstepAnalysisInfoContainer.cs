@@ -11,6 +11,7 @@ namespace HKX2
     public partial class hkaFootstepAnalysisInfoContainer : hkReferencedObject, IEquatable<hkaFootstepAnalysisInfoContainer?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkaFootstepAnalysisInfo> m_previewInfo { set; get; } = Array.Empty<hkaFootstepAnalysisInfo>();
 
         public override uint Signature { set; get; } = 0x1d81207c;
@@ -46,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkaFootstepAnalysisInfoContainer? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_previewInfo.SequenceEqual(other.m_previewInfo) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_previewInfo.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

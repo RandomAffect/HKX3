@@ -13,9 +13,13 @@ namespace HKX2
     public partial class hkpTransformShape : hkpShape, IEquatable<hkpTransformShape?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpSingleShapeContainer m_childShape { set; get; } = new();
+        [field: HavokValueMember]
         private int m_childShapeSize { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_rotation { set; get; }
+        [field: HavokValueMember]
         public Matrix4x4 m_transform { set; get; }
 
         public override uint Signature { set; get; } = 0x787ef513;
@@ -65,23 +69,12 @@ namespace HKX2
 
         public bool Equals(hkpTransformShape? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_childShape is null && other.m_childShape is null) || (m_childShape is not null && other.m_childShape is not null && m_childShape.Equals((IHavokObject)other.m_childShape))) &&
-                   m_rotation.Equals(other.m_rotation) &&
-                   m_transform.Equals(other.m_transform) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_childShape);
-            hashcode.Add(m_rotation);
-            hashcode.Add(m_transform);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

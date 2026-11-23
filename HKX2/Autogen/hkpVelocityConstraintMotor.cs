@@ -10,8 +10,11 @@ namespace HKX2
     // m_useVelocityTargetFromConstraintTargets m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
     public partial class hkpVelocityConstraintMotor : hkpLimitedForceConstraintMotor, IEquatable<hkpVelocityConstraintMotor?>
     {
+        [field: HavokValueMember]
         public float m_tau { set; get; }
+        [field: HavokValueMember]
         public float m_velocityTarget { set; get; }
+        [field: HavokValueMember]
         public bool m_useVelocityTargetFromConstraintTargets { set; get; }
 
         public override uint Signature { set; get; } = 0xfca2fcc3;
@@ -57,23 +60,12 @@ namespace HKX2
 
         public bool Equals(hkpVelocityConstraintMotor? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_tau.Equals(other.m_tau) &&
-                   m_velocityTarget.Equals(other.m_velocityTarget) &&
-                   m_useVelocityTargetFromConstraintTargets.Equals(other.m_useVelocityTargetFromConstraintTargets) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_tau);
-            hashcode.Add(m_velocityTarget);
-            hashcode.Add(m_useVelocityTargetFromConstraintTargets);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

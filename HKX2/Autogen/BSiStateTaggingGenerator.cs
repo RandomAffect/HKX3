@@ -11,8 +11,11 @@ namespace HKX2
     public partial class BSiStateTaggingGenerator : hkbGenerator, IEquatable<BSiStateTaggingGenerator?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbGenerator? m_pDefaultGenerator { set; get; }
+        [field: HavokValueMember]
         public int m_iStateToSetAs { set; get; }
+        [field: HavokValueMember]
         public int m_iPriority { set; get; }
 
         public override uint Signature { set; get; } = 0xf0826fc1;
@@ -58,23 +61,12 @@ namespace HKX2
 
         public bool Equals(BSiStateTaggingGenerator? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_pDefaultGenerator is null && other.m_pDefaultGenerator is null) || (m_pDefaultGenerator is not null && other.m_pDefaultGenerator is not null && m_pDefaultGenerator.Equals((IHavokObject)other.m_pDefaultGenerator))) &&
-                   m_iStateToSetAs.Equals(other.m_iStateToSetAs) &&
-                   m_iPriority.Equals(other.m_iPriority) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_pDefaultGenerator);
-            hashcode.Add(m_iStateToSetAs);
-            hashcode.Add(m_iPriority);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -15,12 +15,18 @@ namespace HKX2
     // m_bLooping m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 109 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BGSGamebryoSequenceGenerator : hkbGenerator, IEquatable<BGSGamebryoSequenceGenerator?>
     {
+        [field: HavokValueMember]
         public string m_pSequence { set; get; } = "";
+        [field: HavokValueMember]
         public sbyte m_eBlendModeFunction { set; get; }
+        [field: HavokValueMember]
         public float m_fPercent { set; get; }
         private IList<object> m_events { set; get; } = Array.Empty<object>();
+        [field: HavokValueMember]
         private float m_fTime { set; get; }
+        [field: HavokValueMember]
         private bool m_bDelayedActivate { set; get; }
+        [field: HavokValueMember]
         private bool m_bLooping { set; get; }
 
         public override uint Signature { set; get; } = 0xc8df2d77;
@@ -84,23 +90,12 @@ namespace HKX2
 
         public bool Equals(BGSGamebryoSequenceGenerator? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   (m_pSequence is null && other.m_pSequence is null || m_pSequence == other.m_pSequence || m_pSequence is null && other.m_pSequence == "" || m_pSequence == "" && other.m_pSequence is null) &&
-                   m_eBlendModeFunction.Equals(other.m_eBlendModeFunction) &&
-                   m_fPercent.Equals(other.m_fPercent) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_pSequence);
-            hashcode.Add(m_eBlendModeFunction);
-            hashcode.Add(m_fPercent);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

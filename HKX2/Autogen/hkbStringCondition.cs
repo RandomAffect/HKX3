@@ -8,6 +8,7 @@ namespace HKX2
     // m_conditionString m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbStringCondition : hkbCondition, IEquatable<hkbStringCondition?>
     {
+        [field: HavokValueMember]
         public string m_conditionString { set; get; } = "";
 
         public override uint Signature { set; get; } = 0x5ab50487;
@@ -43,19 +44,12 @@ namespace HKX2
 
         public bool Equals(hkbStringCondition? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   (m_conditionString is null && other.m_conditionString is null || m_conditionString == other.m_conditionString || m_conditionString is null && other.m_conditionString == "" || m_conditionString == "" && other.m_conditionString is null) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_conditionString);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

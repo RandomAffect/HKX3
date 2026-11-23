@@ -38,36 +38,59 @@ namespace HKX2
     public partial class hkbStateMachine : hkbGenerator, IEquatable<hkbStateMachine?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbEvent m_eventToSendWhenStateOrTransitionChanges { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbStateChooser? m_startStateChooser { set; get; }
+        [field: HavokValueMember]
         public int m_startStateId { set; get; }
+        [field: HavokValueMember]
         public int m_returnToPreviousStateEventId { set; get; }
+        [field: HavokValueMember]
         public int m_randomTransitionEventId { set; get; }
+        [field: HavokValueMember]
         public int m_transitionToNextHigherStateEventId { set; get; }
+        [field: HavokValueMember]
         public int m_transitionToNextLowerStateEventId { set; get; }
+        [field: HavokValueMember]
         public int m_syncVariableIndex { set; get; }
+        [field: HavokValueMember]
         private int m_currentStateId { set; get; }
+        [field: HavokValueMember]
         public bool m_wrapAroundStateId { set; get; }
+        [field: HavokValueMember]
         public sbyte m_maxSimultaneousTransitions { set; get; }
+        [field: HavokValueMember]
         public sbyte m_startStateMode { set; get; }
+        [field: HavokValueMember]
         public sbyte m_selfTransitionMode { set; get; }
+        [field: HavokValueMember]
         private bool m_isActive { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkbStateMachineStateInfo> m_states { set; get; } = Array.Empty<hkbStateMachineStateInfo>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbStateMachineTransitionInfoArray? m_wildcardTransitions { set; get; }
         private object? m_stateIdToIndexMap { set; get; }
         private IList<object> m_activeTransitions { set; get; } = Array.Empty<object>();
         private IList<object> m_transitionFlags { set; get; } = Array.Empty<object>();
         private IList<object> m_wildcardTransitionFlags { set; get; } = Array.Empty<object>();
         private IList<object> m_delayedTransitions { set; get; } = Array.Empty<object>();
+        [field: HavokValueMember]
         private float m_timeInState { set; get; }
+        [field: HavokValueMember]
         private float m_lastLocalTime { set; get; }
+        [field: HavokValueMember]
         private int m_previousStateId { set; get; }
+        [field: HavokValueMember]
         private int m_nextStartStateIndexOverride { set; get; }
+        [field: HavokValueMember]
         private bool m_stateOrTransitionChanged { set; get; }
+        [field: HavokValueMember]
         private bool m_echoNextUpdate { set; get; }
+        [field: HavokValueMember]
         private ushort m_sCurrentStateIndexAndEntered { set; get; }
 
         public override uint Signature { set; get; } = 0x816c1dcb;
@@ -215,45 +238,12 @@ namespace HKX2
 
         public bool Equals(hkbStateMachine? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_eventToSendWhenStateOrTransitionChanges is null && other.m_eventToSendWhenStateOrTransitionChanges is null) || (m_eventToSendWhenStateOrTransitionChanges is not null && other.m_eventToSendWhenStateOrTransitionChanges is not null && m_eventToSendWhenStateOrTransitionChanges.Equals((IHavokObject)other.m_eventToSendWhenStateOrTransitionChanges))) &&
-                   ((m_startStateChooser is null && other.m_startStateChooser is null) || (m_startStateChooser is not null && other.m_startStateChooser is not null && m_startStateChooser.Equals((IHavokObject)other.m_startStateChooser))) &&
-                   m_startStateId.Equals(other.m_startStateId) &&
-                   m_returnToPreviousStateEventId.Equals(other.m_returnToPreviousStateEventId) &&
-                   m_randomTransitionEventId.Equals(other.m_randomTransitionEventId) &&
-                   m_transitionToNextHigherStateEventId.Equals(other.m_transitionToNextHigherStateEventId) &&
-                   m_transitionToNextLowerStateEventId.Equals(other.m_transitionToNextLowerStateEventId) &&
-                   m_syncVariableIndex.Equals(other.m_syncVariableIndex) &&
-                   m_wrapAroundStateId.Equals(other.m_wrapAroundStateId) &&
-                   m_maxSimultaneousTransitions.Equals(other.m_maxSimultaneousTransitions) &&
-                   m_startStateMode.Equals(other.m_startStateMode) &&
-                   m_selfTransitionMode.Equals(other.m_selfTransitionMode) &&
-                   m_states.SequenceEqual(other.m_states) &&
-                   ((m_wildcardTransitions is null && other.m_wildcardTransitions is null) || (m_wildcardTransitions is not null && other.m_wildcardTransitions is not null && m_wildcardTransitions.Equals((IHavokObject)other.m_wildcardTransitions))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_eventToSendWhenStateOrTransitionChanges);
-            hashcode.Add(m_startStateChooser);
-            hashcode.Add(m_startStateId);
-            hashcode.Add(m_returnToPreviousStateEventId);
-            hashcode.Add(m_randomTransitionEventId);
-            hashcode.Add(m_transitionToNextHigherStateEventId);
-            hashcode.Add(m_transitionToNextLowerStateEventId);
-            hashcode.Add(m_syncVariableIndex);
-            hashcode.Add(m_wrapAroundStateId);
-            hashcode.Add(m_maxSimultaneousTransitions);
-            hashcode.Add(m_startStateMode);
-            hashcode.Add(m_selfTransitionMode);
-            hashcode.Add(m_states.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_wildcardTransitions);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

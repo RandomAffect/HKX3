@@ -8,6 +8,7 @@ namespace HKX2
     // m_id m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 0 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpBroadPhaseHandle : IHavokObject, IEquatable<hkpBroadPhaseHandle?>
     {
+        [field: HavokValueMember]
         private uint m_id { set; get; }
 
         public virtual uint Signature { set; get; } = 0x940569dc;
@@ -39,16 +40,12 @@ namespace HKX2
 
         public bool Equals(hkpBroadPhaseHandle? other)
         {
-            return other is not null &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

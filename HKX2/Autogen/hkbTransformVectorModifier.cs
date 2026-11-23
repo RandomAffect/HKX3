@@ -16,13 +16,21 @@ namespace HKX2
     // m_computeOnModify m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 147 flags: FLAGS_NONE enum: 
     public partial class hkbTransformVectorModifier : hkbModifier, IEquatable<hkbTransformVectorModifier?>
     {
+        [field: HavokValueMember]
         public Quaternion m_rotation { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_translation { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_vectorIn { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_vectorOut { set; get; }
+        [field: HavokValueMember]
         public bool m_rotateOnly { set; get; }
+        [field: HavokValueMember]
         public bool m_inverse { set; get; }
+        [field: HavokValueMember]
         public bool m_computeOnActivate { set; get; }
+        [field: HavokValueMember]
         public bool m_computeOnModify { set; get; }
 
         public override uint Signature { set; get; } = 0xf93e0e24;
@@ -88,33 +96,12 @@ namespace HKX2
 
         public bool Equals(hkbTransformVectorModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_rotation.Equals(other.m_rotation) &&
-                   m_translation.Equals(other.m_translation) &&
-                   m_vectorIn.Equals(other.m_vectorIn) &&
-                   m_vectorOut.Equals(other.m_vectorOut) &&
-                   m_rotateOnly.Equals(other.m_rotateOnly) &&
-                   m_inverse.Equals(other.m_inverse) &&
-                   m_computeOnActivate.Equals(other.m_computeOnActivate) &&
-                   m_computeOnModify.Equals(other.m_computeOnModify) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_rotation);
-            hashcode.Add(m_translation);
-            hashcode.Add(m_vectorIn);
-            hashcode.Add(m_vectorOut);
-            hashcode.Add(m_rotateOnly);
-            hashcode.Add(m_inverse);
-            hashcode.Add(m_computeOnActivate);
-            hashcode.Add(m_computeOnModify);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -12,10 +12,13 @@ namespace HKX2
     public partial class hkpCdBody : IHavokObject, IEquatable<hkpCdBody?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpShape? m_shape { set; get; }
+        [field: HavokValueMember]
         public uint m_shapeKey { set; get; }
         private object? m_motion { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         private hkpCdBody? m_parent { set; get; }
 
         public virtual uint Signature { set; get; } = 0x54a4b841;
@@ -61,19 +64,12 @@ namespace HKX2
 
         public bool Equals(hkpCdBody? other)
         {
-            return other is not null &&
-                   ((m_shape is null && other.m_shape is null) || (m_shape is not null && other.m_shape is not null && m_shape.Equals((IHavokObject)other.m_shape))) &&
-                   m_shapeKey.Equals(other.m_shapeKey) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_shape);
-            hashcode.Add(m_shapeKey);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

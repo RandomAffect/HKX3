@@ -11,6 +11,7 @@ namespace HKX2
     {
         private object? m_buildJacobianFunc { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpConstraintData? m_constraintData { set; get; }
 
         public override uint Signature { set; get; } = 0x87a4f31b;
@@ -52,19 +53,12 @@ namespace HKX2
 
         public bool Equals(hkpBridgeConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_constraintData is null && other.m_constraintData is null) || (m_constraintData is not null && other.m_constraintData is not null && m_constraintData.Equals((IHavokObject)other.m_constraintData))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_constraintData);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

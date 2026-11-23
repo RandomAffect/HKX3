@@ -9,6 +9,7 @@ namespace HKX2
     // m_behavior m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 80 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbBehaviorReferenceGenerator : hkbGenerator, IEquatable<hkbBehaviorReferenceGenerator?>
     {
+        [field: HavokValueMember]
         public string m_behaviorName { set; get; } = "";
         private object? m_behavior { set; get; }
 
@@ -49,19 +50,12 @@ namespace HKX2
 
         public bool Equals(hkbBehaviorReferenceGenerator? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   (m_behaviorName is null && other.m_behaviorName is null || m_behaviorName == other.m_behaviorName || m_behaviorName is null && other.m_behaviorName == "" || m_behaviorName == "" && other.m_behaviorName is null) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_behaviorName);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

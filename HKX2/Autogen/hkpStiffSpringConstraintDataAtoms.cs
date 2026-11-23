@@ -10,8 +10,10 @@ namespace HKX2
     public partial class hkpStiffSpringConstraintDataAtoms : IHavokObject, IEquatable<hkpStiffSpringConstraintDataAtoms?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpSetLocalTranslationsConstraintAtom m_pivots { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpStiffSpringConstraintAtom m_spring { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0x207eb376;
@@ -49,19 +51,12 @@ namespace HKX2
 
         public bool Equals(hkpStiffSpringConstraintDataAtoms? other)
         {
-            return other is not null &&
-                   ((m_pivots is null && other.m_pivots is null) || (m_pivots is not null && other.m_pivots is not null && m_pivots.Equals((IHavokObject)other.m_pivots))) &&
-                   ((m_spring is null && other.m_spring is null) || (m_spring is not null && other.m_spring is not null && m_spring.Equals((IHavokObject)other.m_spring))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_pivots);
-            hashcode.Add(m_spring);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

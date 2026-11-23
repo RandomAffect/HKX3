@@ -11,8 +11,11 @@ namespace HKX2
     // m_z m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkpConvexVerticesShapeFourVectors : IHavokObject, IEquatable<hkpConvexVerticesShapeFourVectors?>
     {
+        [field: HavokValueMember]
         public Vector4 m_x { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_y { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_z { set; get; }
 
         public virtual uint Signature { set; get; } = 0x3d80c5bf;
@@ -52,21 +55,12 @@ namespace HKX2
 
         public bool Equals(hkpConvexVerticesShapeFourVectors? other)
         {
-            return other is not null &&
-                   m_x.Equals(other.m_x) &&
-                   m_y.Equals(other.m_y) &&
-                   m_z.Equals(other.m_z) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_x);
-            hashcode.Add(m_y);
-            hashcode.Add(m_z);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

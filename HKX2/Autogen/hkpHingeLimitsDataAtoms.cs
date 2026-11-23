@@ -11,10 +11,13 @@ namespace HKX2
     public partial class hkpHingeLimitsDataAtoms : IHavokObject, IEquatable<hkpHingeLimitsDataAtoms?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpSetLocalRotationsConstraintAtom m_rotations { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpAngLimitConstraintAtom m_angLimit { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkp2dAngConstraintAtom m_2dAng { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0x555876ff;
@@ -56,21 +59,12 @@ namespace HKX2
 
         public bool Equals(hkpHingeLimitsDataAtoms? other)
         {
-            return other is not null &&
-                   ((m_rotations is null && other.m_rotations is null) || (m_rotations is not null && other.m_rotations is not null && m_rotations.Equals((IHavokObject)other.m_rotations))) &&
-                   ((m_angLimit is null && other.m_angLimit is null) || (m_angLimit is not null && other.m_angLimit is not null && m_angLimit.Equals((IHavokObject)other.m_angLimit))) &&
-                   ((m_2dAng is null && other.m_2dAng is null) || (m_2dAng is not null && other.m_2dAng is not null && m_2dAng.Equals((IHavokObject)other.m_2dAng))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_rotations);
-            hashcode.Add(m_angLimit);
-            hashcode.Add(m_2dAng);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

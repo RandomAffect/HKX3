@@ -14,11 +14,16 @@ namespace HKX2
     // m_blendHint m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 64 flags: FLAGS_NONE enum: BlendHint
     public partial class hkaAnimationBinding : hkReferencedObject, IEquatable<hkaAnimationBinding?>
     {
+        [field: HavokValueMember]
         public string m_originalSkeletonName { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkaAnimation? m_animation { set; get; }
+        [field: HavokValueMember]
         public IList<short> m_transformTrackToBoneIndices { set; get; } = Array.Empty<short>();
+        [field: HavokValueMember]
         public IList<short> m_floatTrackToFloatSlotIndices { set; get; } = Array.Empty<short>();
+        [field: HavokValueMember]
         public sbyte m_blendHint { set; get; }
 
         public override uint Signature { set; get; } = 0x66eac971;
@@ -72,27 +77,12 @@ namespace HKX2
 
         public bool Equals(hkaAnimationBinding? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   (m_originalSkeletonName is null && other.m_originalSkeletonName is null || m_originalSkeletonName == other.m_originalSkeletonName || m_originalSkeletonName is null && other.m_originalSkeletonName == "" || m_originalSkeletonName == "" && other.m_originalSkeletonName is null) &&
-                   ((m_animation is null && other.m_animation is null) || (m_animation is not null && other.m_animation is not null && m_animation.Equals((IHavokObject)other.m_animation))) &&
-                   m_transformTrackToBoneIndices.SequenceEqual(other.m_transformTrackToBoneIndices) &&
-                   m_floatTrackToFloatSlotIndices.SequenceEqual(other.m_floatTrackToFloatSlotIndices) &&
-                   m_blendHint.Equals(other.m_blendHint) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_originalSkeletonName);
-            hashcode.Add(m_animation);
-            hashcode.Add(m_transformTrackToBoneIndices.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_floatTrackToFloatSlotIndices.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_blendHint);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

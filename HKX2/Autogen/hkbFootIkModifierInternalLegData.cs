@@ -10,6 +10,7 @@ namespace HKX2
     // m_footIkSolver m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 16 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbFootIkModifierInternalLegData : IHavokObject, IEquatable<hkbFootIkModifierInternalLegData?>
     {
+        [field: HavokValueMember]
         public Vector4 m_groundPosition { set; get; }
         private object? m_footIkSolver { set; get; }
 
@@ -48,17 +49,12 @@ namespace HKX2
 
         public bool Equals(hkbFootIkModifierInternalLegData? other)
         {
-            return other is not null &&
-                   m_groundPosition.Equals(other.m_groundPosition) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_groundPosition);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

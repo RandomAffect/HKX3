@@ -15,12 +15,19 @@ namespace HKX2
     // m_extrusion m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 
     public partial class hkpTriangleShape : hkpConvexShape, IEquatable<hkpTriangleShape?>
     {
+        [field: HavokValueMember]
         public ushort m_weldingInfo { set; get; }
+        [field: HavokValueMember]
         public byte m_weldingType { set; get; }
+        [field: HavokValueMember]
         public byte m_isExtruded { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_vertexA { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_vertexB { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_vertexC { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_extrusion { set; get; }
 
         public override uint Signature { set; get; } = 0x95ad1a25;
@@ -82,31 +89,12 @@ namespace HKX2
 
         public bool Equals(hkpTriangleShape? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_weldingInfo.Equals(other.m_weldingInfo) &&
-                   m_weldingType.Equals(other.m_weldingType) &&
-                   m_isExtruded.Equals(other.m_isExtruded) &&
-                   m_vertexA.Equals(other.m_vertexA) &&
-                   m_vertexB.Equals(other.m_vertexB) &&
-                   m_vertexC.Equals(other.m_vertexC) &&
-                   m_extrusion.Equals(other.m_extrusion) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_weldingInfo);
-            hashcode.Add(m_weldingType);
-            hashcode.Add(m_isExtruded);
-            hashcode.Add(m_vertexA);
-            hashcode.Add(m_vertexB);
-            hashcode.Add(m_vertexC);
-            hashcode.Add(m_extrusion);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

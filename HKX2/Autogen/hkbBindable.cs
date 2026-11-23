@@ -12,8 +12,10 @@ namespace HKX2
     public partial class hkbBindable : hkReferencedObject, IEquatable<hkbBindable?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbVariableBindingSet? m_variableBindingSet { set; get; }
         private IList<object> m_cachedBindables { set; get; } = Array.Empty<object>();
+        [field: HavokValueMember]
         private bool m_areBindablesCached { set; get; }
 
         public override uint Signature { set; get; } = 0x2c1432d7;
@@ -59,19 +61,12 @@ namespace HKX2
 
         public bool Equals(hkbBindable? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_variableBindingSet is null && other.m_variableBindingSet is null) || (m_variableBindingSet is not null && other.m_variableBindingSet is not null && m_variableBindingSet.Equals((IHavokObject)other.m_variableBindingSet))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_variableBindingSet);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

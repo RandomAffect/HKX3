@@ -31,35 +31,53 @@ namespace HKX2
     public partial class hkpEntity : hkpWorldObject, IEquatable<hkpEntity?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpMaterial m_material { set; get; } = new();
         private object? m_limitContactImpulseUtilAndFlag { set; get; }
+        [field: HavokValueMember]
         public float m_damageMultiplier { set; get; }
         private object? m_breakableBody { set; get; }
+        [field: HavokValueMember]
         private uint m_solverData { set; get; }
+        [field: HavokValueMember]
         public ushort m_storageIndex { set; get; }
+        [field: HavokValueMember]
         public ushort m_contactPointCallbackDelay { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpEntitySmallArraySerializeOverrideType m_constraintsMaster { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Ignored)]
         private IList<hkpConstraintInstance> m_constraintsSlave { set; get; } = new List<hkpConstraintInstance>();
+        [field: HavokValueMember]
         public IList<byte> m_constraintRuntime { set; get; } = Array.Empty<byte>();
         private object? m_simulationIsland { set; get; }
+        [field: HavokValueMember]
         public sbyte m_autoRemoveLevel { set; get; }
+        [field: HavokValueMember]
         public byte m_numShapeKeysInContactPointProperties { set; get; }
+        [field: HavokValueMember]
         public byte m_responseModifierFlags { set; get; }
+        [field: HavokValueMember]
         public uint m_uid { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpEntitySpuCollisionCallback m_spuCollisionCallback { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpMaxSizeMotion m_motion { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpEntitySmallArraySerializeOverrideType m_contactListeners { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpEntitySmallArraySerializeOverrideType m_actions { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkLocalFrame? m_localFrame { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         private hkpEntityExtendedListeners? m_extendedListeners { set; get; }
+        [field: HavokValueMember]
         public uint m_npData { set; get; }
 
         public override uint Signature { set; get; } = 0xa03c774b;
@@ -187,41 +205,12 @@ namespace HKX2
 
         public bool Equals(hkpEntity? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_material is null && other.m_material is null) || (m_material is not null && other.m_material is not null && m_material.Equals((IHavokObject)other.m_material))) &&
-                   m_damageMultiplier.Equals(other.m_damageMultiplier) &&
-                   m_storageIndex.Equals(other.m_storageIndex) &&
-                   m_contactPointCallbackDelay.Equals(other.m_contactPointCallbackDelay) &&
-                   m_autoRemoveLevel.Equals(other.m_autoRemoveLevel) &&
-                   m_numShapeKeysInContactPointProperties.Equals(other.m_numShapeKeysInContactPointProperties) &&
-                   m_responseModifierFlags.Equals(other.m_responseModifierFlags) &&
-                   m_uid.Equals(other.m_uid) &&
-                   ((m_spuCollisionCallback is null && other.m_spuCollisionCallback is null) || (m_spuCollisionCallback is not null && other.m_spuCollisionCallback is not null && m_spuCollisionCallback.Equals((IHavokObject)other.m_spuCollisionCallback))) &&
-                   ((m_motion is null && other.m_motion is null) || (m_motion is not null && other.m_motion is not null && m_motion.Equals((IHavokObject)other.m_motion))) &&
-                   ((m_localFrame is null && other.m_localFrame is null) || (m_localFrame is not null && other.m_localFrame is not null && m_localFrame.Equals((IHavokObject)other.m_localFrame))) &&
-                   m_npData.Equals(other.m_npData) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_material);
-            hashcode.Add(m_damageMultiplier);
-            hashcode.Add(m_storageIndex);
-            hashcode.Add(m_contactPointCallbackDelay);
-            hashcode.Add(m_autoRemoveLevel);
-            hashcode.Add(m_numShapeKeysInContactPointProperties);
-            hashcode.Add(m_responseModifierFlags);
-            hashcode.Add(m_uid);
-            hashcode.Add(m_spuCollisionCallback);
-            hashcode.Add(m_motion);
-            hashcode.Add(m_localFrame);
-            hashcode.Add(m_npData);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

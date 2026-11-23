@@ -10,8 +10,10 @@ namespace HKX2
     public partial class hkpPointToPlaneConstraintDataAtoms : IHavokObject, IEquatable<hkpPointToPlaneConstraintDataAtoms?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpSetLocalTransformsConstraintAtom m_transforms { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpLinConstraintAtom m_lin { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0x749bc260;
@@ -49,19 +51,12 @@ namespace HKX2
 
         public bool Equals(hkpPointToPlaneConstraintDataAtoms? other)
         {
-            return other is not null &&
-                   ((m_transforms is null && other.m_transforms is null) || (m_transforms is not null && other.m_transforms is not null && m_transforms.Equals((IHavokObject)other.m_transforms))) &&
-                   ((m_lin is null && other.m_lin is null) || (m_lin is not null && other.m_lin is not null && m_lin.Equals((IHavokObject)other.m_lin))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_transforms);
-            hashcode.Add(m_lin);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

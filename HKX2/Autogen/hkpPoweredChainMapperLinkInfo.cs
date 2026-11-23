@@ -10,9 +10,12 @@ namespace HKX2
     // m_limitConstraint m_class: hkpConstraintInstance Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkpPoweredChainMapperLinkInfo : IHavokObject, IEquatable<hkpPoweredChainMapperLinkInfo?>
     {
+        [field: HavokValueMember]
         public int m_firstTargetIdx { set; get; }
+        [field: HavokValueMember]
         public int m_numTargets { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpConstraintInstance? m_limitConstraint { set; get; }
 
         public virtual uint Signature { set; get; } = 0xcf071a1b;
@@ -52,21 +55,12 @@ namespace HKX2
 
         public bool Equals(hkpPoweredChainMapperLinkInfo? other)
         {
-            return other is not null &&
-                   m_firstTargetIdx.Equals(other.m_firstTargetIdx) &&
-                   m_numTargets.Equals(other.m_numTargets) &&
-                   ((m_limitConstraint is null && other.m_limitConstraint is null) || (m_limitConstraint is not null && other.m_limitConstraint is not null && m_limitConstraint.Equals((IHavokObject)other.m_limitConstraint))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_firstTargetIdx);
-            hashcode.Add(m_numTargets);
-            hashcode.Add(m_limitConstraint);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

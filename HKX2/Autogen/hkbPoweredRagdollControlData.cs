@@ -12,10 +12,15 @@ namespace HKX2
     // m_constantRecoveryVelocity m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbPoweredRagdollControlData : IHavokObject, IEquatable<hkbPoweredRagdollControlData?>
     {
+        [field: HavokValueMember]
         public float m_maxForce { set; get; }
+        [field: HavokValueMember]
         public float m_tau { set; get; }
+        [field: HavokValueMember]
         public float m_damping { set; get; }
+        [field: HavokValueMember]
         public float m_proportionalRecoveryVelocity { set; get; }
+        [field: HavokValueMember]
         public float m_constantRecoveryVelocity { set; get; }
 
         public virtual uint Signature { set; get; } = 0xf5ba21b;
@@ -65,25 +70,12 @@ namespace HKX2
 
         public bool Equals(hkbPoweredRagdollControlData? other)
         {
-            return other is not null &&
-                   m_maxForce.Equals(other.m_maxForce) &&
-                   m_tau.Equals(other.m_tau) &&
-                   m_damping.Equals(other.m_damping) &&
-                   m_proportionalRecoveryVelocity.Equals(other.m_proportionalRecoveryVelocity) &&
-                   m_constantRecoveryVelocity.Equals(other.m_constantRecoveryVelocity) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_maxForce);
-            hashcode.Add(m_tau);
-            hashcode.Add(m_damping);
-            hashcode.Add(m_proportionalRecoveryVelocity);
-            hashcode.Add(m_constantRecoveryVelocity);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

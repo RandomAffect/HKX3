@@ -12,8 +12,10 @@ namespace HKX2
     public partial class BSBoneSwitchGenerator : hkbGenerator, IEquatable<BSBoneSwitchGenerator?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbGenerator? m_pDefaultGenerator { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<BSBoneSwitchGeneratorBoneData> m_ChildrenA { set; get; } = Array.Empty<BSBoneSwitchGeneratorBoneData>();
 
         public override uint Signature { set; get; } = 0xf33d3eea;
@@ -57,21 +59,12 @@ namespace HKX2
 
         public bool Equals(BSBoneSwitchGenerator? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_pDefaultGenerator is null && other.m_pDefaultGenerator is null) || (m_pDefaultGenerator is not null && other.m_pDefaultGenerator is not null && m_pDefaultGenerator.Equals((IHavokObject)other.m_pDefaultGenerator))) &&
-                   m_ChildrenA.SequenceEqual(other.m_ChildrenA) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_pDefaultGenerator);
-            hashcode.Add(m_ChildrenA.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

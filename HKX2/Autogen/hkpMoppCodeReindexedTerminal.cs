@@ -9,7 +9,9 @@ namespace HKX2
     // m_reindexedShapeKey m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 
     public partial class hkpMoppCodeReindexedTerminal : IHavokObject, IEquatable<hkpMoppCodeReindexedTerminal?>
     {
+        [field: HavokValueMember]
         public uint m_origShapeKey { set; get; }
+        [field: HavokValueMember]
         public uint m_reindexedShapeKey { set; get; }
 
         public virtual uint Signature { set; get; } = 0x6ed8ac06;
@@ -45,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkpMoppCodeReindexedTerminal? other)
         {
-            return other is not null &&
-                   m_origShapeKey.Equals(other.m_origShapeKey) &&
-                   m_reindexedShapeKey.Equals(other.m_reindexedShapeKey) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_origShapeKey);
-            hashcode.Add(m_reindexedShapeKey);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

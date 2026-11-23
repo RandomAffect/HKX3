@@ -24,22 +24,38 @@ namespace HKX2
     // m_vdbColor m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 120 flags: FLAGS_NONE enum: 
     public partial class hkpCharacterRigidBodyCinfo : hkpCharacterControllerCinfo, IEquatable<hkpCharacterRigidBodyCinfo?>
     {
+        [field: HavokValueMember]
         public uint m_collisionFilterInfo { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpShape? m_shape { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_position { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_rotation { set; get; }
+        [field: HavokValueMember]
         public float m_mass { set; get; }
+        [field: HavokValueMember]
         public float m_friction { set; get; }
+        [field: HavokValueMember]
         public float m_maxLinearVelocity { set; get; }
+        [field: HavokValueMember]
         public float m_allowedPenetrationDepth { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_up { set; get; }
+        [field: HavokValueMember]
         public float m_maxSlope { set; get; }
+        [field: HavokValueMember]
         public float m_maxForce { set; get; }
+        [field: HavokValueMember]
         public float m_unweldingHeightOffsetFactor { set; get; }
+        [field: HavokValueMember]
         public float m_maxSpeedForSimplexSolver { set; get; }
+        [field: HavokValueMember]
         public float m_supportDistance { set; get; }
+        [field: HavokValueMember]
         public float m_hardSupportDistance { set; get; }
+        [field: HavokValueMember]
         public int m_vdbColor { set; get; }
 
         public override uint Signature { set; get; } = 0x892f441;
@@ -139,49 +155,12 @@ namespace HKX2
 
         public bool Equals(hkpCharacterRigidBodyCinfo? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_collisionFilterInfo.Equals(other.m_collisionFilterInfo) &&
-                   ((m_shape is null && other.m_shape is null) || (m_shape is not null && other.m_shape is not null && m_shape.Equals((IHavokObject)other.m_shape))) &&
-                   m_position.Equals(other.m_position) &&
-                   m_rotation.Equals(other.m_rotation) &&
-                   m_mass.Equals(other.m_mass) &&
-                   m_friction.Equals(other.m_friction) &&
-                   m_maxLinearVelocity.Equals(other.m_maxLinearVelocity) &&
-                   m_allowedPenetrationDepth.Equals(other.m_allowedPenetrationDepth) &&
-                   m_up.Equals(other.m_up) &&
-                   m_maxSlope.Equals(other.m_maxSlope) &&
-                   m_maxForce.Equals(other.m_maxForce) &&
-                   m_unweldingHeightOffsetFactor.Equals(other.m_unweldingHeightOffsetFactor) &&
-                   m_maxSpeedForSimplexSolver.Equals(other.m_maxSpeedForSimplexSolver) &&
-                   m_supportDistance.Equals(other.m_supportDistance) &&
-                   m_hardSupportDistance.Equals(other.m_hardSupportDistance) &&
-                   m_vdbColor.Equals(other.m_vdbColor) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_collisionFilterInfo);
-            hashcode.Add(m_shape);
-            hashcode.Add(m_position);
-            hashcode.Add(m_rotation);
-            hashcode.Add(m_mass);
-            hashcode.Add(m_friction);
-            hashcode.Add(m_maxLinearVelocity);
-            hashcode.Add(m_allowedPenetrationDepth);
-            hashcode.Add(m_up);
-            hashcode.Add(m_maxSlope);
-            hashcode.Add(m_maxForce);
-            hashcode.Add(m_unweldingHeightOffsetFactor);
-            hashcode.Add(m_maxSpeedForSimplexSolver);
-            hashcode.Add(m_supportDistance);
-            hashcode.Add(m_hardSupportDistance);
-            hashcode.Add(m_vdbColor);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

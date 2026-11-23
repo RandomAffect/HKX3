@@ -9,6 +9,7 @@ namespace HKX2
     public partial class hkpSimpleShapePhantomCollisionDetail : IHavokObject, IEquatable<hkpSimpleShapePhantomCollisionDetail?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpCollidable? m_collidable { set; get; }
 
         public virtual uint Signature { set; get; } = 0x98bfa6ce;
@@ -40,17 +41,12 @@ namespace HKX2
 
         public bool Equals(hkpSimpleShapePhantomCollisionDetail? other)
         {
-            return other is not null &&
-                   ((m_collidable is null && other.m_collidable is null) || (m_collidable is not null && other.m_collidable is not null && m_collidable.Equals((IHavokObject)other.m_collidable))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_collidable);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

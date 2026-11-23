@@ -12,6 +12,7 @@ namespace HKX2
     public partial class hkbEvaluateExpressionModifier : hkbModifier, IEquatable<hkbEvaluateExpressionModifier?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbExpressionDataArray? m_expressions { set; get; }
         private object? m_compiledExpressionSet { set; get; }
         private IList<object> m_internalExpressionsData { set; get; } = Array.Empty<object>();
@@ -57,19 +58,12 @@ namespace HKX2
 
         public bool Equals(hkbEvaluateExpressionModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_expressions is null && other.m_expressions is null) || (m_expressions is not null && other.m_expressions is not null && m_expressions.Equals((IHavokObject)other.m_expressions))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_expressions);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

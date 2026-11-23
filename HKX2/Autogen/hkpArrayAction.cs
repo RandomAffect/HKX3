@@ -11,6 +11,7 @@ namespace HKX2
     public partial class hkpArrayAction : hkpAction, IEquatable<hkpArrayAction?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkpEntity> m_entities { set; get; } = Array.Empty<hkpEntity>();
 
         public override uint Signature { set; get; } = 0x674bcd2d;
@@ -46,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkpArrayAction? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_entities.SequenceEqual(other.m_entities) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_entities.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

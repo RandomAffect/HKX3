@@ -10,8 +10,10 @@ namespace HKX2
     public partial class hkpRotationalConstraintDataAtoms : IHavokObject, IEquatable<hkpRotationalConstraintDataAtoms?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpSetLocalRotationsConstraintAtom m_rotations { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpAngConstraintAtom m_ang { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0xa0c64586;
@@ -49,19 +51,12 @@ namespace HKX2
 
         public bool Equals(hkpRotationalConstraintDataAtoms? other)
         {
-            return other is not null &&
-                   ((m_rotations is null && other.m_rotations is null) || (m_rotations is not null && other.m_rotations is not null && m_rotations.Equals((IHavokObject)other.m_rotations))) &&
-                   ((m_ang is null && other.m_ang is null) || (m_ang is not null && other.m_ang is not null && m_ang.Equals((IHavokObject)other.m_ang))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_rotations);
-            hashcode.Add(m_ang);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

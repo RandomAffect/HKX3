@@ -13,11 +13,17 @@ namespace HKX2
     // m_memOffsetToRevolutionCounter m_class:  Type.TYPE_INT8 Type.TYPE_VOID arrSize: 0 offset: 15 flags: FLAGS_NONE enum: 
     public partial class hkpCogWheelConstraintAtom : hkpConstraintAtom, IEquatable<hkpCogWheelConstraintAtom?>
     {
+        [field: HavokValueMember]
         public float m_cogWheelRadiusA { set; get; }
+        [field: HavokValueMember]
         public float m_cogWheelRadiusB { set; get; }
+        [field: HavokValueMember]
         public bool m_isScrew { set; get; }
+        [field: HavokValueMember]
         public sbyte m_memOffsetToInitialAngleOffset { set; get; }
+        [field: HavokValueMember]
         public sbyte m_memOffsetToPrevAngle { set; get; }
+        [field: HavokValueMember]
         public sbyte m_memOffsetToRevolutionCounter { set; get; }
 
         public override uint Signature { set; get; } = 0xf2b1f399;
@@ -75,29 +81,12 @@ namespace HKX2
 
         public bool Equals(hkpCogWheelConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_cogWheelRadiusA.Equals(other.m_cogWheelRadiusA) &&
-                   m_cogWheelRadiusB.Equals(other.m_cogWheelRadiusB) &&
-                   m_isScrew.Equals(other.m_isScrew) &&
-                   m_memOffsetToInitialAngleOffset.Equals(other.m_memOffsetToInitialAngleOffset) &&
-                   m_memOffsetToPrevAngle.Equals(other.m_memOffsetToPrevAngle) &&
-                   m_memOffsetToRevolutionCounter.Equals(other.m_memOffsetToRevolutionCounter) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_cogWheelRadiusA);
-            hashcode.Add(m_cogWheelRadiusB);
-            hashcode.Add(m_isScrew);
-            hashcode.Add(m_memOffsetToInitialAngleOffset);
-            hashcode.Add(m_memOffsetToPrevAngle);
-            hashcode.Add(m_memOffsetToRevolutionCounter);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

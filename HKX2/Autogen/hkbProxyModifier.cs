@@ -38,34 +38,60 @@ namespace HKX2
     public partial class hkbProxyModifier : hkbModifier, IEquatable<hkbProxyModifier?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbProxyModifierProxyInfo m_proxyInfo { set; get; } = new();
+        [field: HavokValueMember]
         public Vector4 m_linearVelocity { set; get; }
+        [field: HavokValueMember]
         public float m_horizontalGain { set; get; }
+        [field: HavokValueMember]
         public float m_verticalGain { set; get; }
+        [field: HavokValueMember]
         public float m_maxHorizontalSeparation { set; get; }
+        [field: HavokValueMember]
         public float m_maxVerticalSeparation { set; get; }
+        [field: HavokValueMember]
         public float m_verticalDisplacementError { set; get; }
+        [field: HavokValueMember]
         public float m_verticalDisplacementErrorGain { set; get; }
+        [field: HavokValueMember]
         public float m_maxVerticalDisplacement { set; get; }
+        [field: HavokValueMember]
         public float m_minVerticalDisplacement { set; get; }
+        [field: HavokValueMember]
         public float m_capsuleHeight { set; get; }
+        [field: HavokValueMember]
         public float m_capsuleRadius { set; get; }
+        [field: HavokValueMember]
         public float m_maxSlopeForRotation { set; get; }
+        [field: HavokValueMember]
         public uint m_collisionFilterInfo { set; get; }
+        [field: HavokValueMember]
         public sbyte m_phantomType { set; get; }
+        [field: HavokValueMember]
         public sbyte m_linearVelocityMode { set; get; }
+        [field: HavokValueMember]
         public bool m_ignoreIncomingRotation { set; get; }
+        [field: HavokValueMember]
         public bool m_ignoreCollisionDuringRotation { set; get; }
+        [field: HavokValueMember]
         public bool m_ignoreIncomingTranslation { set; get; }
+        [field: HavokValueMember]
         public bool m_includeDownwardMomentum { set; get; }
+        [field: HavokValueMember]
         public bool m_followWorldFromModel { set; get; }
+        [field: HavokValueMember]
         public bool m_isTouchingGround { set; get; }
         private object? m_characterProxy { set; get; }
         private object? m_phantom { set; get; }
         private object? m_phantomShape { set; get; }
+        [field: HavokValueMember]
         private Vector4 m_horizontalDisplacement { set; get; }
+        [field: HavokValueMember]
         private float m_verticalDisplacement { set; get; }
+        [field: HavokValueMember]
         private float m_timestep { set; get; }
+        [field: HavokValueMember]
         private bool m_previousFrameFollowWorldFromModel { set; get; }
 
         public override uint Signature { set; get; } = 0x8a41554f;
@@ -215,61 +241,12 @@ namespace HKX2
 
         public bool Equals(hkbProxyModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_proxyInfo is null && other.m_proxyInfo is null) || (m_proxyInfo is not null && other.m_proxyInfo is not null && m_proxyInfo.Equals((IHavokObject)other.m_proxyInfo))) &&
-                   m_linearVelocity.Equals(other.m_linearVelocity) &&
-                   m_horizontalGain.Equals(other.m_horizontalGain) &&
-                   m_verticalGain.Equals(other.m_verticalGain) &&
-                   m_maxHorizontalSeparation.Equals(other.m_maxHorizontalSeparation) &&
-                   m_maxVerticalSeparation.Equals(other.m_maxVerticalSeparation) &&
-                   m_verticalDisplacementError.Equals(other.m_verticalDisplacementError) &&
-                   m_verticalDisplacementErrorGain.Equals(other.m_verticalDisplacementErrorGain) &&
-                   m_maxVerticalDisplacement.Equals(other.m_maxVerticalDisplacement) &&
-                   m_minVerticalDisplacement.Equals(other.m_minVerticalDisplacement) &&
-                   m_capsuleHeight.Equals(other.m_capsuleHeight) &&
-                   m_capsuleRadius.Equals(other.m_capsuleRadius) &&
-                   m_maxSlopeForRotation.Equals(other.m_maxSlopeForRotation) &&
-                   m_collisionFilterInfo.Equals(other.m_collisionFilterInfo) &&
-                   m_phantomType.Equals(other.m_phantomType) &&
-                   m_linearVelocityMode.Equals(other.m_linearVelocityMode) &&
-                   m_ignoreIncomingRotation.Equals(other.m_ignoreIncomingRotation) &&
-                   m_ignoreCollisionDuringRotation.Equals(other.m_ignoreCollisionDuringRotation) &&
-                   m_ignoreIncomingTranslation.Equals(other.m_ignoreIncomingTranslation) &&
-                   m_includeDownwardMomentum.Equals(other.m_includeDownwardMomentum) &&
-                   m_followWorldFromModel.Equals(other.m_followWorldFromModel) &&
-                   m_isTouchingGround.Equals(other.m_isTouchingGround) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_proxyInfo);
-            hashcode.Add(m_linearVelocity);
-            hashcode.Add(m_horizontalGain);
-            hashcode.Add(m_verticalGain);
-            hashcode.Add(m_maxHorizontalSeparation);
-            hashcode.Add(m_maxVerticalSeparation);
-            hashcode.Add(m_verticalDisplacementError);
-            hashcode.Add(m_verticalDisplacementErrorGain);
-            hashcode.Add(m_maxVerticalDisplacement);
-            hashcode.Add(m_minVerticalDisplacement);
-            hashcode.Add(m_capsuleHeight);
-            hashcode.Add(m_capsuleRadius);
-            hashcode.Add(m_maxSlopeForRotation);
-            hashcode.Add(m_collisionFilterInfo);
-            hashcode.Add(m_phantomType);
-            hashcode.Add(m_linearVelocityMode);
-            hashcode.Add(m_ignoreIncomingRotation);
-            hashcode.Add(m_ignoreCollisionDuringRotation);
-            hashcode.Add(m_ignoreIncomingTranslation);
-            hashcode.Add(m_includeDownwardMomentum);
-            hashcode.Add(m_followWorldFromModel);
-            hashcode.Add(m_isTouchingGround);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

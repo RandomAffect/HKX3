@@ -10,8 +10,10 @@ namespace HKX2
     public partial class hkpBvShape : hkpShape, IEquatable<hkpBvShape?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpShape? m_boundingVolumeShape { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpSingleShapeContainer m_childShape { set; get; } = new();
 
         public override uint Signature { set; get; } = 0x286eb64c;
@@ -51,21 +53,12 @@ namespace HKX2
 
         public bool Equals(hkpBvShape? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_boundingVolumeShape is null && other.m_boundingVolumeShape is null) || (m_boundingVolumeShape is not null && other.m_boundingVolumeShape is not null && m_boundingVolumeShape.Equals((IHavokObject)other.m_boundingVolumeShape))) &&
-                   ((m_childShape is null && other.m_childShape is null) || (m_childShape is not null && other.m_childShape is not null && m_childShape.Equals((IHavokObject)other.m_childShape))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_boundingVolumeShape);
-            hashcode.Add(m_childShape);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -10,7 +10,9 @@ namespace HKX2
     public partial class hkpPoweredChainMapperTarget : IHavokObject, IEquatable<hkpPoweredChainMapperTarget?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpPoweredChainData? m_chain { set; get; }
+        [field: HavokValueMember]
         public int m_infoIndex { set; get; }
 
         public virtual uint Signature { set; get; } = 0xf651c74d;
@@ -48,19 +50,12 @@ namespace HKX2
 
         public bool Equals(hkpPoweredChainMapperTarget? other)
         {
-            return other is not null &&
-                   ((m_chain is null && other.m_chain is null) || (m_chain is not null && other.m_chain is not null && m_chain.Equals((IHavokObject)other.m_chain))) &&
-                   m_infoIndex.Equals(other.m_infoIndex) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_chain);
-            hashcode.Add(m_infoIndex);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

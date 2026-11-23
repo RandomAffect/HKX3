@@ -10,8 +10,10 @@ namespace HKX2
     public partial class hkxVertexBuffer : hkReferencedObject, IEquatable<hkxVertexBuffer?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkxVertexBufferVertexData m_data { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkxVertexDescription m_desc { set; get; } = new();
 
         public override uint Signature { set; get; } = 0x4ab10615;
@@ -51,21 +53,12 @@ namespace HKX2
 
         public bool Equals(hkxVertexBuffer? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_data is null && other.m_data is null) || (m_data is not null && other.m_data is not null && m_data.Equals((IHavokObject)other.m_data))) &&
-                   ((m_desc is null && other.m_desc is null) || (m_desc is not null && other.m_desc is not null && m_desc.Equals((IHavokObject)other.m_desc))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_data);
-            hashcode.Add(m_desc);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

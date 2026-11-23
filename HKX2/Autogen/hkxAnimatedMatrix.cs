@@ -12,7 +12,9 @@ namespace HKX2
     // m_hint m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 32 flags: FLAGS_NONE enum: Hint
     public partial class hkxAnimatedMatrix : hkReferencedObject, IEquatable<hkxAnimatedMatrix?>
     {
+        [field: HavokValueMember]
         public IList<Matrix4x4> m_matrices { set; get; } = Array.Empty<Matrix4x4>();
+        [field: HavokValueMember]
         public byte m_hint { set; get; }
 
         public override uint Signature { set; get; } = 0x5838e337;
@@ -54,21 +56,12 @@ namespace HKX2
 
         public bool Equals(hkxAnimatedMatrix? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_matrices.SequenceEqual(other.m_matrices) &&
-                   m_hint.Equals(other.m_hint) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_matrices.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_hint);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

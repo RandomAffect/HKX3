@@ -9,7 +9,9 @@ namespace HKX2
     // m_value m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 
     public partial class hkbBoolVariableSequencedDataSample : IHavokObject, IEquatable<hkbBoolVariableSequencedDataSample?>
     {
+        [field: HavokValueMember]
         public float m_time { set; get; }
+        [field: HavokValueMember]
         public bool m_value { set; get; }
 
         public virtual uint Signature { set; get; } = 0x514763dc;
@@ -47,19 +49,12 @@ namespace HKX2
 
         public bool Equals(hkbBoolVariableSequencedDataSample? other)
         {
-            return other is not null &&
-                   m_time.Equals(other.m_time) &&
-                   m_value.Equals(other.m_value) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_time);
-            hashcode.Add(m_value);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -15,12 +15,19 @@ namespace HKX2
     // m_currentFwdAxisLS m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 48 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BSLookAtModifierBoneData : IHavokObject, IEquatable<BSLookAtModifierBoneData?>
     {
+        [field: HavokValueMember]
         public short m_index { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_fwdAxisLS { set; get; }
+        [field: HavokValueMember]
         public float m_limitAngleDegrees { set; get; }
+        [field: HavokValueMember]
         public float m_onGain { set; get; }
+        [field: HavokValueMember]
         public float m_offGain { set; get; }
+        [field: HavokValueMember]
         public bool m_enabled { set; get; }
+        [field: HavokValueMember]
         private Vector4 m_currentFwdAxisLS { set; get; }
 
         public virtual uint Signature { set; get; } = 0x29efee59;
@@ -80,27 +87,12 @@ namespace HKX2
 
         public bool Equals(BSLookAtModifierBoneData? other)
         {
-            return other is not null &&
-                   m_index.Equals(other.m_index) &&
-                   m_fwdAxisLS.Equals(other.m_fwdAxisLS) &&
-                   m_limitAngleDegrees.Equals(other.m_limitAngleDegrees) &&
-                   m_onGain.Equals(other.m_onGain) &&
-                   m_offGain.Equals(other.m_offGain) &&
-                   m_enabled.Equals(other.m_enabled) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_index);
-            hashcode.Add(m_fwdAxisLS);
-            hashcode.Add(m_limitAngleDegrees);
-            hashcode.Add(m_onGain);
-            hashcode.Add(m_offGain);
-            hashcode.Add(m_enabled);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

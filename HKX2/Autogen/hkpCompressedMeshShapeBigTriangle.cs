@@ -13,11 +13,17 @@ namespace HKX2
     // m_transformIndex m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 0 offset: 14 flags: FLAGS_NONE enum: 
     public partial class hkpCompressedMeshShapeBigTriangle : IHavokObject, IEquatable<hkpCompressedMeshShapeBigTriangle?>
     {
+        [field: HavokValueMember]
         public ushort m_a { set; get; }
+        [field: HavokValueMember]
         public ushort m_b { set; get; }
+        [field: HavokValueMember]
         public ushort m_c { set; get; }
+        [field: HavokValueMember]
         public uint m_material { set; get; }
+        [field: HavokValueMember]
         public ushort m_weldingInfo { set; get; }
+        [field: HavokValueMember]
         public ushort m_transformIndex { set; get; }
 
         public virtual uint Signature { set; get; } = 0xcbfc95a4;
@@ -71,27 +77,12 @@ namespace HKX2
 
         public bool Equals(hkpCompressedMeshShapeBigTriangle? other)
         {
-            return other is not null &&
-                   m_a.Equals(other.m_a) &&
-                   m_b.Equals(other.m_b) &&
-                   m_c.Equals(other.m_c) &&
-                   m_material.Equals(other.m_material) &&
-                   m_weldingInfo.Equals(other.m_weldingInfo) &&
-                   m_transformIndex.Equals(other.m_transformIndex) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_a);
-            hashcode.Add(m_b);
-            hashcode.Add(m_c);
-            hashcode.Add(m_material);
-            hashcode.Add(m_weldingInfo);
-            hashcode.Add(m_transformIndex);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

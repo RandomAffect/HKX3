@@ -11,7 +11,9 @@ namespace HKX2
     public partial class hkReferencedObject : hkBaseObject, IEquatable<hkReferencedObject?>
     {
 
+        [field: HavokValueMember]
         public ushort m_memSizeAndFlags { set; get; } = default;
+        [field: HavokValueMember]
         public short m_referenceCount { set; get; } = default;
 
         public override uint Signature { set; get; } = 0x3b1c1113;
@@ -57,17 +59,12 @@ namespace HKX2
 
         public bool Equals(hkReferencedObject? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   Signature == other.Signature;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -11,8 +11,11 @@ namespace HKX2
     // m_springLength m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkpStiffSpringChainDataConstraintInfo : IHavokObject, IEquatable<hkpStiffSpringChainDataConstraintInfo?>
     {
+        [field: HavokValueMember]
         public Vector4 m_pivotInA { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_pivotInB { set; get; }
+        [field: HavokValueMember]
         public float m_springLength { set; get; }
 
         public virtual uint Signature { set; get; } = 0xc624a180;
@@ -54,21 +57,12 @@ namespace HKX2
 
         public bool Equals(hkpStiffSpringChainDataConstraintInfo? other)
         {
-            return other is not null &&
-                   m_pivotInA.Equals(other.m_pivotInA) &&
-                   m_pivotInB.Equals(other.m_pivotInB) &&
-                   m_springLength.Equals(other.m_springLength) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_pivotInA);
-            hashcode.Add(m_pivotInB);
-            hashcode.Add(m_springLength);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

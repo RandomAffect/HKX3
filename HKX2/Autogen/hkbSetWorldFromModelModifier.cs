@@ -12,9 +12,13 @@ namespace HKX2
     // m_setRotation m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 113 flags: FLAGS_NONE enum: 
     public partial class hkbSetWorldFromModelModifier : hkbModifier, IEquatable<hkbSetWorldFromModelModifier?>
     {
+        [field: HavokValueMember]
         public Vector4 m_translation { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_rotation { set; get; }
+        [field: HavokValueMember]
         public bool m_setTranslation { set; get; }
+        [field: HavokValueMember]
         public bool m_setRotation { set; get; }
 
         public override uint Signature { set; get; } = 0xafcfa211;
@@ -64,25 +68,12 @@ namespace HKX2
 
         public bool Equals(hkbSetWorldFromModelModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_translation.Equals(other.m_translation) &&
-                   m_rotation.Equals(other.m_rotation) &&
-                   m_setTranslation.Equals(other.m_setTranslation) &&
-                   m_setRotation.Equals(other.m_setRotation) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_translation);
-            hashcode.Add(m_rotation);
-            hashcode.Add(m_setTranslation);
-            hashcode.Add(m_setRotation);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

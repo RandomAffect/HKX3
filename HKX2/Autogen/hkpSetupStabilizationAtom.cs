@@ -11,8 +11,11 @@ namespace HKX2
     // m_padding m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 8 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkpSetupStabilizationAtom : hkpConstraintAtom, IEquatable<hkpSetupStabilizationAtom?>
     {
+        [field: HavokValueMember]
         public bool m_enabled { set; get; }
+        [field: HavokValueMember]
         public float m_maxAngle { set; get; }
+        [HavokValueMember]
         public byte[] m_padding = new byte[8];
 
         public override uint Signature { set; get; } = 0xf05d137e;
@@ -58,23 +61,12 @@ namespace HKX2
 
         public bool Equals(hkpSetupStabilizationAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_enabled.Equals(other.m_enabled) &&
-                   m_maxAngle.Equals(other.m_maxAngle) &&
-                   m_padding.SequenceEqual(other.m_padding) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_enabled);
-            hashcode.Add(m_maxAngle);
-            hashcode.Add(m_padding.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -8,6 +8,7 @@ namespace HKX2
     // m_string m_class:  Type.TYPE_CSTRING Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     public partial class hkDescriptionAttribute : IHavokObject, IEquatable<hkDescriptionAttribute?>
     {
+        [field: HavokValueMember]
         public string m_string { set; get; } = "";
 
         public virtual uint Signature { set; get; } = 0xe9f9578a;
@@ -39,17 +40,12 @@ namespace HKX2
 
         public bool Equals(hkDescriptionAttribute? other)
         {
-            return other is not null &&
-                   (m_string is null && other.m_string is null || m_string == other.m_string || m_string is null && other.m_string == "" || m_string == "" && other.m_string is null) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_string);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

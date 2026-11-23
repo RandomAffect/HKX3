@@ -10,7 +10,9 @@ namespace HKX2
     // m_timeSinceLastModify m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 96 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbMoveCharacterModifier : hkbModifier, IEquatable<hkbMoveCharacterModifier?>
     {
+        [field: HavokValueMember]
         public Vector4 m_offsetPerSecondMS { set; get; }
+        [field: HavokValueMember]
         private float m_timeSinceLastModify { set; get; }
 
         public override uint Signature { set; get; } = 0x8f7492a0;
@@ -52,19 +54,12 @@ namespace HKX2
 
         public bool Equals(hkbMoveCharacterModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_offsetPerSecondMS.Equals(other.m_offsetPerSecondMS) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_offsetPerSecondMS);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

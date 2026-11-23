@@ -9,7 +9,9 @@ namespace HKX2
     // m_externalId m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkMemoryResourceHandleExternalLink : IHavokObject, IEquatable<hkMemoryResourceHandleExternalLink?>
     {
+        [field: HavokValueMember]
         public string m_memberName { set; get; } = "";
+        [field: HavokValueMember]
         public string m_externalId { set; get; } = "";
 
         public virtual uint Signature { set; get; } = 0x3144d17c;
@@ -45,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkMemoryResourceHandleExternalLink? other)
         {
-            return other is not null &&
-                   (m_memberName is null && other.m_memberName is null || m_memberName == other.m_memberName || m_memberName is null && other.m_memberName == "" || m_memberName == "" && other.m_memberName is null) &&
-                   (m_externalId is null && other.m_externalId is null || m_externalId == other.m_externalId || m_externalId is null && other.m_externalId == "" || m_externalId == "" && other.m_externalId is null) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_memberName);
-            hashcode.Add(m_externalId);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

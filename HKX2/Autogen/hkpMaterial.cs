@@ -11,9 +11,13 @@ namespace HKX2
     // m_restitution m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkpMaterial : IHavokObject, IEquatable<hkpMaterial?>
     {
+        [field: HavokValueMember]
         public sbyte m_responseType { set; get; }
+        [field: HavokValueMember]
         public Half m_rollingFrictionMultiplier { set; get; }
+        [field: HavokValueMember]
         public float m_friction { set; get; }
+        [field: HavokValueMember]
         public float m_restitution { set; get; }
 
         public virtual uint Signature { set; get; } = 0x33be6570;
@@ -59,23 +63,12 @@ namespace HKX2
 
         public bool Equals(hkpMaterial? other)
         {
-            return other is not null &&
-                   m_responseType.Equals(other.m_responseType) &&
-                   m_rollingFrictionMultiplier.Equals(other.m_rollingFrictionMultiplier) &&
-                   m_friction.Equals(other.m_friction) &&
-                   m_restitution.Equals(other.m_restitution) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_responseType);
-            hashcode.Add(m_rollingFrictionMultiplier);
-            hashcode.Add(m_friction);
-            hashcode.Add(m_restitution);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -9,6 +9,7 @@ namespace HKX2
     // m_halfExtents m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkpBoxShape : hkpConvexShape, IEquatable<hkpBoxShape?>
     {
+        [field: HavokValueMember]
         public Vector4 m_halfExtents { set; get; }
 
         public override uint Signature { set; get; } = 0x3444d2d5;
@@ -46,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkpBoxShape? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_halfExtents.Equals(other.m_halfExtents) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_halfExtents);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

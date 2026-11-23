@@ -10,6 +10,7 @@ namespace HKX2
     // m_selectedVertices m_class:  Type.TYPE_ARRAY Type.TYPE_INT32 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkxVertexSelectionChannel : hkReferencedObject, IEquatable<hkxVertexSelectionChannel?>
     {
+        [field: HavokValueMember]
         public IList<int> m_selectedVertices { set; get; } = Array.Empty<int>();
 
         public override uint Signature { set; get; } = 0x866ec6d0;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkxVertexSelectionChannel? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_selectedVertices.SequenceEqual(other.m_selectedVertices) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_selectedVertices.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -10,6 +10,7 @@ namespace HKX2
     // m_boneWeights m_class:  Type.TYPE_ARRAY Type.TYPE_REAL arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkbBoneWeightArray : hkbBindable, IEquatable<hkbBoneWeightArray?>
     {
+        [field: HavokValueMember]
         public IList<float> m_boneWeights { set; get; } = Array.Empty<float>();
 
         public override uint Signature { set; get; } = 0xcd902b77;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkbBoneWeightArray? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_boneWeights.SequenceEqual(other.m_boneWeights) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_boneWeights.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

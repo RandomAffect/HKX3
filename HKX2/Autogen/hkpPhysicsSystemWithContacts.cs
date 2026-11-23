@@ -11,6 +11,7 @@ namespace HKX2
     public partial class hkpPhysicsSystemWithContacts : hkpPhysicsSystem, IEquatable<hkpPhysicsSystemWithContacts?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkpSerializedAgentNnEntry> m_contacts { set; get; } = Array.Empty<hkpSerializedAgentNnEntry>();
 
         public override uint Signature { set; get; } = 0xd0fd4bbe;
@@ -46,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkpPhysicsSystemWithContacts? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_contacts.SequenceEqual(other.m_contacts) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_contacts.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

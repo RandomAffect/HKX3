@@ -9,6 +9,7 @@ namespace HKX2
     // m_value m_class:  Type.TYPE_VARIANT Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkCustomAttributesAttribute : IHavokObject, IEquatable<hkCustomAttributesAttribute?>
     {
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
         public object? m_value { set; get; }
 
@@ -47,19 +48,12 @@ namespace HKX2
 
         public bool Equals(hkCustomAttributesAttribute? other)
         {
-            return other is not null &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   m_value.Equals(other.m_value) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_name);
-            hashcode.Add(m_value);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -10,7 +10,9 @@ namespace HKX2
     public partial class hkpConvexTransformShapeBase : hkpConvexShape, IEquatable<hkpConvexTransformShapeBase?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpSingleShapeContainer m_childShape { set; get; } = new();
+        [field: HavokValueMember]
         private int m_childShapeSize { set; get; }
 
         public override uint Signature { set; get; } = 0xfbd72f9;
@@ -52,19 +54,12 @@ namespace HKX2
 
         public bool Equals(hkpConvexTransformShapeBase? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_childShape is null && other.m_childShape is null) || (m_childShape is not null && other.m_childShape is not null && m_childShape.Equals((IHavokObject)other.m_childShape))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_childShape);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

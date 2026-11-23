@@ -11,6 +11,7 @@ namespace HKX2
     public partial class hkbEvaluateExpressionModifierInternalState : hkReferencedObject, IEquatable<hkbEvaluateExpressionModifierInternalState?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbEvaluateExpressionModifierInternalExpressionData> m_internalExpressionsData { set; get; } = Array.Empty<hkbEvaluateExpressionModifierInternalExpressionData>();
 
         public override uint Signature { set; get; } = 0xb414d58e;
@@ -46,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkbEvaluateExpressionModifierInternalState? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_internalExpressionsData.SequenceEqual(other.m_internalExpressionsData) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_internalExpressionsData.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

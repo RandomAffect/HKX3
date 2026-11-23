@@ -10,7 +10,9 @@ namespace HKX2
     // m_separatingNormal m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkContactPoint : IHavokObject, IEquatable<hkContactPoint?>
     {
+        [field: HavokValueMember]
         public Vector4 m_position { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_separatingNormal { set; get; }
 
         public virtual uint Signature { set; get; } = 0x91d7dd8e;
@@ -46,19 +48,12 @@ namespace HKX2
 
         public bool Equals(hkContactPoint? other)
         {
-            return other is not null &&
-                   m_position.Equals(other.m_position) &&
-                   m_separatingNormal.Equals(other.m_separatingNormal) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_position);
-            hashcode.Add(m_separatingNormal);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

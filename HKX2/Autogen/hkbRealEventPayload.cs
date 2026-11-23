@@ -8,6 +8,7 @@ namespace HKX2
     // m_data m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbRealEventPayload : hkbEventPayload, IEquatable<hkbRealEventPayload?>
     {
+        [field: HavokValueMember]
         public float m_data { set; get; }
 
         public override uint Signature { set; get; } = 0x9416affd;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkbRealEventPayload? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_data.Equals(other.m_data) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_data);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

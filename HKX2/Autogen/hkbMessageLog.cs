@@ -10,6 +10,7 @@ namespace HKX2
     public partial class hkbMessageLog : IHavokObject, IEquatable<hkbMessageLog?>
     {
         private object? m_messages { set; get; }
+        [field: HavokValueMember]
         private int m_maxMessages { set; get; }
 
         public virtual uint Signature { set; get; } = 0x26a196c5;
@@ -47,16 +48,12 @@ namespace HKX2
 
         public bool Equals(hkbMessageLog? other)
         {
-            return other is not null &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

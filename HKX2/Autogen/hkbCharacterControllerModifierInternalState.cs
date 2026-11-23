@@ -12,9 +12,13 @@ namespace HKX2
     // m_isTouchingGround m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 37 flags: FLAGS_NONE enum: 
     public partial class hkbCharacterControllerModifierInternalState : hkReferencedObject, IEquatable<hkbCharacterControllerModifierInternalState?>
     {
+        [field: HavokValueMember]
         public Vector4 m_gravity { set; get; }
+        [field: HavokValueMember]
         public float m_timestep { set; get; }
+        [field: HavokValueMember]
         public bool m_isInitialVelocityAdded { set; get; }
+        [field: HavokValueMember]
         public bool m_isTouchingGround { set; get; }
 
         public override uint Signature { set; get; } = 0xf8dfec0d;
@@ -64,25 +68,12 @@ namespace HKX2
 
         public bool Equals(hkbCharacterControllerModifierInternalState? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_gravity.Equals(other.m_gravity) &&
-                   m_timestep.Equals(other.m_timestep) &&
-                   m_isInitialVelocityAdded.Equals(other.m_isInitialVelocityAdded) &&
-                   m_isTouchingGround.Equals(other.m_isTouchingGround) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_gravity);
-            hashcode.Add(m_timestep);
-            hashcode.Add(m_isInitialVelocityAdded);
-            hashcode.Add(m_isTouchingGround);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

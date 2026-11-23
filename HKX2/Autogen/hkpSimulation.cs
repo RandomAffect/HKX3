@@ -16,15 +16,24 @@ namespace HKX2
     // m_previousStepResult m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 56 flags: FLAGS_NONE enum: 
     public partial class hkpSimulation : hkReferencedObject, IEquatable<hkpSimulation?>
     {
+        [field: HavokValueMember]
         public uint m_determinismCheckFrameCounter { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpWorld? m_world { set; get; }
+        [field: HavokValueMember]
         public byte m_lastProcessingStep { set; get; }
+        [field: HavokValueMember]
         public float m_currentTime { set; get; }
+        [field: HavokValueMember]
         public float m_currentPsiTime { set; get; }
+        [field: HavokValueMember]
         public float m_physicsDeltaTime { set; get; }
+        [field: HavokValueMember]
         public float m_simulateUntilTime { set; get; }
+        [field: HavokValueMember]
         public float m_frameMarkerPsiSnap { set; get; }
+        [field: HavokValueMember]
         public uint m_previousStepResult { set; get; }
 
         public override uint Signature { set; get; } = 0x97aba922;
@@ -98,35 +107,12 @@ namespace HKX2
 
         public bool Equals(hkpSimulation? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_determinismCheckFrameCounter.Equals(other.m_determinismCheckFrameCounter) &&
-                   ((m_world is null && other.m_world is null) || (m_world is not null && other.m_world is not null && m_world.Equals((IHavokObject)other.m_world))) &&
-                   m_lastProcessingStep.Equals(other.m_lastProcessingStep) &&
-                   m_currentTime.Equals(other.m_currentTime) &&
-                   m_currentPsiTime.Equals(other.m_currentPsiTime) &&
-                   m_physicsDeltaTime.Equals(other.m_physicsDeltaTime) &&
-                   m_simulateUntilTime.Equals(other.m_simulateUntilTime) &&
-                   m_frameMarkerPsiSnap.Equals(other.m_frameMarkerPsiSnap) &&
-                   m_previousStepResult.Equals(other.m_previousStepResult) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_determinismCheckFrameCounter);
-            hashcode.Add(m_world);
-            hashcode.Add(m_lastProcessingStep);
-            hashcode.Add(m_currentTime);
-            hashcode.Add(m_currentPsiTime);
-            hashcode.Add(m_physicsDeltaTime);
-            hashcode.Add(m_simulateUntilTime);
-            hashcode.Add(m_frameMarkerPsiSnap);
-            hashcode.Add(m_previousStepResult);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

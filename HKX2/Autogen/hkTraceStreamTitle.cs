@@ -9,6 +9,7 @@ namespace HKX2
     // m_value m_class:  Type.TYPE_CHAR Type.TYPE_VOID arrSize: 32 offset: 0 flags: FLAGS_NONE enum: 
     public partial class hkTraceStreamTitle : IHavokObject, IEquatable<hkTraceStreamTitle?>
     {
+        [field: HavokValueMember]
         public string m_value { set; get; } = "";
 
         public virtual uint Signature { set; get; } = 0x6a4ca82c;
@@ -40,17 +41,12 @@ namespace HKX2
 
         public bool Equals(hkTraceStreamTitle? other)
         {
-            return other is not null &&
-                   m_value.SequenceEqual(other.m_value) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_value.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

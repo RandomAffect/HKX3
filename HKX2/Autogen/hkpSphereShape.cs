@@ -8,6 +8,7 @@ namespace HKX2
     // m_pad16 m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 3 offset: 40 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpSphereShape : hkpConvexShape, IEquatable<hkpSphereShape?>
     {
+        [HavokValueMember]
         public uint[] m_pad16 = new uint[3];
 
         public override uint Signature { set; get; } = 0x795d9fa;
@@ -45,17 +46,12 @@ namespace HKX2
 
         public bool Equals(hkpSphereShape? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

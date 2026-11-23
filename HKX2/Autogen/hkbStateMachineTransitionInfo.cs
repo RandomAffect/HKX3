@@ -18,18 +18,28 @@ namespace HKX2
     public partial class hkbStateMachineTransitionInfo : IHavokObject, IEquatable<hkbStateMachineTransitionInfo?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbStateMachineTimeInterval m_triggerInterval { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbStateMachineTimeInterval m_initiateInterval { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbTransitionEffect? m_transition { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbCondition? m_condition { set; get; }
+        [field: HavokValueMember]
         public int m_eventId { set; get; }
+        [field: HavokValueMember]
         public int m_toStateId { set; get; }
+        [field: HavokValueMember]
         public int m_fromNestedStateId { set; get; }
+        [field: HavokValueMember]
         public int m_toNestedStateId { set; get; }
+        [field: HavokValueMember]
         public short m_priority { set; get; }
+        [field: HavokValueMember]
         public short m_flags { set; get; }
 
         public virtual uint Signature { set; get; } = 0xcdec8025;
@@ -99,35 +109,12 @@ namespace HKX2
 
         public bool Equals(hkbStateMachineTransitionInfo? other)
         {
-            return other is not null &&
-                   ((m_triggerInterval is null && other.m_triggerInterval is null) || (m_triggerInterval is not null && other.m_triggerInterval is not null && m_triggerInterval.Equals((IHavokObject)other.m_triggerInterval))) &&
-                   ((m_initiateInterval is null && other.m_initiateInterval is null) || (m_initiateInterval is not null && other.m_initiateInterval is not null && m_initiateInterval.Equals((IHavokObject)other.m_initiateInterval))) &&
-                   ((m_transition is null && other.m_transition is null) || (m_transition is not null && other.m_transition is not null && m_transition.Equals((IHavokObject)other.m_transition))) &&
-                   ((m_condition is null && other.m_condition is null) || (m_condition is not null && other.m_condition is not null && m_condition.Equals((IHavokObject)other.m_condition))) &&
-                   m_eventId.Equals(other.m_eventId) &&
-                   m_toStateId.Equals(other.m_toStateId) &&
-                   m_fromNestedStateId.Equals(other.m_fromNestedStateId) &&
-                   m_toNestedStateId.Equals(other.m_toNestedStateId) &&
-                   m_priority.Equals(other.m_priority) &&
-                   m_flags.Equals(other.m_flags) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_triggerInterval);
-            hashcode.Add(m_initiateInterval);
-            hashcode.Add(m_transition);
-            hashcode.Add(m_condition);
-            hashcode.Add(m_eventId);
-            hashcode.Add(m_toStateId);
-            hashcode.Add(m_fromNestedStateId);
-            hashcode.Add(m_toNestedStateId);
-            hashcode.Add(m_priority);
-            hashcode.Add(m_flags);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

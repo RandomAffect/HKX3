@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Xml.Linq;
 
 namespace HKX2
@@ -13,6 +12,7 @@ namespace HKX2
     {
 
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkRootLevelContainerNamedVariant?> m_namedVariants { get; set; } = Array.Empty<hkRootLevelContainerNamedVariant?>();
 
         public uint Signature { set; get; } = 0x2772c11e;
@@ -44,17 +44,12 @@ namespace HKX2
 
         public bool Equals(hkRootLevelContainer? other)
         {
-            return other is not null &&
-                   m_namedVariants.SequenceEqual(other.m_namedVariants) &&
-                   Signature == other.Signature;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_namedVariants.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

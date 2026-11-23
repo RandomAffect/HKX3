@@ -15,11 +15,16 @@ namespace HKX2
     public partial class hkpStiffSpringChainData : hkpConstraintChainData, IEquatable<hkpStiffSpringChainData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpBridgeAtoms m_atoms { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkpStiffSpringChainDataConstraintInfo> m_infos { set; get; } = Array.Empty<hkpStiffSpringChainDataConstraintInfo>();
+        [field: HavokValueMember]
         public float m_tau { set; get; }
+        [field: HavokValueMember]
         public float m_damping { set; get; }
+        [field: HavokValueMember]
         public float m_cfm { set; get; }
 
         public override uint Signature { set; get; } = 0xf170356b;
@@ -73,27 +78,12 @@ namespace HKX2
 
         public bool Equals(hkpStiffSpringChainData? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_atoms is null && other.m_atoms is null) || (m_atoms is not null && other.m_atoms is not null && m_atoms.Equals((IHavokObject)other.m_atoms))) &&
-                   m_infos.SequenceEqual(other.m_infos) &&
-                   m_tau.Equals(other.m_tau) &&
-                   m_damping.Equals(other.m_damping) &&
-                   m_cfm.Equals(other.m_cfm) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_atoms);
-            hashcode.Add(m_infos.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_tau);
-            hashcode.Add(m_damping);
-            hashcode.Add(m_cfm);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

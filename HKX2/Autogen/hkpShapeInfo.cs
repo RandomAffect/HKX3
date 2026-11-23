@@ -17,11 +17,17 @@ namespace HKX2
     public partial class hkpShapeInfo : hkReferencedObject, IEquatable<hkpShapeInfo?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpShape? m_shape { set; get; }
+        [field: HavokValueMember]
         public bool m_isHierarchicalCompound { set; get; }
+        [field: HavokValueMember]
         public bool m_hkdShapesCollected { set; get; }
+        [field: HavokValueMember]
         public IList<string> m_childShapeNames { set; get; } = Array.Empty<string>();
+        [field: HavokValueMember]
         public IList<Matrix4x4> m_childTransforms { set; get; } = Array.Empty<Matrix4x4>();
+        [field: HavokValueMember]
         public Matrix4x4 m_transform { set; get; }
 
         public override uint Signature { set; get; } = 0xea7f1d08;
@@ -79,29 +85,12 @@ namespace HKX2
 
         public bool Equals(hkpShapeInfo? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_shape is null && other.m_shape is null) || (m_shape is not null && other.m_shape is not null && m_shape.Equals((IHavokObject)other.m_shape))) &&
-                   m_isHierarchicalCompound.Equals(other.m_isHierarchicalCompound) &&
-                   m_hkdShapesCollected.Equals(other.m_hkdShapesCollected) &&
-                   m_childShapeNames.SequenceEqual(other.m_childShapeNames) &&
-                   m_childTransforms.SequenceEqual(other.m_childTransforms) &&
-                   m_transform.Equals(other.m_transform) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_shape);
-            hashcode.Add(m_isHierarchicalCompound);
-            hashcode.Add(m_hkdShapesCollected);
-            hashcode.Add(m_childShapeNames.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_childTransforms.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_transform);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

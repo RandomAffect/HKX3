@@ -9,6 +9,7 @@ namespace HKX2
     // m_velocity m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkpMovingSurfaceModifierConstraintAtom : hkpModifierConstraintAtom, IEquatable<hkpMovingSurfaceModifierConstraintAtom?>
     {
+        [field: HavokValueMember]
         public Vector4 m_velocity { set; get; }
 
         public override uint Signature { set; get; } = 0x79ab517d;
@@ -44,19 +45,12 @@ namespace HKX2
 
         public bool Equals(hkpMovingSurfaceModifierConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_velocity.Equals(other.m_velocity) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_velocity);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

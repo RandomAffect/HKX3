@@ -12,8 +12,11 @@ namespace HKX2
     public partial class hkpWheelConstraintData : hkpConstraintData, IEquatable<hkpWheelConstraintData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpWheelConstraintDataAtoms m_atoms { set; get; } = new();
+        [field: HavokValueMember]
         public Vector4 m_initialAxleInB { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_initialSteeringAxisInB { set; get; }
 
         public override uint Signature { set; get; } = 0xb4c46671;
@@ -59,23 +62,12 @@ namespace HKX2
 
         public bool Equals(hkpWheelConstraintData? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_atoms is null && other.m_atoms is null) || (m_atoms is not null && other.m_atoms is not null && m_atoms.Equals((IHavokObject)other.m_atoms))) &&
-                   m_initialAxleInB.Equals(other.m_initialAxleInB) &&
-                   m_initialSteeringAxisInB.Equals(other.m_initialSteeringAxisInB) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_atoms);
-            hashcode.Add(m_initialAxleInB);
-            hashcode.Add(m_initialSteeringAxisInB);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

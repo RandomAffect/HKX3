@@ -13,12 +13,18 @@ namespace HKX2
     // m_motor m_class: hkpConstraintMotor Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkpLinMotorConstraintAtom : hkpConstraintAtom, IEquatable<hkpLinMotorConstraintAtom?>
     {
+        [field: HavokValueMember]
         public bool m_isEnabled { set; get; }
+        [field: HavokValueMember]
         public byte m_motorAxis { set; get; }
+        [field: HavokValueMember]
         public short m_initializedOffset { set; get; }
+        [field: HavokValueMember]
         public short m_previousTargetPositionOffset { set; get; }
+        [field: HavokValueMember]
         public float m_targetPosition { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpConstraintMotor? m_motor { set; get; }
 
         public override uint Signature { set; get; } = 0x10312464;
@@ -76,29 +82,12 @@ namespace HKX2
 
         public bool Equals(hkpLinMotorConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_isEnabled.Equals(other.m_isEnabled) &&
-                   m_motorAxis.Equals(other.m_motorAxis) &&
-                   m_initializedOffset.Equals(other.m_initializedOffset) &&
-                   m_previousTargetPositionOffset.Equals(other.m_previousTargetPositionOffset) &&
-                   m_targetPosition.Equals(other.m_targetPosition) &&
-                   ((m_motor is null && other.m_motor is null) || (m_motor is not null && other.m_motor is not null && m_motor.Equals((IHavokObject)other.m_motor))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_isEnabled);
-            hashcode.Add(m_motorAxis);
-            hashcode.Add(m_initializedOffset);
-            hashcode.Add(m_previousTargetPositionOffset);
-            hashcode.Add(m_targetPosition);
-            hashcode.Add(m_motor);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

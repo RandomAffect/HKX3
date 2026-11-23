@@ -17,14 +17,23 @@ namespace HKX2
     // m_time m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 192 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BSTweenerModifier : hkbModifier, IEquatable<BSTweenerModifier?>
     {
+        [field: HavokValueMember]
         public bool m_tweenPosition { set; get; }
+        [field: HavokValueMember]
         public bool m_tweenRotation { set; get; }
+        [field: HavokValueMember]
         public bool m_useTweenDuration { set; get; }
+        [field: HavokValueMember]
         public float m_tweenDuration { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_targetPosition { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_targetRotation { set; get; }
+        [field: HavokValueMember]
         private float m_duration { set; get; }
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         private Matrix4x4 m_startTransform { set; get; }
+        [field: HavokValueMember]
         private float m_time { set; get; }
 
         public override uint Signature { set; get; } = 0xd2d9a04;
@@ -100,29 +109,12 @@ namespace HKX2
 
         public bool Equals(BSTweenerModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_tweenPosition.Equals(other.m_tweenPosition) &&
-                   m_tweenRotation.Equals(other.m_tweenRotation) &&
-                   m_useTweenDuration.Equals(other.m_useTweenDuration) &&
-                   m_tweenDuration.Equals(other.m_tweenDuration) &&
-                   m_targetPosition.Equals(other.m_targetPosition) &&
-                   m_targetRotation.Equals(other.m_targetRotation) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_tweenPosition);
-            hashcode.Add(m_tweenRotation);
-            hashcode.Add(m_useTweenDuration);
-            hashcode.Add(m_tweenDuration);
-            hashcode.Add(m_targetPosition);
-            hashcode.Add(m_targetRotation);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -17,13 +17,20 @@ namespace HKX2
     public partial class hkTrackerSerializableScanSnapshot : hkReferencedObject, IEquatable<hkTrackerSerializableScanSnapshot?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkTrackerSerializableScanSnapshotAllocation> m_allocations { set; get; } = Array.Empty<hkTrackerSerializableScanSnapshotAllocation>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkTrackerSerializableScanSnapshotBlock> m_blocks { set; get; } = Array.Empty<hkTrackerSerializableScanSnapshotBlock>();
+        [field: HavokValueMember]
         public IList<int> m_refs { set; get; } = Array.Empty<int>();
+        [field: HavokValueMember]
         public IList<byte> m_typeNames { set; get; } = Array.Empty<byte>();
+        [field: HavokValueMember]
         public IList<byte> m_traceText { set; get; } = Array.Empty<byte>();
+        [field: HavokValueMember]
         public IList<ulong> m_traceAddrs { set; get; } = Array.Empty<ulong>();
+        [field: HavokValueMember]
         public IList<int> m_traceParents { set; get; } = Array.Empty<int>();
 
         public override uint Signature { set; get; } = 0x875af1d9;
@@ -83,31 +90,12 @@ namespace HKX2
 
         public bool Equals(hkTrackerSerializableScanSnapshot? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_allocations.SequenceEqual(other.m_allocations) &&
-                   m_blocks.SequenceEqual(other.m_blocks) &&
-                   m_refs.SequenceEqual(other.m_refs) &&
-                   m_typeNames.SequenceEqual(other.m_typeNames) &&
-                   m_traceText.SequenceEqual(other.m_traceText) &&
-                   m_traceAddrs.SequenceEqual(other.m_traceAddrs) &&
-                   m_traceParents.SequenceEqual(other.m_traceParents) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_allocations.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_blocks.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_refs.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_typeNames.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_traceText.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_traceAddrs.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_traceParents.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

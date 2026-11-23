@@ -16,13 +16,19 @@ namespace HKX2
     {
         private object? m_transitionEffect { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbNodeInternalStateInfo? m_transitionEffectInternalStateInfo { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbStateMachineTransitionInfoReference m_transitionInfoReference { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbStateMachineTransitionInfoReference m_transitionInfoReferenceForTE { set; get; } = new();
+        [field: HavokValueMember]
         public int m_fromStateId { set; get; }
+        [field: HavokValueMember]
         public int m_toStateId { set; get; }
+        [field: HavokValueMember]
         public bool m_isReturnToPreviousState { set; get; }
 
         public virtual uint Signature { set; get; } = 0xbb90d54f;
@@ -80,27 +86,12 @@ namespace HKX2
 
         public bool Equals(hkbStateMachineActiveTransitionInfo? other)
         {
-            return other is not null &&
-                   ((m_transitionEffectInternalStateInfo is null && other.m_transitionEffectInternalStateInfo is null) || (m_transitionEffectInternalStateInfo is not null && other.m_transitionEffectInternalStateInfo is not null && m_transitionEffectInternalStateInfo.Equals((IHavokObject)other.m_transitionEffectInternalStateInfo))) &&
-                   ((m_transitionInfoReference is null && other.m_transitionInfoReference is null) || (m_transitionInfoReference is not null && other.m_transitionInfoReference is not null && m_transitionInfoReference.Equals((IHavokObject)other.m_transitionInfoReference))) &&
-                   ((m_transitionInfoReferenceForTE is null && other.m_transitionInfoReferenceForTE is null) || (m_transitionInfoReferenceForTE is not null && other.m_transitionInfoReferenceForTE is not null && m_transitionInfoReferenceForTE.Equals((IHavokObject)other.m_transitionInfoReferenceForTE))) &&
-                   m_fromStateId.Equals(other.m_fromStateId) &&
-                   m_toStateId.Equals(other.m_toStateId) &&
-                   m_isReturnToPreviousState.Equals(other.m_isReturnToPreviousState) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_transitionEffectInternalStateInfo);
-            hashcode.Add(m_transitionInfoReference);
-            hashcode.Add(m_transitionInfoReferenceForTE);
-            hashcode.Add(m_fromStateId);
-            hashcode.Add(m_toStateId);
-            hashcode.Add(m_isReturnToPreviousState);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

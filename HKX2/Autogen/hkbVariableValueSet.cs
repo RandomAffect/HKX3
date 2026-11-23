@@ -14,9 +14,12 @@ namespace HKX2
     public partial class hkbVariableValueSet : hkReferencedObject, IEquatable<hkbVariableValueSet?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbVariableValue> m_wordVariableValues { set; get; } = Array.Empty<hkbVariableValue>();
+        [field: HavokValueMember]
         public IList<Vector4> m_quadVariableValues { set; get; } = Array.Empty<Vector4>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkReferencedObject> m_variantVariableValues { set; get; } = Array.Empty<hkReferencedObject>();
 
         public override uint Signature { set; get; } = 0x27812d8d;
@@ -60,23 +63,12 @@ namespace HKX2
 
         public bool Equals(hkbVariableValueSet? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_wordVariableValues.SequenceEqual(other.m_wordVariableValues) &&
-                   m_quadVariableValues.SequenceEqual(other.m_quadVariableValues) &&
-                   m_variantVariableValues.SequenceEqual(other.m_variantVariableValues) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_wordVariableValues.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_quadVariableValues.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_variantVariableValues.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

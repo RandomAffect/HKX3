@@ -12,9 +12,13 @@ namespace HKX2
     public partial class hkbStateMachineDelayedTransitionInfo : IHavokObject, IEquatable<hkbStateMachineDelayedTransitionInfo?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbStateMachineProspectiveTransitionInfo m_delayedTransition { set; get; } = new();
+        [field: HavokValueMember]
         public float m_timeDelayed { set; get; }
+        [field: HavokValueMember]
         public bool m_isDelayedTransitionReturnToPreviousState { set; get; }
+        [field: HavokValueMember]
         public bool m_wasInAbutRangeLastFrame { set; get; }
 
         public virtual uint Signature { set; get; } = 0x26d5499;
@@ -60,23 +64,12 @@ namespace HKX2
 
         public bool Equals(hkbStateMachineDelayedTransitionInfo? other)
         {
-            return other is not null &&
-                   ((m_delayedTransition is null && other.m_delayedTransition is null) || (m_delayedTransition is not null && other.m_delayedTransition is not null && m_delayedTransition.Equals((IHavokObject)other.m_delayedTransition))) &&
-                   m_timeDelayed.Equals(other.m_timeDelayed) &&
-                   m_isDelayedTransitionReturnToPreviousState.Equals(other.m_isDelayedTransitionReturnToPreviousState) &&
-                   m_wasInAbutRangeLastFrame.Equals(other.m_wasInAbutRangeLastFrame) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_delayedTransition);
-            hashcode.Add(m_timeDelayed);
-            hashcode.Add(m_isDelayedTransitionReturnToPreviousState);
-            hashcode.Add(m_wasInAbutRangeLastFrame);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -10,8 +10,10 @@ namespace HKX2
     public partial class hkbRigidBodyRagdollControlsModifier : hkbModifier, IEquatable<hkbRigidBodyRagdollControlsModifier?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbRigidBodyRagdollControlData m_controlData { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbBoneIndexArray? m_bones { set; get; }
 
         public override uint Signature { set; get; } = 0xaa87d1eb;
@@ -53,21 +55,12 @@ namespace HKX2
 
         public bool Equals(hkbRigidBodyRagdollControlsModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_controlData is null && other.m_controlData is null) || (m_controlData is not null && other.m_controlData is not null && m_controlData.Equals((IHavokObject)other.m_controlData))) &&
-                   ((m_bones is null && other.m_bones is null) || (m_bones is not null && other.m_bones is not null && m_bones.Equals((IHavokObject)other.m_bones))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_controlData);
-            hashcode.Add(m_bones);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

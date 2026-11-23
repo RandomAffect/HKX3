@@ -17,13 +17,20 @@ namespace HKX2
     // m_pad m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 3 offset: 112 flags: FLAGS_NONE enum: 
     public partial class hkpMeshShape : hkpShapeCollection, IEquatable<hkpMeshShape?>
     {
+        [field: HavokValueMember]
         public Vector4 m_scaling { set; get; }
+        [field: HavokValueMember]
         public int m_numBitsForSubpartIndex { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkpMeshShapeSubpart> m_subparts { set; get; } = Array.Empty<hkpMeshShapeSubpart>();
+        [field: HavokValueMember]
         public IList<ushort> m_weldingInfo { set; get; } = Array.Empty<ushort>();
+        [field: HavokValueMember]
         public byte m_weldingType { set; get; }
+        [field: HavokValueMember]
         public float m_radius { set; get; }
+        [HavokValueMember]
         public int[] m_pad = new int[3];
 
         public override uint Signature { set; get; } = 0x3bf12c0f;
@@ -89,31 +96,12 @@ namespace HKX2
 
         public bool Equals(hkpMeshShape? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_scaling.Equals(other.m_scaling) &&
-                   m_numBitsForSubpartIndex.Equals(other.m_numBitsForSubpartIndex) &&
-                   m_subparts.SequenceEqual(other.m_subparts) &&
-                   m_weldingInfo.SequenceEqual(other.m_weldingInfo) &&
-                   m_weldingType.Equals(other.m_weldingType) &&
-                   m_radius.Equals(other.m_radius) &&
-                   m_pad.SequenceEqual(other.m_pad) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_scaling);
-            hashcode.Add(m_numBitsForSubpartIndex);
-            hashcode.Add(m_subparts.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_weldingInfo.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_weldingType);
-            hashcode.Add(m_radius);
-            hashcode.Add(m_pad.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

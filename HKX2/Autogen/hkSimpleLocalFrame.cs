@@ -15,13 +15,18 @@ namespace HKX2
     // m_name m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
     public partial class hkSimpleLocalFrame : hkLocalFrame, IEquatable<hkSimpleLocalFrame?>
     {
+        [field: HavokValueMember]
         public Matrix4x4 m_transform { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkLocalFrame> m_children { set; get; } = Array.Empty<hkLocalFrame>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkLocalFrame? m_parentFrame { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkLocalFrameGroup? m_group { set; get; }
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
 
         public override uint Signature { set; get; } = 0xe758f63c;
@@ -75,27 +80,12 @@ namespace HKX2
 
         public bool Equals(hkSimpleLocalFrame? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_transform.Equals(other.m_transform) &&
-                   m_children.SequenceEqual(other.m_children) &&
-                   ((m_parentFrame is null && other.m_parentFrame is null) || (m_parentFrame is not null && other.m_parentFrame is not null && m_parentFrame.Equals((IHavokObject)other.m_parentFrame))) &&
-                   ((m_group is null && other.m_group is null) || (m_group is not null && other.m_group is not null && m_group.Equals((IHavokObject)other.m_group))) &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_transform);
-            hashcode.Add(m_children.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_parentFrame);
-            hashcode.Add(m_group);
-            hashcode.Add(m_name);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

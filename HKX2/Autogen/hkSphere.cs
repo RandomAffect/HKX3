@@ -9,6 +9,7 @@ namespace HKX2
     // m_pos m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     public partial class hkSphere : IHavokObject, IEquatable<hkSphere?>
     {
+        [field: HavokValueMember]
         public Vector4 m_pos { set; get; }
 
         public virtual uint Signature { set; get; } = 0x143dff99;
@@ -40,17 +41,12 @@ namespace HKX2
 
         public bool Equals(hkSphere? other)
         {
-            return other is not null &&
-                   m_pos.Equals(other.m_pos) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_pos);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

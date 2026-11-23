@@ -11,9 +11,13 @@ namespace HKX2
     // m_mode m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 6 flags: FLAGS_NONE enum: WorldFromModelMode
     public partial class hkbWorldFromModelModeData : IHavokObject, IEquatable<hkbWorldFromModelModeData?>
     {
+        [field: HavokValueMember]
         public short m_poseMatchingBone0 { set; get; }
+        [field: HavokValueMember]
         public short m_poseMatchingBone1 { set; get; }
+        [field: HavokValueMember]
         public short m_poseMatchingBone2 { set; get; }
+        [field: HavokValueMember]
         public sbyte m_mode { set; get; }
 
         public virtual uint Signature { set; get; } = 0xa3af8783;
@@ -59,23 +63,12 @@ namespace HKX2
 
         public bool Equals(hkbWorldFromModelModeData? other)
         {
-            return other is not null &&
-                   m_poseMatchingBone0.Equals(other.m_poseMatchingBone0) &&
-                   m_poseMatchingBone1.Equals(other.m_poseMatchingBone1) &&
-                   m_poseMatchingBone2.Equals(other.m_poseMatchingBone2) &&
-                   m_mode.Equals(other.m_mode) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_poseMatchingBone0);
-            hashcode.Add(m_poseMatchingBone1);
-            hashcode.Add(m_poseMatchingBone2);
-            hashcode.Add(m_mode);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

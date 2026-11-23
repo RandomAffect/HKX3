@@ -11,7 +11,9 @@ namespace HKX2
     public partial class hkpEntitySmallArraySerializeOverrideType : IHavokObject, IEquatable<hkpEntitySmallArraySerializeOverrideType?>
     {
         private object? m_data { set; get; }
+        [field: HavokValueMember]
         public ushort m_size { set; get; }
+        [field: HavokValueMember]
         public ushort m_capacityAndFlags { set; get; }
 
         public virtual uint Signature { set; get; } = 0xee3c2aec;
@@ -53,19 +55,12 @@ namespace HKX2
 
         public bool Equals(hkpEntitySmallArraySerializeOverrideType? other)
         {
-            return other is not null &&
-                   m_size.Equals(other.m_size) &&
-                   m_capacityAndFlags.Equals(other.m_capacityAndFlags) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_size);
-            hashcode.Add(m_capacityAndFlags);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

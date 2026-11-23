@@ -17,15 +17,25 @@ namespace HKX2
     // m_stage m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 37 flags: FLAGS_NONE enum: Stage
     public partial class hkbGeneratorTransitionEffectInternalState : hkReferencedObject, IEquatable<hkbGeneratorTransitionEffectInternalState?>
     {
+        [field: HavokValueMember]
         public float m_timeInTransition { set; get; }
+        [field: HavokValueMember]
         public float m_duration { set; get; }
+        [field: HavokValueMember]
         public float m_effectiveBlendInDuration { set; get; }
+        [field: HavokValueMember]
         public float m_effectiveBlendOutDuration { set; get; }
+        [field: HavokValueMember]
         public sbyte m_toGeneratorState { set; get; }
+        [field: HavokValueMember]
         public bool m_echoTransitionGenerator { set; get; }
+        [field: HavokValueMember]
         public bool m_echoToGenerator { set; get; }
+        [field: HavokValueMember]
         public bool m_justActivated { set; get; }
+        [field: HavokValueMember]
         public bool m_updateActiveNodes { set; get; }
+        [field: HavokValueMember]
         public sbyte m_stage { set; get; }
 
         public override uint Signature { set; get; } = 0xd6692b5d;
@@ -99,37 +109,12 @@ namespace HKX2
 
         public bool Equals(hkbGeneratorTransitionEffectInternalState? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_timeInTransition.Equals(other.m_timeInTransition) &&
-                   m_duration.Equals(other.m_duration) &&
-                   m_effectiveBlendInDuration.Equals(other.m_effectiveBlendInDuration) &&
-                   m_effectiveBlendOutDuration.Equals(other.m_effectiveBlendOutDuration) &&
-                   m_toGeneratorState.Equals(other.m_toGeneratorState) &&
-                   m_echoTransitionGenerator.Equals(other.m_echoTransitionGenerator) &&
-                   m_echoToGenerator.Equals(other.m_echoToGenerator) &&
-                   m_justActivated.Equals(other.m_justActivated) &&
-                   m_updateActiveNodes.Equals(other.m_updateActiveNodes) &&
-                   m_stage.Equals(other.m_stage) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_timeInTransition);
-            hashcode.Add(m_duration);
-            hashcode.Add(m_effectiveBlendInDuration);
-            hashcode.Add(m_effectiveBlendOutDuration);
-            hashcode.Add(m_toGeneratorState);
-            hashcode.Add(m_echoTransitionGenerator);
-            hashcode.Add(m_echoToGenerator);
-            hashcode.Add(m_justActivated);
-            hashcode.Add(m_updateActiveNodes);
-            hashcode.Add(m_stage);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

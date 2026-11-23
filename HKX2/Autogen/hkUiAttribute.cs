@@ -15,13 +15,21 @@ namespace HKX2
     // m_advanced m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 34 flags: FLAGS_NONE enum: 
     public partial class hkUiAttribute : IHavokObject, IEquatable<hkUiAttribute?>
     {
+        [field: HavokValueMember]
         public bool m_visible { set; get; }
+        [field: HavokValueMember]
         public sbyte m_hideInModeler { set; get; }
+        [field: HavokValueMember]
         public string m_label { set; get; } = "";
+        [field: HavokValueMember]
         public string m_group { set; get; } = "";
+        [field: HavokValueMember]
         public string m_hideBaseClassMembers { set; get; } = "";
+        [field: HavokValueMember]
         public bool m_endGroup { set; get; }
+        [field: HavokValueMember]
         public bool m_endGroup2 { set; get; }
+        [field: HavokValueMember]
         public bool m_advanced { set; get; }
 
         public virtual uint Signature { set; get; } = 0xeb6e96e3;
@@ -85,31 +93,12 @@ namespace HKX2
 
         public bool Equals(hkUiAttribute? other)
         {
-            return other is not null &&
-                   m_visible.Equals(other.m_visible) &&
-                   m_hideInModeler.Equals(other.m_hideInModeler) &&
-                   (m_label is null && other.m_label is null || m_label == other.m_label || m_label is null && other.m_label == "" || m_label == "" && other.m_label is null) &&
-                   (m_group is null && other.m_group is null || m_group == other.m_group || m_group is null && other.m_group == "" || m_group == "" && other.m_group is null) &&
-                   (m_hideBaseClassMembers is null && other.m_hideBaseClassMembers is null || m_hideBaseClassMembers == other.m_hideBaseClassMembers || m_hideBaseClassMembers is null && other.m_hideBaseClassMembers == "" || m_hideBaseClassMembers == "" && other.m_hideBaseClassMembers is null) &&
-                   m_endGroup.Equals(other.m_endGroup) &&
-                   m_endGroup2.Equals(other.m_endGroup2) &&
-                   m_advanced.Equals(other.m_advanced) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_visible);
-            hashcode.Add(m_hideInModeler);
-            hashcode.Add(m_label);
-            hashcode.Add(m_group);
-            hashcode.Add(m_hideBaseClassMembers);
-            hashcode.Add(m_endGroup);
-            hashcode.Add(m_endGroup2);
-            hashcode.Add(m_advanced);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

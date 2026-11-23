@@ -12,8 +12,10 @@ namespace HKX2
     public partial class hkpAabbPhantom : hkpPhantom, IEquatable<hkpAabbPhantom?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkAabb m_aabb { set; get; } = new();
         private IList<object> m_overlappingCollidables { set; get; } = Array.Empty<object>();
+        [field: HavokValueMember]
         private bool m_orderDirty { set; get; }
 
         public override uint Signature { set; get; } = 0x2c5189dd;
@@ -59,19 +61,12 @@ namespace HKX2
 
         public bool Equals(hkpAabbPhantom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_aabb is null && other.m_aabb is null) || (m_aabb is not null && other.m_aabb is not null && m_aabb.Equals((IHavokObject)other.m_aabb))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_aabb);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

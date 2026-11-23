@@ -11,9 +11,13 @@ namespace HKX2
     // m_isActive m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 100 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbDelayedModifier : hkbModifierWrapper, IEquatable<hkbDelayedModifier?>
     {
+        [field: HavokValueMember]
         public float m_delaySeconds { set; get; }
+        [field: HavokValueMember]
         public float m_durationSeconds { set; get; }
+        [field: HavokValueMember]
         private float m_secondsElapsed { set; get; }
+        [field: HavokValueMember]
         private bool m_isActive { set; get; }
 
         public override uint Signature { set; get; } = 0x8e101a7a;
@@ -63,21 +67,12 @@ namespace HKX2
 
         public bool Equals(hkbDelayedModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_delaySeconds.Equals(other.m_delaySeconds) &&
-                   m_durationSeconds.Equals(other.m_durationSeconds) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_delaySeconds);
-            hashcode.Add(m_durationSeconds);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

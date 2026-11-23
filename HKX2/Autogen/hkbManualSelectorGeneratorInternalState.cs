@@ -8,6 +8,7 @@ namespace HKX2
     // m_currentGeneratorIndex m_class:  Type.TYPE_INT8 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbManualSelectorGeneratorInternalState : hkReferencedObject, IEquatable<hkbManualSelectorGeneratorInternalState?>
     {
+        [field: HavokValueMember]
         public sbyte m_currentGeneratorIndex { set; get; }
 
         public override uint Signature { set; get; } = 0x492c6137;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkbManualSelectorGeneratorInternalState? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_currentGeneratorIndex.Equals(other.m_currentGeneratorIndex) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_currentGeneratorIndex);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

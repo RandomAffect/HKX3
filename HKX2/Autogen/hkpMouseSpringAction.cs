@@ -17,12 +17,19 @@ namespace HKX2
     // m_applyCallbacks m_class:  Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 120 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpMouseSpringAction : hkpUnaryAction, IEquatable<hkpMouseSpringAction?>
     {
+        [field: HavokValueMember]
         public Vector4 m_positionInRbLocal { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_mousePositionInWorld { set; get; }
+        [field: HavokValueMember]
         public float m_springDamping { set; get; }
+        [field: HavokValueMember]
         public float m_springElasticity { set; get; }
+        [field: HavokValueMember]
         public float m_maxRelativeForce { set; get; }
+        [field: HavokValueMember]
         public float m_objectDamping { set; get; }
+        [field: HavokValueMember]
         public uint m_shapeKey { set; get; }
         private IList<object> m_applyCallbacks { set; get; } = Array.Empty<object>();
 
@@ -93,31 +100,12 @@ namespace HKX2
 
         public bool Equals(hkpMouseSpringAction? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_positionInRbLocal.Equals(other.m_positionInRbLocal) &&
-                   m_mousePositionInWorld.Equals(other.m_mousePositionInWorld) &&
-                   m_springDamping.Equals(other.m_springDamping) &&
-                   m_springElasticity.Equals(other.m_springElasticity) &&
-                   m_maxRelativeForce.Equals(other.m_maxRelativeForce) &&
-                   m_objectDamping.Equals(other.m_objectDamping) &&
-                   m_shapeKey.Equals(other.m_shapeKey) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_positionInRbLocal);
-            hashcode.Add(m_mousePositionInWorld);
-            hashcode.Add(m_springDamping);
-            hashcode.Add(m_springElasticity);
-            hashcode.Add(m_maxRelativeForce);
-            hashcode.Add(m_objectDamping);
-            hashcode.Add(m_shapeKey);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

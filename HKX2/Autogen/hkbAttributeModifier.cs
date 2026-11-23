@@ -11,6 +11,7 @@ namespace HKX2
     public partial class hkbAttributeModifier : hkbModifier, IEquatable<hkbAttributeModifier?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbAttributeModifierAssignment> m_assignments { set; get; } = Array.Empty<hkbAttributeModifierAssignment>();
 
         public override uint Signature { set; get; } = 0x1245d97d;
@@ -46,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkbAttributeModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_assignments.SequenceEqual(other.m_assignments) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_assignments.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

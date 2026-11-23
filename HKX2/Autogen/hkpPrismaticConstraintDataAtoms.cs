@@ -15,18 +15,25 @@ namespace HKX2
     public partial class hkpPrismaticConstraintDataAtoms : IHavokObject, IEquatable<hkpPrismaticConstraintDataAtoms?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpSetLocalTransformsConstraintAtom m_transforms { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpLinMotorConstraintAtom m_motor { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpLinFrictionConstraintAtom m_friction { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpAngConstraintAtom m_ang { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpLinConstraintAtom m_lin0 { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpLinConstraintAtom m_lin1 { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpLinLimitConstraintAtom m_linLimit { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0x7f516137;
@@ -84,29 +91,12 @@ namespace HKX2
 
         public bool Equals(hkpPrismaticConstraintDataAtoms? other)
         {
-            return other is not null &&
-                   ((m_transforms is null && other.m_transforms is null) || (m_transforms is not null && other.m_transforms is not null && m_transforms.Equals((IHavokObject)other.m_transforms))) &&
-                   ((m_motor is null && other.m_motor is null) || (m_motor is not null && other.m_motor is not null && m_motor.Equals((IHavokObject)other.m_motor))) &&
-                   ((m_friction is null && other.m_friction is null) || (m_friction is not null && other.m_friction is not null && m_friction.Equals((IHavokObject)other.m_friction))) &&
-                   ((m_ang is null && other.m_ang is null) || (m_ang is not null && other.m_ang is not null && m_ang.Equals((IHavokObject)other.m_ang))) &&
-                   ((m_lin0 is null && other.m_lin0 is null) || (m_lin0 is not null && other.m_lin0 is not null && m_lin0.Equals((IHavokObject)other.m_lin0))) &&
-                   ((m_lin1 is null && other.m_lin1 is null) || (m_lin1 is not null && other.m_lin1 is not null && m_lin1.Equals((IHavokObject)other.m_lin1))) &&
-                   ((m_linLimit is null && other.m_linLimit is null) || (m_linLimit is not null && other.m_linLimit is not null && m_linLimit.Equals((IHavokObject)other.m_linLimit))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_transforms);
-            hashcode.Add(m_motor);
-            hashcode.Add(m_friction);
-            hashcode.Add(m_ang);
-            hashcode.Add(m_lin0);
-            hashcode.Add(m_lin1);
-            hashcode.Add(m_linLimit);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

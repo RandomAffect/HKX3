@@ -11,6 +11,7 @@ namespace HKX2
     // m_tempShapesToRemove m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 40 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpRemoveTerminalsMoppModifier : hkReferencedObject, IEquatable<hkpRemoveTerminalsMoppModifier?>
     {
+        [field: HavokValueMember]
         public IList<uint> m_removeInfo { set; get; } = Array.Empty<uint>();
         private object? m_tempShapesToRemove { set; get; }
 
@@ -53,19 +54,12 @@ namespace HKX2
 
         public bool Equals(hkpRemoveTerminalsMoppModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_removeInfo.SequenceEqual(other.m_removeInfo) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_removeInfo.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

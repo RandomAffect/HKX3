@@ -21,19 +21,31 @@ namespace HKX2
     // m_gravityFactor m_class:  Type.TYPE_HALF Type.TYPE_VOID arrSize: 0 offset: 306 flags: FLAGS_NONE enum: 
     public partial class hkpMotion : hkReferencedObject, IEquatable<hkpMotion?>
     {
+        [field: HavokValueMember]
         public byte m_type { set; get; }
+        [field: HavokValueMember]
         public byte m_deactivationIntegrateCounter { set; get; }
+        [HavokValueMember]
         public ushort[] m_deactivationNumInactiveFrames = new ushort[2];
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkMotionState m_motionState { set; get; } = new();
+        [field: HavokValueMember]
         public Vector4 m_inertiaAndMassInv { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_linearVelocity { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_angularVelocity { set; get; }
+        [HavokValueMember]
         public Vector4[] m_deactivationRefPosition = new Vector4[2];
+        [HavokValueMember]
         public uint[] m_deactivationRefOrientation = new uint[2];
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpMaxSizeMotion? m_savedMotion { set; get; }
+        [field: HavokValueMember]
         public ushort m_savedQualityTypeIndex { set; get; }
+        [field: HavokValueMember]
         public Half m_gravityFactor { set; get; }
 
         public override uint Signature { set; get; } = 0x98aadb4f;
@@ -117,41 +129,12 @@ namespace HKX2
 
         public bool Equals(hkpMotion? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_type.Equals(other.m_type) &&
-                   m_deactivationIntegrateCounter.Equals(other.m_deactivationIntegrateCounter) &&
-                   m_deactivationNumInactiveFrames.SequenceEqual(other.m_deactivationNumInactiveFrames) &&
-                   ((m_motionState is null && other.m_motionState is null) || (m_motionState is not null && other.m_motionState is not null && m_motionState.Equals((IHavokObject)other.m_motionState))) &&
-                   m_inertiaAndMassInv.Equals(other.m_inertiaAndMassInv) &&
-                   m_linearVelocity.Equals(other.m_linearVelocity) &&
-                   m_angularVelocity.Equals(other.m_angularVelocity) &&
-                   m_deactivationRefPosition.SequenceEqual(other.m_deactivationRefPosition) &&
-                   m_deactivationRefOrientation.SequenceEqual(other.m_deactivationRefOrientation) &&
-                   ((m_savedMotion is null && other.m_savedMotion is null) || (m_savedMotion is not null && other.m_savedMotion is not null && m_savedMotion.Equals((IHavokObject)other.m_savedMotion))) &&
-                   m_savedQualityTypeIndex.Equals(other.m_savedQualityTypeIndex) &&
-                   m_gravityFactor.Equals(other.m_gravityFactor) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_type);
-            hashcode.Add(m_deactivationIntegrateCounter);
-            hashcode.Add(m_deactivationNumInactiveFrames.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_motionState);
-            hashcode.Add(m_inertiaAndMassInv);
-            hashcode.Add(m_linearVelocity);
-            hashcode.Add(m_angularVelocity);
-            hashcode.Add(m_deactivationRefPosition.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_deactivationRefOrientation.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_savedMotion);
-            hashcode.Add(m_savedQualityTypeIndex);
-            hashcode.Add(m_gravityFactor);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

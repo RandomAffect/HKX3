@@ -13,11 +13,16 @@ namespace HKX2
     // m_targetPassed m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 144 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BSPassByTargetTriggerModifier : hkbModifier, IEquatable<BSPassByTargetTriggerModifier?>
     {
+        [field: HavokValueMember]
         public Vector4 m_targetPosition { set; get; }
+        [field: HavokValueMember]
         public float m_radius { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_movementDirection { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbEventProperty m_triggerEvent { set; get; } = new();
+        [field: HavokValueMember]
         private bool m_targetPassed { set; get; }
 
         public override uint Signature { set; get; } = 0x703d7b66;
@@ -73,25 +78,12 @@ namespace HKX2
 
         public bool Equals(BSPassByTargetTriggerModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_targetPosition.Equals(other.m_targetPosition) &&
-                   m_radius.Equals(other.m_radius) &&
-                   m_movementDirection.Equals(other.m_movementDirection) &&
-                   ((m_triggerEvent is null && other.m_triggerEvent is null) || (m_triggerEvent is not null && other.m_triggerEvent is not null && m_triggerEvent.Equals((IHavokObject)other.m_triggerEvent))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_targetPosition);
-            hashcode.Add(m_radius);
-            hashcode.Add(m_movementDirection);
-            hashcode.Add(m_triggerEvent);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

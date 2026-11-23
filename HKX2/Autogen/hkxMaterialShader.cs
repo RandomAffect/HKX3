@@ -15,11 +15,17 @@ namespace HKX2
     // m_data m_class:  Type.TYPE_ARRAY Type.TYPE_UINT8 arrSize: 0 offset: 56 flags: FLAGS_NONE enum: 
     public partial class hkxMaterialShader : hkReferencedObject, IEquatable<hkxMaterialShader?>
     {
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
+        [field: HavokValueMember]
         public byte m_type { set; get; }
+        [field: HavokValueMember]
         public string m_vertexEntryName { set; get; } = "";
+        [field: HavokValueMember]
         public string m_geomEntryName { set; get; } = "";
+        [field: HavokValueMember]
         public string m_pixelEntryName { set; get; } = "";
+        [field: HavokValueMember]
         public IList<byte> m_data { set; get; } = Array.Empty<byte>();
 
         public override uint Signature { set; get; } = 0x28515eff;
@@ -77,29 +83,12 @@ namespace HKX2
 
         public bool Equals(hkxMaterialShader? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   m_type.Equals(other.m_type) &&
-                   (m_vertexEntryName is null && other.m_vertexEntryName is null || m_vertexEntryName == other.m_vertexEntryName || m_vertexEntryName is null && other.m_vertexEntryName == "" || m_vertexEntryName == "" && other.m_vertexEntryName is null) &&
-                   (m_geomEntryName is null && other.m_geomEntryName is null || m_geomEntryName == other.m_geomEntryName || m_geomEntryName is null && other.m_geomEntryName == "" || m_geomEntryName == "" && other.m_geomEntryName is null) &&
-                   (m_pixelEntryName is null && other.m_pixelEntryName is null || m_pixelEntryName == other.m_pixelEntryName || m_pixelEntryName is null && other.m_pixelEntryName == "" || m_pixelEntryName == "" && other.m_pixelEntryName is null) &&
-                   m_data.SequenceEqual(other.m_data) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_name);
-            hashcode.Add(m_type);
-            hashcode.Add(m_vertexEntryName);
-            hashcode.Add(m_geomEntryName);
-            hashcode.Add(m_pixelEntryName);
-            hashcode.Add(m_data.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

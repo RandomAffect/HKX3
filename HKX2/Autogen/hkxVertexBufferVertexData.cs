@@ -21,16 +21,27 @@ namespace HKX2
     // m_uint8Stride m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 100 flags: FLAGS_NONE enum: 
     public partial class hkxVertexBufferVertexData : IHavokObject, IEquatable<hkxVertexBufferVertexData?>
     {
+        [field: HavokValueMember]
         public IList<Vector4> m_vectorData { set; get; } = Array.Empty<Vector4>();
+        [field: HavokValueMember]
         public IList<float> m_floatData { set; get; } = Array.Empty<float>();
+        [field: HavokValueMember]
         public IList<uint> m_uint32Data { set; get; } = Array.Empty<uint>();
+        [field: HavokValueMember]
         public IList<ushort> m_uint16Data { set; get; } = Array.Empty<ushort>();
+        [field: HavokValueMember]
         public IList<byte> m_uint8Data { set; get; } = Array.Empty<byte>();
+        [field: HavokValueMember]
         public uint m_numVerts { set; get; }
+        [field: HavokValueMember]
         public uint m_vectorStride { set; get; }
+        [field: HavokValueMember]
         public uint m_floatStride { set; get; }
+        [field: HavokValueMember]
         public uint m_uint32Stride { set; get; }
+        [field: HavokValueMember]
         public uint m_uint16Stride { set; get; }
+        [field: HavokValueMember]
         public uint m_uint8Stride { set; get; }
 
         public virtual uint Signature { set; get; } = 0xd72b6fd0;
@@ -102,37 +113,12 @@ namespace HKX2
 
         public bool Equals(hkxVertexBufferVertexData? other)
         {
-            return other is not null &&
-                   m_vectorData.SequenceEqual(other.m_vectorData) &&
-                   m_floatData.SequenceEqual(other.m_floatData) &&
-                   m_uint32Data.SequenceEqual(other.m_uint32Data) &&
-                   m_uint16Data.SequenceEqual(other.m_uint16Data) &&
-                   m_uint8Data.SequenceEqual(other.m_uint8Data) &&
-                   m_numVerts.Equals(other.m_numVerts) &&
-                   m_vectorStride.Equals(other.m_vectorStride) &&
-                   m_floatStride.Equals(other.m_floatStride) &&
-                   m_uint32Stride.Equals(other.m_uint32Stride) &&
-                   m_uint16Stride.Equals(other.m_uint16Stride) &&
-                   m_uint8Stride.Equals(other.m_uint8Stride) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_vectorData.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_floatData.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_uint32Data.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_uint16Data.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_uint8Data.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_numVerts);
-            hashcode.Add(m_vectorStride);
-            hashcode.Add(m_floatStride);
-            hashcode.Add(m_uint32Stride);
-            hashcode.Add(m_uint16Stride);
-            hashcode.Add(m_uint8Stride);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

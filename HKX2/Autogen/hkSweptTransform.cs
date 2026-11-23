@@ -13,10 +13,15 @@ namespace HKX2
     // m_centerOfMassLocal m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     public partial class hkSweptTransform : IHavokObject, IEquatable<hkSweptTransform?>
     {
+        [field: HavokValueMember]
         public Vector4 m_centerOfMass0 { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_centerOfMass1 { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_rotation0 { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_rotation1 { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_centerOfMassLocal { set; get; }
 
         public virtual uint Signature { set; get; } = 0xb4e5770;
@@ -64,25 +69,12 @@ namespace HKX2
 
         public bool Equals(hkSweptTransform? other)
         {
-            return other is not null &&
-                   m_centerOfMass0.Equals(other.m_centerOfMass0) &&
-                   m_centerOfMass1.Equals(other.m_centerOfMass1) &&
-                   m_rotation0.Equals(other.m_rotation0) &&
-                   m_rotation1.Equals(other.m_rotation1) &&
-                   m_centerOfMassLocal.Equals(other.m_centerOfMassLocal) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_centerOfMass0);
-            hashcode.Add(m_centerOfMass1);
-            hashcode.Add(m_rotation0);
-            hashcode.Add(m_rotation1);
-            hashcode.Add(m_centerOfMassLocal);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

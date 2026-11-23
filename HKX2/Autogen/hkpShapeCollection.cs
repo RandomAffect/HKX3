@@ -9,7 +9,9 @@ namespace HKX2
     // m_collectionType m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 41 flags: FLAGS_NONE enum: CollectionType
     public partial class hkpShapeCollection : hkpShape, IEquatable<hkpShapeCollection?>
     {
+        [field: HavokValueMember]
         public bool m_disableWelding { set; get; }
+        [field: HavokValueMember]
         public byte m_collectionType { set; get; }
 
         public override uint Signature { set; get; } = 0xe8c3991d;
@@ -53,21 +55,12 @@ namespace HKX2
 
         public bool Equals(hkpShapeCollection? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_disableWelding.Equals(other.m_disableWelding) &&
-                   m_collectionType.Equals(other.m_collectionType) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_disableWelding);
-            hashcode.Add(m_collectionType);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -23,19 +23,33 @@ namespace HKX2
     // m_duration m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 200 flags: FLAGS_NONE enum: 
     public partial class hkaFootstepAnalysisInfo : hkReferencedObject, IEquatable<hkaFootstepAnalysisInfo?>
     {
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
+        [field: HavokValueMember]
         public string m_nameStrike { set; get; } = "";
+        [field: HavokValueMember]
         public string m_nameLift { set; get; } = "";
+        [field: HavokValueMember]
         public string m_nameLock { set; get; } = "";
+        [field: HavokValueMember]
         public string m_nameUnlock { set; get; } = "";
+        [field: HavokValueMember]
         public IList<float> m_minPos { set; get; } = Array.Empty<float>();
+        [field: HavokValueMember]
         public IList<float> m_maxPos { set; get; } = Array.Empty<float>();
+        [field: HavokValueMember]
         public IList<float> m_minVel { set; get; } = Array.Empty<float>();
+        [field: HavokValueMember]
         public IList<float> m_maxVel { set; get; } = Array.Empty<float>();
+        [field: HavokValueMember]
         public IList<float> m_allBonesDown { set; get; } = Array.Empty<float>();
+        [field: HavokValueMember]
         public IList<float> m_anyBonesDown { set; get; } = Array.Empty<float>();
+        [field: HavokValueMember]
         public float m_posTol { set; get; }
+        [field: HavokValueMember]
         public float m_velTol { set; get; }
+        [field: HavokValueMember]
         public float m_duration { set; get; }
 
         public override uint Signature { set; get; } = 0x824faf75;
@@ -125,45 +139,12 @@ namespace HKX2
 
         public bool Equals(hkaFootstepAnalysisInfo? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_name.SequenceEqual(other.m_name) &&
-                   m_nameStrike.SequenceEqual(other.m_nameStrike) &&
-                   m_nameLift.SequenceEqual(other.m_nameLift) &&
-                   m_nameLock.SequenceEqual(other.m_nameLock) &&
-                   m_nameUnlock.SequenceEqual(other.m_nameUnlock) &&
-                   m_minPos.SequenceEqual(other.m_minPos) &&
-                   m_maxPos.SequenceEqual(other.m_maxPos) &&
-                   m_minVel.SequenceEqual(other.m_minVel) &&
-                   m_maxVel.SequenceEqual(other.m_maxVel) &&
-                   m_allBonesDown.SequenceEqual(other.m_allBonesDown) &&
-                   m_anyBonesDown.SequenceEqual(other.m_anyBonesDown) &&
-                   m_posTol.Equals(other.m_posTol) &&
-                   m_velTol.Equals(other.m_velTol) &&
-                   m_duration.Equals(other.m_duration) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_name.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_nameStrike.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_nameLift.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_nameLock.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_nameUnlock.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_minPos.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_maxPos.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_minVel.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_maxVel.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_allBonesDown.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_anyBonesDown.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_posTol);
-            hashcode.Add(m_velTol);
-            hashcode.Add(m_duration);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

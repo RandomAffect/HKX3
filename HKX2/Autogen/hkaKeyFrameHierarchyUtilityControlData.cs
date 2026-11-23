@@ -19,17 +19,29 @@ namespace HKX2
     // m_snapMaxAngularDistance m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 44 flags: FLAGS_NONE enum: 
     public partial class hkaKeyFrameHierarchyUtilityControlData : IHavokObject, IEquatable<hkaKeyFrameHierarchyUtilityControlData?>
     {
+        [field: HavokValueMember]
         public float m_hierarchyGain { set; get; }
+        [field: HavokValueMember]
         public float m_velocityDamping { set; get; }
+        [field: HavokValueMember]
         public float m_accelerationGain { set; get; }
+        [field: HavokValueMember]
         public float m_velocityGain { set; get; }
+        [field: HavokValueMember]
         public float m_positionGain { set; get; }
+        [field: HavokValueMember]
         public float m_positionMaxLinearVelocity { set; get; }
+        [field: HavokValueMember]
         public float m_positionMaxAngularVelocity { set; get; }
+        [field: HavokValueMember]
         public float m_snapGain { set; get; }
+        [field: HavokValueMember]
         public float m_snapMaxLinearVelocity { set; get; }
+        [field: HavokValueMember]
         public float m_snapMaxAngularVelocity { set; get; }
+        [field: HavokValueMember]
         public float m_snapMaxLinearDistance { set; get; }
+        [field: HavokValueMember]
         public float m_snapMaxAngularDistance { set; get; }
 
         public virtual uint Signature { set; get; } = 0xa3d0ac71;
@@ -105,39 +117,12 @@ namespace HKX2
 
         public bool Equals(hkaKeyFrameHierarchyUtilityControlData? other)
         {
-            return other is not null &&
-                   m_hierarchyGain.Equals(other.m_hierarchyGain) &&
-                   m_velocityDamping.Equals(other.m_velocityDamping) &&
-                   m_accelerationGain.Equals(other.m_accelerationGain) &&
-                   m_velocityGain.Equals(other.m_velocityGain) &&
-                   m_positionGain.Equals(other.m_positionGain) &&
-                   m_positionMaxLinearVelocity.Equals(other.m_positionMaxLinearVelocity) &&
-                   m_positionMaxAngularVelocity.Equals(other.m_positionMaxAngularVelocity) &&
-                   m_snapGain.Equals(other.m_snapGain) &&
-                   m_snapMaxLinearVelocity.Equals(other.m_snapMaxLinearVelocity) &&
-                   m_snapMaxAngularVelocity.Equals(other.m_snapMaxAngularVelocity) &&
-                   m_snapMaxLinearDistance.Equals(other.m_snapMaxLinearDistance) &&
-                   m_snapMaxAngularDistance.Equals(other.m_snapMaxAngularDistance) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_hierarchyGain);
-            hashcode.Add(m_velocityDamping);
-            hashcode.Add(m_accelerationGain);
-            hashcode.Add(m_velocityGain);
-            hashcode.Add(m_positionGain);
-            hashcode.Add(m_positionMaxLinearVelocity);
-            hashcode.Add(m_positionMaxAngularVelocity);
-            hashcode.Add(m_snapGain);
-            hashcode.Add(m_snapMaxLinearVelocity);
-            hashcode.Add(m_snapMaxAngularVelocity);
-            hashcode.Add(m_snapMaxLinearDistance);
-            hashcode.Add(m_snapMaxAngularDistance);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -10,7 +10,9 @@ namespace HKX2
     // m_translation m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkQTransform : IHavokObject, IEquatable<hkQTransform?>
     {
+        [field: HavokValueMember]
         public Quaternion m_rotation { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_translation { set; get; }
 
         public virtual uint Signature { set; get; } = 0x471a21ee;
@@ -46,19 +48,12 @@ namespace HKX2
 
         public bool Equals(hkQTransform? other)
         {
-            return other is not null &&
-                   m_rotation.Equals(other.m_rotation) &&
-                   m_translation.Equals(other.m_translation) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_rotation);
-            hashcode.Add(m_translation);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

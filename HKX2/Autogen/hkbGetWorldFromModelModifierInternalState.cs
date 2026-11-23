@@ -10,7 +10,9 @@ namespace HKX2
     // m_rotationOut m_class:  Type.TYPE_QUATERNION Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkbGetWorldFromModelModifierInternalState : hkReferencedObject, IEquatable<hkbGetWorldFromModelModifierInternalState?>
     {
+        [field: HavokValueMember]
         public Vector4 m_translationOut { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_rotationOut { set; get; }
 
         public override uint Signature { set; get; } = 0xa92ed39f;
@@ -50,21 +52,12 @@ namespace HKX2
 
         public bool Equals(hkbGetWorldFromModelModifierInternalState? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_translationOut.Equals(other.m_translationOut) &&
-                   m_rotationOut.Equals(other.m_rotationOut) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_translationOut);
-            hashcode.Add(m_rotationOut);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

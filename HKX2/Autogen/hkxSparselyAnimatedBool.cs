@@ -11,7 +11,9 @@ namespace HKX2
     // m_times m_class:  Type.TYPE_ARRAY Type.TYPE_REAL arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkxSparselyAnimatedBool : hkReferencedObject, IEquatable<hkxSparselyAnimatedBool?>
     {
+        [field: HavokValueMember]
         public IList<bool> m_bools { set; get; } = Array.Empty<bool>();
+        [field: HavokValueMember]
         public IList<float> m_times { set; get; } = Array.Empty<float>();
 
         public override uint Signature { set; get; } = 0x7a894596;
@@ -51,21 +53,12 @@ namespace HKX2
 
         public bool Equals(hkxSparselyAnimatedBool? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_bools.SequenceEqual(other.m_bools) &&
-                   m_times.SequenceEqual(other.m_times) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_bools.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_times.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

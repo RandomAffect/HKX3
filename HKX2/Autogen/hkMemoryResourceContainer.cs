@@ -13,12 +13,16 @@ namespace HKX2
     // m_children m_class: hkMemoryResourceContainer Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkMemoryResourceContainer : hkResourceContainer, IEquatable<hkMemoryResourceContainer?>
     {
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         private hkMemoryResourceContainer? m_parent { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkMemoryResourceHandle> m_resourceHandles { set; get; } = Array.Empty<hkMemoryResourceHandle>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkMemoryResourceContainer> m_children { set; get; } = Array.Empty<hkMemoryResourceContainer>();
 
         public override uint Signature { set; get; } = 0x4762f92a;
@@ -66,23 +70,12 @@ namespace HKX2
 
         public bool Equals(hkMemoryResourceContainer? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   m_resourceHandles.SequenceEqual(other.m_resourceHandles) &&
-                   m_children.SequenceEqual(other.m_children) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_name);
-            hashcode.Add(m_resourceHandles.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_children.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

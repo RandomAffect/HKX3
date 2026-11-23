@@ -10,8 +10,10 @@ namespace HKX2
     public partial class hkpPulleyConstraintDataAtoms : IHavokObject, IEquatable<hkpPulleyConstraintDataAtoms?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpSetLocalTranslationsConstraintAtom m_translations { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpPulleyConstraintAtom m_pulley { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0xb149e5a;
@@ -47,19 +49,12 @@ namespace HKX2
 
         public bool Equals(hkpPulleyConstraintDataAtoms? other)
         {
-            return other is not null &&
-                   ((m_translations is null && other.m_translations is null) || (m_translations is not null && other.m_translations is not null && m_translations.Equals((IHavokObject)other.m_translations))) &&
-                   ((m_pulley is null && other.m_pulley is null) || (m_pulley is not null && other.m_pulley is not null && m_pulley.Equals((IHavokObject)other.m_pulley))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_translations);
-            hashcode.Add(m_pulley);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

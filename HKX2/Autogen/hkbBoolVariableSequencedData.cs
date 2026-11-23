@@ -12,7 +12,9 @@ namespace HKX2
     public partial class hkbBoolVariableSequencedData : hkbSequencedData, IEquatable<hkbBoolVariableSequencedData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbBoolVariableSequencedDataSample> m_samples { set; get; } = Array.Empty<hkbBoolVariableSequencedDataSample>();
+        [field: HavokValueMember]
         public int m_variableIndex { set; get; }
 
         public override uint Signature { set; get; } = 0x37416fce;
@@ -54,21 +56,12 @@ namespace HKX2
 
         public bool Equals(hkbBoolVariableSequencedData? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_samples.SequenceEqual(other.m_samples) &&
-                   m_variableIndex.Equals(other.m_variableIndex) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_samples.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_variableIndex);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

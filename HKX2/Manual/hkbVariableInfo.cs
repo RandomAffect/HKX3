@@ -10,7 +10,9 @@ namespace HKX2
     public partial class hkbVariableInfo : IHavokObject, IEquatable<hkbVariableInfo?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbRoleAttribute m_role { set; get; } = new();
+        [field: HavokValueMember]
         public sbyte m_type { set; get; } = default;
 
         public virtual uint Signature { set; get; } = 0x9e746ba2;
@@ -49,19 +51,12 @@ namespace HKX2
 
         public bool Equals(hkbVariableInfo? other)
         {
-            return other is not null &&
-                   ((m_role is null && other.m_role is null) || (m_role is not null && m_role.Equals((IHavokObject)other.m_role))) &&
-                   m_type == other.m_type &&
-                   Signature == other.Signature;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_role);
-            hashcode.Add(m_type);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

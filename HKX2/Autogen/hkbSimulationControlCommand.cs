@@ -8,6 +8,7 @@ namespace HKX2
     // m_command m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: SimulationControlCommand
     public partial class hkbSimulationControlCommand : hkReferencedObject, IEquatable<hkbSimulationControlCommand?>
     {
+        [field: HavokValueMember]
         public byte m_command { set; get; }
 
         public override uint Signature { set; get; } = 0x2a241367;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkbSimulationControlCommand? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_command.Equals(other.m_command) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_command);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -12,12 +12,16 @@ namespace HKX2
     public partial class hkpRagdollLimitsDataAtoms : IHavokObject, IEquatable<hkpRagdollLimitsDataAtoms?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpSetLocalRotationsConstraintAtom m_rotations { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpTwistLimitConstraintAtom m_twistLimit { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpConeLimitConstraintAtom m_coneLimit { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpConeLimitConstraintAtom m_planesLimit { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0x82b894c3;
@@ -63,23 +67,12 @@ namespace HKX2
 
         public bool Equals(hkpRagdollLimitsDataAtoms? other)
         {
-            return other is not null &&
-                   ((m_rotations is null && other.m_rotations is null) || (m_rotations is not null && other.m_rotations is not null && m_rotations.Equals((IHavokObject)other.m_rotations))) &&
-                   ((m_twistLimit is null && other.m_twistLimit is null) || (m_twistLimit is not null && other.m_twistLimit is not null && m_twistLimit.Equals((IHavokObject)other.m_twistLimit))) &&
-                   ((m_coneLimit is null && other.m_coneLimit is null) || (m_coneLimit is not null && other.m_coneLimit is not null && m_coneLimit.Equals((IHavokObject)other.m_coneLimit))) &&
-                   ((m_planesLimit is null && other.m_planesLimit is null) || (m_planesLimit is not null && other.m_planesLimit is not null && m_planesLimit.Equals((IHavokObject)other.m_planesLimit))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_rotations);
-            hashcode.Add(m_twistLimit);
-            hashcode.Add(m_coneLimit);
-            hashcode.Add(m_planesLimit);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

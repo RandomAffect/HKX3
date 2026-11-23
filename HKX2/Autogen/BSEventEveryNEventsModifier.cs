@@ -15,13 +15,20 @@ namespace HKX2
     public partial class BSEventEveryNEventsModifier : hkbModifier, IEquatable<BSEventEveryNEventsModifier?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbEventProperty m_eventToCheckFor { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbEventProperty m_eventToSend { set; get; } = new();
+        [field: HavokValueMember]
         public sbyte m_numberOfEventsBeforeSend { set; get; }
+        [field: HavokValueMember]
         public sbyte m_minimumNumberOfEventsBeforeSend { set; get; }
+        [field: HavokValueMember]
         public bool m_randomizeNumberOfEvents { set; get; }
+        [field: HavokValueMember]
         private int m_numberOfEventsSeen { set; get; }
+        [field: HavokValueMember]
         private sbyte m_calculatedNumberOfEventsBeforeSend { set; get; }
 
         public override uint Signature { set; get; } = 0x6030970c;
@@ -85,27 +92,12 @@ namespace HKX2
 
         public bool Equals(BSEventEveryNEventsModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_eventToCheckFor is null && other.m_eventToCheckFor is null) || (m_eventToCheckFor is not null && other.m_eventToCheckFor is not null && m_eventToCheckFor.Equals((IHavokObject)other.m_eventToCheckFor))) &&
-                   ((m_eventToSend is null && other.m_eventToSend is null) || (m_eventToSend is not null && other.m_eventToSend is not null && m_eventToSend.Equals((IHavokObject)other.m_eventToSend))) &&
-                   m_numberOfEventsBeforeSend.Equals(other.m_numberOfEventsBeforeSend) &&
-                   m_minimumNumberOfEventsBeforeSend.Equals(other.m_minimumNumberOfEventsBeforeSend) &&
-                   m_randomizeNumberOfEvents.Equals(other.m_randomizeNumberOfEvents) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_eventToCheckFor);
-            hashcode.Add(m_eventToSend);
-            hashcode.Add(m_numberOfEventsBeforeSend);
-            hashcode.Add(m_minimumNumberOfEventsBeforeSend);
-            hashcode.Add(m_randomizeNumberOfEvents);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

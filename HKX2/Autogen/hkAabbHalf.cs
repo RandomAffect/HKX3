@@ -10,7 +10,9 @@ namespace HKX2
     // m_extras m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 2 offset: 12 flags: FLAGS_NONE enum: 
     public partial class hkAabbHalf : IHavokObject, IEquatable<hkAabbHalf?>
     {
+        [HavokValueMember]
         public ushort[] m_data = new ushort[6];
+        [HavokValueMember]
         public ushort[] m_extras = new ushort[2];
 
         public virtual uint Signature { set; get; } = 0x1d716a17;
@@ -46,19 +48,12 @@ namespace HKX2
 
         public bool Equals(hkAabbHalf? other)
         {
-            return other is not null &&
-                   m_data.SequenceEqual(other.m_data) &&
-                   m_extras.SequenceEqual(other.m_extras) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_data.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_extras.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

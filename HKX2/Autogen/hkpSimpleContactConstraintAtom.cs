@@ -15,14 +15,22 @@ namespace HKX2
     // m_info m_class: hkpSimpleContactConstraintDataInfo Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 16 flags: ALIGN_16|FLAGS_NONE enum: 
     public partial class hkpSimpleContactConstraintAtom : hkpConstraintAtom, IEquatable<hkpSimpleContactConstraintAtom?>
     {
+        [field: HavokValueMember]
         public ushort m_sizeOfAllAtoms { set; get; }
+        [field: HavokValueMember]
         public ushort m_numContactPoints { set; get; }
+        [field: HavokValueMember]
         public ushort m_numReservedContactPoints { set; get; }
+        [field: HavokValueMember]
         public byte m_numUserDatasForBodyA { set; get; }
+        [field: HavokValueMember]
         public byte m_numUserDatasForBodyB { set; get; }
+        [field: HavokValueMember]
         public byte m_contactPointPropertiesStriding { set; get; }
+        [field: HavokValueMember]
         public ushort m_maxNumContactPoints { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpSimpleContactConstraintDataInfo m_info { set; get; } = new();
 
         public override uint Signature { set; get; } = 0x920df11a;
@@ -90,33 +98,12 @@ namespace HKX2
 
         public bool Equals(hkpSimpleContactConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_sizeOfAllAtoms.Equals(other.m_sizeOfAllAtoms) &&
-                   m_numContactPoints.Equals(other.m_numContactPoints) &&
-                   m_numReservedContactPoints.Equals(other.m_numReservedContactPoints) &&
-                   m_numUserDatasForBodyA.Equals(other.m_numUserDatasForBodyA) &&
-                   m_numUserDatasForBodyB.Equals(other.m_numUserDatasForBodyB) &&
-                   m_contactPointPropertiesStriding.Equals(other.m_contactPointPropertiesStriding) &&
-                   m_maxNumContactPoints.Equals(other.m_maxNumContactPoints) &&
-                   ((m_info is null && other.m_info is null) || (m_info is not null && other.m_info is not null && m_info.Equals((IHavokObject)other.m_info))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_sizeOfAllAtoms);
-            hashcode.Add(m_numContactPoints);
-            hashcode.Add(m_numReservedContactPoints);
-            hashcode.Add(m_numUserDatasForBodyA);
-            hashcode.Add(m_numUserDatasForBodyB);
-            hashcode.Add(m_contactPointPropertiesStriding);
-            hashcode.Add(m_maxNumContactPoints);
-            hashcode.Add(m_info);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

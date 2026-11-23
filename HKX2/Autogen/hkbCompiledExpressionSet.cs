@@ -13,8 +13,11 @@ namespace HKX2
     public partial class hkbCompiledExpressionSet : hkReferencedObject, IEquatable<hkbCompiledExpressionSet?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbCompiledExpressionSetToken> m_rpn { set; get; } = Array.Empty<hkbCompiledExpressionSetToken>();
+        [field: HavokValueMember]
         public IList<int> m_expressionToRpnIndex { set; get; } = Array.Empty<int>();
+        [field: HavokValueMember]
         public sbyte m_numExpressions { set; get; }
 
         public override uint Signature { set; get; } = 0x3a7d76cc;
@@ -60,23 +63,12 @@ namespace HKX2
 
         public bool Equals(hkbCompiledExpressionSet? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_rpn.SequenceEqual(other.m_rpn) &&
-                   m_expressionToRpnIndex.SequenceEqual(other.m_expressionToRpnIndex) &&
-                   m_numExpressions.Equals(other.m_numExpressions) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_rpn.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_expressionToRpnIndex.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_numExpressions);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

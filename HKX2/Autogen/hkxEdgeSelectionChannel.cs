@@ -10,6 +10,7 @@ namespace HKX2
     // m_selectedEdges m_class:  Type.TYPE_ARRAY Type.TYPE_INT32 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkxEdgeSelectionChannel : hkReferencedObject, IEquatable<hkxEdgeSelectionChannel?>
     {
+        [field: HavokValueMember]
         public IList<int> m_selectedEdges { set; get; } = Array.Empty<int>();
 
         public override uint Signature { set; get; } = 0x9ad32a5e;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkxEdgeSelectionChannel? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_selectedEdges.SequenceEqual(other.m_selectedEdges) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_selectedEdges.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -12,10 +12,15 @@ namespace HKX2
     // m_padding m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
     public partial class hkbEventRaisedInfo : hkReferencedObject, IEquatable<hkbEventRaisedInfo?>
     {
+        [field: HavokValueMember]
         public ulong m_characterId { set; get; }
+        [field: HavokValueMember]
         public string m_eventName { set; get; } = "";
+        [field: HavokValueMember]
         public bool m_raisedBySdk { set; get; }
+        [field: HavokValueMember]
         public int m_senderId { set; get; }
+        [field: HavokValueMember]
         public int m_padding { set; get; }
 
         public override uint Signature { set; get; } = 0xc02da3;
@@ -71,27 +76,12 @@ namespace HKX2
 
         public bool Equals(hkbEventRaisedInfo? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_characterId.Equals(other.m_characterId) &&
-                   (m_eventName is null && other.m_eventName is null || m_eventName == other.m_eventName || m_eventName is null && other.m_eventName == "" || m_eventName == "" && other.m_eventName is null) &&
-                   m_raisedBySdk.Equals(other.m_raisedBySdk) &&
-                   m_senderId.Equals(other.m_senderId) &&
-                   m_padding.Equals(other.m_padding) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_characterId);
-            hashcode.Add(m_eventName);
-            hashcode.Add(m_raisedBySdk);
-            hashcode.Add(m_senderId);
-            hashcode.Add(m_padding);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

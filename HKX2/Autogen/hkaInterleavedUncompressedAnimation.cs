@@ -12,7 +12,9 @@ namespace HKX2
     // m_floats m_class:  Type.TYPE_ARRAY Type.TYPE_REAL arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 
     public partial class hkaInterleavedUncompressedAnimation : hkaAnimation, IEquatable<hkaInterleavedUncompressedAnimation?>
     {
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public IList<Matrix4x4> m_transforms { set; get; } = Array.Empty<Matrix4x4>();
+        [field: HavokValueMember]
         public IList<float> m_floats { set; get; } = Array.Empty<float>();
 
         public override uint Signature { set; get; } = 0x930af031;
@@ -52,21 +54,12 @@ namespace HKX2
 
         public bool Equals(hkaInterleavedUncompressedAnimation? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_transforms.SequenceEqual(other.m_transforms) &&
-                   m_floats.SequenceEqual(other.m_floats) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_transforms.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_floats.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

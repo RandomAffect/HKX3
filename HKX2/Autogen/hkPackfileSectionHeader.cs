@@ -17,14 +17,23 @@ namespace HKX2
     // m_endOffset m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 44 flags: FLAGS_NONE enum: 
     public partial class hkPackfileSectionHeader : IHavokObject, IEquatable<hkPackfileSectionHeader?>
     {
+        [field: HavokValueMember]
         public string m_sectionTag { set; get; } = "";
+        [field: HavokValueMember]
         public string m_nullByte { set; get; } = "";
+        [field: HavokValueMember]
         public int m_absoluteDataStart { set; get; }
+        [field: HavokValueMember]
         public int m_localFixupsOffset { set; get; }
+        [field: HavokValueMember]
         public int m_globalFixupsOffset { set; get; }
+        [field: HavokValueMember]
         public int m_virtualFixupsOffset { set; get; }
+        [field: HavokValueMember]
         public int m_exportsOffset { set; get; }
+        [field: HavokValueMember]
         public int m_importsOffset { set; get; }
+        [field: HavokValueMember]
         public int m_endOffset { set; get; }
 
         public virtual uint Signature { set; get; } = 0xf2a92154;
@@ -92,33 +101,12 @@ namespace HKX2
 
         public bool Equals(hkPackfileSectionHeader? other)
         {
-            return other is not null &&
-                   m_sectionTag.SequenceEqual(other.m_sectionTag) &&
-                   m_nullByte.Equals(other.m_nullByte) &&
-                   m_absoluteDataStart.Equals(other.m_absoluteDataStart) &&
-                   m_localFixupsOffset.Equals(other.m_localFixupsOffset) &&
-                   m_globalFixupsOffset.Equals(other.m_globalFixupsOffset) &&
-                   m_virtualFixupsOffset.Equals(other.m_virtualFixupsOffset) &&
-                   m_exportsOffset.Equals(other.m_exportsOffset) &&
-                   m_importsOffset.Equals(other.m_importsOffset) &&
-                   m_endOffset.Equals(other.m_endOffset) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_sectionTag.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_nullByte);
-            hashcode.Add(m_absoluteDataStart);
-            hashcode.Add(m_localFixupsOffset);
-            hashcode.Add(m_globalFixupsOffset);
-            hashcode.Add(m_virtualFixupsOffset);
-            hashcode.Add(m_exportsOffset);
-            hashcode.Add(m_importsOffset);
-            hashcode.Add(m_endOffset);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

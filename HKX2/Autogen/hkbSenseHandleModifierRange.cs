@@ -12,9 +12,13 @@ namespace HKX2
     public partial class hkbSenseHandleModifierRange : IHavokObject, IEquatable<hkbSenseHandleModifierRange?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbEventProperty m_event { set; get; } = new();
+        [field: HavokValueMember]
         public float m_minDistance { set; get; }
+        [field: HavokValueMember]
         public float m_maxDistance { set; get; }
+        [field: HavokValueMember]
         public bool m_ignoreHandle { set; get; }
 
         public virtual uint Signature { set; get; } = 0xfb56b692;
@@ -60,23 +64,12 @@ namespace HKX2
 
         public bool Equals(hkbSenseHandleModifierRange? other)
         {
-            return other is not null &&
-                   ((m_event is null && other.m_event is null) || (m_event is not null && other.m_event is not null && m_event.Equals((IHavokObject)other.m_event))) &&
-                   m_minDistance.Equals(other.m_minDistance) &&
-                   m_maxDistance.Equals(other.m_maxDistance) &&
-                   m_ignoreHandle.Equals(other.m_ignoreHandle) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_event);
-            hashcode.Add(m_minDistance);
-            hashcode.Add(m_maxDistance);
-            hashcode.Add(m_ignoreHandle);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

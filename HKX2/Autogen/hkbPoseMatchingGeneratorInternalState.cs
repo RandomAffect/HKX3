@@ -12,10 +12,15 @@ namespace HKX2
     // m_resetCurrentMatchLocalTime m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkbPoseMatchingGeneratorInternalState : hkReferencedObject, IEquatable<hkbPoseMatchingGeneratorInternalState?>
     {
+        [field: HavokValueMember]
         public int m_currentMatch { set; get; }
+        [field: HavokValueMember]
         public int m_bestMatch { set; get; }
+        [field: HavokValueMember]
         public float m_timeSinceBetterMatch { set; get; }
+        [field: HavokValueMember]
         public float m_error { set; get; }
+        [field: HavokValueMember]
         public bool m_resetCurrentMatchLocalTime { set; get; }
 
         public override uint Signature { set; get; } = 0x552d9dd4;
@@ -69,27 +74,12 @@ namespace HKX2
 
         public bool Equals(hkbPoseMatchingGeneratorInternalState? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_currentMatch.Equals(other.m_currentMatch) &&
-                   m_bestMatch.Equals(other.m_bestMatch) &&
-                   m_timeSinceBetterMatch.Equals(other.m_timeSinceBetterMatch) &&
-                   m_error.Equals(other.m_error) &&
-                   m_resetCurrentMatchLocalTime.Equals(other.m_resetCurrentMatchLocalTime) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_currentMatch);
-            hashcode.Add(m_bestMatch);
-            hashcode.Add(m_timeSinceBetterMatch);
-            hashcode.Add(m_error);
-            hashcode.Add(m_resetCurrentMatchLocalTime);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

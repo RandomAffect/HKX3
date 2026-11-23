@@ -33,33 +33,55 @@ namespace HKX2
     // m_scaling m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 288 flags: FLAGS_NONE enum: 
     public partial class hkpCompressedMeshShape : hkpShapeCollection, IEquatable<hkpCompressedMeshShape?>
     {
+        [field: HavokValueMember]
         public int m_bitsPerIndex { set; get; }
+        [field: HavokValueMember]
         public int m_bitsPerWIndex { set; get; }
+        [field: HavokValueMember]
         public int m_wIndexMask { set; get; }
+        [field: HavokValueMember]
         public int m_indexMask { set; get; }
+        [field: HavokValueMember]
         public float m_radius { set; get; }
+        [field: HavokValueMember]
         public byte m_weldingType { set; get; }
+        [field: HavokValueMember]
         public byte m_materialType { set; get; }
+        [field: HavokValueMember]
         public IList<uint> m_materials { set; get; } = Array.Empty<uint>();
+        [field: HavokValueMember]
         public IList<ushort> m_materials16 { set; get; } = Array.Empty<ushort>();
+        [field: HavokValueMember]
         public IList<byte> m_materials8 { set; get; } = Array.Empty<byte>();
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public IList<Matrix4x4> m_transforms { set; get; } = Array.Empty<Matrix4x4>();
+        [field: HavokValueMember]
         public IList<Vector4> m_bigVertices { set; get; } = Array.Empty<Vector4>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkpCompressedMeshShapeBigTriangle> m_bigTriangles { set; get; } = Array.Empty<hkpCompressedMeshShapeBigTriangle>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkpCompressedMeshShapeChunk> m_chunks { set; get; } = Array.Empty<hkpCompressedMeshShapeChunk>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkpCompressedMeshShapeConvexPiece> m_convexPieces { set; get; } = Array.Empty<hkpCompressedMeshShapeConvexPiece>();
+        [field: HavokValueMember]
         public float m_error { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkAabb m_bounds { set; get; } = new();
+        [field: HavokValueMember]
         public uint m_defaultCollisionFilterInfo { set; get; }
         private object? m_meshMaterials { set; get; }
+        [field: HavokValueMember]
         public ushort m_materialStriding { set; get; }
+        [field: HavokValueMember]
         public ushort m_numMaterials { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkpNamedMeshMaterial> m_namedMaterials { set; get; } = Array.Empty<hkpNamedMeshMaterial>();
+        [field: HavokValueMember]
         public Vector4 m_scaling { set; get; }
 
         public override uint Signature { set; get; } = 0xe3d1dba;
@@ -193,61 +215,12 @@ namespace HKX2
 
         public bool Equals(hkpCompressedMeshShape? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_bitsPerIndex.Equals(other.m_bitsPerIndex) &&
-                   m_bitsPerWIndex.Equals(other.m_bitsPerWIndex) &&
-                   m_wIndexMask.Equals(other.m_wIndexMask) &&
-                   m_indexMask.Equals(other.m_indexMask) &&
-                   m_radius.Equals(other.m_radius) &&
-                   m_weldingType.Equals(other.m_weldingType) &&
-                   m_materialType.Equals(other.m_materialType) &&
-                   m_materials.SequenceEqual(other.m_materials) &&
-                   m_materials16.SequenceEqual(other.m_materials16) &&
-                   m_materials8.SequenceEqual(other.m_materials8) &&
-                   m_transforms.SequenceEqual(other.m_transforms) &&
-                   m_bigVertices.SequenceEqual(other.m_bigVertices) &&
-                   m_bigTriangles.SequenceEqual(other.m_bigTriangles) &&
-                   m_chunks.SequenceEqual(other.m_chunks) &&
-                   m_convexPieces.SequenceEqual(other.m_convexPieces) &&
-                   m_error.Equals(other.m_error) &&
-                   ((m_bounds is null && other.m_bounds is null) || (m_bounds is not null && other.m_bounds is not null && m_bounds.Equals((IHavokObject)other.m_bounds))) &&
-                   m_defaultCollisionFilterInfo.Equals(other.m_defaultCollisionFilterInfo) &&
-                   m_materialStriding.Equals(other.m_materialStriding) &&
-                   m_numMaterials.Equals(other.m_numMaterials) &&
-                   m_namedMaterials.SequenceEqual(other.m_namedMaterials) &&
-                   m_scaling.Equals(other.m_scaling) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_bitsPerIndex);
-            hashcode.Add(m_bitsPerWIndex);
-            hashcode.Add(m_wIndexMask);
-            hashcode.Add(m_indexMask);
-            hashcode.Add(m_radius);
-            hashcode.Add(m_weldingType);
-            hashcode.Add(m_materialType);
-            hashcode.Add(m_materials.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_materials16.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_materials8.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_transforms.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_bigVertices.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_bigTriangles.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_chunks.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_convexPieces.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_error);
-            hashcode.Add(m_bounds);
-            hashcode.Add(m_defaultCollisionFilterInfo);
-            hashcode.Add(m_materialStriding);
-            hashcode.Add(m_numMaterials);
-            hashcode.Add(m_namedMaterials.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_scaling);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

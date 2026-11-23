@@ -17,17 +17,24 @@ namespace HKX2
     // m_describedVersion m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 76 flags: FLAGS_NONE enum: 
     public partial class hkClass : IHavokObject, IEquatable<hkClass?>
     {
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkClass? m_parent { set; get; }
+        [field: HavokValueMember]
         public int m_objectSize { set; get; }
+        [field: HavokValueMember]
         public int m_numImplementedInterfaces { set; get; }
         public object? m_declaredEnums { set; get; }
         public object? m_declaredMembers { set; get; }
         private object? m_defaults { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         private hkCustomAttributes? m_attributes { set; get; }
+        [field: HavokValueMember]
         public uint m_flags { set; get; }
+        [field: HavokValueMember]
         public int m_describedVersion { set; get; }
 
         public virtual uint Signature { set; get; } = 0x75585ef6;
@@ -95,31 +102,12 @@ namespace HKX2
 
         public bool Equals(hkClass? other)
         {
-            return other is not null &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   ((m_parent is null && other.m_parent is null) || (m_parent is not null && other.m_parent is not null && m_parent.Equals((IHavokObject)other.m_parent))) &&
-                   m_objectSize.Equals(other.m_objectSize) &&
-                   m_numImplementedInterfaces.Equals(other.m_numImplementedInterfaces) &&
-                   m_declaredEnums.Equals(other.m_declaredEnums) &&
-                   m_declaredMembers.Equals(other.m_declaredMembers) &&
-                   m_flags.Equals(other.m_flags) &&
-                   m_describedVersion.Equals(other.m_describedVersion) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_name);
-            hashcode.Add(m_parent);
-            hashcode.Add(m_objectSize);
-            hashcode.Add(m_numImplementedInterfaces);
-            hashcode.Add(m_declaredEnums);
-            hashcode.Add(m_declaredMembers);
-            hashcode.Add(m_flags);
-            hashcode.Add(m_describedVersion);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -12,9 +12,12 @@ namespace HKX2
     public partial class hkRootLevelContainerNamedVariant : IHavokObject, IEquatable<hkRootLevelContainerNamedVariant?>
     {
 
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
+        [field: HavokValueMember]
         public string m_className { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkReferencedObject? m_variant { set; get; } = default;
 
         public uint Signature { set; get; } = 0xb103a2cd;
@@ -54,21 +57,12 @@ namespace HKX2
 
         public bool Equals(hkRootLevelContainerNamedVariant? other)
         {
-            return other is not null &&
-                   m_name == other.m_name &&
-                   m_className == other.m_className &&
-                   ((m_variant is null && other.m_variant is null) || (m_variant is not null && m_variant.Equals((IHavokObject)other.m_variant))) &&
-                   Signature == other.Signature;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_name);
-            hashcode.Add(m_className);
-            hashcode.Add(m_variant);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

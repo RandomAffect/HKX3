@@ -10,7 +10,9 @@ namespace HKX2
     public partial class hkbEventSequencedDataSequencedEvent : IHavokObject, IEquatable<hkbEventSequencedDataSequencedEvent?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbEvent m_event { set; get; } = new();
+        [field: HavokValueMember]
         public float m_time { set; get; }
 
         public virtual uint Signature { set; get; } = 0x9139b821;
@@ -48,19 +50,12 @@ namespace HKX2
 
         public bool Equals(hkbEventSequencedDataSequencedEvent? other)
         {
-            return other is not null &&
-                   ((m_event is null && other.m_event is null) || (m_event is not null && other.m_event is not null && m_event.Equals((IHavokObject)other.m_event))) &&
-                   m_time.Equals(other.m_time) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_event);
-            hashcode.Add(m_time);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

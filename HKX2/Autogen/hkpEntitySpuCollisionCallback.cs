@@ -12,8 +12,11 @@ namespace HKX2
     public partial class hkpEntitySpuCollisionCallback : IHavokObject, IEquatable<hkpEntitySpuCollisionCallback?>
     {
         private object? m_util { set; get; }
+        [field: HavokValueMember]
         private ushort m_capacity { set; get; }
+        [field: HavokValueMember]
         public byte m_eventFilter { set; get; }
+        [field: HavokValueMember]
         public byte m_userFilter { set; get; }
 
         public virtual uint Signature { set; get; } = 0x81147f05;
@@ -59,19 +62,12 @@ namespace HKX2
 
         public bool Equals(hkpEntitySpuCollisionCallback? other)
         {
-            return other is not null &&
-                   m_eventFilter.Equals(other.m_eventFilter) &&
-                   m_userFilter.Equals(other.m_userFilter) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_eventFilter);
-            hashcode.Add(m_userFilter);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

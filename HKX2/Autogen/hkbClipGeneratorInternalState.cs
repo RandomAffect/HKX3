@@ -20,16 +20,26 @@ namespace HKX2
     // m_pingPongBackward m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 102 flags: FLAGS_NONE enum: 
     public partial class hkbClipGeneratorInternalState : hkReferencedObject, IEquatable<hkbClipGeneratorInternalState?>
     {
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public Matrix4x4 m_extractedMotion { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbClipGeneratorEcho> m_echos { set; get; } = Array.Empty<hkbClipGeneratorEcho>();
+        [field: HavokValueMember]
         public float m_localTime { set; get; }
+        [field: HavokValueMember]
         public float m_time { set; get; }
+        [field: HavokValueMember]
         public float m_previousUserControlledTimeFraction { set; get; }
+        [field: HavokValueMember]
         public int m_bufferSize { set; get; }
+        [field: HavokValueMember]
         public int m_echoBufferSize { set; get; }
+        [field: HavokValueMember]
         public bool m_atEnd { set; get; }
+        [field: HavokValueMember]
         public bool m_ignoreStartTime { set; get; }
+        [field: HavokValueMember]
         public bool m_pingPongBackward { set; get; }
 
         public override uint Signature { set; get; } = 0x26ce5bf3;
@@ -103,37 +113,12 @@ namespace HKX2
 
         public bool Equals(hkbClipGeneratorInternalState? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_extractedMotion.Equals(other.m_extractedMotion) &&
-                   m_echos.SequenceEqual(other.m_echos) &&
-                   m_localTime.Equals(other.m_localTime) &&
-                   m_time.Equals(other.m_time) &&
-                   m_previousUserControlledTimeFraction.Equals(other.m_previousUserControlledTimeFraction) &&
-                   m_bufferSize.Equals(other.m_bufferSize) &&
-                   m_echoBufferSize.Equals(other.m_echoBufferSize) &&
-                   m_atEnd.Equals(other.m_atEnd) &&
-                   m_ignoreStartTime.Equals(other.m_ignoreStartTime) &&
-                   m_pingPongBackward.Equals(other.m_pingPongBackward) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_extractedMotion);
-            hashcode.Add(m_echos.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_localTime);
-            hashcode.Add(m_time);
-            hashcode.Add(m_previousUserControlledTimeFraction);
-            hashcode.Add(m_bufferSize);
-            hashcode.Add(m_echoBufferSize);
-            hashcode.Add(m_atEnd);
-            hashcode.Add(m_ignoreStartTime);
-            hashcode.Add(m_pingPongBackward);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

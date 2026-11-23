@@ -12,10 +12,14 @@ namespace HKX2
     // m_triggerEvent m_class: hkbEventProperty Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 104 flags: FLAGS_NONE enum: 
     public partial class BSDistTriggerModifier : hkbModifier, IEquatable<BSDistTriggerModifier?>
     {
+        [field: HavokValueMember]
         public Vector4 m_targetPosition { set; get; }
+        [field: HavokValueMember]
         public float m_distance { set; get; }
+        [field: HavokValueMember]
         public float m_distanceTrigger { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbEventProperty m_triggerEvent { set; get; } = new();
 
         public override uint Signature { set; get; } = 0xb34d2bbd;
@@ -65,25 +69,12 @@ namespace HKX2
 
         public bool Equals(BSDistTriggerModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_targetPosition.Equals(other.m_targetPosition) &&
-                   m_distance.Equals(other.m_distance) &&
-                   m_distanceTrigger.Equals(other.m_distanceTrigger) &&
-                   ((m_triggerEvent is null && other.m_triggerEvent is null) || (m_triggerEvent is not null && other.m_triggerEvent is not null && m_triggerEvent.Equals((IHavokObject)other.m_triggerEvent))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_targetPosition);
-            hashcode.Add(m_distance);
-            hashcode.Add(m_distanceTrigger);
-            hashcode.Add(m_triggerEvent);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

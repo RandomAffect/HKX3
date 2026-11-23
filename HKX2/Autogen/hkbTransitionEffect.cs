@@ -10,8 +10,11 @@ namespace HKX2
     // m_defaultEventMode m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 74 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbTransitionEffect : hkbGenerator, IEquatable<hkbTransitionEffect?>
     {
+        [field: HavokValueMember]
         public sbyte m_selfTransitionMode { set; get; }
+        [field: HavokValueMember]
         public sbyte m_eventMode { set; get; }
+        [field: HavokValueMember]
         private sbyte m_defaultEventMode { set; get; }
 
         public override uint Signature { set; get; } = 0x945da157;
@@ -57,21 +60,12 @@ namespace HKX2
 
         public bool Equals(hkbTransitionEffect? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_selfTransitionMode.Equals(other.m_selfTransitionMode) &&
-                   m_eventMode.Equals(other.m_eventMode) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_selfTransitionMode);
-            hashcode.Add(m_eventMode);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

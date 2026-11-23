@@ -13,9 +13,13 @@ namespace HKX2
     // m_selfTransitionNames m_class:  Type.TYPE_ARRAY Type.TYPE_STRINGPTR arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkbAuxiliaryNodeInfo : hkReferencedObject, IEquatable<hkbAuxiliaryNodeInfo?>
     {
+        [field: HavokValueMember]
         public byte m_type { set; get; }
+        [field: HavokValueMember]
         public byte m_depth { set; get; }
+        [field: HavokValueMember]
         public string m_referenceBehaviorName { set; get; } = "";
+        [field: HavokValueMember]
         public IList<string> m_selfTransitionNames { set; get; } = Array.Empty<string>();
 
         public override uint Signature { set; get; } = 0xca0888ca;
@@ -65,25 +69,12 @@ namespace HKX2
 
         public bool Equals(hkbAuxiliaryNodeInfo? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_type.Equals(other.m_type) &&
-                   m_depth.Equals(other.m_depth) &&
-                   (m_referenceBehaviorName is null && other.m_referenceBehaviorName is null || m_referenceBehaviorName == other.m_referenceBehaviorName || m_referenceBehaviorName is null && other.m_referenceBehaviorName == "" || m_referenceBehaviorName == "" && other.m_referenceBehaviorName is null) &&
-                   m_selfTransitionNames.SequenceEqual(other.m_selfTransitionNames) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_type);
-            hashcode.Add(m_depth);
-            hashcode.Add(m_referenceBehaviorName);
-            hashcode.Add(m_selfTransitionNames.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

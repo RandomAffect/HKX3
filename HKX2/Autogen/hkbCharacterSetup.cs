@@ -18,15 +18,20 @@ namespace HKX2
     public partial class hkbCharacterSetup : hkReferencedObject, IEquatable<hkbCharacterSetup?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkaSkeletonMapper> m_retargetingSkeletonMappers { set; get; } = Array.Empty<hkaSkeletonMapper>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkaSkeleton? m_animationSkeleton { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkaSkeletonMapper? m_ragdollToAnimationSkeletonMapper { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkaSkeletonMapper? m_animationToRagdollSkeletonMapper { set; get; }
         private object? m_animationBindingSet { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbCharacterData? m_data { set; get; }
         private object? m_mirroredSkeleton { set; get; }
         private object? m_characterPropertyIdMap { set; get; }
@@ -92,27 +97,12 @@ namespace HKX2
 
         public bool Equals(hkbCharacterSetup? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_retargetingSkeletonMappers.SequenceEqual(other.m_retargetingSkeletonMappers) &&
-                   ((m_animationSkeleton is null && other.m_animationSkeleton is null) || (m_animationSkeleton is not null && other.m_animationSkeleton is not null && m_animationSkeleton.Equals((IHavokObject)other.m_animationSkeleton))) &&
-                   ((m_ragdollToAnimationSkeletonMapper is null && other.m_ragdollToAnimationSkeletonMapper is null) || (m_ragdollToAnimationSkeletonMapper is not null && other.m_ragdollToAnimationSkeletonMapper is not null && m_ragdollToAnimationSkeletonMapper.Equals((IHavokObject)other.m_ragdollToAnimationSkeletonMapper))) &&
-                   ((m_animationToRagdollSkeletonMapper is null && other.m_animationToRagdollSkeletonMapper is null) || (m_animationToRagdollSkeletonMapper is not null && other.m_animationToRagdollSkeletonMapper is not null && m_animationToRagdollSkeletonMapper.Equals((IHavokObject)other.m_animationToRagdollSkeletonMapper))) &&
-                   ((m_data is null && other.m_data is null) || (m_data is not null && other.m_data is not null && m_data.Equals((IHavokObject)other.m_data))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_retargetingSkeletonMappers.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_animationSkeleton);
-            hashcode.Add(m_ragdollToAnimationSkeletonMapper);
-            hashcode.Add(m_animationToRagdollSkeletonMapper);
-            hashcode.Add(m_data);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

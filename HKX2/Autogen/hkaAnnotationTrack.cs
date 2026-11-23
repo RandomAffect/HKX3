@@ -11,8 +11,10 @@ namespace HKX2
     // m_annotations m_class: hkaAnnotationTrackAnnotation Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkaAnnotationTrack : IHavokObject, IEquatable<hkaAnnotationTrack?>
     {
+        [field: HavokValueMember]
         public string m_trackName { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkaAnnotationTrackAnnotation> m_annotations { set; get; } = Array.Empty<hkaAnnotationTrackAnnotation>();
 
         public virtual uint Signature { set; get; } = 0xd4114fdd;
@@ -48,19 +50,12 @@ namespace HKX2
 
         public bool Equals(hkaAnnotationTrack? other)
         {
-            return other is not null &&
-                   (m_trackName is null && other.m_trackName is null || m_trackName == other.m_trackName || m_trackName is null && other.m_trackName == "" || m_trackName == "" && other.m_trackName is null) &&
-                   m_annotations.SequenceEqual(other.m_annotations) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_trackName);
-            hashcode.Add(m_annotations.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

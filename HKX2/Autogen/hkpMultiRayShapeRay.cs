@@ -10,7 +10,9 @@ namespace HKX2
     // m_end m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkpMultiRayShapeRay : IHavokObject, IEquatable<hkpMultiRayShapeRay?>
     {
+        [field: HavokValueMember]
         public Vector4 m_start { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_end { set; get; }
 
         public virtual uint Signature { set; get; } = 0xffdc0b65;
@@ -46,19 +48,12 @@ namespace HKX2
 
         public bool Equals(hkpMultiRayShapeRay? other)
         {
-            return other is not null &&
-                   m_start.Equals(other.m_start) &&
-                   m_end.Equals(other.m_end) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_start);
-            hashcode.Add(m_end);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

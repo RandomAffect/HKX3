@@ -11,8 +11,11 @@ namespace HKX2
     // m_aabbHalfExtents m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     public partial class hkpPlaneShape : hkpHeightFieldShape, IEquatable<hkpPlaneShape?>
     {
+        [field: HavokValueMember]
         public Vector4 m_plane { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_aabbCenter { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_aabbHalfExtents { set; get; }
 
         public override uint Signature { set; get; } = 0xc36bbd30;
@@ -56,23 +59,12 @@ namespace HKX2
 
         public bool Equals(hkpPlaneShape? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_plane.Equals(other.m_plane) &&
-                   m_aabbCenter.Equals(other.m_aabbCenter) &&
-                   m_aabbHalfExtents.Equals(other.m_aabbHalfExtents) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_plane);
-            hashcode.Add(m_aabbCenter);
-            hashcode.Add(m_aabbHalfExtents);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

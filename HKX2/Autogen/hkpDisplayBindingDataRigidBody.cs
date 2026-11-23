@@ -12,9 +12,12 @@ namespace HKX2
     public partial class hkpDisplayBindingDataRigidBody : hkReferencedObject, IEquatable<hkpDisplayBindingDataRigidBody?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpRigidBody? m_rigidBody { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkReferencedObject? m_displayObjectPtr { set; get; }
+        [field: HavokValueMember]
         public Matrix4x4 m_rigidBodyFromDisplayObjectTransform { set; get; }
 
         public override uint Signature { set; get; } = 0xfe16e2a3;
@@ -58,23 +61,12 @@ namespace HKX2
 
         public bool Equals(hkpDisplayBindingDataRigidBody? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_rigidBody is null && other.m_rigidBody is null) || (m_rigidBody is not null && other.m_rigidBody is not null && m_rigidBody.Equals((IHavokObject)other.m_rigidBody))) &&
-                   ((m_displayObjectPtr is null && other.m_displayObjectPtr is null) || (m_displayObjectPtr is not null && other.m_displayObjectPtr is not null && m_displayObjectPtr.Equals((IHavokObject)other.m_displayObjectPtr))) &&
-                   m_rigidBodyFromDisplayObjectTransform.Equals(other.m_rigidBodyFromDisplayObjectTransform) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_rigidBody);
-            hashcode.Add(m_displayObjectPtr);
-            hashcode.Add(m_rigidBodyFromDisplayObjectTransform);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

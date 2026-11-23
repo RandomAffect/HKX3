@@ -11,8 +11,11 @@ namespace HKX2
     // m_aFromBTransform m_class:  Type.TYPE_QSTRANSFORM Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkaSkeletonMapperDataSimpleMapping : IHavokObject, IEquatable<hkaSkeletonMapperDataSimpleMapping?>
     {
+        [field: HavokValueMember]
         public short m_boneA { set; get; }
+        [field: HavokValueMember]
         public short m_boneB { set; get; }
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public Matrix4x4 m_aFromBTransform { set; get; }
 
         public virtual uint Signature { set; get; } = 0x3405deca;
@@ -54,21 +57,12 @@ namespace HKX2
 
         public bool Equals(hkaSkeletonMapperDataSimpleMapping? other)
         {
-            return other is not null &&
-                   m_boneA.Equals(other.m_boneA) &&
-                   m_boneB.Equals(other.m_boneB) &&
-                   m_aFromBTransform.Equals(other.m_aFromBTransform) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_boneA);
-            hashcode.Add(m_boneB);
-            hashcode.Add(m_aFromBTransform);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

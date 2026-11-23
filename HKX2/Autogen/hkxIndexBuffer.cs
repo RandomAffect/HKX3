@@ -14,10 +14,15 @@ namespace HKX2
     // m_length m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 60 flags: FLAGS_NONE enum: 
     public partial class hkxIndexBuffer : hkReferencedObject, IEquatable<hkxIndexBuffer?>
     {
+        [field: HavokValueMember]
         public sbyte m_indexType { set; get; }
+        [field: HavokValueMember]
         public IList<ushort> m_indices16 { set; get; } = Array.Empty<ushort>();
+        [field: HavokValueMember]
         public IList<uint> m_indices32 { set; get; } = Array.Empty<uint>();
+        [field: HavokValueMember]
         public uint m_vertexBaseOffset { set; get; }
+        [field: HavokValueMember]
         public uint m_length { set; get; }
 
         public override uint Signature { set; get; } = 0xc12c8197;
@@ -71,27 +76,12 @@ namespace HKX2
 
         public bool Equals(hkxIndexBuffer? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_indexType.Equals(other.m_indexType) &&
-                   m_indices16.SequenceEqual(other.m_indices16) &&
-                   m_indices32.SequenceEqual(other.m_indices32) &&
-                   m_vertexBaseOffset.Equals(other.m_vertexBaseOffset) &&
-                   m_length.Equals(other.m_length) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_indexType);
-            hashcode.Add(m_indices16.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_indices32.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_vertexBaseOffset);
-            hashcode.Add(m_length);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

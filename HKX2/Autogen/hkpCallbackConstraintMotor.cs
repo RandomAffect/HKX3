@@ -13,9 +13,13 @@ namespace HKX2
     public partial class hkpCallbackConstraintMotor : hkpLimitedForceConstraintMotor, IEquatable<hkpCallbackConstraintMotor?>
     {
         private object? m_callbackFunc { set; get; }
+        [field: HavokValueMember]
         public uint m_callbackType { set; get; }
+        [field: HavokValueMember]
         public ulong m_userData0 { set; get; }
+        [field: HavokValueMember]
         public ulong m_userData1 { set; get; }
+        [field: HavokValueMember]
         public ulong m_userData2 { set; get; }
 
         public override uint Signature { set; get; } = 0xafcd79ad;
@@ -69,25 +73,12 @@ namespace HKX2
 
         public bool Equals(hkpCallbackConstraintMotor? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_callbackType.Equals(other.m_callbackType) &&
-                   m_userData0.Equals(other.m_userData0) &&
-                   m_userData1.Equals(other.m_userData1) &&
-                   m_userData2.Equals(other.m_userData2) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_callbackType);
-            hashcode.Add(m_userData0);
-            hashcode.Add(m_userData1);
-            hashcode.Add(m_userData2);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

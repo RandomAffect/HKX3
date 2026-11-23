@@ -21,18 +21,31 @@ namespace HKX2
     // m_previousError m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 180 flags: FLAGS_NONE enum: 
     public partial class hkbDampingModifier : hkbModifier, IEquatable<hkbDampingModifier?>
     {
+        [field: HavokValueMember]
         public float m_kP { set; get; }
+        [field: HavokValueMember]
         public float m_kI { set; get; }
+        [field: HavokValueMember]
         public float m_kD { set; get; }
+        [field: HavokValueMember]
         public bool m_enableScalarDamping { set; get; }
+        [field: HavokValueMember]
         public bool m_enableVectorDamping { set; get; }
+        [field: HavokValueMember]
         public float m_rawValue { set; get; }
+        [field: HavokValueMember]
         public float m_dampedValue { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_rawVector { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_dampedVector { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_vecErrorSum { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_vecPreviousError { set; get; }
+        [field: HavokValueMember]
         public float m_errorSum { set; get; }
+        [field: HavokValueMember]
         public float m_previousError { set; get; }
 
         public override uint Signature { set; get; } = 0x9a040f03;
@@ -122,43 +135,12 @@ namespace HKX2
 
         public bool Equals(hkbDampingModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_kP.Equals(other.m_kP) &&
-                   m_kI.Equals(other.m_kI) &&
-                   m_kD.Equals(other.m_kD) &&
-                   m_enableScalarDamping.Equals(other.m_enableScalarDamping) &&
-                   m_enableVectorDamping.Equals(other.m_enableVectorDamping) &&
-                   m_rawValue.Equals(other.m_rawValue) &&
-                   m_dampedValue.Equals(other.m_dampedValue) &&
-                   m_rawVector.Equals(other.m_rawVector) &&
-                   m_dampedVector.Equals(other.m_dampedVector) &&
-                   m_vecErrorSum.Equals(other.m_vecErrorSum) &&
-                   m_vecPreviousError.Equals(other.m_vecPreviousError) &&
-                   m_errorSum.Equals(other.m_errorSum) &&
-                   m_previousError.Equals(other.m_previousError) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_kP);
-            hashcode.Add(m_kI);
-            hashcode.Add(m_kD);
-            hashcode.Add(m_enableScalarDamping);
-            hashcode.Add(m_enableVectorDamping);
-            hashcode.Add(m_rawValue);
-            hashcode.Add(m_dampedValue);
-            hashcode.Add(m_rawVector);
-            hashcode.Add(m_dampedVector);
-            hashcode.Add(m_vecErrorSum);
-            hashcode.Add(m_vecPreviousError);
-            hashcode.Add(m_errorSum);
-            hashcode.Add(m_previousError);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

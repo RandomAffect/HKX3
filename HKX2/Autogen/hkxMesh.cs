@@ -12,8 +12,10 @@ namespace HKX2
     public partial class hkxMesh : hkReferencedObject, IEquatable<hkxMesh?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkxMeshSection> m_sections { set; get; } = Array.Empty<hkxMeshSection>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkxMeshUserChannelInfo> m_userChannelInfos { set; get; } = Array.Empty<hkxMeshUserChannelInfo>();
 
         public override uint Signature { set; get; } = 0xf2edcc5f;
@@ -53,21 +55,12 @@ namespace HKX2
 
         public bool Equals(hkxMesh? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_sections.SequenceEqual(other.m_sections) &&
-                   m_userChannelInfos.SequenceEqual(other.m_userChannelInfos) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_sections.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_userChannelInfos.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

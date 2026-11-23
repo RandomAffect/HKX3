@@ -11,9 +11,13 @@ namespace HKX2
     // m_numSolverElemTemps m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 12 flags: FLAGS_NONE enum: 
     public partial class hkpGenericConstraintDataSchemeConstraintInfo : IHavokObject, IEquatable<hkpGenericConstraintDataSchemeConstraintInfo?>
     {
+        [field: HavokValueMember]
         public int m_maxSizeOfSchema { set; get; }
+        [field: HavokValueMember]
         public int m_sizeOfSchemas { set; get; }
+        [field: HavokValueMember]
         public int m_numSolverResults { set; get; }
+        [field: HavokValueMember]
         public int m_numSolverElemTemps { set; get; }
 
         public virtual uint Signature { set; get; } = 0xd6421f19;
@@ -57,23 +61,12 @@ namespace HKX2
 
         public bool Equals(hkpGenericConstraintDataSchemeConstraintInfo? other)
         {
-            return other is not null &&
-                   m_maxSizeOfSchema.Equals(other.m_maxSizeOfSchema) &&
-                   m_sizeOfSchemas.Equals(other.m_sizeOfSchemas) &&
-                   m_numSolverResults.Equals(other.m_numSolverResults) &&
-                   m_numSolverElemTemps.Equals(other.m_numSolverElemTemps) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_maxSizeOfSchema);
-            hashcode.Add(m_sizeOfSchemas);
-            hashcode.Add(m_numSolverResults);
-            hashcode.Add(m_numSolverElemTemps);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

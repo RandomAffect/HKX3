@@ -10,9 +10,12 @@ namespace HKX2
     // m_secondsElapsed m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 104 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbTimerModifier : hkbModifier, IEquatable<hkbTimerModifier?>
     {
+        [field: HavokValueMember]
         public float m_alarmTimeSeconds { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbEventProperty m_alarmEvent { set; get; } = new();
+        [field: HavokValueMember]
         private float m_secondsElapsed { set; get; }
 
         public override uint Signature { set; get; } = 0x338b4879;
@@ -60,21 +63,12 @@ namespace HKX2
 
         public bool Equals(hkbTimerModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_alarmTimeSeconds.Equals(other.m_alarmTimeSeconds) &&
-                   ((m_alarmEvent is null && other.m_alarmEvent is null) || (m_alarmEvent is not null && other.m_alarmEvent is not null && m_alarmEvent.Equals((IHavokObject)other.m_alarmEvent))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_alarmTimeSeconds);
-            hashcode.Add(m_alarmEvent);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

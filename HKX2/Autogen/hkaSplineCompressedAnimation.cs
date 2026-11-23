@@ -22,18 +22,31 @@ namespace HKX2
     // m_endian m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 168 flags: FLAGS_NONE enum: 
     public partial class hkaSplineCompressedAnimation : hkaAnimation, IEquatable<hkaSplineCompressedAnimation?>
     {
+        [field: HavokValueMember]
         public int m_numFrames { set; get; }
+        [field: HavokValueMember]
         public int m_numBlocks { set; get; }
+        [field: HavokValueMember]
         public int m_maxFramesPerBlock { set; get; }
+        [field: HavokValueMember]
         public int m_maskAndQuantizationSize { set; get; }
+        [field: HavokValueMember]
         public float m_blockDuration { set; get; }
+        [field: HavokValueMember]
         public float m_blockInverseDuration { set; get; }
+        [field: HavokValueMember]
         public float m_frameDuration { set; get; }
+        [field: HavokValueMember]
         public IList<uint> m_blockOffsets { set; get; } = Array.Empty<uint>();
+        [field: HavokValueMember]
         public IList<uint> m_floatBlockOffsets { set; get; } = Array.Empty<uint>();
+        [field: HavokValueMember]
         public IList<uint> m_transformOffsets { set; get; } = Array.Empty<uint>();
+        [field: HavokValueMember]
         public IList<uint> m_floatOffsets { set; get; } = Array.Empty<uint>();
+        [field: HavokValueMember]
         public IList<byte> m_data { set; get; } = Array.Empty<byte>();
+        [field: HavokValueMember]
         public int m_endian { set; get; }
 
         public override uint Signature { set; get; } = 0x792ee0bb;
@@ -121,43 +134,12 @@ namespace HKX2
 
         public bool Equals(hkaSplineCompressedAnimation? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_numFrames.Equals(other.m_numFrames) &&
-                   m_numBlocks.Equals(other.m_numBlocks) &&
-                   m_maxFramesPerBlock.Equals(other.m_maxFramesPerBlock) &&
-                   m_maskAndQuantizationSize.Equals(other.m_maskAndQuantizationSize) &&
-                   m_blockDuration.Equals(other.m_blockDuration) &&
-                   m_blockInverseDuration.Equals(other.m_blockInverseDuration) &&
-                   m_frameDuration.Equals(other.m_frameDuration) &&
-                   m_blockOffsets.SequenceEqual(other.m_blockOffsets) &&
-                   m_floatBlockOffsets.SequenceEqual(other.m_floatBlockOffsets) &&
-                   m_transformOffsets.SequenceEqual(other.m_transformOffsets) &&
-                   m_floatOffsets.SequenceEqual(other.m_floatOffsets) &&
-                   m_data.SequenceEqual(other.m_data) &&
-                   m_endian.Equals(other.m_endian) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_numFrames);
-            hashcode.Add(m_numBlocks);
-            hashcode.Add(m_maxFramesPerBlock);
-            hashcode.Add(m_maskAndQuantizationSize);
-            hashcode.Add(m_blockDuration);
-            hashcode.Add(m_blockInverseDuration);
-            hashcode.Add(m_frameDuration);
-            hashcode.Add(m_blockOffsets.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_floatBlockOffsets.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_transformOffsets.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_floatOffsets.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_data.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_endian);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

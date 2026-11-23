@@ -9,7 +9,9 @@ namespace HKX2
     // m_springDamping m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 36 flags: FLAGS_NONE enum: 
     public partial class hkpSpringDamperConstraintMotor : hkpLimitedForceConstraintMotor, IEquatable<hkpSpringDamperConstraintMotor?>
     {
+        [field: HavokValueMember]
         public float m_springConstant { set; get; }
+        [field: HavokValueMember]
         public float m_springDamping { set; get; }
 
         public override uint Signature { set; get; } = 0x7ead26f6;
@@ -49,21 +51,12 @@ namespace HKX2
 
         public bool Equals(hkpSpringDamperConstraintMotor? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_springConstant.Equals(other.m_springConstant) &&
-                   m_springDamping.Equals(other.m_springDamping) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_springConstant);
-            hashcode.Add(m_springDamping);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

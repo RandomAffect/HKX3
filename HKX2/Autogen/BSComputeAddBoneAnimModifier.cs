@@ -13,9 +13,13 @@ namespace HKX2
     // m_pSkeletonMemory m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 144 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BSComputeAddBoneAnimModifier : hkbModifier, IEquatable<BSComputeAddBoneAnimModifier?>
     {
+        [field: HavokValueMember]
         public short m_boneIndex { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_translationLSOut { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_rotationLSOut { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_scaleLSOut { set; get; }
         private object? m_pSkeletonMemory { set; get; }
 
@@ -72,25 +76,12 @@ namespace HKX2
 
         public bool Equals(BSComputeAddBoneAnimModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_boneIndex.Equals(other.m_boneIndex) &&
-                   m_translationLSOut.Equals(other.m_translationLSOut) &&
-                   m_rotationLSOut.Equals(other.m_rotationLSOut) &&
-                   m_scaleLSOut.Equals(other.m_scaleLSOut) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_boneIndex);
-            hashcode.Add(m_translationLSOut);
-            hashcode.Add(m_rotationLSOut);
-            hashcode.Add(m_scaleLSOut);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

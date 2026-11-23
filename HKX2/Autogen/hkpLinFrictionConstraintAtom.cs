@@ -10,8 +10,11 @@ namespace HKX2
     // m_maxFrictionForce m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 
     public partial class hkpLinFrictionConstraintAtom : hkpConstraintAtom, IEquatable<hkpLinFrictionConstraintAtom?>
     {
+        [field: HavokValueMember]
         public byte m_isEnabled { set; get; }
+        [field: HavokValueMember]
         public byte m_frictionAxis { set; get; }
+        [field: HavokValueMember]
         public float m_maxFrictionForce { set; get; }
 
         public override uint Signature { set; get; } = 0x3e94ef7c;
@@ -55,23 +58,12 @@ namespace HKX2
 
         public bool Equals(hkpLinFrictionConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_isEnabled.Equals(other.m_isEnabled) &&
-                   m_frictionAxis.Equals(other.m_frictionAxis) &&
-                   m_maxFrictionForce.Equals(other.m_maxFrictionForce) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_isEnabled);
-            hashcode.Add(m_frictionAxis);
-            hashcode.Add(m_maxFrictionForce);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

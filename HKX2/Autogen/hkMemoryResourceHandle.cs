@@ -13,9 +13,12 @@ namespace HKX2
     public partial class hkMemoryResourceHandle : hkResourceHandle, IEquatable<hkMemoryResourceHandle?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkReferencedObject? m_variant { set; get; }
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkMemoryResourceHandleExternalLink> m_references { set; get; } = Array.Empty<hkMemoryResourceHandleExternalLink>();
 
         public override uint Signature { set; get; } = 0xbffac086;
@@ -59,23 +62,12 @@ namespace HKX2
 
         public bool Equals(hkMemoryResourceHandle? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_variant is null && other.m_variant is null) || (m_variant is not null && other.m_variant is not null && m_variant.Equals((IHavokObject)other.m_variant))) &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   m_references.SequenceEqual(other.m_references) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_variant);
-            hashcode.Add(m_name);
-            hashcode.Add(m_references.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

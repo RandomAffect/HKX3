@@ -9,7 +9,9 @@ namespace HKX2
     // m_description m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkxNodeAnnotationData : IHavokObject, IEquatable<hkxNodeAnnotationData?>
     {
+        [field: HavokValueMember]
         public float m_time { set; get; }
+        [field: HavokValueMember]
         public string m_description { set; get; } = "";
 
         public virtual uint Signature { set; get; } = 0x433dee92;
@@ -47,19 +49,12 @@ namespace HKX2
 
         public bool Equals(hkxNodeAnnotationData? other)
         {
-            return other is not null &&
-                   m_time.Equals(other.m_time) &&
-                   (m_description is null && other.m_description is null || m_description == other.m_description || m_description is null && other.m_description == "" || m_description == "" && other.m_description is null) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_time);
-            hashcode.Add(m_description);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

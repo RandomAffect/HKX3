@@ -11,7 +11,9 @@ namespace HKX2
     // m_spheres m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 8 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkpMultiSphereShape : hkpSphereRepShape, IEquatable<hkpMultiSphereShape?>
     {
+        [field: HavokValueMember]
         public int m_numSpheres { set; get; }
+        [HavokValueMember]
         public Vector4[] m_spheres = new Vector4[8];
 
         public override uint Signature { set; get; } = 0x61a590fc;
@@ -53,21 +55,12 @@ namespace HKX2
 
         public bool Equals(hkpMultiSphereShape? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_numSpheres.Equals(other.m_numSpheres) &&
-                   m_spheres.SequenceEqual(other.m_spheres) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_numSpheres);
-            hashcode.Add(m_spheres.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

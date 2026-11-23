@@ -12,9 +12,12 @@ namespace HKX2
     // m_wasActiveInPreviousFrame m_class:  Type.TYPE_ARRAY Type.TYPE_VOID arrSize: 0 offset: 96 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbEventsFromRangeModifier : hkbModifier, IEquatable<hkbEventsFromRangeModifier?>
     {
+        [field: HavokValueMember]
         public float m_inputValue { set; get; }
+        [field: HavokValueMember]
         public float m_lowerBound { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbEventRangeDataArray? m_eventRanges { set; get; }
         private IList<object> m_wasActiveInPreviousFrame { set; get; } = Array.Empty<object>();
 
@@ -63,23 +66,12 @@ namespace HKX2
 
         public bool Equals(hkbEventsFromRangeModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_inputValue.Equals(other.m_inputValue) &&
-                   m_lowerBound.Equals(other.m_lowerBound) &&
-                   ((m_eventRanges is null && other.m_eventRanges is null) || (m_eventRanges is not null && other.m_eventRanges is not null && m_eventRanges.Equals((IHavokObject)other.m_eventRanges))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_inputValue);
-            hashcode.Add(m_lowerBound);
-            hashcode.Add(m_eventRanges);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

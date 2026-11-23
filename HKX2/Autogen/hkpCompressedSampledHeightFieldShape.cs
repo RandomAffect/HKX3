@@ -13,9 +13,13 @@ namespace HKX2
     // m_scale m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 136 flags: FLAGS_NONE enum: 
     public partial class hkpCompressedSampledHeightFieldShape : hkpSampledHeightFieldShape, IEquatable<hkpCompressedSampledHeightFieldShape?>
     {
+        [field: HavokValueMember]
         public IList<ushort> m_storage { set; get; } = Array.Empty<ushort>();
+        [field: HavokValueMember]
         public bool m_triangleFlip { set; get; }
+        [field: HavokValueMember]
         public float m_offset { set; get; }
+        [field: HavokValueMember]
         public float m_scale { set; get; }
 
         public override uint Signature { set; get; } = 0x97b6e143;
@@ -67,25 +71,12 @@ namespace HKX2
 
         public bool Equals(hkpCompressedSampledHeightFieldShape? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_storage.SequenceEqual(other.m_storage) &&
-                   m_triangleFlip.Equals(other.m_triangleFlip) &&
-                   m_offset.Equals(other.m_offset) &&
-                   m_scale.Equals(other.m_scale) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_storage.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_triangleFlip);
-            hashcode.Add(m_offset);
-            hashcode.Add(m_scale);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

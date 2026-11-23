@@ -13,13 +13,19 @@ namespace HKX2
     // m_allowedPenetrationDepth m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 104 flags: FLAGS_NONE enum: 
     public partial class hkpCollidable : hkpCdBody, IEquatable<hkpCollidable?>
     {
+        [field: HavokValueMember]
         private sbyte m_ownerOffset { set; get; }
+        [field: HavokValueMember]
         public byte m_forceCollideOntoPpu { set; get; }
+        [field: HavokValueMember]
         private ushort m_shapeSizeOnSpu { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpTypedBroadPhaseHandle m_broadPhaseHandle { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpCollidableBoundingVolumeData m_boundingVolumeData { set; get; } = new();
+        [field: HavokValueMember]
         public float m_allowedPenetrationDepth { set; get; }
 
         public override uint Signature { set; get; } = 0x9a0e42a5;
@@ -77,23 +83,12 @@ namespace HKX2
 
         public bool Equals(hkpCollidable? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_forceCollideOntoPpu.Equals(other.m_forceCollideOntoPpu) &&
-                   ((m_broadPhaseHandle is null && other.m_broadPhaseHandle is null) || (m_broadPhaseHandle is not null && other.m_broadPhaseHandle is not null && m_broadPhaseHandle.Equals((IHavokObject)other.m_broadPhaseHandle))) &&
-                   m_allowedPenetrationDepth.Equals(other.m_allowedPenetrationDepth) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_forceCollideOntoPpu);
-            hashcode.Add(m_broadPhaseHandle);
-            hashcode.Add(m_allowedPenetrationDepth);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

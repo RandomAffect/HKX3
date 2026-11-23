@@ -20,17 +20,26 @@ namespace HKX2
     // m_initializeCharacterPose m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 137 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbBlendingTransitionEffect : hkbTransitionEffect, IEquatable<hkbBlendingTransitionEffect?>
     {
+        [field: HavokValueMember]
         public float m_duration { set; get; }
+        [field: HavokValueMember]
         public float m_toGeneratorStartTimeFraction { set; get; }
+        [field: HavokValueMember]
         public ushort m_flags { set; get; }
+        [field: HavokValueMember]
         public sbyte m_endMode { set; get; }
+        [field: HavokValueMember]
         public sbyte m_blendCurve { set; get; }
         private object? m_fromGenerator { set; get; }
         private object? m_toGenerator { set; get; }
         private IList<object> m_characterPoseAtBeginningOfTransition { set; get; } = Array.Empty<object>();
+        [field: HavokValueMember]
         private float m_timeRemaining { set; get; }
+        [field: HavokValueMember]
         private float m_timeInTransition { set; get; }
+        [field: HavokValueMember]
         private bool m_applySelfTransition { set; get; }
+        [field: HavokValueMember]
         private bool m_initializeCharacterPose { set; get; }
 
         public override uint Signature { set; get; } = 0xfd8584fe;
@@ -114,27 +123,12 @@ namespace HKX2
 
         public bool Equals(hkbBlendingTransitionEffect? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_duration.Equals(other.m_duration) &&
-                   m_toGeneratorStartTimeFraction.Equals(other.m_toGeneratorStartTimeFraction) &&
-                   m_flags.Equals(other.m_flags) &&
-                   m_endMode.Equals(other.m_endMode) &&
-                   m_blendCurve.Equals(other.m_blendCurve) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_duration);
-            hashcode.Add(m_toGeneratorStartTimeFraction);
-            hashcode.Add(m_flags);
-            hashcode.Add(m_endMode);
-            hashcode.Add(m_blendCurve);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

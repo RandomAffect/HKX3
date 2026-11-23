@@ -9,7 +9,9 @@ namespace HKX2
     // m_syncNextFrame m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 1 flags: FLAGS_NONE enum: 
     public partial class hkbBlenderGeneratorChildInternalState : IHavokObject, IEquatable<hkbBlenderGeneratorChildInternalState?>
     {
+        [field: HavokValueMember]
         public bool m_isActive { set; get; }
+        [field: HavokValueMember]
         public bool m_syncNextFrame { set; get; }
 
         public virtual uint Signature { set; get; } = 0xff7327c0;
@@ -45,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkbBlenderGeneratorChildInternalState? other)
         {
-            return other is not null &&
-                   m_isActive.Equals(other.m_isActive) &&
-                   m_syncNextFrame.Equals(other.m_syncNextFrame) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_isActive);
-            hashcode.Add(m_syncNextFrame);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

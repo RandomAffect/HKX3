@@ -12,8 +12,10 @@ namespace HKX2
     public partial class hkpDisplayBindingData : hkReferencedObject, IEquatable<hkpDisplayBindingData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkpDisplayBindingDataRigidBody> m_rigidBodyBindings { set; get; } = Array.Empty<hkpDisplayBindingDataRigidBody>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkpDisplayBindingDataPhysicsSystem> m_physicsSystemBindings { set; get; } = Array.Empty<hkpDisplayBindingDataPhysicsSystem>();
 
         public override uint Signature { set; get; } = 0xdc46c906;
@@ -53,21 +55,12 @@ namespace HKX2
 
         public bool Equals(hkpDisplayBindingData? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_rigidBodyBindings.SequenceEqual(other.m_rigidBodyBindings) &&
-                   m_physicsSystemBindings.SequenceEqual(other.m_physicsSystemBindings) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_rigidBodyBindings.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_physicsSystemBindings.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

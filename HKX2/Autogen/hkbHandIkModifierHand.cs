@@ -22,19 +22,33 @@ namespace HKX2
     // m_localFrameName m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 
     public partial class hkbHandIkModifierHand : IHavokObject, IEquatable<hkbHandIkModifierHand?>
     {
+        [field: HavokValueMember]
         public Vector4 m_elbowAxisLS { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_backHandNormalLS { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_handOffsetLS { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_handOrienationOffsetLS { set; get; }
+        [field: HavokValueMember]
         public float m_maxElbowAngleDegrees { set; get; }
+        [field: HavokValueMember]
         public float m_minElbowAngleDegrees { set; get; }
+        [field: HavokValueMember]
         public short m_shoulderIndex { set; get; }
+        [field: HavokValueMember]
         public short m_shoulderSiblingIndex { set; get; }
+        [field: HavokValueMember]
         public short m_elbowIndex { set; get; }
+        [field: HavokValueMember]
         public short m_elbowSiblingIndex { set; get; }
+        [field: HavokValueMember]
         public short m_wristIndex { set; get; }
+        [field: HavokValueMember]
         public bool m_enforceEndPosition { set; get; }
+        [field: HavokValueMember]
         public bool m_enforceEndRotation { set; get; }
+        [field: HavokValueMember]
         public string m_localFrameName { set; get; } = "";
 
         public virtual uint Signature { set; get; } = 0x14dfe1dd;
@@ -120,43 +134,12 @@ namespace HKX2
 
         public bool Equals(hkbHandIkModifierHand? other)
         {
-            return other is not null &&
-                   m_elbowAxisLS.Equals(other.m_elbowAxisLS) &&
-                   m_backHandNormalLS.Equals(other.m_backHandNormalLS) &&
-                   m_handOffsetLS.Equals(other.m_handOffsetLS) &&
-                   m_handOrienationOffsetLS.Equals(other.m_handOrienationOffsetLS) &&
-                   m_maxElbowAngleDegrees.Equals(other.m_maxElbowAngleDegrees) &&
-                   m_minElbowAngleDegrees.Equals(other.m_minElbowAngleDegrees) &&
-                   m_shoulderIndex.Equals(other.m_shoulderIndex) &&
-                   m_shoulderSiblingIndex.Equals(other.m_shoulderSiblingIndex) &&
-                   m_elbowIndex.Equals(other.m_elbowIndex) &&
-                   m_elbowSiblingIndex.Equals(other.m_elbowSiblingIndex) &&
-                   m_wristIndex.Equals(other.m_wristIndex) &&
-                   m_enforceEndPosition.Equals(other.m_enforceEndPosition) &&
-                   m_enforceEndRotation.Equals(other.m_enforceEndRotation) &&
-                   (m_localFrameName is null && other.m_localFrameName is null || m_localFrameName == other.m_localFrameName || m_localFrameName is null && other.m_localFrameName == "" || m_localFrameName == "" && other.m_localFrameName is null) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_elbowAxisLS);
-            hashcode.Add(m_backHandNormalLS);
-            hashcode.Add(m_handOffsetLS);
-            hashcode.Add(m_handOrienationOffsetLS);
-            hashcode.Add(m_maxElbowAngleDegrees);
-            hashcode.Add(m_minElbowAngleDegrees);
-            hashcode.Add(m_shoulderIndex);
-            hashcode.Add(m_shoulderSiblingIndex);
-            hashcode.Add(m_elbowIndex);
-            hashcode.Add(m_elbowSiblingIndex);
-            hashcode.Add(m_wristIndex);
-            hashcode.Add(m_enforceEndPosition);
-            hashcode.Add(m_enforceEndRotation);
-            hashcode.Add(m_localFrameName);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

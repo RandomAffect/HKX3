@@ -18,15 +18,21 @@ namespace HKX2
     // m_connectivity m_class: hkpConvexVerticesConnectivity Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 136 flags: FLAGS_NONE enum: 
     public partial class hkpConvexVerticesShape : hkpConvexShape, IEquatable<hkpConvexVerticesShape?>
     {
+        [field: HavokValueMember]
         public Vector4 m_aabbHalfExtents { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_aabbCenter { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkpConvexVerticesShapeFourVectors> m_rotatedVertices { set; get; } = Array.Empty<hkpConvexVerticesShapeFourVectors>();
+        [field: HavokValueMember]
         public int m_numVertices { set; get; }
         private object? m_externalObject { set; get; }
         private object? m_getFaceNormals { set; get; }
+        [field: HavokValueMember]
         public IList<Vector4> m_planeEquations { set; get; } = Array.Empty<Vector4>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpConvexVerticesConnectivity? m_connectivity { set; get; }
 
         public override uint Signature { set; get; } = 0x28726ad8;
@@ -94,29 +100,12 @@ namespace HKX2
 
         public bool Equals(hkpConvexVerticesShape? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_aabbHalfExtents.Equals(other.m_aabbHalfExtents) &&
-                   m_aabbCenter.Equals(other.m_aabbCenter) &&
-                   m_rotatedVertices.SequenceEqual(other.m_rotatedVertices) &&
-                   m_numVertices.Equals(other.m_numVertices) &&
-                   m_planeEquations.SequenceEqual(other.m_planeEquations) &&
-                   ((m_connectivity is null && other.m_connectivity is null) || (m_connectivity is not null && other.m_connectivity is not null && m_connectivity.Equals((IHavokObject)other.m_connectivity))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_aabbHalfExtents);
-            hashcode.Add(m_aabbCenter);
-            hashcode.Add(m_rotatedVertices.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_numVertices);
-            hashcode.Add(m_planeEquations.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_connectivity);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

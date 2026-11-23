@@ -8,6 +8,7 @@ namespace HKX2
 
     public partial class hkpShapeCollectionFilter : IHavokObject, IEquatable<hkpShapeCollectionFilter?>
     {
+        [HavokValueMember]
         private byte[] unk0 = new byte[8];
 
         public virtual uint Signature { set; get; } = 0xe0708a00;
@@ -39,16 +40,12 @@ namespace HKX2
 
         public bool Equals(hkpShapeCollectionFilter? other)
         {
-            return other is not null &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

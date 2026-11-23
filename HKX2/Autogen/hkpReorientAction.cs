@@ -12,9 +12,13 @@ namespace HKX2
     // m_damping m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 100 flags: FLAGS_NONE enum: 
     public partial class hkpReorientAction : hkpUnaryAction, IEquatable<hkpReorientAction?>
     {
+        [field: HavokValueMember]
         public Vector4 m_rotationAxis { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_upAxis { set; get; }
+        [field: HavokValueMember]
         public float m_strength { set; get; }
+        [field: HavokValueMember]
         public float m_damping { set; get; }
 
         public override uint Signature { set; get; } = 0x2dc0ec6a;
@@ -66,25 +70,12 @@ namespace HKX2
 
         public bool Equals(hkpReorientAction? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_rotationAxis.Equals(other.m_rotationAxis) &&
-                   m_upAxis.Equals(other.m_upAxis) &&
-                   m_strength.Equals(other.m_strength) &&
-                   m_damping.Equals(other.m_damping) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_rotationAxis);
-            hashcode.Add(m_upAxis);
-            hashcode.Add(m_strength);
-            hashcode.Add(m_damping);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -12,10 +12,15 @@ namespace HKX2
     // m_timeStep m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 96 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BSInterpValueModifier : hkbModifier, IEquatable<BSInterpValueModifier?>
     {
+        [field: HavokValueMember]
         public float m_source { set; get; }
+        [field: HavokValueMember]
         public float m_target { set; get; }
+        [field: HavokValueMember]
         public float m_result { set; get; }
+        [field: HavokValueMember]
         public float m_gain { set; get; }
+        [field: HavokValueMember]
         private float m_timeStep { set; get; }
 
         public override uint Signature { set; get; } = 0x29adc802;
@@ -69,25 +74,12 @@ namespace HKX2
 
         public bool Equals(BSInterpValueModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_source.Equals(other.m_source) &&
-                   m_target.Equals(other.m_target) &&
-                   m_result.Equals(other.m_result) &&
-                   m_gain.Equals(other.m_gain) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_source);
-            hashcode.Add(m_target);
-            hashcode.Add(m_result);
-            hashcode.Add(m_gain);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

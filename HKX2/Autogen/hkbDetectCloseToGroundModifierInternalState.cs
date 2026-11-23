@@ -8,6 +8,7 @@ namespace HKX2
     // m_isCloseToGround m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbDetectCloseToGroundModifierInternalState : hkReferencedObject, IEquatable<hkbDetectCloseToGroundModifierInternalState?>
     {
+        [field: HavokValueMember]
         public bool m_isCloseToGround { set; get; }
 
         public override uint Signature { set; get; } = 0x7b32d942;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkbDetectCloseToGroundModifierInternalState? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_isCloseToGround.Equals(other.m_isCloseToGround) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_isCloseToGround);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -10,7 +10,9 @@ namespace HKX2
     // m_collisionGroups m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 32 offset: 76 flags: FLAGS_NONE enum: 
     public partial class hkpGroupCollisionFilter : hkpCollisionFilter, IEquatable<hkpGroupCollisionFilter?>
     {
+        [field: HavokValueMember]
         public bool m_noGroupCollisionEnabled { set; get; }
+        [HavokValueMember]
         public uint[] m_collisionGroups = new uint[32];
 
         public override uint Signature { set; get; } = 0x5cc01561;
@@ -54,21 +56,12 @@ namespace HKX2
 
         public bool Equals(hkpGroupCollisionFilter? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_noGroupCollisionEnabled.Equals(other.m_noGroupCollisionEnabled) &&
-                   m_collisionGroups.SequenceEqual(other.m_collisionGroups) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_noGroupCollisionEnabled);
-            hashcode.Add(m_collisionGroups.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

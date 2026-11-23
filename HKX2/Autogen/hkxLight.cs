@@ -13,10 +13,15 @@ namespace HKX2
     // m_angle m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 68 flags: FLAGS_NONE enum: 
     public partial class hkxLight : hkReferencedObject, IEquatable<hkxLight?>
     {
+        [field: HavokValueMember]
         public sbyte m_type { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_position { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_direction { set; get; }
+        [field: HavokValueMember]
         public uint m_color { set; get; }
+        [field: HavokValueMember]
         public float m_angle { set; get; }
 
         public override uint Signature { set; get; } = 0x81c86d42;
@@ -72,27 +77,12 @@ namespace HKX2
 
         public bool Equals(hkxLight? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_type.Equals(other.m_type) &&
-                   m_position.Equals(other.m_position) &&
-                   m_direction.Equals(other.m_direction) &&
-                   m_color.Equals(other.m_color) &&
-                   m_angle.Equals(other.m_angle) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_type);
-            hashcode.Add(m_position);
-            hashcode.Add(m_direction);
-            hashcode.Add(m_color);
-            hashcode.Add(m_angle);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

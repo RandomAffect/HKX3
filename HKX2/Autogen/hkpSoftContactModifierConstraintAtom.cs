@@ -9,7 +9,9 @@ namespace HKX2
     // m_maxAcceleration m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 52 flags: FLAGS_NONE enum: 
     public partial class hkpSoftContactModifierConstraintAtom : hkpModifierConstraintAtom, IEquatable<hkpSoftContactModifierConstraintAtom?>
     {
+        [field: HavokValueMember]
         public float m_tau { set; get; }
+        [field: HavokValueMember]
         public float m_maxAcceleration { set; get; }
 
         public override uint Signature { set; get; } = 0xecb34e27;
@@ -51,21 +53,12 @@ namespace HKX2
 
         public bool Equals(hkpSoftContactModifierConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_tau.Equals(other.m_tau) &&
-                   m_maxAcceleration.Equals(other.m_maxAcceleration) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_tau);
-            hashcode.Add(m_maxAcceleration);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

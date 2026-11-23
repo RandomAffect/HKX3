@@ -8,6 +8,7 @@ namespace HKX2
     // m_docsSectionTag m_class:  Type.TYPE_CSTRING Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     public partial class hkDocumentationAttribute : IHavokObject, IEquatable<hkDocumentationAttribute?>
     {
+        [field: HavokValueMember]
         public string m_docsSectionTag { set; get; } = "";
 
         public virtual uint Signature { set; get; } = 0x630edd9e;
@@ -39,17 +40,12 @@ namespace HKX2
 
         public bool Equals(hkDocumentationAttribute? other)
         {
-            return other is not null &&
-                   (m_docsSectionTag is null && other.m_docsSectionTag is null || m_docsSectionTag == other.m_docsSectionTag || m_docsSectionTag is null && other.m_docsSectionTag == "" || m_docsSectionTag == "" && other.m_docsSectionTag is null) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_docsSectionTag);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

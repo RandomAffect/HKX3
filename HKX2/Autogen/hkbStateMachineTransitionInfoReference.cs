@@ -10,8 +10,11 @@ namespace HKX2
     // m_stateMachineId m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 
     public partial class hkbStateMachineTransitionInfoReference : IHavokObject, IEquatable<hkbStateMachineTransitionInfoReference?>
     {
+        [field: HavokValueMember]
         public short m_fromStateIndex { set; get; }
+        [field: HavokValueMember]
         public short m_transitionIndex { set; get; }
+        [field: HavokValueMember]
         public short m_stateMachineId { set; get; }
 
         public virtual uint Signature { set; get; } = 0x9810c2d0;
@@ -51,21 +54,12 @@ namespace HKX2
 
         public bool Equals(hkbStateMachineTransitionInfoReference? other)
         {
-            return other is not null &&
-                   m_fromStateIndex.Equals(other.m_fromStateIndex) &&
-                   m_transitionIndex.Equals(other.m_transitionIndex) &&
-                   m_stateMachineId.Equals(other.m_stateMachineId) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_fromStateIndex);
-            hashcode.Add(m_transitionIndex);
-            hashcode.Add(m_stateMachineId);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

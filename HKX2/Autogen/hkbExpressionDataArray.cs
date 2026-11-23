@@ -11,6 +11,7 @@ namespace HKX2
     public partial class hkbExpressionDataArray : hkReferencedObject, IEquatable<hkbExpressionDataArray?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbExpressionData> m_expressionsData { set; get; } = Array.Empty<hkbExpressionData>();
 
         public override uint Signature { set; get; } = 0x4b9ee1a2;
@@ -46,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkbExpressionDataArray? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_expressionsData.SequenceEqual(other.m_expressionsData) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_expressionsData.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

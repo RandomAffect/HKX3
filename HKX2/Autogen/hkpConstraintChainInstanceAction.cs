@@ -9,6 +9,7 @@ namespace HKX2
     public partial class hkpConstraintChainInstanceAction : hkpAction, IEquatable<hkpConstraintChainInstanceAction?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpConstraintChainInstance? m_constraintInstance { set; get; }
 
         public override uint Signature { set; get; } = 0xc3971189;
@@ -44,19 +45,12 @@ namespace HKX2
 
         public bool Equals(hkpConstraintChainInstanceAction? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_constraintInstance is null && other.m_constraintInstance is null) || (m_constraintInstance is not null && other.m_constraintInstance is not null && m_constraintInstance.Equals((IHavokObject)other.m_constraintInstance))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_constraintInstance);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

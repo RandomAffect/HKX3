@@ -11,9 +11,13 @@ namespace HKX2
     // m_enableComputeWorldFromModel m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 86 flags: FLAGS_NONE enum: 
     public partial class hkbExtractRagdollPoseModifier : hkbModifier, IEquatable<hkbExtractRagdollPoseModifier?>
     {
+        [field: HavokValueMember]
         public short m_poseMatchingBone0 { set; get; }
+        [field: HavokValueMember]
         public short m_poseMatchingBone1 { set; get; }
+        [field: HavokValueMember]
         public short m_poseMatchingBone2 { set; get; }
+        [field: HavokValueMember]
         public bool m_enableComputeWorldFromModel { set; get; }
 
         public override uint Signature { set; get; } = 0x804dcbab;
@@ -63,25 +67,12 @@ namespace HKX2
 
         public bool Equals(hkbExtractRagdollPoseModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_poseMatchingBone0.Equals(other.m_poseMatchingBone0) &&
-                   m_poseMatchingBone1.Equals(other.m_poseMatchingBone1) &&
-                   m_poseMatchingBone2.Equals(other.m_poseMatchingBone2) &&
-                   m_enableComputeWorldFromModel.Equals(other.m_enableComputeWorldFromModel) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_poseMatchingBone0);
-            hashcode.Add(m_poseMatchingBone1);
-            hashcode.Add(m_poseMatchingBone2);
-            hashcode.Add(m_enableComputeWorldFromModel);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

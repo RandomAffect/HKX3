@@ -11,9 +11,13 @@ namespace HKX2
     // m_isActive m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 97 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbEventDrivenModifier : hkbModifierWrapper, IEquatable<hkbEventDrivenModifier?>
     {
+        [field: HavokValueMember]
         public int m_activateEventId { set; get; }
+        [field: HavokValueMember]
         public int m_deactivateEventId { set; get; }
+        [field: HavokValueMember]
         public bool m_activeByDefault { set; get; }
+        [field: HavokValueMember]
         private bool m_isActive { set; get; }
 
         public override uint Signature { set; get; } = 0x7ed3f44e;
@@ -63,23 +67,12 @@ namespace HKX2
 
         public bool Equals(hkbEventDrivenModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_activateEventId.Equals(other.m_activateEventId) &&
-                   m_deactivateEventId.Equals(other.m_deactivateEventId) &&
-                   m_activeByDefault.Equals(other.m_activeByDefault) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_activateEventId);
-            hashcode.Add(m_deactivateEventId);
-            hashcode.Add(m_activeByDefault);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

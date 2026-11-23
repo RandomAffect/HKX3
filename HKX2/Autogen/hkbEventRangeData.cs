@@ -10,9 +10,12 @@ namespace HKX2
     // m_eventMode m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 24 flags: FLAGS_NONE enum: EventRangeMode
     public partial class hkbEventRangeData : IHavokObject, IEquatable<hkbEventRangeData?>
     {
+        [field: HavokValueMember]
         public float m_upperBound { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbEventProperty m_event { set; get; } = new();
+        [field: HavokValueMember]
         public sbyte m_eventMode { set; get; }
 
         public virtual uint Signature { set; get; } = 0x6cb92c76;
@@ -56,21 +59,12 @@ namespace HKX2
 
         public bool Equals(hkbEventRangeData? other)
         {
-            return other is not null &&
-                   m_upperBound.Equals(other.m_upperBound) &&
-                   ((m_event is null && other.m_event is null) || (m_event is not null && other.m_event is not null && m_event.Equals((IHavokObject)other.m_event))) &&
-                   m_eventMode.Equals(other.m_eventMode) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_upperBound);
-            hashcode.Add(m_event);
-            hashcode.Add(m_eventMode);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

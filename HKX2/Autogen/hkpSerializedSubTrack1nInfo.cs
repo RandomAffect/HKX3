@@ -9,7 +9,9 @@ namespace HKX2
     // m_offsetInSector m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 36 flags: FLAGS_NONE enum: 
     public partial class hkpSerializedSubTrack1nInfo : hkpSerializedTrack1nInfo, IEquatable<hkpSerializedSubTrack1nInfo?>
     {
+        [field: HavokValueMember]
         public int m_sectorIndex { set; get; }
+        [field: HavokValueMember]
         public int m_offsetInSector { set; get; }
 
         public override uint Signature { set; get; } = 0x10155a;
@@ -49,21 +51,12 @@ namespace HKX2
 
         public bool Equals(hkpSerializedSubTrack1nInfo? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_sectorIndex.Equals(other.m_sectorIndex) &&
-                   m_offsetInSector.Equals(other.m_offsetInSector) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_sectorIndex);
-            hashcode.Add(m_offsetInSector);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -9,8 +9,10 @@ namespace HKX2
     // m_value m_class: hkReferencedObject Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkxAttribute : IHavokObject, IEquatable<hkxAttribute?>
     {
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkReferencedObject? m_value { set; get; }
 
         public virtual uint Signature { set; get; } = 0x7375cae3;
@@ -46,19 +48,12 @@ namespace HKX2
 
         public bool Equals(hkxAttribute? other)
         {
-            return other is not null &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   ((m_value is null && other.m_value is null) || (m_value is not null && other.m_value is not null && m_value.Equals((IHavokObject)other.m_value))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_name);
-            hashcode.Add(m_value);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

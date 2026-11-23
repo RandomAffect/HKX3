@@ -15,13 +15,21 @@ namespace HKX2
     // m_angularLimitsTauFactor m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkpConeLimitConstraintAtom : hkpConstraintAtom, IEquatable<hkpConeLimitConstraintAtom?>
     {
+        [field: HavokValueMember]
         public byte m_isEnabled { set; get; }
+        [field: HavokValueMember]
         public byte m_twistAxisInA { set; get; }
+        [field: HavokValueMember]
         public byte m_refAxisInB { set; get; }
+        [field: HavokValueMember]
         public byte m_angleMeasurementMode { set; get; }
+        [field: HavokValueMember]
         public byte m_memOffsetToAngleOffset { set; get; }
+        [field: HavokValueMember]
         public float m_minAngle { set; get; }
+        [field: HavokValueMember]
         public float m_maxAngle { set; get; }
+        [field: HavokValueMember]
         public float m_angularLimitsTauFactor { set; get; }
 
         public override uint Signature { set; get; } = 0xf19443c8;
@@ -87,33 +95,12 @@ namespace HKX2
 
         public bool Equals(hkpConeLimitConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_isEnabled.Equals(other.m_isEnabled) &&
-                   m_twistAxisInA.Equals(other.m_twistAxisInA) &&
-                   m_refAxisInB.Equals(other.m_refAxisInB) &&
-                   m_angleMeasurementMode.Equals(other.m_angleMeasurementMode) &&
-                   m_memOffsetToAngleOffset.Equals(other.m_memOffsetToAngleOffset) &&
-                   m_minAngle.Equals(other.m_minAngle) &&
-                   m_maxAngle.Equals(other.m_maxAngle) &&
-                   m_angularLimitsTauFactor.Equals(other.m_angularLimitsTauFactor) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_isEnabled);
-            hashcode.Add(m_twistAxisInA);
-            hashcode.Add(m_refAxisInB);
-            hashcode.Add(m_angleMeasurementMode);
-            hashcode.Add(m_memOffsetToAngleOffset);
-            hashcode.Add(m_minAngle);
-            hashcode.Add(m_maxAngle);
-            hashcode.Add(m_angularLimitsTauFactor);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

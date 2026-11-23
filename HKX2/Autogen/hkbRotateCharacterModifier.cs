@@ -12,9 +12,13 @@ namespace HKX2
     // m_angle m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 112 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbRotateCharacterModifier : hkbModifier, IEquatable<hkbRotateCharacterModifier?>
     {
+        [field: HavokValueMember]
         public float m_degreesPerSecond { set; get; }
+        [field: HavokValueMember]
         public float m_speedMultiplier { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_axisOfRotation { set; get; }
+        [field: HavokValueMember]
         private float m_angle { set; get; }
 
         public override uint Signature { set; get; } = 0x877ebc0b;
@@ -66,23 +70,12 @@ namespace HKX2
 
         public bool Equals(hkbRotateCharacterModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_degreesPerSecond.Equals(other.m_degreesPerSecond) &&
-                   m_speedMultiplier.Equals(other.m_speedMultiplier) &&
-                   m_axisOfRotation.Equals(other.m_axisOfRotation) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_degreesPerSecond);
-            hashcode.Add(m_speedMultiplier);
-            hashcode.Add(m_axisOfRotation);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

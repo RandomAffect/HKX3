@@ -20,16 +20,27 @@ namespace HKX2
     public partial class hkbCharacterControllerModifier : hkbModifier, IEquatable<hkbCharacterControllerModifier?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbCharacterControllerControlData m_controlData { set; get; } = new();
+        [field: HavokValueMember]
         public Vector4 m_initialVelocity { set; get; }
+        [field: HavokValueMember]
         public sbyte m_initialVelocityCoordinates { set; get; }
+        [field: HavokValueMember]
         public sbyte m_motionMode { set; get; }
+        [field: HavokValueMember]
         public bool m_forceDownwardMomentum { set; get; }
+        [field: HavokValueMember]
         public bool m_applyGravity { set; get; }
+        [field: HavokValueMember]
         public bool m_setInitialVelocity { set; get; }
+        [field: HavokValueMember]
         public bool m_isTouchingGround { set; get; }
+        [field: HavokValueMember]
         private Vector4 m_gravity { set; get; }
+        [field: HavokValueMember]
         private float m_timestep { set; get; }
+        [field: HavokValueMember]
         private bool m_isInitialVelocityAdded { set; get; }
 
         public override uint Signature { set; get; } = 0xf675d6fb;
@@ -109,33 +120,12 @@ namespace HKX2
 
         public bool Equals(hkbCharacterControllerModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_controlData is null && other.m_controlData is null) || (m_controlData is not null && other.m_controlData is not null && m_controlData.Equals((IHavokObject)other.m_controlData))) &&
-                   m_initialVelocity.Equals(other.m_initialVelocity) &&
-                   m_initialVelocityCoordinates.Equals(other.m_initialVelocityCoordinates) &&
-                   m_motionMode.Equals(other.m_motionMode) &&
-                   m_forceDownwardMomentum.Equals(other.m_forceDownwardMomentum) &&
-                   m_applyGravity.Equals(other.m_applyGravity) &&
-                   m_setInitialVelocity.Equals(other.m_setInitialVelocity) &&
-                   m_isTouchingGround.Equals(other.m_isTouchingGround) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_controlData);
-            hashcode.Add(m_initialVelocity);
-            hashcode.Add(m_initialVelocityCoordinates);
-            hashcode.Add(m_motionMode);
-            hashcode.Add(m_forceDownwardMomentum);
-            hashcode.Add(m_applyGravity);
-            hashcode.Add(m_setInitialVelocity);
-            hashcode.Add(m_isTouchingGround);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

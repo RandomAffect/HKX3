@@ -8,6 +8,7 @@ namespace HKX2
     // m_freeHeapMemoryRequested m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkpDefaultWorldMemoryWatchDog : hkWorldMemoryAvailableWatchDog, IEquatable<hkpDefaultWorldMemoryWatchDog?>
     {
+        [field: HavokValueMember]
         public int m_freeHeapMemoryRequested { set; get; }
 
         public override uint Signature { set; get; } = 0x77d6b19f;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkpDefaultWorldMemoryWatchDog? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_freeHeapMemoryRequested.Equals(other.m_freeHeapMemoryRequested) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_freeHeapMemoryRequested);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

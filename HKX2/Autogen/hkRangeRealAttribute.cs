@@ -11,9 +11,13 @@ namespace HKX2
     // m_softmax m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 12 flags: FLAGS_NONE enum: 
     public partial class hkRangeRealAttribute : IHavokObject, IEquatable<hkRangeRealAttribute?>
     {
+        [field: HavokValueMember]
         public float m_absmin { set; get; }
+        [field: HavokValueMember]
         public float m_absmax { set; get; }
+        [field: HavokValueMember]
         public float m_softmin { set; get; }
+        [field: HavokValueMember]
         public float m_softmax { set; get; }
 
         public virtual uint Signature { set; get; } = 0x949db24f;
@@ -57,23 +61,12 @@ namespace HKX2
 
         public bool Equals(hkRangeRealAttribute? other)
         {
-            return other is not null &&
-                   m_absmin.Equals(other.m_absmin) &&
-                   m_absmax.Equals(other.m_absmax) &&
-                   m_softmin.Equals(other.m_softmin) &&
-                   m_softmax.Equals(other.m_softmax) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_absmin);
-            hashcode.Add(m_absmax);
-            hashcode.Add(m_softmin);
-            hashcode.Add(m_softmax);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

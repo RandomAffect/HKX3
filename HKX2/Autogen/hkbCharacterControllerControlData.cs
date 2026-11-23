@@ -13,10 +13,15 @@ namespace HKX2
     // m_maxHorizontalSeparation m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 28 flags: FLAGS_NONE enum: 
     public partial class hkbCharacterControllerControlData : IHavokObject, IEquatable<hkbCharacterControllerControlData?>
     {
+        [field: HavokValueMember]
         public Vector4 m_desiredVelocity { set; get; }
+        [field: HavokValueMember]
         public float m_verticalGain { set; get; }
+        [field: HavokValueMember]
         public float m_horizontalCatchUpGain { set; get; }
+        [field: HavokValueMember]
         public float m_maxVerticalSeparation { set; get; }
+        [field: HavokValueMember]
         public float m_maxHorizontalSeparation { set; get; }
 
         public virtual uint Signature { set; get; } = 0x5b6c03d9;
@@ -64,25 +69,12 @@ namespace HKX2
 
         public bool Equals(hkbCharacterControllerControlData? other)
         {
-            return other is not null &&
-                   m_desiredVelocity.Equals(other.m_desiredVelocity) &&
-                   m_verticalGain.Equals(other.m_verticalGain) &&
-                   m_horizontalCatchUpGain.Equals(other.m_horizontalCatchUpGain) &&
-                   m_maxVerticalSeparation.Equals(other.m_maxVerticalSeparation) &&
-                   m_maxHorizontalSeparation.Equals(other.m_maxHorizontalSeparation) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_desiredVelocity);
-            hashcode.Add(m_verticalGain);
-            hashcode.Add(m_horizontalCatchUpGain);
-            hashcode.Add(m_maxVerticalSeparation);
-            hashcode.Add(m_maxHorizontalSeparation);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

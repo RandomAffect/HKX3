@@ -14,12 +14,18 @@ namespace HKX2
     // m_global m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 49 flags: FLAGS_NONE enum: 
     public partial class hkbSetWordVariableCommand : hkReferencedObject, IEquatable<hkbSetWordVariableCommand?>
     {
+        [field: HavokValueMember]
         public Vector4 m_quadValue { set; get; }
+        [field: HavokValueMember]
         public ulong m_characterId { set; get; }
+        [field: HavokValueMember]
         public int m_variableId { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbVariableValue m_value { set; get; } = new();
+        [field: HavokValueMember]
         public byte m_type { set; get; }
+        [field: HavokValueMember]
         public bool m_global { set; get; }
 
         public override uint Signature { set; get; } = 0xf3ae5fca;
@@ -77,29 +83,12 @@ namespace HKX2
 
         public bool Equals(hkbSetWordVariableCommand? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_quadValue.Equals(other.m_quadValue) &&
-                   m_characterId.Equals(other.m_characterId) &&
-                   m_variableId.Equals(other.m_variableId) &&
-                   ((m_value is null && other.m_value is null) || (m_value is not null && other.m_value is not null && m_value.Equals((IHavokObject)other.m_value))) &&
-                   m_type.Equals(other.m_type) &&
-                   m_global.Equals(other.m_global) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_quadValue);
-            hashcode.Add(m_characterId);
-            hashcode.Add(m_variableId);
-            hashcode.Add(m_value);
-            hashcode.Add(m_type);
-            hashcode.Add(m_global);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

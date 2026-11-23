@@ -8,6 +8,7 @@ namespace HKX2
     // m_userData m_class:  Type.TYPE_ULONG Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkpConstraintData : hkReferencedObject, IEquatable<hkpConstraintData?>
     {
+        [field: HavokValueMember]
         public ulong m_userData { set; get; }
 
         public override uint Signature { set; get; } = 0x80559a4e;
@@ -43,19 +44,12 @@ namespace HKX2
 
         public bool Equals(hkpConstraintData? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_userData.Equals(other.m_userData) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_userData);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

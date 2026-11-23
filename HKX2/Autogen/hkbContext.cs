@@ -23,7 +23,9 @@ namespace HKX2
         private object? m_eventQueue { set; get; }
         private object? m_sharedEventQueue { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbGeneratorOutputListener? m_generatorOutputListener { set; get; }
+        [field: HavokValueMember]
         private bool m_eventTriggeredTransition { set; get; }
         private object? m_world { set; get; }
         private object? m_attachmentManager { set; get; }
@@ -96,17 +98,12 @@ namespace HKX2
 
         public bool Equals(hkbContext? other)
         {
-            return other is not null &&
-                   ((m_generatorOutputListener is null && other.m_generatorOutputListener is null) || (m_generatorOutputListener is not null && other.m_generatorOutputListener is not null && m_generatorOutputListener.Equals((IHavokObject)other.m_generatorOutputListener))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_generatorOutputListener);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

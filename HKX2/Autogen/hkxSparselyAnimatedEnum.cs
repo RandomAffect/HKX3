@@ -9,6 +9,7 @@ namespace HKX2
     public partial class hkxSparselyAnimatedEnum : hkxSparselyAnimatedInt, IEquatable<hkxSparselyAnimatedEnum?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkxEnum? m_enum { set; get; }
 
         public override uint Signature { set; get; } = 0x68a47b64;
@@ -44,19 +45,12 @@ namespace HKX2
 
         public bool Equals(hkxSparselyAnimatedEnum? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_enum is null && other.m_enum is null) || (m_enum is not null && other.m_enum is not null && m_enum.Equals((IHavokObject)other.m_enum))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_enum);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

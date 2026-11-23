@@ -11,7 +11,9 @@ namespace HKX2
     // m_numBits m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkBitField : IHavokObject, IEquatable<hkBitField?>
     {
+        [field: HavokValueMember]
         public IList<uint> m_words { set; get; } = Array.Empty<uint>();
+        [field: HavokValueMember]
         public int m_numBits { set; get; }
 
         public virtual uint Signature { set; get; } = 0xda41bd9b;
@@ -49,19 +51,12 @@ namespace HKX2
 
         public bool Equals(hkBitField? other)
         {
-            return other is not null &&
-                   m_words.SequenceEqual(other.m_words) &&
-                   m_numBits.Equals(other.m_numBits) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_words.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_numBits);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

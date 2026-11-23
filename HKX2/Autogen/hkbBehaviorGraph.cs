@@ -38,14 +38,17 @@ namespace HKX2
     // m_stateOrTransitionChanged m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 303 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbBehaviorGraph : hkbGenerator, IEquatable<hkbBehaviorGraph?>
     {
+        [field: HavokValueMember]
         public sbyte m_variableMode { set; get; }
         private IList<object> m_uniqueIdPool { set; get; } = Array.Empty<object>();
         private object? m_idToStateMachineTemplateMap { set; get; }
         private IList<object> m_mirroredExternalIdMap { set; get; } = Array.Empty<object>();
         private object? m_pseudoRandomGenerator { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbGenerator? m_rootGenerator { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbBehaviorGraphData? m_data { set; get; }
         private object? m_rootGeneratorClone { set; get; }
         private object? m_activeNodes { set; get; }
@@ -61,14 +64,21 @@ namespace HKX2
         private object? m_nodeCloneToTemplateMap { set; get; }
         private object? m_stateListenerTemplateToCloneMap { set; get; }
         private object? m_nodePartitionInfo { set; get; }
+        [field: HavokValueMember]
         private int m_numIntermediateOutputs { set; get; }
         private IList<object> m_jobs { set; get; } = Array.Empty<object>();
         private IList<object> m_allPartitionMemory { set; get; } = Array.Empty<object>();
+        [field: HavokValueMember]
         private short m_numStaticNodes { set; get; }
+        [field: HavokValueMember]
         private short m_nextUniqueId { set; get; }
+        [field: HavokValueMember]
         private bool m_isActive { set; get; }
+        [field: HavokValueMember]
         private bool m_isLinked { set; get; }
+        [field: HavokValueMember]
         private bool m_updateActiveNodes { set; get; }
+        [field: HavokValueMember]
         private bool m_stateOrTransitionChanged { set; get; }
 
         public override uint Signature { set; get; } = 0xb1218f86;
@@ -224,23 +234,12 @@ namespace HKX2
 
         public bool Equals(hkbBehaviorGraph? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_variableMode.Equals(other.m_variableMode) &&
-                   ((m_rootGenerator is null && other.m_rootGenerator is null) || (m_rootGenerator is not null && other.m_rootGenerator is not null && m_rootGenerator.Equals((IHavokObject)other.m_rootGenerator))) &&
-                   ((m_data is null && other.m_data is null) || (m_data is not null && other.m_data is not null && m_data.Equals((IHavokObject)other.m_data))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_variableMode);
-            hashcode.Add(m_rootGenerator);
-            hashcode.Add(m_data);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

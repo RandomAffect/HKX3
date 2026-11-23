@@ -11,7 +11,9 @@ namespace HKX2
     public partial class hkpSerializedDisplayRbTransformsDisplayTransformPair : IHavokObject, IEquatable<hkpSerializedDisplayRbTransformsDisplayTransformPair?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpRigidBody? m_rb { set; get; }
+        [field: HavokValueMember]
         public Matrix4x4 m_localToDisplay { set; get; }
 
         public virtual uint Signature { set; get; } = 0x94ac5bec;
@@ -49,19 +51,12 @@ namespace HKX2
 
         public bool Equals(hkpSerializedDisplayRbTransformsDisplayTransformPair? other)
         {
-            return other is not null &&
-                   ((m_rb is null && other.m_rb is null) || (m_rb is not null && other.m_rb is not null && m_rb.Equals((IHavokObject)other.m_rb))) &&
-                   m_localToDisplay.Equals(other.m_localToDisplay) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_rb);
-            hashcode.Add(m_localToDisplay);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

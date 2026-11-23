@@ -15,14 +15,19 @@ namespace HKX2
     public partial class hkaAnimationContainer : hkReferencedObject, IEquatable<hkaAnimationContainer?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkaSkeleton> m_skeletons { set; get; } = Array.Empty<hkaSkeleton>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkaAnimation> m_animations { set; get; } = Array.Empty<hkaAnimation>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkaAnimationBinding> m_bindings { set; get; } = Array.Empty<hkaAnimationBinding>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkaBoneAttachment> m_attachments { set; get; } = Array.Empty<hkaBoneAttachment>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkaMeshBinding> m_skins { set; get; } = Array.Empty<hkaMeshBinding>();
 
         public override uint Signature { set; get; } = 0x8dc20333;
@@ -74,27 +79,12 @@ namespace HKX2
 
         public bool Equals(hkaAnimationContainer? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_skeletons.SequenceEqual(other.m_skeletons) &&
-                   m_animations.SequenceEqual(other.m_animations) &&
-                   m_bindings.SequenceEqual(other.m_bindings) &&
-                   m_attachments.SequenceEqual(other.m_attachments) &&
-                   m_skins.SequenceEqual(other.m_skins) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_skeletons.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_animations.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_bindings.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_attachments.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_skins.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

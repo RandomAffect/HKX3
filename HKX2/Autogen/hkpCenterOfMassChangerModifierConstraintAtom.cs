@@ -10,7 +10,9 @@ namespace HKX2
     // m_displacementB m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     public partial class hkpCenterOfMassChangerModifierConstraintAtom : hkpModifierConstraintAtom, IEquatable<hkpCenterOfMassChangerModifierConstraintAtom?>
     {
+        [field: HavokValueMember]
         public Vector4 m_displacementA { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_displacementB { set; get; }
 
         public override uint Signature { set; get; } = 0x1d7dbdd2;
@@ -50,21 +52,12 @@ namespace HKX2
 
         public bool Equals(hkpCenterOfMassChangerModifierConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_displacementA.Equals(other.m_displacementA) &&
-                   m_displacementB.Equals(other.m_displacementB) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_displacementA);
-            hashcode.Add(m_displacementB);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -12,10 +12,13 @@ namespace HKX2
     // m_myStateListener m_class: BSIStateManagerModifierBSIStateManagerStateListener Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 104 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BSIStateManagerModifier : hkbModifier, IEquatable<BSIStateManagerModifier?>
     {
+        [field: HavokValueMember]
         public int m_iStateVar { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<BSIStateManagerModifierBSiStateData> m_stateData { set; get; } = Array.Empty<BSIStateManagerModifierBSiStateData>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public BSIStateManagerModifierBSIStateManagerStateListener m_myStateListener { set; get; } = new();
 
         public override uint Signature { set; get; } = 0x6cb24f2e;
@@ -61,21 +64,12 @@ namespace HKX2
 
         public bool Equals(BSIStateManagerModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_iStateVar.Equals(other.m_iStateVar) &&
-                   m_stateData.SequenceEqual(other.m_stateData) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_iStateVar);
-            hashcode.Add(m_stateData.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

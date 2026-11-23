@@ -11,9 +11,13 @@ namespace HKX2
     // m_constantRecoveryVelocity m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 44 flags: FLAGS_NONE enum: 
     public partial class hkpPositionConstraintMotor : hkpLimitedForceConstraintMotor, IEquatable<hkpPositionConstraintMotor?>
     {
+        [field: HavokValueMember]
         public float m_tau { set; get; }
+        [field: HavokValueMember]
         public float m_damping { set; get; }
+        [field: HavokValueMember]
         public float m_proportionalRecoveryVelocity { set; get; }
+        [field: HavokValueMember]
         public float m_constantRecoveryVelocity { set; get; }
 
         public override uint Signature { set; get; } = 0x748fb303;
@@ -61,25 +65,12 @@ namespace HKX2
 
         public bool Equals(hkpPositionConstraintMotor? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_tau.Equals(other.m_tau) &&
-                   m_damping.Equals(other.m_damping) &&
-                   m_proportionalRecoveryVelocity.Equals(other.m_proportionalRecoveryVelocity) &&
-                   m_constantRecoveryVelocity.Equals(other.m_constantRecoveryVelocity) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_tau);
-            hashcode.Add(m_damping);
-            hashcode.Add(m_proportionalRecoveryVelocity);
-            hashcode.Add(m_constantRecoveryVelocity);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

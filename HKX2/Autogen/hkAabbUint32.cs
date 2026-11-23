@@ -14,11 +14,17 @@ namespace HKX2
     // m_shapeKeyByte m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 31 flags: FLAGS_NONE enum: 
     public partial class hkAabbUint32 : IHavokObject, IEquatable<hkAabbUint32?>
     {
+        [HavokValueMember]
         public uint[] m_min = new uint[3];
+        [HavokValueMember]
         public byte[] m_expansionMin = new byte[3];
+        [field: HavokValueMember]
         public byte m_expansionShift { set; get; }
+        [HavokValueMember]
         public uint[] m_max = new uint[3];
+        [HavokValueMember]
         public byte[] m_expansionMax = new byte[3];
+        [field: HavokValueMember]
         public byte m_shapeKeyByte { set; get; }
 
         public virtual uint Signature { set; get; } = 0x11e7c11;
@@ -70,27 +76,12 @@ namespace HKX2
 
         public bool Equals(hkAabbUint32? other)
         {
-            return other is not null &&
-                   m_min.SequenceEqual(other.m_min) &&
-                   m_expansionMin.SequenceEqual(other.m_expansionMin) &&
-                   m_expansionShift.Equals(other.m_expansionShift) &&
-                   m_max.SequenceEqual(other.m_max) &&
-                   m_expansionMax.SequenceEqual(other.m_expansionMax) &&
-                   m_shapeKeyByte.Equals(other.m_shapeKeyByte) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_min.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_expansionMin.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_expansionShift);
-            hashcode.Add(m_max.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_expansionMax.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_shapeKeyByte);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

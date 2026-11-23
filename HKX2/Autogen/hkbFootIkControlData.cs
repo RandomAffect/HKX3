@@ -9,6 +9,7 @@ namespace HKX2
     public partial class hkbFootIkControlData : IHavokObject, IEquatable<hkbFootIkControlData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbFootIkGains m_gains { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0xa111b704;
@@ -40,17 +41,12 @@ namespace HKX2
 
         public bool Equals(hkbFootIkControlData? other)
         {
-            return other is not null &&
-                   ((m_gains is null && other.m_gains is null) || (m_gains is not null && other.m_gains is not null && m_gains.Equals((IHavokObject)other.m_gains))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_gains);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

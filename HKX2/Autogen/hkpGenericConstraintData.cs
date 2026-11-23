@@ -10,8 +10,10 @@ namespace HKX2
     public partial class hkpGenericConstraintData : hkpConstraintData, IEquatable<hkpGenericConstraintData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpBridgeAtoms m_atoms { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpGenericConstraintDataScheme m_scheme { set; get; } = new();
 
         public override uint Signature { set; get; } = 0xfa824640;
@@ -51,21 +53,12 @@ namespace HKX2
 
         public bool Equals(hkpGenericConstraintData? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_atoms is null && other.m_atoms is null) || (m_atoms is not null && other.m_atoms is not null && m_atoms.Equals((IHavokObject)other.m_atoms))) &&
-                   ((m_scheme is null && other.m_scheme is null) || (m_scheme is not null && other.m_scheme is not null && m_scheme.Equals((IHavokObject)other.m_scheme))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_atoms);
-            hashcode.Add(m_scheme);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

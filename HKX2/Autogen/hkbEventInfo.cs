@@ -8,6 +8,7 @@ namespace HKX2
     // m_flags m_class:  Type.TYPE_FLAGS Type.TYPE_UINT32 arrSize: 0 offset: 0 flags: FLAGS_NONE enum: Flags
     public partial class hkbEventInfo : IHavokObject, IEquatable<hkbEventInfo?>
     {
+        [field: HavokValueMember]
         public uint m_flags { set; get; }
 
         public virtual uint Signature { set; get; } = 0x5874eed4;
@@ -39,17 +40,12 @@ namespace HKX2
 
         public bool Equals(hkbEventInfo? other)
         {
-            return other is not null &&
-                   m_flags.Equals(other.m_flags) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_flags);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

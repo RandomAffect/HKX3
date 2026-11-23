@@ -16,11 +16,17 @@ namespace HKX2
     // m_transformIndex m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 0 offset: 66 flags: FLAGS_NONE enum: 
     public partial class hkpCompressedMeshShapeConvexPiece : IHavokObject, IEquatable<hkpCompressedMeshShapeConvexPiece?>
     {
+        [field: HavokValueMember]
         public Vector4 m_offset { set; get; }
+        [field: HavokValueMember]
         public IList<ushort> m_vertices { set; get; } = Array.Empty<ushort>();
+        [field: HavokValueMember]
         public IList<byte> m_faceVertices { set; get; } = Array.Empty<byte>();
+        [field: HavokValueMember]
         public IList<ushort> m_faceOffsets { set; get; } = Array.Empty<ushort>();
+        [field: HavokValueMember]
         public ushort m_reference { set; get; }
+        [field: HavokValueMember]
         public ushort m_transformIndex { set; get; }
 
         public virtual uint Signature { set; get; } = 0x385bb842;
@@ -74,27 +80,12 @@ namespace HKX2
 
         public bool Equals(hkpCompressedMeshShapeConvexPiece? other)
         {
-            return other is not null &&
-                   m_offset.Equals(other.m_offset) &&
-                   m_vertices.SequenceEqual(other.m_vertices) &&
-                   m_faceVertices.SequenceEqual(other.m_faceVertices) &&
-                   m_faceOffsets.SequenceEqual(other.m_faceOffsets) &&
-                   m_reference.Equals(other.m_reference) &&
-                   m_transformIndex.Equals(other.m_transformIndex) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_offset);
-            hashcode.Add(m_vertices.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_faceVertices.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_faceOffsets.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_reference);
-            hashcode.Add(m_transformIndex);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

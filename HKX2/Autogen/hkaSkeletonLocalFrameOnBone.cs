@@ -10,7 +10,9 @@ namespace HKX2
     public partial class hkaSkeletonLocalFrameOnBone : IHavokObject, IEquatable<hkaSkeletonLocalFrameOnBone?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkLocalFrame? m_localFrame { set; get; }
+        [field: HavokValueMember]
         public int m_boneIndex { set; get; }
 
         public virtual uint Signature { set; get; } = 0x52e8043;
@@ -48,19 +50,12 @@ namespace HKX2
 
         public bool Equals(hkaSkeletonLocalFrameOnBone? other)
         {
-            return other is not null &&
-                   ((m_localFrame is null && other.m_localFrame is null) || (m_localFrame is not null && other.m_localFrame is not null && m_localFrame.Equals((IHavokObject)other.m_localFrame))) &&
-                   m_boneIndex.Equals(other.m_boneIndex) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_localFrame);
-            hashcode.Add(m_boneIndex);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -9,7 +9,9 @@ namespace HKX2
     // m_enableSampleSingleTracks m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 2 flags: FLAGS_NONE enum: 
     public partial class hkaSplineCompressedAnimationAnimationCompressionParams : IHavokObject, IEquatable<hkaSplineCompressedAnimationAnimationCompressionParams?>
     {
+        [field: HavokValueMember]
         public ushort m_maxFramesPerBlock { set; get; }
+        [field: HavokValueMember]
         public bool m_enableSampleSingleTracks { set; get; }
 
         public virtual uint Signature { set; get; } = 0xde830789;
@@ -47,19 +49,12 @@ namespace HKX2
 
         public bool Equals(hkaSplineCompressedAnimationAnimationCompressionParams? other)
         {
-            return other is not null &&
-                   m_maxFramesPerBlock.Equals(other.m_maxFramesPerBlock) &&
-                   m_enableSampleSingleTracks.Equals(other.m_enableSampleSingleTracks) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_maxFramesPerBlock);
-            hashcode.Add(m_enableSampleSingleTracks);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

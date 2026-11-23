@@ -20,17 +20,26 @@ namespace HKX2
     public partial class BSOffsetAnimationGenerator : hkbGenerator, IEquatable<BSOffsetAnimationGenerator?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbGenerator? m_pDefaultGenerator { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbGenerator? m_pOffsetClipGenerator { set; get; }
+        [field: HavokValueMember]
         public float m_fOffsetVariable { set; get; }
+        [field: HavokValueMember]
         public float m_fOffsetRangeStart { set; get; }
+        [field: HavokValueMember]
         public float m_fOffsetRangeEnd { set; get; }
         private IList<object> m_BoneOffsetA { set; get; } = Array.Empty<object>();
         private IList<object> m_BoneIndexA { set; get; } = Array.Empty<object>();
+        [field: HavokValueMember]
         private float m_fCurrentPercentage { set; get; }
+        [field: HavokValueMember]
         private uint m_iCurrentFrame { set; get; }
+        [field: HavokValueMember]
         private bool m_bZeroOffset { set; get; }
+        [field: HavokValueMember]
         private bool m_bOffsetValid { set; get; }
 
         public override uint Signature { set; get; } = 0xb8571122;
@@ -114,27 +123,12 @@ namespace HKX2
 
         public bool Equals(BSOffsetAnimationGenerator? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_pDefaultGenerator is null && other.m_pDefaultGenerator is null) || (m_pDefaultGenerator is not null && other.m_pDefaultGenerator is not null && m_pDefaultGenerator.Equals((IHavokObject)other.m_pDefaultGenerator))) &&
-                   ((m_pOffsetClipGenerator is null && other.m_pOffsetClipGenerator is null) || (m_pOffsetClipGenerator is not null && other.m_pOffsetClipGenerator is not null && m_pOffsetClipGenerator.Equals((IHavokObject)other.m_pOffsetClipGenerator))) &&
-                   m_fOffsetVariable.Equals(other.m_fOffsetVariable) &&
-                   m_fOffsetRangeStart.Equals(other.m_fOffsetRangeStart) &&
-                   m_fOffsetRangeEnd.Equals(other.m_fOffsetRangeEnd) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_pDefaultGenerator);
-            hashcode.Add(m_pOffsetClipGenerator);
-            hashcode.Add(m_fOffsetVariable);
-            hashcode.Add(m_fOffsetRangeStart);
-            hashcode.Add(m_fOffsetRangeEnd);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

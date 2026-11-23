@@ -15,12 +15,19 @@ namespace HKX2
     // m_leftHanded m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 76 flags: FLAGS_NONE enum: 
     public partial class hkxCamera : hkReferencedObject, IEquatable<hkxCamera?>
     {
+        [field: HavokValueMember]
         public Vector4 m_from { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_focus { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_up { set; get; }
+        [field: HavokValueMember]
         public float m_fov { set; get; }
+        [field: HavokValueMember]
         public float m_far { set; get; }
+        [field: HavokValueMember]
         public float m_near { set; get; }
+        [field: HavokValueMember]
         public bool m_leftHanded { set; get; }
 
         public override uint Signature { set; get; } = 0xe3597b02;
@@ -82,31 +89,12 @@ namespace HKX2
 
         public bool Equals(hkxCamera? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_from.Equals(other.m_from) &&
-                   m_focus.Equals(other.m_focus) &&
-                   m_up.Equals(other.m_up) &&
-                   m_fov.Equals(other.m_fov) &&
-                   m_far.Equals(other.m_far) &&
-                   m_near.Equals(other.m_near) &&
-                   m_leftHanded.Equals(other.m_leftHanded) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_from);
-            hashcode.Add(m_focus);
-            hashcode.Add(m_up);
-            hashcode.Add(m_fov);
-            hashcode.Add(m_far);
-            hashcode.Add(m_near);
-            hashcode.Add(m_leftHanded);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

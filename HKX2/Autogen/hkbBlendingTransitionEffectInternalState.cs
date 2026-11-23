@@ -15,10 +15,15 @@ namespace HKX2
     // m_initializeCharacterPose m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 41 flags: FLAGS_NONE enum: 
     public partial class hkbBlendingTransitionEffectInternalState : hkReferencedObject, IEquatable<hkbBlendingTransitionEffectInternalState?>
     {
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public IList<Matrix4x4> m_characterPoseAtBeginningOfTransition { set; get; } = Array.Empty<Matrix4x4>();
+        [field: HavokValueMember]
         public float m_timeRemaining { set; get; }
+        [field: HavokValueMember]
         public float m_timeInTransition { set; get; }
+        [field: HavokValueMember]
         public bool m_applySelfTransition { set; get; }
+        [field: HavokValueMember]
         public bool m_initializeCharacterPose { set; get; }
 
         public override uint Signature { set; get; } = 0xb18c70c2;
@@ -72,27 +77,12 @@ namespace HKX2
 
         public bool Equals(hkbBlendingTransitionEffectInternalState? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_characterPoseAtBeginningOfTransition.SequenceEqual(other.m_characterPoseAtBeginningOfTransition) &&
-                   m_timeRemaining.Equals(other.m_timeRemaining) &&
-                   m_timeInTransition.Equals(other.m_timeInTransition) &&
-                   m_applySelfTransition.Equals(other.m_applySelfTransition) &&
-                   m_initializeCharacterPose.Equals(other.m_initializeCharacterPose) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_characterPoseAtBeginningOfTransition.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_timeRemaining);
-            hashcode.Add(m_timeInTransition);
-            hashcode.Add(m_applySelfTransition);
-            hashcode.Add(m_initializeCharacterPose);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

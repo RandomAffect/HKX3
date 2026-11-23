@@ -14,12 +14,16 @@ namespace HKX2
     public partial class hkxMeshSection : hkReferencedObject, IEquatable<hkxMeshSection?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkxVertexBuffer? m_vertexBuffer { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkxIndexBuffer> m_indexBuffers { set; get; } = Array.Empty<hkxIndexBuffer>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkxMaterial? m_material { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkReferencedObject> m_userChannels { set; get; } = Array.Empty<hkReferencedObject>();
 
         public override uint Signature { set; get; } = 0xe2286cf8;
@@ -67,25 +71,12 @@ namespace HKX2
 
         public bool Equals(hkxMeshSection? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_vertexBuffer is null && other.m_vertexBuffer is null) || (m_vertexBuffer is not null && other.m_vertexBuffer is not null && m_vertexBuffer.Equals((IHavokObject)other.m_vertexBuffer))) &&
-                   m_indexBuffers.SequenceEqual(other.m_indexBuffers) &&
-                   ((m_material is null && other.m_material is null) || (m_material is not null && other.m_material is not null && m_material.Equals((IHavokObject)other.m_material))) &&
-                   m_userChannels.SequenceEqual(other.m_userChannels) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_vertexBuffer);
-            hashcode.Add(m_indexBuffers.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_material);
-            hashcode.Add(m_userChannels.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

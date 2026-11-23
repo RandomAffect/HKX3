@@ -25,25 +25,39 @@ namespace HKX2
     public partial class hkbCharacterData : hkReferencedObject, IEquatable<hkbCharacterData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbCharacterDataCharacterControllerInfo m_characterControllerInfo { set; get; } = new();
+        [field: HavokValueMember]
         public Vector4 m_modelUpMS { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_modelForwardMS { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_modelRightMS { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbVariableInfo> m_characterPropertyInfos { set; get; } = Array.Empty<hkbVariableInfo>();
+        [field: HavokValueMember]
         public IList<int> m_numBonesPerLod { set; get; } = Array.Empty<int>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbVariableValueSet? m_characterPropertyValues { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbFootIkDriverInfo? m_footIkDriverInfo { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbHandIkDriverInfo? m_handIkDriverInfo { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbCharacterStringData? m_stringData { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbMirroredSkeletonInfo? m_mirroredSkeletonInfo { set; get; }
+        [field: HavokValueMember]
         public float m_scale { set; get; }
+        [field: HavokValueMember]
         private short m_numHands { set; get; }
+        [field: HavokValueMember]
         private short m_numFloatSlots { set; get; }
 
         public override uint Signature { set; get; } = 0x300d6808;
@@ -133,41 +147,12 @@ namespace HKX2
 
         public bool Equals(hkbCharacterData? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_characterControllerInfo is null && other.m_characterControllerInfo is null) || (m_characterControllerInfo is not null && other.m_characterControllerInfo is not null && m_characterControllerInfo.Equals((IHavokObject)other.m_characterControllerInfo))) &&
-                   m_modelUpMS.Equals(other.m_modelUpMS) &&
-                   m_modelForwardMS.Equals(other.m_modelForwardMS) &&
-                   m_modelRightMS.Equals(other.m_modelRightMS) &&
-                   m_characterPropertyInfos.SequenceEqual(other.m_characterPropertyInfos) &&
-                   m_numBonesPerLod.SequenceEqual(other.m_numBonesPerLod) &&
-                   ((m_characterPropertyValues is null && other.m_characterPropertyValues is null) || (m_characterPropertyValues is not null && other.m_characterPropertyValues is not null && m_characterPropertyValues.Equals((IHavokObject)other.m_characterPropertyValues))) &&
-                   ((m_footIkDriverInfo is null && other.m_footIkDriverInfo is null) || (m_footIkDriverInfo is not null && other.m_footIkDriverInfo is not null && m_footIkDriverInfo.Equals((IHavokObject)other.m_footIkDriverInfo))) &&
-                   ((m_handIkDriverInfo is null && other.m_handIkDriverInfo is null) || (m_handIkDriverInfo is not null && other.m_handIkDriverInfo is not null && m_handIkDriverInfo.Equals((IHavokObject)other.m_handIkDriverInfo))) &&
-                   ((m_stringData is null && other.m_stringData is null) || (m_stringData is not null && other.m_stringData is not null && m_stringData.Equals((IHavokObject)other.m_stringData))) &&
-                   ((m_mirroredSkeletonInfo is null && other.m_mirroredSkeletonInfo is null) || (m_mirroredSkeletonInfo is not null && other.m_mirroredSkeletonInfo is not null && m_mirroredSkeletonInfo.Equals((IHavokObject)other.m_mirroredSkeletonInfo))) &&
-                   m_scale.Equals(other.m_scale) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_characterControllerInfo);
-            hashcode.Add(m_modelUpMS);
-            hashcode.Add(m_modelForwardMS);
-            hashcode.Add(m_modelRightMS);
-            hashcode.Add(m_characterPropertyInfos.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_numBonesPerLod.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_characterPropertyValues);
-            hashcode.Add(m_footIkDriverInfo);
-            hashcode.Add(m_handIkDriverInfo);
-            hashcode.Add(m_stringData);
-            hashcode.Add(m_mirroredSkeletonInfo);
-            hashcode.Add(m_scale);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

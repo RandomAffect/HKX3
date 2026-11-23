@@ -15,12 +15,19 @@ namespace HKX2
     // m_resultIsDelta m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 176 flags: FLAGS_NONE enum: 
     public partial class hkbComputeRotationToTargetModifier : hkbModifier, IEquatable<hkbComputeRotationToTargetModifier?>
     {
+        [field: HavokValueMember]
         public Quaternion m_rotationOut { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_targetPosition { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_currentPosition { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_currentRotation { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_localAxisOfRotation { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_localFacingDirection { set; get; }
+        [field: HavokValueMember]
         public bool m_resultIsDelta { set; get; }
 
         public override uint Signature { set; get; } = 0x47665f1c;
@@ -82,31 +89,12 @@ namespace HKX2
 
         public bool Equals(hkbComputeRotationToTargetModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_rotationOut.Equals(other.m_rotationOut) &&
-                   m_targetPosition.Equals(other.m_targetPosition) &&
-                   m_currentPosition.Equals(other.m_currentPosition) &&
-                   m_currentRotation.Equals(other.m_currentRotation) &&
-                   m_localAxisOfRotation.Equals(other.m_localAxisOfRotation) &&
-                   m_localFacingDirection.Equals(other.m_localFacingDirection) &&
-                   m_resultIsDelta.Equals(other.m_resultIsDelta) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_rotationOut);
-            hashcode.Add(m_targetPosition);
-            hashcode.Add(m_currentPosition);
-            hashcode.Add(m_currentRotation);
-            hashcode.Add(m_localAxisOfRotation);
-            hashcode.Add(m_localFacingDirection);
-            hashcode.Add(m_resultIsDelta);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

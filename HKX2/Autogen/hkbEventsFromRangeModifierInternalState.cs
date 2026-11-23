@@ -10,6 +10,7 @@ namespace HKX2
     // m_wasActiveInPreviousFrame m_class:  Type.TYPE_ARRAY Type.TYPE_BOOL arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbEventsFromRangeModifierInternalState : hkReferencedObject, IEquatable<hkbEventsFromRangeModifierInternalState?>
     {
+        [field: HavokValueMember]
         public IList<bool> m_wasActiveInPreviousFrame { set; get; } = Array.Empty<bool>();
 
         public override uint Signature { set; get; } = 0xcc47b48d;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkbEventsFromRangeModifierInternalState? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_wasActiveInPreviousFrame.SequenceEqual(other.m_wasActiveInPreviousFrame) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_wasActiveInPreviousFrame.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

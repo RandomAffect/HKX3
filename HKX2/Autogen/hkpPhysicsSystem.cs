@@ -17,15 +17,22 @@ namespace HKX2
     public partial class hkpPhysicsSystem : hkReferencedObject, IEquatable<hkpPhysicsSystem?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkpRigidBody> m_rigidBodies { set; get; } = Array.Empty<hkpRigidBody>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkpConstraintInstance> m_constraints { set; get; } = Array.Empty<hkpConstraintInstance>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkpAction> m_actions { set; get; } = Array.Empty<hkpAction>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkpPhantom> m_phantoms { set; get; } = Array.Empty<hkpPhantom>();
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
+        [field: HavokValueMember]
         public ulong m_userData { set; get; }
+        [field: HavokValueMember]
         public bool m_active { set; get; }
 
         public override uint Signature { set; get; } = 0xff724c17;
@@ -87,31 +94,12 @@ namespace HKX2
 
         public bool Equals(hkpPhysicsSystem? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_rigidBodies.SequenceEqual(other.m_rigidBodies) &&
-                   m_constraints.SequenceEqual(other.m_constraints) &&
-                   m_actions.SequenceEqual(other.m_actions) &&
-                   m_phantoms.SequenceEqual(other.m_phantoms) &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   m_userData.Equals(other.m_userData) &&
-                   m_active.Equals(other.m_active) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_rigidBodies.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_constraints.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_actions.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_phantoms.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_name);
-            hashcode.Add(m_userData);
-            hashcode.Add(m_active);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

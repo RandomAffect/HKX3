@@ -9,7 +9,9 @@ namespace HKX2
     // m_flags m_class:  Type.TYPE_FLAGS Type.TYPE_INT16 arrSize: 0 offset: 2 flags: FLAGS_NONE enum: RoleFlags
     public partial class hkbRoleAttribute : IHavokObject, IEquatable<hkbRoleAttribute?>
     {
+        [field: HavokValueMember]
         public short m_role { set; get; }
+        [field: HavokValueMember]
         public short m_flags { set; get; }
 
         public virtual uint Signature { set; get; } = 0x3eb2e082;
@@ -45,21 +47,13 @@ namespace HKX2
 
         public bool Equals(hkbRoleAttribute? other)
         {
-            // FIXME: flag type overflow https://github.com/ret2end/HKX2Library/issues/4
-            return other is not null &&
-                   m_role.Equals(other.m_role) &&
-                   //m_flags.Equals(other.m_flags) &&
-                   Signature == other.Signature;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_role);
-            //hashcode.Add(m_flags);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode(); ;
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

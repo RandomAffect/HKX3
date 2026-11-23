@@ -15,11 +15,17 @@ namespace HKX2
     // m_isEnabled m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 84 flags: FLAGS_NONE enum: 
     public partial class hkbSequenceInternalState : hkReferencedObject, IEquatable<hkbSequenceInternalState?>
     {
+        [field: HavokValueMember]
         public IList<int> m_nextSampleEvents { set; get; } = Array.Empty<int>();
+        [field: HavokValueMember]
         public IList<int> m_nextSampleReals { set; get; } = Array.Empty<int>();
+        [field: HavokValueMember]
         public IList<int> m_nextSampleBools { set; get; } = Array.Empty<int>();
+        [field: HavokValueMember]
         public IList<int> m_nextSampleInts { set; get; } = Array.Empty<int>();
+        [field: HavokValueMember]
         public float m_time { set; get; }
+        [field: HavokValueMember]
         public bool m_isEnabled { set; get; }
 
         public override uint Signature { set; get; } = 0x419b9a05;
@@ -77,29 +83,12 @@ namespace HKX2
 
         public bool Equals(hkbSequenceInternalState? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_nextSampleEvents.SequenceEqual(other.m_nextSampleEvents) &&
-                   m_nextSampleReals.SequenceEqual(other.m_nextSampleReals) &&
-                   m_nextSampleBools.SequenceEqual(other.m_nextSampleBools) &&
-                   m_nextSampleInts.SequenceEqual(other.m_nextSampleInts) &&
-                   m_time.Equals(other.m_time) &&
-                   m_isEnabled.Equals(other.m_isEnabled) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_nextSampleEvents.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_nextSampleReals.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_nextSampleBools.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_nextSampleInts.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_time);
-            hashcode.Add(m_isEnabled);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

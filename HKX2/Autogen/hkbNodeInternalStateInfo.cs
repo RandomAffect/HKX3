@@ -13,11 +13,16 @@ namespace HKX2
     public partial class hkbNodeInternalStateInfo : hkReferencedObject, IEquatable<hkbNodeInternalStateInfo?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbGeneratorSyncInfo m_syncInfo { set; get; } = new();
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkReferencedObject? m_internalState { set; get; }
+        [field: HavokValueMember]
         public short m_nodeId { set; get; }
+        [field: HavokValueMember]
         public bool m_hasActivateBeenCalled { set; get; }
 
         public override uint Signature { set; get; } = 0x7db9971d;
@@ -71,27 +76,12 @@ namespace HKX2
 
         public bool Equals(hkbNodeInternalStateInfo? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_syncInfo is null && other.m_syncInfo is null) || (m_syncInfo is not null && other.m_syncInfo is not null && m_syncInfo.Equals((IHavokObject)other.m_syncInfo))) &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   ((m_internalState is null && other.m_internalState is null) || (m_internalState is not null && other.m_internalState is not null && m_internalState.Equals((IHavokObject)other.m_internalState))) &&
-                   m_nodeId.Equals(other.m_nodeId) &&
-                   m_hasActivateBeenCalled.Equals(other.m_hasActivateBeenCalled) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_syncInfo);
-            hashcode.Add(m_name);
-            hashcode.Add(m_internalState);
-            hashcode.Add(m_nodeId);
-            hashcode.Add(m_hasActivateBeenCalled);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

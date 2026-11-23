@@ -8,6 +8,7 @@ namespace HKX2
     // m_radius m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkpConvexShape : hkpSphereRepShape, IEquatable<hkpConvexShape?>
     {
+        [field: HavokValueMember]
         public float m_radius { set; get; }
 
         public override uint Signature { set; get; } = 0xf8f74f85;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkpConvexShape? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_radius.Equals(other.m_radius) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_radius);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

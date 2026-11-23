@@ -98,19 +98,24 @@ namespace HKX2
     public partial class hkpWorld : hkReferencedObject, IEquatable<hkpWorld?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpSimulation? m_simulation { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_gravity { set; get; }
         private object? m_fixedIsland { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpRigidBody? m_fixedRigidBody { set; get; }
         private IList<object> m_activeSimulationIslands { set; get; } = Array.Empty<object>();
         private IList<object> m_inactiveSimulationIslands { set; get; } = Array.Empty<object>();
         private IList<object> m_dirtySimulationIslands { set; get; } = Array.Empty<object>();
         private object? m_maintenanceMgr { set; get; }
         private object? m_memoryWatchDog { set; get; }
+        [field: HavokValueMember]
         private bool m_assertOnRunningOutOfSolverMemory { set; get; }
         private object? m_broadPhase { set; get; }
         private object? m_kdTreeManager { set; get; }
+        [field: HavokValueMember]
         public bool m_autoUpdateTree { set; get; }
         private object? m_broadPhaseDispatcher { set; get; }
         private object? m_phantomBroadPhaseListener { set; get; }
@@ -122,47 +127,83 @@ namespace HKX2
         private object? m_collisionDispatcher { set; get; }
         private object? m_convexListFilter { set; get; }
         private object? m_pendingOperations { set; get; }
+        [field: HavokValueMember]
         public int m_pendingOperationsCount { set; get; }
+        [field: HavokValueMember]
         private int m_pendingBodyOperationsCount { set; get; }
+        [field: HavokValueMember]
         public int m_criticalOperationsLockCount { set; get; }
+        [field: HavokValueMember]
         public int m_criticalOperationsLockCountForPhantoms { set; get; }
+        [field: HavokValueMember]
         public bool m_blockExecutingPendingOperations { set; get; }
+        [field: HavokValueMember]
         public bool m_criticalOperationsAllowed { set; get; }
         private object? m_pendingOperationQueues { set; get; }
+        [field: HavokValueMember]
         public int m_pendingOperationQueueCount { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkMultiThreadCheck m_multiThreadCheck { set; get; } = new();
+        [field: HavokValueMember]
         public bool m_processActionsInSingleThread { set; get; }
+        [field: HavokValueMember]
         public bool m_allowIntegrationOfIslandsWithoutConstraintsInASeparateJob { set; get; }
+        [field: HavokValueMember]
         public uint m_minDesiredIslandSize { set; get; }
         private object? m_modifyConstraintCriticalSection { set; get; }
+        [field: HavokValueMember]
         public int m_isLocked { set; get; }
         private object? m_islandDirtyListCriticalSection { set; get; }
         private object? m_propertyMasterLock { set; get; }
+        [field: HavokValueMember]
         public bool m_wantSimulationIslands { set; get; }
+        [field: HavokValueMember]
         private bool m_useHybridBroadphase { set; get; }
+        [field: HavokValueMember]
         public float m_snapCollisionToConvexEdgeThreshold { set; get; }
+        [field: HavokValueMember]
         public float m_snapCollisionToConcaveEdgeThreshold { set; get; }
+        [field: HavokValueMember]
         public bool m_enableToiWeldRejection { set; get; }
+        [field: HavokValueMember]
         public bool m_wantDeactivation { set; get; }
+        [field: HavokValueMember]
         public bool m_shouldActivateOnRigidBodyTransformChange { set; get; }
+        [field: HavokValueMember]
         public float m_deactivationReferenceDistance { set; get; }
+        [field: HavokValueMember]
         public float m_toiCollisionResponseRotateNormal { set; get; }
+        [field: HavokValueMember]
         public int m_maxSectorsPerMidphaseCollideTask { set; get; }
+        [field: HavokValueMember]
         public int m_maxSectorsPerNarrowphaseCollideTask { set; get; }
+        [field: HavokValueMember]
         public bool m_processToisMultithreaded { set; get; }
+        [field: HavokValueMember]
         public int m_maxEntriesPerToiMidphaseCollideTask { set; get; }
+        [field: HavokValueMember]
         public int m_maxEntriesPerToiNarrowphaseCollideTask { set; get; }
+        [field: HavokValueMember]
         public int m_maxNumToiCollisionPairsSinglethreaded { set; get; }
+        [field: HavokValueMember]
         private int m_simulationType { set; get; }
+        [field: HavokValueMember]
         public float m_numToisTillAllowedPenetrationSimplifiedToi { set; get; }
+        [field: HavokValueMember]
         public float m_numToisTillAllowedPenetrationToi { set; get; }
+        [field: HavokValueMember]
         public float m_numToisTillAllowedPenetrationToiHigher { set; get; }
+        [field: HavokValueMember]
         public float m_numToisTillAllowedPenetrationToiForced { set; get; }
+        [field: HavokValueMember]
         public uint m_lastEntityUid { set; get; }
+        [field: HavokValueMember]
         public uint m_lastIslandUid { set; get; }
+        [field: HavokValueMember]
         public uint m_lastConstraintUid { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkpPhantom> m_phantoms { set; get; } = Array.Empty<hkpPhantom>();
         private IList<object> m_actionListeners { set; get; } = Array.Empty<object>();
         private IList<object> m_entityListeners { set; get; } = Array.Empty<object>();
@@ -182,11 +223,17 @@ namespace HKX2
         private object? m_broadPhaseBorder { set; get; }
         private object? m_destructionWorld { set; get; }
         private object? m_npWorld { set; get; }
+        [HavokValueMember]
         public Vector4[] m_broadPhaseExtents = new Vector4[2];
+        [field: HavokValueMember]
         public int m_broadPhaseNumMarkers { set; get; }
+        [field: HavokValueMember]
         public int m_sizeOfToiEventQueue { set; get; }
+        [field: HavokValueMember]
         public int m_broadPhaseQuerySize { set; get; }
+        [field: HavokValueMember]
         public int m_broadPhaseUpdateSize { set; get; }
+        [field: HavokValueMember]
         private sbyte m_contactPointGeneration { set; get; }
 
         public override uint Signature { set; get; } = 0xaadcec37;
@@ -588,99 +635,12 @@ namespace HKX2
 
         public bool Equals(hkpWorld? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_simulation is null && other.m_simulation is null) || (m_simulation is not null && other.m_simulation is not null && m_simulation.Equals((IHavokObject)other.m_simulation))) &&
-                   m_gravity.Equals(other.m_gravity) &&
-                   ((m_fixedRigidBody is null && other.m_fixedRigidBody is null) || (m_fixedRigidBody is not null && other.m_fixedRigidBody is not null && m_fixedRigidBody.Equals((IHavokObject)other.m_fixedRigidBody))) &&
-                   m_autoUpdateTree.Equals(other.m_autoUpdateTree) &&
-                   m_pendingOperationsCount.Equals(other.m_pendingOperationsCount) &&
-                   m_criticalOperationsLockCount.Equals(other.m_criticalOperationsLockCount) &&
-                   m_criticalOperationsLockCountForPhantoms.Equals(other.m_criticalOperationsLockCountForPhantoms) &&
-                   m_blockExecutingPendingOperations.Equals(other.m_blockExecutingPendingOperations) &&
-                   m_criticalOperationsAllowed.Equals(other.m_criticalOperationsAllowed) &&
-                   m_pendingOperationQueueCount.Equals(other.m_pendingOperationQueueCount) &&
-                   m_processActionsInSingleThread.Equals(other.m_processActionsInSingleThread) &&
-                   m_allowIntegrationOfIslandsWithoutConstraintsInASeparateJob.Equals(other.m_allowIntegrationOfIslandsWithoutConstraintsInASeparateJob) &&
-                   m_minDesiredIslandSize.Equals(other.m_minDesiredIslandSize) &&
-                   m_isLocked.Equals(other.m_isLocked) &&
-                   m_wantSimulationIslands.Equals(other.m_wantSimulationIslands) &&
-                   m_snapCollisionToConvexEdgeThreshold.Equals(other.m_snapCollisionToConvexEdgeThreshold) &&
-                   m_snapCollisionToConcaveEdgeThreshold.Equals(other.m_snapCollisionToConcaveEdgeThreshold) &&
-                   m_enableToiWeldRejection.Equals(other.m_enableToiWeldRejection) &&
-                   m_wantDeactivation.Equals(other.m_wantDeactivation) &&
-                   m_shouldActivateOnRigidBodyTransformChange.Equals(other.m_shouldActivateOnRigidBodyTransformChange) &&
-                   m_deactivationReferenceDistance.Equals(other.m_deactivationReferenceDistance) &&
-                   m_toiCollisionResponseRotateNormal.Equals(other.m_toiCollisionResponseRotateNormal) &&
-                   m_maxSectorsPerMidphaseCollideTask.Equals(other.m_maxSectorsPerMidphaseCollideTask) &&
-                   m_maxSectorsPerNarrowphaseCollideTask.Equals(other.m_maxSectorsPerNarrowphaseCollideTask) &&
-                   m_processToisMultithreaded.Equals(other.m_processToisMultithreaded) &&
-                   m_maxEntriesPerToiMidphaseCollideTask.Equals(other.m_maxEntriesPerToiMidphaseCollideTask) &&
-                   m_maxEntriesPerToiNarrowphaseCollideTask.Equals(other.m_maxEntriesPerToiNarrowphaseCollideTask) &&
-                   m_maxNumToiCollisionPairsSinglethreaded.Equals(other.m_maxNumToiCollisionPairsSinglethreaded) &&
-                   m_numToisTillAllowedPenetrationSimplifiedToi.Equals(other.m_numToisTillAllowedPenetrationSimplifiedToi) &&
-                   m_numToisTillAllowedPenetrationToi.Equals(other.m_numToisTillAllowedPenetrationToi) &&
-                   m_numToisTillAllowedPenetrationToiHigher.Equals(other.m_numToisTillAllowedPenetrationToiHigher) &&
-                   m_numToisTillAllowedPenetrationToiForced.Equals(other.m_numToisTillAllowedPenetrationToiForced) &&
-                   m_lastEntityUid.Equals(other.m_lastEntityUid) &&
-                   m_lastIslandUid.Equals(other.m_lastIslandUid) &&
-                   m_lastConstraintUid.Equals(other.m_lastConstraintUid) &&
-                   m_phantoms.SequenceEqual(other.m_phantoms) &&
-                   m_broadPhaseExtents.SequenceEqual(other.m_broadPhaseExtents) &&
-                   m_broadPhaseNumMarkers.Equals(other.m_broadPhaseNumMarkers) &&
-                   m_sizeOfToiEventQueue.Equals(other.m_sizeOfToiEventQueue) &&
-                   m_broadPhaseQuerySize.Equals(other.m_broadPhaseQuerySize) &&
-                   m_broadPhaseUpdateSize.Equals(other.m_broadPhaseUpdateSize) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_simulation);
-            hashcode.Add(m_gravity);
-            hashcode.Add(m_fixedRigidBody);
-            hashcode.Add(m_autoUpdateTree);
-            hashcode.Add(m_pendingOperationsCount);
-            hashcode.Add(m_criticalOperationsLockCount);
-            hashcode.Add(m_criticalOperationsLockCountForPhantoms);
-            hashcode.Add(m_blockExecutingPendingOperations);
-            hashcode.Add(m_criticalOperationsAllowed);
-            hashcode.Add(m_pendingOperationQueueCount);
-            hashcode.Add(m_processActionsInSingleThread);
-            hashcode.Add(m_allowIntegrationOfIslandsWithoutConstraintsInASeparateJob);
-            hashcode.Add(m_minDesiredIslandSize);
-            hashcode.Add(m_isLocked);
-            hashcode.Add(m_wantSimulationIslands);
-            hashcode.Add(m_snapCollisionToConvexEdgeThreshold);
-            hashcode.Add(m_snapCollisionToConcaveEdgeThreshold);
-            hashcode.Add(m_enableToiWeldRejection);
-            hashcode.Add(m_wantDeactivation);
-            hashcode.Add(m_shouldActivateOnRigidBodyTransformChange);
-            hashcode.Add(m_deactivationReferenceDistance);
-            hashcode.Add(m_toiCollisionResponseRotateNormal);
-            hashcode.Add(m_maxSectorsPerMidphaseCollideTask);
-            hashcode.Add(m_maxSectorsPerNarrowphaseCollideTask);
-            hashcode.Add(m_processToisMultithreaded);
-            hashcode.Add(m_maxEntriesPerToiMidphaseCollideTask);
-            hashcode.Add(m_maxEntriesPerToiNarrowphaseCollideTask);
-            hashcode.Add(m_maxNumToiCollisionPairsSinglethreaded);
-            hashcode.Add(m_numToisTillAllowedPenetrationSimplifiedToi);
-            hashcode.Add(m_numToisTillAllowedPenetrationToi);
-            hashcode.Add(m_numToisTillAllowedPenetrationToiHigher);
-            hashcode.Add(m_numToisTillAllowedPenetrationToiForced);
-            hashcode.Add(m_lastEntityUid);
-            hashcode.Add(m_lastIslandUid);
-            hashcode.Add(m_lastConstraintUid);
-            hashcode.Add(m_phantoms.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_broadPhaseExtents.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_broadPhaseNumMarkers);
-            hashcode.Add(m_sizeOfToiEventQueue);
-            hashcode.Add(m_broadPhaseQuerySize);
-            hashcode.Add(m_broadPhaseUpdateSize);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

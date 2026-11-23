@@ -9,7 +9,9 @@ namespace HKX2
     // m_padModifier m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 3 offset: 73 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbModifier : hkbNode, IEquatable<hkbModifier?>
     {
+        [field: HavokValueMember]
         public bool m_enable { set; get; }
+        [HavokValueMember]
         public bool[] m_padModifier = new bool[3];
 
         public override uint Signature { set; get; } = 0x96ec5ced;
@@ -51,19 +53,12 @@ namespace HKX2
 
         public bool Equals(hkbModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_enable.Equals(other.m_enable) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_enable);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

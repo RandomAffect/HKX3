@@ -12,9 +12,13 @@ namespace HKX2
     // m_leverageOnBodyB m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 52 flags: FLAGS_NONE enum: 
     public partial class hkpPulleyConstraintAtom : hkpConstraintAtom, IEquatable<hkpPulleyConstraintAtom?>
     {
+        [field: HavokValueMember]
         public Vector4 m_fixedPivotAinWorld { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_fixedPivotBinWorld { set; get; }
+        [field: HavokValueMember]
         public float m_ropeLength { set; get; }
+        [field: HavokValueMember]
         public float m_leverageOnBodyB { set; get; }
 
         public override uint Signature { set; get; } = 0x94a08848;
@@ -66,25 +70,12 @@ namespace HKX2
 
         public bool Equals(hkpPulleyConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_fixedPivotAinWorld.Equals(other.m_fixedPivotAinWorld) &&
-                   m_fixedPivotBinWorld.Equals(other.m_fixedPivotBinWorld) &&
-                   m_ropeLength.Equals(other.m_ropeLength) &&
-                   m_leverageOnBodyB.Equals(other.m_leverageOnBodyB) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_fixedPivotAinWorld);
-            hashcode.Add(m_fixedPivotBinWorld);
-            hashcode.Add(m_ropeLength);
-            hashcode.Add(m_leverageOnBodyB);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

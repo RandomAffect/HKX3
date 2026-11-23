@@ -16,15 +16,22 @@ namespace HKX2
     // m_padding m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     public partial class hkbSetBehaviorCommand : hkReferencedObject, IEquatable<hkbSetBehaviorCommand?>
     {
+        [field: HavokValueMember]
         public ulong m_characterId { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbBehaviorGraph? m_behavior { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbGenerator? m_rootGenerator { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkbBehaviorGraph> m_referencedBehaviors { set; get; } = Array.Empty<hkbBehaviorGraph>();
+        [field: HavokValueMember]
         public int m_startStateIndex { set; get; }
+        [field: HavokValueMember]
         public bool m_randomizeSimulation { set; get; }
+        [field: HavokValueMember]
         public int m_padding { set; get; }
 
         public override uint Signature { set; get; } = 0xe18b74b9;
@@ -88,31 +95,12 @@ namespace HKX2
 
         public bool Equals(hkbSetBehaviorCommand? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_characterId.Equals(other.m_characterId) &&
-                   ((m_behavior is null && other.m_behavior is null) || (m_behavior is not null && other.m_behavior is not null && m_behavior.Equals((IHavokObject)other.m_behavior))) &&
-                   ((m_rootGenerator is null && other.m_rootGenerator is null) || (m_rootGenerator is not null && other.m_rootGenerator is not null && m_rootGenerator.Equals((IHavokObject)other.m_rootGenerator))) &&
-                   m_referencedBehaviors.SequenceEqual(other.m_referencedBehaviors) &&
-                   m_startStateIndex.Equals(other.m_startStateIndex) &&
-                   m_randomizeSimulation.Equals(other.m_randomizeSimulation) &&
-                   m_padding.Equals(other.m_padding) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_characterId);
-            hashcode.Add(m_behavior);
-            hashcode.Add(m_rootGenerator);
-            hashcode.Add(m_referencedBehaviors.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_startStateIndex);
-            hashcode.Add(m_randomizeSimulation);
-            hashcode.Add(m_padding);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

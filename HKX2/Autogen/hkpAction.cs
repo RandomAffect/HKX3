@@ -13,7 +13,9 @@ namespace HKX2
     {
         private object? m_world { set; get; }
         private object? m_island { set; get; }
+        [field: HavokValueMember]
         public ulong m_userData { set; get; }
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
 
         public override uint Signature { set; get; } = 0xbdf70a51;
@@ -61,21 +63,12 @@ namespace HKX2
 
         public bool Equals(hkpAction? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_userData.Equals(other.m_userData) &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_userData);
-            hashcode.Add(m_name);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

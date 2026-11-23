@@ -17,14 +17,23 @@ namespace HKX2
     // m_initNextModify m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 120 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbGetUpModifier : hkbModifier, IEquatable<hkbGetUpModifier?>
     {
+        [field: HavokValueMember]
         public Vector4 m_groundNormal { set; get; }
+        [field: HavokValueMember]
         public float m_duration { set; get; }
+        [field: HavokValueMember]
         public float m_alignWithGroundDuration { set; get; }
+        [field: HavokValueMember]
         public short m_rootBoneIndex { set; get; }
+        [field: HavokValueMember]
         public short m_otherBoneIndex { set; get; }
+        [field: HavokValueMember]
         public short m_anotherBoneIndex { set; get; }
+        [field: HavokValueMember]
         private float m_timeSinceBegin { set; get; }
+        [field: HavokValueMember]
         private float m_timeStep { set; get; }
+        [field: HavokValueMember]
         private bool m_initNextModify { set; get; }
 
         public override uint Signature { set; get; } = 0x61cb7ac0;
@@ -96,29 +105,12 @@ namespace HKX2
 
         public bool Equals(hkbGetUpModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_groundNormal.Equals(other.m_groundNormal) &&
-                   m_duration.Equals(other.m_duration) &&
-                   m_alignWithGroundDuration.Equals(other.m_alignWithGroundDuration) &&
-                   m_rootBoneIndex.Equals(other.m_rootBoneIndex) &&
-                   m_otherBoneIndex.Equals(other.m_otherBoneIndex) &&
-                   m_anotherBoneIndex.Equals(other.m_anotherBoneIndex) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_groundNormal);
-            hashcode.Add(m_duration);
-            hashcode.Add(m_alignWithGroundDuration);
-            hashcode.Add(m_rootBoneIndex);
-            hashcode.Add(m_otherBoneIndex);
-            hashcode.Add(m_anotherBoneIndex);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -20,17 +20,29 @@ namespace HKX2
     // m_pad m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 1 offset: 60 flags: FLAGS_NONE enum: 
     public partial class hkPackfileHeader : IHavokObject, IEquatable<hkPackfileHeader?>
     {
+        [HavokValueMember]
         public int[] m_magic = new int[2];
+        [field: HavokValueMember]
         public int m_userTag { set; get; }
+        [field: HavokValueMember]
         public int m_fileVersion { set; get; }
+        [HavokValueMember]
         public byte[] m_layoutRules = new byte[4];
+        [field: HavokValueMember]
         public int m_numSections { set; get; }
+        [field: HavokValueMember]
         public int m_contentsSectionIndex { set; get; }
+        [field: HavokValueMember]
         public int m_contentsSectionOffset { set; get; }
+        [field: HavokValueMember]
         public int m_contentsClassNameSectionIndex { set; get; }
+        [field: HavokValueMember]
         public int m_contentsClassNameSectionOffset { set; get; }
+        [field: HavokValueMember]
         public string m_contentsVersion { set; get; } = "";
+        [field: HavokValueMember]
         public int m_flags { set; get; }
+        [HavokValueMember]
         public int[] m_pad = new int[1];
 
         public virtual uint Signature { set; get; } = 0x79f9ffda;
@@ -106,39 +118,12 @@ namespace HKX2
 
         public bool Equals(hkPackfileHeader? other)
         {
-            return other is not null &&
-                   m_magic.SequenceEqual(other.m_magic) &&
-                   m_userTag.Equals(other.m_userTag) &&
-                   m_fileVersion.Equals(other.m_fileVersion) &&
-                   m_layoutRules.SequenceEqual(other.m_layoutRules) &&
-                   m_numSections.Equals(other.m_numSections) &&
-                   m_contentsSectionIndex.Equals(other.m_contentsSectionIndex) &&
-                   m_contentsSectionOffset.Equals(other.m_contentsSectionOffset) &&
-                   m_contentsClassNameSectionIndex.Equals(other.m_contentsClassNameSectionIndex) &&
-                   m_contentsClassNameSectionOffset.Equals(other.m_contentsClassNameSectionOffset) &&
-                   m_contentsVersion.SequenceEqual(other.m_contentsVersion) &&
-                   m_flags.Equals(other.m_flags) &&
-                   m_pad.SequenceEqual(other.m_pad) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_magic.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_userTag);
-            hashcode.Add(m_fileVersion);
-            hashcode.Add(m_layoutRules.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_numSections);
-            hashcode.Add(m_contentsSectionIndex);
-            hashcode.Add(m_contentsSectionOffset);
-            hashcode.Add(m_contentsClassNameSectionIndex);
-            hashcode.Add(m_contentsClassNameSectionOffset);
-            hashcode.Add(m_contentsVersion.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_flags);
-            hashcode.Add(m_pad.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

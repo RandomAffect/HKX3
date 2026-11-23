@@ -10,8 +10,10 @@ namespace HKX2
     public partial class hkpBinaryAction : hkpAction, IEquatable<hkpBinaryAction?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpEntity? m_entityA { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpEntity? m_entityB { set; get; }
 
         public override uint Signature { set; get; } = 0xc00f3403;
@@ -51,21 +53,12 @@ namespace HKX2
 
         public bool Equals(hkpBinaryAction? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_entityA is null && other.m_entityA is null) || (m_entityA is not null && other.m_entityA is not null && m_entityA.Equals((IHavokObject)other.m_entityA))) &&
-                   ((m_entityB is null && other.m_entityB is null) || (m_entityB is not null && other.m_entityB is not null && m_entityB.Equals((IHavokObject)other.m_entityB))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_entityA);
-            hashcode.Add(m_entityB);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -16,17 +16,26 @@ namespace HKX2
     // m_attributes m_class: hkCustomAttributes Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 32 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkClassMember : IHavokObject, IEquatable<hkClassMember?>
     {
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkClass? m_class { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkClassEnum? m_enum { set; get; }
+        [field: HavokValueMember]
         public byte m_type { set; get; }
+        [field: HavokValueMember]
         public byte m_subtype { set; get; }
+        [field: HavokValueMember]
         public short m_cArraySize { set; get; }
+        [field: HavokValueMember]
         public ushort m_flags { set; get; }
+        [field: HavokValueMember]
         public ushort m_offset { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         private hkCustomAttributes? m_attributes { set; get; }
 
         public virtual uint Signature { set; get; } = 0x5c7ea4c2;
@@ -90,31 +99,12 @@ namespace HKX2
 
         public bool Equals(hkClassMember? other)
         {
-            return other is not null &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   ((m_class is null && other.m_class is null) || (m_class is not null && other.m_class is not null && m_class.Equals((IHavokObject)other.m_class))) &&
-                   ((m_enum is null && other.m_enum is null) || (m_enum is not null && other.m_enum is not null && m_enum.Equals((IHavokObject)other.m_enum))) &&
-                   m_type.Equals(other.m_type) &&
-                   m_subtype.Equals(other.m_subtype) &&
-                   m_cArraySize.Equals(other.m_cArraySize) &&
-                   m_flags.Equals(other.m_flags) &&
-                   m_offset.Equals(other.m_offset) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_name);
-            hashcode.Add(m_class);
-            hashcode.Add(m_enum);
-            hashcode.Add(m_type);
-            hashcode.Add(m_subtype);
-            hashcode.Add(m_cArraySize);
-            hashcode.Add(m_flags);
-            hashcode.Add(m_offset);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

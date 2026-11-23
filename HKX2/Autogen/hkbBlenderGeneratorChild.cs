@@ -12,10 +12,14 @@ namespace HKX2
     public partial class hkbBlenderGeneratorChild : hkbBindable, IEquatable<hkbBlenderGeneratorChild?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbGenerator? m_generator { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbBoneWeightArray? m_boneWeights { set; get; }
+        [field: HavokValueMember]
         public float m_weight { set; get; }
+        [field: HavokValueMember]
         public float m_worldFromModelWeight { set; get; }
 
         public override uint Signature { set; get; } = 0xe2b384b0;
@@ -65,25 +69,12 @@ namespace HKX2
 
         public bool Equals(hkbBlenderGeneratorChild? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_generator is null && other.m_generator is null) || (m_generator is not null && other.m_generator is not null && m_generator.Equals((IHavokObject)other.m_generator))) &&
-                   ((m_boneWeights is null && other.m_boneWeights is null) || (m_boneWeights is not null && other.m_boneWeights is not null && m_boneWeights.Equals((IHavokObject)other.m_boneWeights))) &&
-                   m_weight.Equals(other.m_weight) &&
-                   m_worldFromModelWeight.Equals(other.m_worldFromModelWeight) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_generator);
-            hashcode.Add(m_boneWeights);
-            hashcode.Add(m_weight);
-            hashcode.Add(m_worldFromModelWeight);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

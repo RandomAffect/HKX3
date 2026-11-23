@@ -9,6 +9,7 @@ namespace HKX2
     public partial class hkpShapePhantom : hkpPhantom, IEquatable<hkpShapePhantom?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkMotionState m_motionState { set; get; } = new();
 
         public override uint Signature { set; get; } = 0xcb22fbcd;
@@ -44,19 +45,12 @@ namespace HKX2
 
         public bool Equals(hkpShapePhantom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_motionState is null && other.m_motionState is null) || (m_motionState is not null && other.m_motionState is not null && m_motionState.Equals((IHavokObject)other.m_motionState))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_motionState);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

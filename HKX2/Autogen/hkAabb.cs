@@ -10,7 +10,9 @@ namespace HKX2
     // m_max m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkAabb : IHavokObject, IEquatable<hkAabb?>
     {
+        [field: HavokValueMember]
         public Vector4 m_min { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_max { set; get; }
 
         public virtual uint Signature { set; get; } = 0x4a948b16;
@@ -46,19 +48,12 @@ namespace HKX2
 
         public bool Equals(hkAabb? other)
         {
-            return other is not null &&
-                   m_min.Equals(other.m_min) &&
-                   m_max.Equals(other.m_max) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_min);
-            hashcode.Add(m_max);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

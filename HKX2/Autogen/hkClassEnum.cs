@@ -11,10 +11,13 @@ namespace HKX2
     // m_flags m_class:  Type.TYPE_FLAGS Type.TYPE_UINT32 arrSize: 0 offset: 32 flags: FLAGS_NONE enum: FlagValues
     public partial class hkClassEnum : IHavokObject, IEquatable<hkClassEnum?>
     {
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
         public object? m_items { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         private hkCustomAttributes? m_attributes { set; get; }
+        [field: HavokValueMember]
         public uint m_flags { set; get; }
 
         public virtual uint Signature { set; get; } = 0x8a3609cf;
@@ -60,21 +63,12 @@ namespace HKX2
 
         public bool Equals(hkClassEnum? other)
         {
-            return other is not null &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   m_items.Equals(other.m_items) &&
-                   m_flags.Equals(other.m_flags) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_name);
-            hashcode.Add(m_items);
-            hashcode.Add(m_flags);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

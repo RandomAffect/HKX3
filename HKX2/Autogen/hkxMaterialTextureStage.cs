@@ -11,8 +11,11 @@ namespace HKX2
     public partial class hkxMaterialTextureStage : IHavokObject, IEquatable<hkxMaterialTextureStage?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkReferencedObject? m_texture { set; get; }
+        [field: HavokValueMember]
         public int m_usageHint { set; get; }
+        [field: HavokValueMember]
         public int m_tcoordChannel { set; get; }
 
         public virtual uint Signature { set; get; } = 0xfa6facb2;
@@ -52,21 +55,12 @@ namespace HKX2
 
         public bool Equals(hkxMaterialTextureStage? other)
         {
-            return other is not null &&
-                   ((m_texture is null && other.m_texture is null) || (m_texture is not null && other.m_texture is not null && m_texture.Equals((IHavokObject)other.m_texture))) &&
-                   m_usageHint.Equals(other.m_usageHint) &&
-                   m_tcoordChannel.Equals(other.m_tcoordChannel) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_texture);
-            hashcode.Add(m_usageHint);
-            hashcode.Add(m_tcoordChannel);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

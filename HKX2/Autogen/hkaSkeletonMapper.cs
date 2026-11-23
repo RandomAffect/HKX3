@@ -9,6 +9,7 @@ namespace HKX2
     public partial class hkaSkeletonMapper : hkReferencedObject, IEquatable<hkaSkeletonMapper?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkaSkeletonMapperData m_mapping { set; get; } = new();
 
         public override uint Signature { set; get; } = 0x12df42a5;
@@ -44,19 +45,12 @@ namespace HKX2
 
         public bool Equals(hkaSkeletonMapper? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_mapping is null && other.m_mapping is null) || (m_mapping is not null && other.m_mapping is not null && m_mapping.Equals((IHavokObject)other.m_mapping))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_mapping);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

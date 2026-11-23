@@ -11,9 +11,13 @@ namespace HKX2
     // m_id m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 18 flags: FLAGS_NONE enum: 
     public partial class hkbBehaviorInfoIdToNamePair : IHavokObject, IEquatable<hkbBehaviorInfoIdToNamePair?>
     {
+        [field: HavokValueMember]
         public string m_behaviorName { set; get; } = "";
+        [field: HavokValueMember]
         public string m_nodeName { set; get; } = "";
+        [field: HavokValueMember]
         public byte m_toolType { set; get; }
+        [field: HavokValueMember]
         public short m_id { set; get; }
 
         public virtual uint Signature { set; get; } = 0x35a0439a;
@@ -61,23 +65,12 @@ namespace HKX2
 
         public bool Equals(hkbBehaviorInfoIdToNamePair? other)
         {
-            return other is not null &&
-                   (m_behaviorName is null && other.m_behaviorName is null || m_behaviorName == other.m_behaviorName || m_behaviorName is null && other.m_behaviorName == "" || m_behaviorName == "" && other.m_behaviorName is null) &&
-                   (m_nodeName is null && other.m_nodeName is null || m_nodeName == other.m_nodeName || m_nodeName is null && other.m_nodeName == "" || m_nodeName == "" && other.m_nodeName is null) &&
-                   m_toolType.Equals(other.m_toolType) &&
-                   m_id.Equals(other.m_id) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_behaviorName);
-            hashcode.Add(m_nodeName);
-            hashcode.Add(m_toolType);
-            hashcode.Add(m_id);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

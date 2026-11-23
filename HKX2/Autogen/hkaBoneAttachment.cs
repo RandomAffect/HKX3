@@ -13,11 +13,16 @@ namespace HKX2
     // m_boneIndex m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
     public partial class hkaBoneAttachment : hkReferencedObject, IEquatable<hkaBoneAttachment?>
     {
+        [field: HavokValueMember]
         public string m_originalSkeletonName { set; get; } = "";
+        [field: HavokValueMember]
         public Matrix4x4 m_boneFromAttachment { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkReferencedObject? m_attachment { set; get; }
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
+        [field: HavokValueMember]
         public short m_boneIndex { set; get; }
 
         public override uint Signature { set; get; } = 0xa8ccd5cf;
@@ -73,27 +78,12 @@ namespace HKX2
 
         public bool Equals(hkaBoneAttachment? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   (m_originalSkeletonName is null && other.m_originalSkeletonName is null || m_originalSkeletonName == other.m_originalSkeletonName || m_originalSkeletonName is null && other.m_originalSkeletonName == "" || m_originalSkeletonName == "" && other.m_originalSkeletonName is null) &&
-                   m_boneFromAttachment.Equals(other.m_boneFromAttachment) &&
-                   ((m_attachment is null && other.m_attachment is null) || (m_attachment is not null && other.m_attachment is not null && m_attachment.Equals((IHavokObject)other.m_attachment))) &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   m_boneIndex.Equals(other.m_boneIndex) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_originalSkeletonName);
-            hashcode.Add(m_boneFromAttachment);
-            hashcode.Add(m_attachment);
-            hashcode.Add(m_name);
-            hashcode.Add(m_boneIndex);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

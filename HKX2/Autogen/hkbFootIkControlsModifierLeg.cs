@@ -13,11 +13,16 @@ namespace HKX2
     // m_isPlantedMS m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 37 flags: FLAGS_NONE enum: 
     public partial class hkbFootIkControlsModifierLeg : IHavokObject, IEquatable<hkbFootIkControlsModifierLeg?>
     {
+        [field: HavokValueMember]
         public Vector4 m_groundPosition { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbEventProperty m_ungroundedEvent { set; get; } = new();
+        [field: HavokValueMember]
         public float m_verticalError { set; get; }
+        [field: HavokValueMember]
         public bool m_hitSomething { set; get; }
+        [field: HavokValueMember]
         public bool m_isPlantedMS { set; get; }
 
         public virtual uint Signature { set; get; } = 0x9e17091a;
@@ -67,25 +72,12 @@ namespace HKX2
 
         public bool Equals(hkbFootIkControlsModifierLeg? other)
         {
-            return other is not null &&
-                   m_groundPosition.Equals(other.m_groundPosition) &&
-                   ((m_ungroundedEvent is null && other.m_ungroundedEvent is null) || (m_ungroundedEvent is not null && other.m_ungroundedEvent is not null && m_ungroundedEvent.Equals((IHavokObject)other.m_ungroundedEvent))) &&
-                   m_verticalError.Equals(other.m_verticalError) &&
-                   m_hitSomething.Equals(other.m_hitSomething) &&
-                   m_isPlantedMS.Equals(other.m_isPlantedMS) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_groundPosition);
-            hashcode.Add(m_ungroundedEvent);
-            hashcode.Add(m_verticalError);
-            hashcode.Add(m_hitSomething);
-            hashcode.Add(m_isPlantedMS);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

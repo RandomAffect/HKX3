@@ -15,11 +15,17 @@ namespace HKX2
     // m_materialIndices16 m_class:  Type.TYPE_ARRAY Type.TYPE_UINT16 arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 
     public partial class hkpStorageMeshShapeSubpartStorage : hkReferencedObject, IEquatable<hkpStorageMeshShapeSubpartStorage?>
     {
+        [field: HavokValueMember]
         public IList<float> m_vertices { set; get; } = Array.Empty<float>();
+        [field: HavokValueMember]
         public IList<ushort> m_indices16 { set; get; } = Array.Empty<ushort>();
+        [field: HavokValueMember]
         public IList<uint> m_indices32 { set; get; } = Array.Empty<uint>();
+        [field: HavokValueMember]
         public IList<byte> m_materialIndices { set; get; } = Array.Empty<byte>();
+        [field: HavokValueMember]
         public IList<uint> m_materials { set; get; } = Array.Empty<uint>();
+        [field: HavokValueMember]
         public IList<ushort> m_materialIndices16 { set; get; } = Array.Empty<ushort>();
 
         public override uint Signature { set; get; } = 0xbf27438;
@@ -75,29 +81,12 @@ namespace HKX2
 
         public bool Equals(hkpStorageMeshShapeSubpartStorage? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_vertices.SequenceEqual(other.m_vertices) &&
-                   m_indices16.SequenceEqual(other.m_indices16) &&
-                   m_indices32.SequenceEqual(other.m_indices32) &&
-                   m_materialIndices.SequenceEqual(other.m_materialIndices) &&
-                   m_materials.SequenceEqual(other.m_materials) &&
-                   m_materialIndices16.SequenceEqual(other.m_materialIndices16) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_vertices.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_indices16.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_indices32.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_materialIndices.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_materials.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_materialIndices16.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

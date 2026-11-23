@@ -11,8 +11,11 @@ namespace HKX2
     // m_postpad m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 3 offset: 60 flags: FLAGS_NONE enum: 
     public partial class hkpCollisionFilter : hkReferencedObject, IEquatable<hkpCollisionFilter?>
     {
+        [HavokValueMember]
         public uint[] m_prepad = new uint[2];
+        [field: HavokValueMember]
         public uint m_type { set; get; }
+        [HavokValueMember]
         public uint[] m_postpad = new uint[3];
 
         public override uint Signature { set; get; } = 0x60960336;
@@ -58,23 +61,12 @@ namespace HKX2
 
         public bool Equals(hkpCollisionFilter? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_prepad.SequenceEqual(other.m_prepad) &&
-                   m_type.Equals(other.m_type) &&
-                   m_postpad.SequenceEqual(other.m_postpad) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_prepad.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_type);
-            hashcode.Add(m_postpad.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

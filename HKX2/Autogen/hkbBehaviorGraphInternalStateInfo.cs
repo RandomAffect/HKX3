@@ -14,12 +14,17 @@ namespace HKX2
     // m_activeVariableIds m_class:  Type.TYPE_ARRAY Type.TYPE_INT16 arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     public partial class hkbBehaviorGraphInternalStateInfo : hkReferencedObject, IEquatable<hkbBehaviorGraphInternalStateInfo?>
     {
+        [field: HavokValueMember]
         public ulong m_characterId { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbBehaviorGraphInternalState? m_internalState { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkbAuxiliaryNodeInfo> m_auxiliaryNodeInfo { set; get; } = Array.Empty<hkbAuxiliaryNodeInfo>();
+        [field: HavokValueMember]
         public IList<short> m_activeEventIds { set; get; } = Array.Empty<short>();
+        [field: HavokValueMember]
         public IList<short> m_activeVariableIds { set; get; } = Array.Empty<short>();
 
         public override uint Signature { set; get; } = 0x645f898b;
@@ -71,27 +76,12 @@ namespace HKX2
 
         public bool Equals(hkbBehaviorGraphInternalStateInfo? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_characterId.Equals(other.m_characterId) &&
-                   ((m_internalState is null && other.m_internalState is null) || (m_internalState is not null && other.m_internalState is not null && m_internalState.Equals((IHavokObject)other.m_internalState))) &&
-                   m_auxiliaryNodeInfo.SequenceEqual(other.m_auxiliaryNodeInfo) &&
-                   m_activeEventIds.SequenceEqual(other.m_activeEventIds) &&
-                   m_activeVariableIds.SequenceEqual(other.m_activeVariableIds) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_characterId);
-            hashcode.Add(m_internalState);
-            hashcode.Add(m_auxiliaryNodeInfo.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_activeEventIds.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_activeVariableIds.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

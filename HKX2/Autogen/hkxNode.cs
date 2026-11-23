@@ -17,15 +17,22 @@ namespace HKX2
     // m_selected m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 104 flags: FLAGS_NONE enum: 
     public partial class hkxNode : hkxAttributeHolder, IEquatable<hkxNode?>
     {
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkReferencedObject? m_object { set; get; }
+        [field: HavokValueMember]
         public IList<Matrix4x4> m_keyFrames { set; get; } = Array.Empty<Matrix4x4>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkxNode> m_children { set; get; } = Array.Empty<hkxNode>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkxNodeAnnotationData> m_annotations { set; get; } = Array.Empty<hkxNodeAnnotationData>();
+        [field: HavokValueMember]
         public string m_userProperties { set; get; } = "";
+        [field: HavokValueMember]
         public bool m_selected { set; get; }
 
         public override uint Signature { set; get; } = 0x5a218502;
@@ -87,31 +94,12 @@ namespace HKX2
 
         public bool Equals(hkxNode? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   ((m_object is null && other.m_object is null) || (m_object is not null && other.m_object is not null && m_object.Equals((IHavokObject)other.m_object))) &&
-                   m_keyFrames.SequenceEqual(other.m_keyFrames) &&
-                   m_children.SequenceEqual(other.m_children) &&
-                   m_annotations.SequenceEqual(other.m_annotations) &&
-                   (m_userProperties is null && other.m_userProperties is null || m_userProperties == other.m_userProperties || m_userProperties is null && other.m_userProperties == "" || m_userProperties == "" && other.m_userProperties is null) &&
-                   m_selected.Equals(other.m_selected) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_name);
-            hashcode.Add(m_object);
-            hashcode.Add(m_keyFrames.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_children.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_annotations.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_userProperties);
-            hashcode.Add(m_selected);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

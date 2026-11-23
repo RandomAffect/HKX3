@@ -16,14 +16,23 @@ namespace HKX2
     // m_nodeName m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkAlignSceneToNodeOptions : hkReferencedObject, IEquatable<hkAlignSceneToNodeOptions?>
     {
+        [field: HavokValueMember]
         public bool m_invert { set; get; }
+        [field: HavokValueMember]
         public bool m_transformPositionX { set; get; }
+        [field: HavokValueMember]
         public bool m_transformPositionY { set; get; }
+        [field: HavokValueMember]
         public bool m_transformPositionZ { set; get; }
+        [field: HavokValueMember]
         public bool m_transformRotation { set; get; }
+        [field: HavokValueMember]
         public bool m_transformScale { set; get; }
+        [field: HavokValueMember]
         public bool m_transformSkew { set; get; }
+        [field: HavokValueMember]
         public int m_keyframe { set; get; }
+        [field: HavokValueMember]
         public string m_nodeName { set; get; } = "";
 
         public override uint Signature { set; get; } = 0x207cb01;
@@ -95,35 +104,12 @@ namespace HKX2
 
         public bool Equals(hkAlignSceneToNodeOptions? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_invert.Equals(other.m_invert) &&
-                   m_transformPositionX.Equals(other.m_transformPositionX) &&
-                   m_transformPositionY.Equals(other.m_transformPositionY) &&
-                   m_transformPositionZ.Equals(other.m_transformPositionZ) &&
-                   m_transformRotation.Equals(other.m_transformRotation) &&
-                   m_transformScale.Equals(other.m_transformScale) &&
-                   m_transformSkew.Equals(other.m_transformSkew) &&
-                   m_keyframe.Equals(other.m_keyframe) &&
-                   (m_nodeName is null && other.m_nodeName is null || m_nodeName == other.m_nodeName || m_nodeName is null && other.m_nodeName == "" || m_nodeName == "" && other.m_nodeName is null) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_invert);
-            hashcode.Add(m_transformPositionX);
-            hashcode.Add(m_transformPositionY);
-            hashcode.Add(m_transformPositionZ);
-            hashcode.Add(m_transformRotation);
-            hashcode.Add(m_transformScale);
-            hashcode.Add(m_transformSkew);
-            hashcode.Add(m_keyframe);
-            hashcode.Add(m_nodeName);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

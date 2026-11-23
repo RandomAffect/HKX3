@@ -11,8 +11,11 @@ namespace HKX2
     // m_isTargetInsideLimitCone m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 36 flags: FLAGS_NONE enum: 
     public partial class hkbLookAtModifierInternalState : hkReferencedObject, IEquatable<hkbLookAtModifierInternalState?>
     {
+        [field: HavokValueMember]
         public Vector4 m_lookAtLastTargetWS { set; get; }
+        [field: HavokValueMember]
         public float m_lookAtWeight { set; get; }
+        [field: HavokValueMember]
         public bool m_isTargetInsideLimitCone { set; get; }
 
         public override uint Signature { set; get; } = 0xa14caba6;
@@ -58,23 +61,12 @@ namespace HKX2
 
         public bool Equals(hkbLookAtModifierInternalState? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_lookAtLastTargetWS.Equals(other.m_lookAtLastTargetWS) &&
-                   m_lookAtWeight.Equals(other.m_lookAtWeight) &&
-                   m_isTargetInsideLimitCone.Equals(other.m_isTargetInsideLimitCone) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_lookAtLastTargetWS);
-            hashcode.Add(m_lookAtWeight);
-            hashcode.Add(m_isTargetInsideLimitCone);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

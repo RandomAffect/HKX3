@@ -19,16 +19,24 @@ namespace HKX2
     public partial class hkaSkeletonMapperData : IHavokObject, IEquatable<hkaSkeletonMapperData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkaSkeleton? m_skeletonA { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkaSkeleton? m_skeletonB { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkaSkeletonMapperDataSimpleMapping> m_simpleMappings { set; get; } = Array.Empty<hkaSkeletonMapperDataSimpleMapping>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkaSkeletonMapperDataChainMapping> m_chainMappings { set; get; } = Array.Empty<hkaSkeletonMapperDataChainMapping>();
+        [field: HavokValueMember]
         public IList<short> m_unmappedBones { set; get; } = Array.Empty<short>();
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public Matrix4x4 m_extractedMotionMapping { set; get; }
+        [field: HavokValueMember]
         public bool m_keepUnmappedLocal { set; get; }
+        [field: HavokValueMember]
         public int m_mappingType { set; get; }
 
         public virtual uint Signature { set; get; } = 0x95687ea0;
@@ -92,31 +100,12 @@ namespace HKX2
 
         public bool Equals(hkaSkeletonMapperData? other)
         {
-            return other is not null &&
-                   ((m_skeletonA is null && other.m_skeletonA is null) || (m_skeletonA is not null && other.m_skeletonA is not null && m_skeletonA.Equals((IHavokObject)other.m_skeletonA))) &&
-                   ((m_skeletonB is null && other.m_skeletonB is null) || (m_skeletonB is not null && other.m_skeletonB is not null && m_skeletonB.Equals((IHavokObject)other.m_skeletonB))) &&
-                   m_simpleMappings.SequenceEqual(other.m_simpleMappings) &&
-                   m_chainMappings.SequenceEqual(other.m_chainMappings) &&
-                   m_unmappedBones.SequenceEqual(other.m_unmappedBones) &&
-                   m_extractedMotionMapping.Equals(other.m_extractedMotionMapping) &&
-                   m_keepUnmappedLocal.Equals(other.m_keepUnmappedLocal) &&
-                   m_mappingType.Equals(other.m_mappingType) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_skeletonA);
-            hashcode.Add(m_skeletonB);
-            hashcode.Add(m_simpleMappings.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_chainMappings.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_unmappedBones.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_extractedMotionMapping);
-            hashcode.Add(m_keepUnmappedLocal);
-            hashcode.Add(m_mappingType);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

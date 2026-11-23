@@ -11,7 +11,9 @@ namespace HKX2
     public partial class hkpPairCollisionFilterMapPairFilterKeyOverrideType : IHavokObject, IEquatable<hkpPairCollisionFilterMapPairFilterKeyOverrideType?>
     {
         private object? m_elem { set; get; }
+        [field: HavokValueMember]
         public int m_numElems { set; get; }
+        [field: HavokValueMember]
         public int m_hashMod { set; get; }
 
         public virtual uint Signature { set; get; } = 0x36195969;
@@ -51,19 +53,12 @@ namespace HKX2
 
         public bool Equals(hkpPairCollisionFilterMapPairFilterKeyOverrideType? other)
         {
-            return other is not null &&
-                   m_numElems.Equals(other.m_numElems) &&
-                   m_hashMod.Equals(other.m_hashMod) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_numElems);
-            hashcode.Add(m_hashMod);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

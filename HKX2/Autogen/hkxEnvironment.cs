@@ -11,6 +11,7 @@ namespace HKX2
     public partial class hkxEnvironment : hkReferencedObject, IEquatable<hkxEnvironment?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkxEnvironmentVariable> m_variables { set; get; } = Array.Empty<hkxEnvironmentVariable>();
 
         public override uint Signature { set; get; } = 0x41e1aa5;
@@ -46,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkxEnvironment? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_variables.SequenceEqual(other.m_variables) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_variables.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -9,6 +9,7 @@ namespace HKX2
     // m_quad m_class:  Type.TYPE_HALF Type.TYPE_VOID arrSize: 8 offset: 0 flags: ALIGN_16|FLAGS_NONE enum: 
     public partial class hkHalf8 : IHavokObject, IEquatable<hkHalf8?>
     {
+        [HavokValueMember]
         public Half[] m_quad = new Half[8];
 
         public virtual uint Signature { set; get; } = 0x7684dc80;
@@ -40,17 +41,12 @@ namespace HKX2
 
         public bool Equals(hkHalf8? other)
         {
-            return other is not null &&
-                   m_quad.SequenceEqual(other.m_quad) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_quad.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

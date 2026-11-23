@@ -33,29 +33,51 @@ namespace HKX2
     public partial class hkbFootIkModifier : hkbModifier, IEquatable<hkbFootIkModifier?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbFootIkGains m_gains { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbFootIkModifierLeg> m_legs { set; get; } = Array.Empty<hkbFootIkModifierLeg>();
+        [field: HavokValueMember]
         public float m_raycastDistanceUp { set; get; }
+        [field: HavokValueMember]
         public float m_raycastDistanceDown { set; get; }
+        [field: HavokValueMember]
         public float m_originalGroundHeightMS { set; get; }
+        [field: HavokValueMember]
         public float m_errorOut { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_errorOutTranslation { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_alignWithGroundRotation { set; get; }
+        [field: HavokValueMember]
         public float m_verticalOffset { set; get; }
+        [field: HavokValueMember]
         public uint m_collisionFilterInfo { set; get; }
+        [field: HavokValueMember]
         public float m_forwardAlignFraction { set; get; }
+        [field: HavokValueMember]
         public float m_sidewaysAlignFraction { set; get; }
+        [field: HavokValueMember]
         public float m_sidewaysSampleWidth { set; get; }
+        [field: HavokValueMember]
         public bool m_useTrackData { set; get; }
+        [field: HavokValueMember]
         public bool m_lockFeetWhenPlanted { set; get; }
+        [field: HavokValueMember]
         public bool m_useCharacterUpVector { set; get; }
+        [field: HavokValueMember]
         public sbyte m_alignMode { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbFootIkModifierInternalLegData> m_internalLegData { set; get; } = Array.Empty<hkbFootIkModifierInternalLegData>();
+        [field: HavokValueMember]
         private float m_prevIsFootIkEnabled { set; get; }
+        [field: HavokValueMember]
         private bool m_isSetUp { set; get; }
+        [field: HavokValueMember]
         private bool m_isGroundPositionValid { set; get; }
+        [field: HavokValueMember]
         private float m_timeStep { set; get; }
 
         public override uint Signature { set; get; } = 0xed8966c0;
@@ -179,51 +201,12 @@ namespace HKX2
 
         public bool Equals(hkbFootIkModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_gains is null && other.m_gains is null) || (m_gains is not null && other.m_gains is not null && m_gains.Equals((IHavokObject)other.m_gains))) &&
-                   m_legs.SequenceEqual(other.m_legs) &&
-                   m_raycastDistanceUp.Equals(other.m_raycastDistanceUp) &&
-                   m_raycastDistanceDown.Equals(other.m_raycastDistanceDown) &&
-                   m_originalGroundHeightMS.Equals(other.m_originalGroundHeightMS) &&
-                   m_errorOut.Equals(other.m_errorOut) &&
-                   m_errorOutTranslation.Equals(other.m_errorOutTranslation) &&
-                   m_alignWithGroundRotation.Equals(other.m_alignWithGroundRotation) &&
-                   m_verticalOffset.Equals(other.m_verticalOffset) &&
-                   m_collisionFilterInfo.Equals(other.m_collisionFilterInfo) &&
-                   m_forwardAlignFraction.Equals(other.m_forwardAlignFraction) &&
-                   m_sidewaysAlignFraction.Equals(other.m_sidewaysAlignFraction) &&
-                   m_sidewaysSampleWidth.Equals(other.m_sidewaysSampleWidth) &&
-                   m_useTrackData.Equals(other.m_useTrackData) &&
-                   m_lockFeetWhenPlanted.Equals(other.m_lockFeetWhenPlanted) &&
-                   m_useCharacterUpVector.Equals(other.m_useCharacterUpVector) &&
-                   m_alignMode.Equals(other.m_alignMode) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_gains);
-            hashcode.Add(m_legs.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_raycastDistanceUp);
-            hashcode.Add(m_raycastDistanceDown);
-            hashcode.Add(m_originalGroundHeightMS);
-            hashcode.Add(m_errorOut);
-            hashcode.Add(m_errorOutTranslation);
-            hashcode.Add(m_alignWithGroundRotation);
-            hashcode.Add(m_verticalOffset);
-            hashcode.Add(m_collisionFilterInfo);
-            hashcode.Add(m_forwardAlignFraction);
-            hashcode.Add(m_sidewaysAlignFraction);
-            hashcode.Add(m_sidewaysSampleWidth);
-            hashcode.Add(m_useTrackData);
-            hashcode.Add(m_lockFeetWhenPlanted);
-            hashcode.Add(m_useCharacterUpVector);
-            hashcode.Add(m_alignMode);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

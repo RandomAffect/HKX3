@@ -17,20 +17,28 @@ namespace HKX2
     // m_stringData m_class: hkbBehaviorGraphStringData Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 120 flags: FLAGS_NONE enum: 
     public partial class hkbBehaviorGraphData : hkReferencedObject, IEquatable<hkbBehaviorGraphData?>
     {
+        [field: HavokValueMember]
         public IList<float> m_attributeDefaults { set; get; } = Array.Empty<float>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbVariableInfo> m_variableInfos { set; get; } = Array.Empty<hkbVariableInfo>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbVariableInfo> m_characterPropertyInfos { set; get; } = Array.Empty<hkbVariableInfo>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbEventInfo> m_eventInfos { set; get; } = Array.Empty<hkbEventInfo>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbVariableValue> m_wordMinVariableValues { set; get; } = Array.Empty<hkbVariableValue>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbVariableValue> m_wordMaxVariableValues { set; get; } = Array.Empty<hkbVariableValue>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbVariableValueSet? m_variableInitialValues { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbBehaviorGraphStringData? m_stringData { set; get; }
 
         public override uint Signature { set; get; } = 0x95aca5d;
@@ -94,33 +102,12 @@ namespace HKX2
 
         public bool Equals(hkbBehaviorGraphData? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_attributeDefaults.SequenceEqual(other.m_attributeDefaults) &&
-                   m_variableInfos.SequenceEqual(other.m_variableInfos) &&
-                   m_characterPropertyInfos.SequenceEqual(other.m_characterPropertyInfos) &&
-                   m_eventInfos.SequenceEqual(other.m_eventInfos) &&
-                   m_wordMinVariableValues.SequenceEqual(other.m_wordMinVariableValues) &&
-                   m_wordMaxVariableValues.SequenceEqual(other.m_wordMaxVariableValues) &&
-                   ((m_variableInitialValues is null && other.m_variableInitialValues is null) || (m_variableInitialValues is not null && other.m_variableInitialValues is not null && m_variableInitialValues.Equals((IHavokObject)other.m_variableInitialValues))) &&
-                   ((m_stringData is null && other.m_stringData is null) || (m_stringData is not null && other.m_stringData is not null && m_stringData.Equals((IHavokObject)other.m_stringData))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_attributeDefaults.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_variableInfos.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_characterPropertyInfos.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_eventInfos.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_wordMinVariableValues.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_wordMaxVariableValues.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_variableInitialValues);
-            hashcode.Add(m_stringData);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

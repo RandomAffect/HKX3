@@ -10,7 +10,9 @@ namespace HKX2
     // m_factorB m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     public partial class hkpMassChangerModifierConstraintAtom : hkpModifierConstraintAtom, IEquatable<hkpMassChangerModifierConstraintAtom?>
     {
+        [field: HavokValueMember]
         public Vector4 m_factorA { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_factorB { set; get; }
 
         public override uint Signature { set; get; } = 0xb6b28240;
@@ -50,21 +52,12 @@ namespace HKX2
 
         public bool Equals(hkpMassChangerModifierConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_factorA.Equals(other.m_factorA) &&
-                   m_factorB.Equals(other.m_factorB) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_factorA);
-            hashcode.Add(m_factorB);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

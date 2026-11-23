@@ -18,12 +18,19 @@ namespace HKX2
     // m_parentBoneIndices m_class:  Type.TYPE_ARRAY Type.TYPE_VOID arrSize: 0 offset: 128 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbTwistModifier : hkbModifier, IEquatable<hkbTwistModifier?>
     {
+        [field: HavokValueMember]
         public Vector4 m_axisOfRotation { set; get; }
+        [field: HavokValueMember]
         public float m_twistAngle { set; get; }
+        [field: HavokValueMember]
         public short m_startBoneIndex { set; get; }
+        [field: HavokValueMember]
         public short m_endBoneIndex { set; get; }
+        [field: HavokValueMember]
         public sbyte m_setAngleMethod { set; get; }
+        [field: HavokValueMember]
         public sbyte m_rotationAxisCoordinates { set; get; }
+        [field: HavokValueMember]
         public bool m_isAdditive { set; get; }
         private IList<object> m_boneChainIndices { set; get; } = Array.Empty<object>();
         private IList<object> m_parentBoneIndices { set; get; } = Array.Empty<object>();
@@ -95,31 +102,12 @@ namespace HKX2
 
         public bool Equals(hkbTwistModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_axisOfRotation.Equals(other.m_axisOfRotation) &&
-                   m_twistAngle.Equals(other.m_twistAngle) &&
-                   m_startBoneIndex.Equals(other.m_startBoneIndex) &&
-                   m_endBoneIndex.Equals(other.m_endBoneIndex) &&
-                   m_setAngleMethod.Equals(other.m_setAngleMethod) &&
-                   m_rotationAxisCoordinates.Equals(other.m_rotationAxisCoordinates) &&
-                   m_isAdditive.Equals(other.m_isAdditive) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_axisOfRotation);
-            hashcode.Add(m_twistAngle);
-            hashcode.Add(m_startBoneIndex);
-            hashcode.Add(m_endBoneIndex);
-            hashcode.Add(m_setAngleMethod);
-            hashcode.Add(m_rotationAxisCoordinates);
-            hashcode.Add(m_isAdditive);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

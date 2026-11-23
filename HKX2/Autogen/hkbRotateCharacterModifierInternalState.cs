@@ -8,6 +8,7 @@ namespace HKX2
     // m_angle m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbRotateCharacterModifierInternalState : hkReferencedObject, IEquatable<hkbRotateCharacterModifierInternalState?>
     {
+        [field: HavokValueMember]
         public float m_angle { set; get; }
 
         public override uint Signature { set; get; } = 0xdc40bf4a;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkbRotateCharacterModifierInternalState? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_angle.Equals(other.m_angle) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_angle);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

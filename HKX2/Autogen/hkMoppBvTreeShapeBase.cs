@@ -13,9 +13,12 @@ namespace HKX2
     public partial class hkMoppBvTreeShapeBase : hkpBvTreeShape, IEquatable<hkMoppBvTreeShapeBase?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpMoppCode? m_code { set; get; }
         private object? m_moppData { set; get; }
+        [field: HavokValueMember]
         private uint m_moppDataSize { set; get; }
+        [field: HavokValueMember]
         private Vector4 m_codeInfoCopy { set; get; }
 
         public override uint Signature { set; get; } = 0x7c338c66;
@@ -65,19 +68,12 @@ namespace HKX2
 
         public bool Equals(hkMoppBvTreeShapeBase? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_code is null && other.m_code is null) || (m_code is not null && other.m_code is not null && m_code.Equals((IHavokObject)other.m_code))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_code);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

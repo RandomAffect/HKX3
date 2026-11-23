@@ -11,9 +11,12 @@ namespace HKX2
     // m_defaultEventMode m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 40 flags: FLAGS_NONE enum: EventMode
     public partial class hkbProjectData : hkReferencedObject, IEquatable<hkbProjectData?>
     {
+        [field: HavokValueMember]
         public Vector4 m_worldUpWS { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbProjectStringData? m_stringData { set; get; }
+        [field: HavokValueMember]
         public sbyte m_defaultEventMode { set; get; }
 
         public override uint Signature { set; get; } = 0x13a39ba7;
@@ -59,23 +62,12 @@ namespace HKX2
 
         public bool Equals(hkbProjectData? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_worldUpWS.Equals(other.m_worldUpWS) &&
-                   ((m_stringData is null && other.m_stringData is null) || (m_stringData is not null && other.m_stringData is not null && m_stringData.Equals((IHavokObject)other.m_stringData))) &&
-                   m_defaultEventMode.Equals(other.m_defaultEventMode) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_worldUpWS);
-            hashcode.Add(m_stringData);
-            hashcode.Add(m_defaultEventMode);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

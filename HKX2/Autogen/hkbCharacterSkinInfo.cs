@@ -12,8 +12,11 @@ namespace HKX2
     // m_rigidSkins m_class:  Type.TYPE_ARRAY Type.TYPE_UINT64 arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
     public partial class hkbCharacterSkinInfo : hkReferencedObject, IEquatable<hkbCharacterSkinInfo?>
     {
+        [field: HavokValueMember]
         public ulong m_characterId { set; get; }
+        [field: HavokValueMember]
         public IList<ulong> m_deformableSkins { set; get; } = Array.Empty<ulong>();
+        [field: HavokValueMember]
         public IList<ulong> m_rigidSkins { set; get; } = Array.Empty<ulong>();
 
         public override uint Signature { set; get; } = 0x180d900d;
@@ -57,23 +60,12 @@ namespace HKX2
 
         public bool Equals(hkbCharacterSkinInfo? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_characterId.Equals(other.m_characterId) &&
-                   m_deformableSkins.SequenceEqual(other.m_deformableSkins) &&
-                   m_rigidSkins.SequenceEqual(other.m_rigidSkins) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_characterId);
-            hashcode.Add(m_deformableSkins.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_rigidSkins.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

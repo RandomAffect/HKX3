@@ -10,7 +10,9 @@ namespace HKX2
     // m_pivotInB m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkpBallSocketChainDataConstraintInfo : IHavokObject, IEquatable<hkpBallSocketChainDataConstraintInfo?>
     {
+        [field: HavokValueMember]
         public Vector4 m_pivotInA { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_pivotInB { set; get; }
 
         public virtual uint Signature { set; get; } = 0xc9cbedf2;
@@ -46,19 +48,12 @@ namespace HKX2
 
         public bool Equals(hkpBallSocketChainDataConstraintInfo? other)
         {
-            return other is not null &&
-                   m_pivotInA.Equals(other.m_pivotInA) &&
-                   m_pivotInB.Equals(other.m_pivotInB) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_pivotInA);
-            hashcode.Add(m_pivotInB);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

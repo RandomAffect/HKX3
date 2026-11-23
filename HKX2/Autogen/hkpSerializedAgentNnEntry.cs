@@ -24,23 +24,37 @@ namespace HKX2
     public partial class hkpSerializedAgentNnEntry : hkReferencedObject, IEquatable<hkpSerializedAgentNnEntry?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpEntity? m_bodyA { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpEntity? m_bodyB { set; get; }
+        [field: HavokValueMember]
         public ulong m_bodyAId { set; get; }
+        [field: HavokValueMember]
         public ulong m_bodyBId { set; get; }
+        [field: HavokValueMember]
         public bool m_useEntityIds { set; get; }
+        [field: HavokValueMember]
         public sbyte m_agentType { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpSimpleContactConstraintAtom m_atom { set; get; } = new();
+        [field: HavokValueMember]
         public IList<byte> m_propertiesStream { set; get; } = Array.Empty<byte>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkContactPoint> m_contactPoints { set; get; } = Array.Empty<hkContactPoint>();
+        [field: HavokValueMember]
         public IList<byte> m_cpIdMgr { set; get; } = Array.Empty<byte>();
+        [HavokValueMember]
         public byte[] m_nnEntryData = new byte[160];
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpSerializedTrack1nInfo m_trackInfo { set; get; } = new();
+        [HavokValueMember]
         public byte[] m_endianCheckBuffer = new byte[4];
+        [field: HavokValueMember]
         public uint m_version { set; get; }
 
         public override uint Signature { set; get; } = 0x49ec7de3;
@@ -132,45 +146,12 @@ namespace HKX2
 
         public bool Equals(hkpSerializedAgentNnEntry? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_bodyA is null && other.m_bodyA is null) || (m_bodyA is not null && other.m_bodyA is not null && m_bodyA.Equals((IHavokObject)other.m_bodyA))) &&
-                   ((m_bodyB is null && other.m_bodyB is null) || (m_bodyB is not null && other.m_bodyB is not null && m_bodyB.Equals((IHavokObject)other.m_bodyB))) &&
-                   m_bodyAId.Equals(other.m_bodyAId) &&
-                   m_bodyBId.Equals(other.m_bodyBId) &&
-                   m_useEntityIds.Equals(other.m_useEntityIds) &&
-                   m_agentType.Equals(other.m_agentType) &&
-                   ((m_atom is null && other.m_atom is null) || (m_atom is not null && other.m_atom is not null && m_atom.Equals((IHavokObject)other.m_atom))) &&
-                   m_propertiesStream.SequenceEqual(other.m_propertiesStream) &&
-                   m_contactPoints.SequenceEqual(other.m_contactPoints) &&
-                   m_cpIdMgr.SequenceEqual(other.m_cpIdMgr) &&
-                   m_nnEntryData.SequenceEqual(other.m_nnEntryData) &&
-                   ((m_trackInfo is null && other.m_trackInfo is null) || (m_trackInfo is not null && other.m_trackInfo is not null && m_trackInfo.Equals((IHavokObject)other.m_trackInfo))) &&
-                   m_endianCheckBuffer.SequenceEqual(other.m_endianCheckBuffer) &&
-                   m_version.Equals(other.m_version) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_bodyA);
-            hashcode.Add(m_bodyB);
-            hashcode.Add(m_bodyAId);
-            hashcode.Add(m_bodyBId);
-            hashcode.Add(m_useEntityIds);
-            hashcode.Add(m_agentType);
-            hashcode.Add(m_atom);
-            hashcode.Add(m_propertiesStream.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_contactPoints.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_cpIdMgr.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_nnEntryData.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_trackInfo);
-            hashcode.Add(m_endianCheckBuffer.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_version);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

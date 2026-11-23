@@ -11,9 +11,13 @@ namespace HKX2
     // m_collisionFilterInfo m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkpTypedBroadPhaseHandle : hkpBroadPhaseHandle, IEquatable<hkpTypedBroadPhaseHandle?>
     {
+        [field: HavokValueMember]
         public sbyte m_type { set; get; }
+        [field: HavokValueMember]
         private sbyte m_ownerOffset { set; get; }
+        [field: HavokValueMember]
         public sbyte m_objectQualityType { set; get; }
+        [field: HavokValueMember]
         public uint m_collisionFilterInfo { set; get; }
 
         public override uint Signature { set; get; } = 0xf4b0f799;
@@ -63,23 +67,12 @@ namespace HKX2
 
         public bool Equals(hkpTypedBroadPhaseHandle? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_type.Equals(other.m_type) &&
-                   m_objectQualityType.Equals(other.m_objectQualityType) &&
-                   m_collisionFilterInfo.Equals(other.m_collisionFilterInfo) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_type);
-            hashcode.Add(m_objectQualityType);
-            hashcode.Add(m_collisionFilterInfo);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

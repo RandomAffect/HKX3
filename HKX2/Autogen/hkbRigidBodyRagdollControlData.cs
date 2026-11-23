@@ -10,7 +10,9 @@ namespace HKX2
     public partial class hkbRigidBodyRagdollControlData : IHavokObject, IEquatable<hkbRigidBodyRagdollControlData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkaKeyFrameHierarchyUtilityControlData m_keyFrameHierarchyControlData { set; get; } = new();
+        [field: HavokValueMember]
         public float m_durationToBlend { set; get; }
 
         public virtual uint Signature { set; get; } = 0x1e0bc068;
@@ -48,19 +50,12 @@ namespace HKX2
 
         public bool Equals(hkbRigidBodyRagdollControlData? other)
         {
-            return other is not null &&
-                   ((m_keyFrameHierarchyControlData is null && other.m_keyFrameHierarchyControlData is null) || (m_keyFrameHierarchyControlData is not null && other.m_keyFrameHierarchyControlData is not null && m_keyFrameHierarchyControlData.Equals((IHavokObject)other.m_keyFrameHierarchyControlData))) &&
-                   m_durationToBlend.Equals(other.m_durationToBlend) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_keyFrameHierarchyControlData);
-            hashcode.Add(m_durationToBlend);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -10,8 +10,11 @@ namespace HKX2
     // m_traceId m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkTrackerSerializableScanSnapshotAllocation : IHavokObject, IEquatable<hkTrackerSerializableScanSnapshotAllocation?>
     {
+        [field: HavokValueMember]
         public ulong m_start { set; get; }
+        [field: HavokValueMember]
         public ulong m_size { set; get; }
+        [field: HavokValueMember]
         public int m_traceId { set; get; }
 
         public virtual uint Signature { set; get; } = 0x9ab3a6ac;
@@ -53,21 +56,12 @@ namespace HKX2
 
         public bool Equals(hkTrackerSerializableScanSnapshotAllocation? other)
         {
-            return other is not null &&
-                   m_start.Equals(other.m_start) &&
-                   m_size.Equals(other.m_size) &&
-                   m_traceId.Equals(other.m_traceId) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_start);
-            hashcode.Add(m_size);
-            hashcode.Add(m_traceId);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

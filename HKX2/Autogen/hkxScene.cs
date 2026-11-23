@@ -23,27 +23,40 @@ namespace HKX2
     // m_appliedTransform m_class:  Type.TYPE_MATRIX3 Type.TYPE_VOID arrSize: 0 offset: 176 flags: FLAGS_NONE enum: 
     public partial class hkxScene : hkReferencedObject, IEquatable<hkxScene?>
     {
+        [field: HavokValueMember]
         public string m_modeller { set; get; } = "";
+        [field: HavokValueMember]
         public string m_asset { set; get; } = "";
+        [field: HavokValueMember]
         public float m_sceneLength { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkxNode? m_rootNode { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkxNodeSelectionSet> m_selectionSets { set; get; } = Array.Empty<hkxNodeSelectionSet>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkxCamera> m_cameras { set; get; } = Array.Empty<hkxCamera>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkxLight> m_lights { set; get; } = Array.Empty<hkxLight>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkxMesh> m_meshes { set; get; } = Array.Empty<hkxMesh>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkxMaterial> m_materials { set; get; } = Array.Empty<hkxMaterial>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkxTextureInplace> m_inplaceTextures { set; get; } = Array.Empty<hkxTextureInplace>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkxTextureFile> m_externalTextures { set; get; } = Array.Empty<hkxTextureFile>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkxSkinBinding> m_skinBindings { set; get; } = Array.Empty<hkxSkinBinding>();
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public Matrix4x4 m_appliedTransform { set; get; }
 
         public override uint Signature { set; get; } = 0x5f673ddd;
@@ -129,43 +142,12 @@ namespace HKX2
 
         public bool Equals(hkxScene? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   (m_modeller is null && other.m_modeller is null || m_modeller == other.m_modeller || m_modeller is null && other.m_modeller == "" || m_modeller == "" && other.m_modeller is null) &&
-                   (m_asset is null && other.m_asset is null || m_asset == other.m_asset || m_asset is null && other.m_asset == "" || m_asset == "" && other.m_asset is null) &&
-                   m_sceneLength.Equals(other.m_sceneLength) &&
-                   ((m_rootNode is null && other.m_rootNode is null) || (m_rootNode is not null && other.m_rootNode is not null && m_rootNode.Equals((IHavokObject)other.m_rootNode))) &&
-                   m_selectionSets.SequenceEqual(other.m_selectionSets) &&
-                   m_cameras.SequenceEqual(other.m_cameras) &&
-                   m_lights.SequenceEqual(other.m_lights) &&
-                   m_meshes.SequenceEqual(other.m_meshes) &&
-                   m_materials.SequenceEqual(other.m_materials) &&
-                   m_inplaceTextures.SequenceEqual(other.m_inplaceTextures) &&
-                   m_externalTextures.SequenceEqual(other.m_externalTextures) &&
-                   m_skinBindings.SequenceEqual(other.m_skinBindings) &&
-                   m_appliedTransform.Equals(other.m_appliedTransform) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_modeller);
-            hashcode.Add(m_asset);
-            hashcode.Add(m_sceneLength);
-            hashcode.Add(m_rootNode);
-            hashcode.Add(m_selectionSets.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_cameras.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_lights.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_meshes.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_materials.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_inplaceTextures.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_externalTextures.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_skinBindings.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_appliedTransform);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

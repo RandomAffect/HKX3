@@ -10,8 +10,11 @@ namespace HKX2
     // m_max m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkpLinLimitConstraintAtom : hkpConstraintAtom, IEquatable<hkpLinLimitConstraintAtom?>
     {
+        [field: HavokValueMember]
         public byte m_axisIndex { set; get; }
+        [field: HavokValueMember]
         public float m_min { set; get; }
+        [field: HavokValueMember]
         public float m_max { set; get; }
 
         public override uint Signature { set; get; } = 0xa44d1b07;
@@ -57,23 +60,12 @@ namespace HKX2
 
         public bool Equals(hkpLinLimitConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_axisIndex.Equals(other.m_axisIndex) &&
-                   m_min.Equals(other.m_min) &&
-                   m_max.Equals(other.m_max) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_axisIndex);
-            hashcode.Add(m_min);
-            hashcode.Add(m_max);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

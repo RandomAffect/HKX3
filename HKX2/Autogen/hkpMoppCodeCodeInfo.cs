@@ -9,6 +9,7 @@ namespace HKX2
     // m_offset m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     public partial class hkpMoppCodeCodeInfo : IHavokObject, IEquatable<hkpMoppCodeCodeInfo?>
     {
+        [field: HavokValueMember]
         public Vector4 m_offset { set; get; }
 
         public virtual uint Signature { set; get; } = 0xd8fdbb08;
@@ -40,17 +41,12 @@ namespace HKX2
 
         public bool Equals(hkpMoppCodeCodeInfo? other)
         {
-            return other is not null &&
-                   m_offset.Equals(other.m_offset) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_offset);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

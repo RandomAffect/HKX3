@@ -10,8 +10,11 @@ namespace HKX2
     // m_string m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 
     public partial class hkbTestStateChooser : hkbStateChooser, IEquatable<hkbTestStateChooser?>
     {
+        [field: HavokValueMember]
         public int m_int { set; get; }
+        [field: HavokValueMember]
         public float m_real { set; get; }
+        [field: HavokValueMember]
         public string m_string { set; get; } = "";
 
         public override uint Signature { set; get; } = 0xc0fcc436;
@@ -55,23 +58,12 @@ namespace HKX2
 
         public bool Equals(hkbTestStateChooser? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_int.Equals(other.m_int) &&
-                   m_real.Equals(other.m_real) &&
-                   (m_string is null && other.m_string is null || m_string == other.m_string || m_string is null && other.m_string == "" || m_string == "" && other.m_string is null) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_int);
-            hashcode.Add(m_real);
-            hashcode.Add(m_string);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

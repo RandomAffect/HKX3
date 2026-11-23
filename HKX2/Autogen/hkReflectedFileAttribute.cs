@@ -8,6 +8,7 @@ namespace HKX2
     // m_value m_class:  Type.TYPE_CSTRING Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     public partial class hkReflectedFileAttribute : IHavokObject, IEquatable<hkReflectedFileAttribute?>
     {
+        [field: HavokValueMember]
         public string m_value { set; get; } = "";
 
         public virtual uint Signature { set; get; } = 0xedb6b8f7;
@@ -39,17 +40,12 @@ namespace HKX2
 
         public bool Equals(hkReflectedFileAttribute? other)
         {
-            return other is not null &&
-                   (m_value is null && other.m_value is null || m_value == other.m_value || m_value is null && other.m_value == "" || m_value == "" && other.m_value is null) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_value);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

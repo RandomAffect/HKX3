@@ -25,22 +25,36 @@ namespace HKX2
     // m_doSubtractiveBlend m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 157 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbBlenderGenerator : hkbGenerator, IEquatable<hkbBlenderGenerator?>
     {
+        [field: HavokValueMember]
         public float m_referencePoseWeightThreshold { set; get; }
+        [field: HavokValueMember]
         public float m_blendParameter { set; get; }
+        [field: HavokValueMember]
         public float m_minCyclicBlendParameter { set; get; }
+        [field: HavokValueMember]
         public float m_maxCyclicBlendParameter { set; get; }
+        [field: HavokValueMember]
         public short m_indexOfSyncMasterChild { set; get; }
+        [field: HavokValueMember]
         public short m_flags { set; get; }
+        [field: HavokValueMember]
         public bool m_subtractLastChild { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkbBlenderGeneratorChild> m_children { set; get; } = Array.Empty<hkbBlenderGeneratorChild>();
         private IList<object> m_childrenInternalStates { set; get; } = Array.Empty<object>();
         private IList<object> m_sortedChildren { set; get; } = Array.Empty<object>();
+        [field: HavokValueMember]
         private float m_endIntervalWeight { set; get; }
+        [field: HavokValueMember]
         private int m_numActiveChildren { set; get; }
+        [field: HavokValueMember]
         private short m_beginIntervalIndex { set; get; }
+        [field: HavokValueMember]
         private short m_endIntervalIndex { set; get; }
+        [field: HavokValueMember]
         private bool m_initSync { set; get; }
+        [field: HavokValueMember]
         private bool m_doSubtractiveBlend { set; get; }
 
         public override uint Signature { set; get; } = 0x22df7147;
@@ -140,33 +154,12 @@ namespace HKX2
 
         public bool Equals(hkbBlenderGenerator? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_referencePoseWeightThreshold.Equals(other.m_referencePoseWeightThreshold) &&
-                   m_blendParameter.Equals(other.m_blendParameter) &&
-                   m_minCyclicBlendParameter.Equals(other.m_minCyclicBlendParameter) &&
-                   m_maxCyclicBlendParameter.Equals(other.m_maxCyclicBlendParameter) &&
-                   m_indexOfSyncMasterChild.Equals(other.m_indexOfSyncMasterChild) &&
-                   m_flags.Equals(other.m_flags) &&
-                   m_subtractLastChild.Equals(other.m_subtractLastChild) &&
-                   m_children.SequenceEqual(other.m_children) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_referencePoseWeightThreshold);
-            hashcode.Add(m_blendParameter);
-            hashcode.Add(m_minCyclicBlendParameter);
-            hashcode.Add(m_maxCyclicBlendParameter);
-            hashcode.Add(m_indexOfSyncMasterChild);
-            hashcode.Add(m_flags);
-            hashcode.Add(m_subtractLastChild);
-            hashcode.Add(m_children.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

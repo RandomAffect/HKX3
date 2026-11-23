@@ -13,9 +13,13 @@ namespace HKX2
     public partial class hkpTriSampledHeightFieldBvTreeShape : hkpBvTreeShape, IEquatable<hkpTriSampledHeightFieldBvTreeShape?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpSingleShapeContainer m_childContainer { set; get; } = new();
+        [field: HavokValueMember]
         private int m_childSize { set; get; }
+        [field: HavokValueMember]
         public bool m_wantAabbRejectionTest { set; get; }
+        [HavokValueMember]
         public byte[] m_padding = new byte[12];
 
         public override uint Signature { set; get; } = 0x58e1e585;
@@ -65,23 +69,12 @@ namespace HKX2
 
         public bool Equals(hkpTriSampledHeightFieldBvTreeShape? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_childContainer is null && other.m_childContainer is null) || (m_childContainer is not null && other.m_childContainer is not null && m_childContainer.Equals((IHavokObject)other.m_childContainer))) &&
-                   m_wantAabbRejectionTest.Equals(other.m_wantAabbRejectionTest) &&
-                   m_padding.SequenceEqual(other.m_padding) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_childContainer);
-            hashcode.Add(m_wantAabbRejectionTest);
-            hashcode.Add(m_padding.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

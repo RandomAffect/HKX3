@@ -18,16 +18,26 @@ namespace HKX2
     // m_flags m_class:  Type.TYPE_FLAGS Type.TYPE_INT8 arrSize: 0 offset: 36 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbVariableBindingSetBinding : IHavokObject, IEquatable<hkbVariableBindingSetBinding?>
     {
+        [field: HavokValueMember]
         public string m_memberPath { set; get; } = "";
         private object? m_memberClass { set; get; }
+        [field: HavokValueMember]
         private int m_offsetInObjectPlusOne { set; get; }
+        [field: HavokValueMember]
         private int m_offsetInArrayPlusOne { set; get; }
+        [field: HavokValueMember]
         private int m_rootVariableIndex { set; get; }
+        [field: HavokValueMember]
         public int m_variableIndex { set; get; }
+        [field: HavokValueMember]
         public sbyte m_bitIndex { set; get; }
+        [field: HavokValueMember]
         public sbyte m_bindingType { set; get; }
+        [field: HavokValueMember]
         private byte m_memberType { set; get; }
+        [field: HavokValueMember]
         private sbyte m_variableType { set; get; }
+        [field: HavokValueMember]
         private sbyte m_flags { set; get; }
 
         public virtual uint Signature { set; get; } = 0x4d592f72;
@@ -101,23 +111,12 @@ namespace HKX2
 
         public bool Equals(hkbVariableBindingSetBinding? other)
         {
-            return other is not null &&
-                   (m_memberPath is null && other.m_memberPath is null || m_memberPath == other.m_memberPath || m_memberPath is null && other.m_memberPath == "" || m_memberPath == "" && other.m_memberPath is null) &&
-                   m_variableIndex.Equals(other.m_variableIndex) &&
-                   m_bitIndex.Equals(other.m_bitIndex) &&
-                   m_bindingType.Equals(other.m_bindingType) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_memberPath);
-            hashcode.Add(m_variableIndex);
-            hashcode.Add(m_bitIndex);
-            hashcode.Add(m_bindingType);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -17,16 +17,23 @@ namespace HKX2
     public partial class BSCyclicBlendTransitionGenerator : hkbGenerator, IEquatable<BSCyclicBlendTransitionGenerator?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbGenerator? m_pBlenderGenerator { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbEventProperty m_EventToFreezeBlendValue { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbEventProperty m_EventToCrossBlend { set; get; } = new();
+        [field: HavokValueMember]
         public float m_fBlendParameter { set; get; }
+        [field: HavokValueMember]
         public float m_fTransitionDuration { set; get; }
+        [field: HavokValueMember]
         public sbyte m_eBlendCurve { set; get; }
         private object? m_pTransitionBlenderGenerator { set; get; }
         private object? m_pTransitionEffect { set; get; }
+        [field: HavokValueMember]
         private sbyte m_currentMode { set; get; }
 
         public override uint Signature { set; get; } = 0x5119eb06;
@@ -102,29 +109,12 @@ namespace HKX2
 
         public bool Equals(BSCyclicBlendTransitionGenerator? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_pBlenderGenerator is null && other.m_pBlenderGenerator is null) || (m_pBlenderGenerator is not null && other.m_pBlenderGenerator is not null && m_pBlenderGenerator.Equals((IHavokObject)other.m_pBlenderGenerator))) &&
-                   ((m_EventToFreezeBlendValue is null && other.m_EventToFreezeBlendValue is null) || (m_EventToFreezeBlendValue is not null && other.m_EventToFreezeBlendValue is not null && m_EventToFreezeBlendValue.Equals((IHavokObject)other.m_EventToFreezeBlendValue))) &&
-                   ((m_EventToCrossBlend is null && other.m_EventToCrossBlend is null) || (m_EventToCrossBlend is not null && other.m_EventToCrossBlend is not null && m_EventToCrossBlend.Equals((IHavokObject)other.m_EventToCrossBlend))) &&
-                   m_fBlendParameter.Equals(other.m_fBlendParameter) &&
-                   m_fTransitionDuration.Equals(other.m_fTransitionDuration) &&
-                   m_eBlendCurve.Equals(other.m_eBlendCurve) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_pBlenderGenerator);
-            hashcode.Add(m_EventToFreezeBlendValue);
-            hashcode.Add(m_EventToCrossBlend);
-            hashcode.Add(m_fBlendParameter);
-            hashcode.Add(m_fTransitionDuration);
-            hashcode.Add(m_eBlendCurve);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

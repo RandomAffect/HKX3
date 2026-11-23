@@ -26,22 +26,39 @@ namespace HKX2
     // m_poseMatchingUtility m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 232 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbPoseMatchingGenerator : hkbBlenderGenerator, IEquatable<hkbPoseMatchingGenerator?>
     {
+        [field: HavokValueMember]
         public Quaternion m_worldFromModelRotation { set; get; }
+        [field: HavokValueMember]
         public float m_blendSpeed { set; get; }
+        [field: HavokValueMember]
         public float m_minSpeedToSwitch { set; get; }
+        [field: HavokValueMember]
         public float m_minSwitchTimeNoError { set; get; }
+        [field: HavokValueMember]
         public float m_minSwitchTimeFullError { set; get; }
+        [field: HavokValueMember]
         public int m_startPlayingEventId { set; get; }
+        [field: HavokValueMember]
         public int m_startMatchingEventId { set; get; }
+        [field: HavokValueMember]
         public short m_rootBoneIndex { set; get; }
+        [field: HavokValueMember]
         public short m_otherBoneIndex { set; get; }
+        [field: HavokValueMember]
         public short m_anotherBoneIndex { set; get; }
+        [field: HavokValueMember]
         public short m_pelvisIndex { set; get; }
+        [field: HavokValueMember]
         public sbyte m_mode { set; get; }
+        [field: HavokValueMember]
         private int m_currentMatch { set; get; }
+        [field: HavokValueMember]
         private int m_bestMatch { set; get; }
+        [field: HavokValueMember]
         private float m_timeSinceBetterMatch { set; get; }
+        [field: HavokValueMember]
         private float m_error { set; get; }
+        [field: HavokValueMember]
         private bool m_resetCurrentMatchLocalTime { set; get; }
         private object? m_poseMatchingUtility { set; get; }
 
@@ -150,41 +167,12 @@ namespace HKX2
 
         public bool Equals(hkbPoseMatchingGenerator? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_worldFromModelRotation.Equals(other.m_worldFromModelRotation) &&
-                   m_blendSpeed.Equals(other.m_blendSpeed) &&
-                   m_minSpeedToSwitch.Equals(other.m_minSpeedToSwitch) &&
-                   m_minSwitchTimeNoError.Equals(other.m_minSwitchTimeNoError) &&
-                   m_minSwitchTimeFullError.Equals(other.m_minSwitchTimeFullError) &&
-                   m_startPlayingEventId.Equals(other.m_startPlayingEventId) &&
-                   m_startMatchingEventId.Equals(other.m_startMatchingEventId) &&
-                   m_rootBoneIndex.Equals(other.m_rootBoneIndex) &&
-                   m_otherBoneIndex.Equals(other.m_otherBoneIndex) &&
-                   m_anotherBoneIndex.Equals(other.m_anotherBoneIndex) &&
-                   m_pelvisIndex.Equals(other.m_pelvisIndex) &&
-                   m_mode.Equals(other.m_mode) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_worldFromModelRotation);
-            hashcode.Add(m_blendSpeed);
-            hashcode.Add(m_minSpeedToSwitch);
-            hashcode.Add(m_minSwitchTimeNoError);
-            hashcode.Add(m_minSwitchTimeFullError);
-            hashcode.Add(m_startPlayingEventId);
-            hashcode.Add(m_startMatchingEventId);
-            hashcode.Add(m_rootBoneIndex);
-            hashcode.Add(m_otherBoneIndex);
-            hashcode.Add(m_anotherBoneIndex);
-            hashcode.Add(m_pelvisIndex);
-            hashcode.Add(m_mode);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

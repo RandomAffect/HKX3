@@ -9,6 +9,7 @@ namespace HKX2
     // m_translation m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     public partial class hkpConvexTranslateShape : hkpConvexTransformShapeBase, IEquatable<hkpConvexTranslateShape?>
     {
+        [field: HavokValueMember]
         public Vector4 m_translation { set; get; }
 
         public override uint Signature { set; get; } = 0x5ba0a5f7;
@@ -44,19 +45,12 @@ namespace HKX2
 
         public bool Equals(hkpConvexTranslateShape? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_translation.Equals(other.m_translation) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_translation);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

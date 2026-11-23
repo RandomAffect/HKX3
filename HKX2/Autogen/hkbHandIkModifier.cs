@@ -13,7 +13,9 @@ namespace HKX2
     public partial class hkbHandIkModifier : hkbModifier, IEquatable<hkbHandIkModifier?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbHandIkModifierHand> m_hands { set; get; } = Array.Empty<hkbHandIkModifierHand>();
+        [field: HavokValueMember]
         public sbyte m_fadeInOutCurve { set; get; }
         private IList<object> m_internalHandData { set; get; } = Array.Empty<object>();
 
@@ -60,21 +62,12 @@ namespace HKX2
 
         public bool Equals(hkbHandIkModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_hands.SequenceEqual(other.m_hands) &&
-                   m_fadeInOutCurve.Equals(other.m_fadeInOutCurve) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_hands.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_fadeInOutCurve);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

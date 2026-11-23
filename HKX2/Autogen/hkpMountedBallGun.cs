@@ -9,6 +9,7 @@ namespace HKX2
     // m_position m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
     public partial class hkpMountedBallGun : hkpBallGun, IEquatable<hkpMountedBallGun?>
     {
+        [field: HavokValueMember]
         public Vector4 m_position { set; get; }
 
         public override uint Signature { set; get; } = 0x6791ffce;
@@ -44,19 +45,12 @@ namespace HKX2
 
         public bool Equals(hkpMountedBallGun? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_position.Equals(other.m_position) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_position);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

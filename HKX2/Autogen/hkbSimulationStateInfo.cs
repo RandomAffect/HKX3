@@ -8,6 +8,7 @@ namespace HKX2
     // m_simulationState m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: SimulationState
     public partial class hkbSimulationStateInfo : hkReferencedObject, IEquatable<hkbSimulationStateInfo?>
     {
+        [field: HavokValueMember]
         public byte m_simulationState { set; get; }
 
         public override uint Signature { set; get; } = 0xa40822b4;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkbSimulationStateInfo? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_simulationState.Equals(other.m_simulationState) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_simulationState);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

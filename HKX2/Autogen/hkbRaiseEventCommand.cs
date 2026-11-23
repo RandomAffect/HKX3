@@ -10,8 +10,11 @@ namespace HKX2
     // m_externalId m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 28 flags: FLAGS_NONE enum: 
     public partial class hkbRaiseEventCommand : hkReferencedObject, IEquatable<hkbRaiseEventCommand?>
     {
+        [field: HavokValueMember]
         public ulong m_characterId { set; get; }
+        [field: HavokValueMember]
         public bool m_global { set; get; }
+        [field: HavokValueMember]
         public int m_externalId { set; get; }
 
         public override uint Signature { set; get; } = 0xa0a7bf9c;
@@ -57,23 +60,12 @@ namespace HKX2
 
         public bool Equals(hkbRaiseEventCommand? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_characterId.Equals(other.m_characterId) &&
-                   m_global.Equals(other.m_global) &&
-                   m_externalId.Equals(other.m_externalId) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_characterId);
-            hashcode.Add(m_global);
-            hashcode.Add(m_externalId);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

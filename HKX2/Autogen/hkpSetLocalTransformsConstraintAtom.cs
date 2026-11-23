@@ -10,7 +10,9 @@ namespace HKX2
     // m_transformB m_class:  Type.TYPE_TRANSFORM Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkpSetLocalTransformsConstraintAtom : hkpConstraintAtom, IEquatable<hkpSetLocalTransformsConstraintAtom?>
     {
+        [field: HavokValueMember]
         public Matrix4x4 m_transformA { set; get; }
+        [field: HavokValueMember]
         public Matrix4x4 m_transformB { set; get; }
 
         public override uint Signature { set; get; } = 0x6e2a5198;
@@ -52,21 +54,12 @@ namespace HKX2
 
         public bool Equals(hkpSetLocalTransformsConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_transformA.Equals(other.m_transformA) &&
-                   m_transformB.Equals(other.m_transformB) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_transformA);
-            hashcode.Add(m_transformB);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

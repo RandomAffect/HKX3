@@ -10,8 +10,11 @@ namespace HKX2
     // m_padding m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 28 flags: FLAGS_NONE enum: 
     public partial class hkbCharacterInfo : hkReferencedObject, IEquatable<hkbCharacterInfo?>
     {
+        [field: HavokValueMember]
         public ulong m_characterId { set; get; }
+        [field: HavokValueMember]
         public byte m_event { set; get; }
+        [field: HavokValueMember]
         public int m_padding { set; get; }
 
         public override uint Signature { set; get; } = 0xd9709ff2;
@@ -57,23 +60,12 @@ namespace HKX2
 
         public bool Equals(hkbCharacterInfo? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_characterId.Equals(other.m_characterId) &&
-                   m_event.Equals(other.m_event) &&
-                   m_padding.Equals(other.m_padding) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_characterId);
-            hashcode.Add(m_event);
-            hashcode.Add(m_padding);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

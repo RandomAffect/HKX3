@@ -12,9 +12,13 @@ namespace HKX2
     public partial class hkbGetHandleOnBoneModifier : hkbModifier, IEquatable<hkbGetHandleOnBoneModifier?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbHandle? m_handleOut { set; get; }
+        [field: HavokValueMember]
         public string m_localFrameName { set; get; } = "";
+        [field: HavokValueMember]
         public short m_ragdollBoneIndex { set; get; }
+        [field: HavokValueMember]
         public short m_animationBoneIndex { set; get; }
 
         public override uint Signature { set; get; } = 0x50c34a17;
@@ -64,25 +68,12 @@ namespace HKX2
 
         public bool Equals(hkbGetHandleOnBoneModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_handleOut is null && other.m_handleOut is null) || (m_handleOut is not null && other.m_handleOut is not null && m_handleOut.Equals((IHavokObject)other.m_handleOut))) &&
-                   (m_localFrameName is null && other.m_localFrameName is null || m_localFrameName == other.m_localFrameName || m_localFrameName is null && other.m_localFrameName == "" || m_localFrameName == "" && other.m_localFrameName is null) &&
-                   m_ragdollBoneIndex.Equals(other.m_ragdollBoneIndex) &&
-                   m_animationBoneIndex.Equals(other.m_animationBoneIndex) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_handleOut);
-            hashcode.Add(m_localFrameName);
-            hashcode.Add(m_ragdollBoneIndex);
-            hashcode.Add(m_animationBoneIndex);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -18,12 +18,19 @@ namespace HKX2
     public partial class hkpGravityGun : hkpFirstPersonGun, IEquatable<hkpGravityGun?>
     {
         private IList<object> m_grabbedBodies { set; get; } = Array.Empty<object>();
+        [field: HavokValueMember]
         public int m_maxNumObjectsPicked { set; get; }
+        [field: HavokValueMember]
         public float m_maxMassOfObjectPicked { set; get; }
+        [field: HavokValueMember]
         public float m_maxDistOfObjectPicked { set; get; }
+        [field: HavokValueMember]
         public float m_impulseAppliedWhenObjectNotPicked { set; get; }
+        [field: HavokValueMember]
         public float m_throwVelocity { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_capturedObjectPosition { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_capturedObjectsOffset { set; get; }
 
         public override uint Signature { set; get; } = 0x5e2754cd;
@@ -89,31 +96,12 @@ namespace HKX2
 
         public bool Equals(hkpGravityGun? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_maxNumObjectsPicked.Equals(other.m_maxNumObjectsPicked) &&
-                   m_maxMassOfObjectPicked.Equals(other.m_maxMassOfObjectPicked) &&
-                   m_maxDistOfObjectPicked.Equals(other.m_maxDistOfObjectPicked) &&
-                   m_impulseAppliedWhenObjectNotPicked.Equals(other.m_impulseAppliedWhenObjectNotPicked) &&
-                   m_throwVelocity.Equals(other.m_throwVelocity) &&
-                   m_capturedObjectPosition.Equals(other.m_capturedObjectPosition) &&
-                   m_capturedObjectsOffset.Equals(other.m_capturedObjectsOffset) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_maxNumObjectsPicked);
-            hashcode.Add(m_maxMassOfObjectPicked);
-            hashcode.Add(m_maxDistOfObjectPicked);
-            hashcode.Add(m_impulseAppliedWhenObjectNotPicked);
-            hashcode.Add(m_throwVelocity);
-            hashcode.Add(m_capturedObjectPosition);
-            hashcode.Add(m_capturedObjectsOffset);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

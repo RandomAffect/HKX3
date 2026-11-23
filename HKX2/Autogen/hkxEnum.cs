@@ -11,6 +11,7 @@ namespace HKX2
     public partial class hkxEnum : hkReferencedObject, IEquatable<hkxEnum?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkxEnumItem> m_items { set; get; } = Array.Empty<hkxEnumItem>();
 
         public override uint Signature { set; get; } = 0xc4e1211;
@@ -46,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkxEnum? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_items.SequenceEqual(other.m_items) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_items.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

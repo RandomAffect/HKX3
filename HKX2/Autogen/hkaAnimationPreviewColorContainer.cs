@@ -10,6 +10,7 @@ namespace HKX2
     // m_previewColor m_class:  Type.TYPE_ARRAY Type.TYPE_UINT32 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkaAnimationPreviewColorContainer : hkReferencedObject, IEquatable<hkaAnimationPreviewColorContainer?>
     {
+        [field: HavokValueMember]
         public IList<uint> m_previewColor { set; get; } = Array.Empty<uint>();
 
         public override uint Signature { set; get; } = 0x4bc4c3e0;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkaAnimationPreviewColorContainer? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_previewColor.SequenceEqual(other.m_previewColor) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_previewColor.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

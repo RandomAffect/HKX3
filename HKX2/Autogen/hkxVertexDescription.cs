@@ -11,6 +11,7 @@ namespace HKX2
     public partial class hkxVertexDescription : IHavokObject, IEquatable<hkxVertexDescription?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkxVertexDescriptionElementDecl> m_decls { set; get; } = Array.Empty<hkxVertexDescriptionElementDecl>();
 
         public virtual uint Signature { set; get; } = 0x2df6313d;
@@ -42,17 +43,12 @@ namespace HKX2
 
         public bool Equals(hkxVertexDescription? other)
         {
-            return other is not null &&
-                   m_decls.SequenceEqual(other.m_decls) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_decls.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

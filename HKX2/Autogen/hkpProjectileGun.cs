@@ -14,8 +14,11 @@ namespace HKX2
     // m_destructionWorld m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 96 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpProjectileGun : hkpFirstPersonGun, IEquatable<hkpProjectileGun?>
     {
+        [field: HavokValueMember]
         public int m_maxProjectiles { set; get; }
+        [field: HavokValueMember]
         public float m_reloadTime { set; get; }
+        [field: HavokValueMember]
         private float m_reload { set; get; }
         private IList<object> m_projectiles { set; get; } = Array.Empty<object>();
         private object? m_world { set; get; }
@@ -76,21 +79,12 @@ namespace HKX2
 
         public bool Equals(hkpProjectileGun? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_maxProjectiles.Equals(other.m_maxProjectiles) &&
-                   m_reloadTime.Equals(other.m_reloadTime) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_maxProjectiles);
-            hashcode.Add(m_reloadTime);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

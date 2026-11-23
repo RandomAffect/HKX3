@@ -9,7 +9,9 @@ namespace HKX2
     // m_time m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 
     public partial class hkbGeneratorSyncInfoSyncPoint : IHavokObject, IEquatable<hkbGeneratorSyncInfoSyncPoint?>
     {
+        [field: HavokValueMember]
         public int m_id { set; get; }
+        [field: HavokValueMember]
         public float m_time { set; get; }
 
         public virtual uint Signature { set; get; } = 0xb597cf92;
@@ -45,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkbGeneratorSyncInfoSyncPoint? other)
         {
-            return other is not null &&
-                   m_id.Equals(other.m_id) &&
-                   m_time.Equals(other.m_time) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_id);
-            hashcode.Add(m_time);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

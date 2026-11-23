@@ -17,13 +17,20 @@ namespace HKX2
     // m_poseModelSpace m_class:  Type.TYPE_ARRAY Type.TYPE_QSTRANSFORM arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
     public partial class hkbCharacterAddedInfo : hkReferencedObject, IEquatable<hkbCharacterAddedInfo?>
     {
+        [field: HavokValueMember]
         public ulong m_characterId { set; get; }
+        [field: HavokValueMember]
         public string m_instanceName { set; get; } = "";
+        [field: HavokValueMember]
         public string m_templateName { set; get; } = "";
+        [field: HavokValueMember]
         public string m_fullPathToProject { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkaSkeleton? m_skeleton { set; get; }
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public Matrix4x4 m_worldFromModel { set; get; }
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public IList<Matrix4x4> m_poseModelSpace { set; get; } = Array.Empty<Matrix4x4>();
 
         public override uint Signature { set; get; } = 0x3544e182;
@@ -85,31 +92,12 @@ namespace HKX2
 
         public bool Equals(hkbCharacterAddedInfo? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_characterId.Equals(other.m_characterId) &&
-                   (m_instanceName is null && other.m_instanceName is null || m_instanceName == other.m_instanceName || m_instanceName is null && other.m_instanceName == "" || m_instanceName == "" && other.m_instanceName is null) &&
-                   (m_templateName is null && other.m_templateName is null || m_templateName == other.m_templateName || m_templateName is null && other.m_templateName == "" || m_templateName == "" && other.m_templateName is null) &&
-                   (m_fullPathToProject is null && other.m_fullPathToProject is null || m_fullPathToProject == other.m_fullPathToProject || m_fullPathToProject is null && other.m_fullPathToProject == "" || m_fullPathToProject == "" && other.m_fullPathToProject is null) &&
-                   ((m_skeleton is null && other.m_skeleton is null) || (m_skeleton is not null && other.m_skeleton is not null && m_skeleton.Equals((IHavokObject)other.m_skeleton))) &&
-                   m_worldFromModel.Equals(other.m_worldFromModel) &&
-                   m_poseModelSpace.SequenceEqual(other.m_poseModelSpace) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_characterId);
-            hashcode.Add(m_instanceName);
-            hashcode.Add(m_templateName);
-            hashcode.Add(m_fullPathToProject);
-            hashcode.Add(m_skeleton);
-            hashcode.Add(m_worldFromModel);
-            hashcode.Add(m_poseModelSpace.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

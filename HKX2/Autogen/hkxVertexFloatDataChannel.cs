@@ -11,7 +11,9 @@ namespace HKX2
     // m_dimensions m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 32 flags: FLAGS_NONE enum: VertexFloatDimensions
     public partial class hkxVertexFloatDataChannel : hkReferencedObject, IEquatable<hkxVertexFloatDataChannel?>
     {
+        [field: HavokValueMember]
         public IList<float> m_perVertexFloats { set; get; } = Array.Empty<float>();
+        [field: HavokValueMember]
         public byte m_dimensions { set; get; }
 
         public override uint Signature { set; get; } = 0xbeeb397c;
@@ -53,21 +55,12 @@ namespace HKX2
 
         public bool Equals(hkxVertexFloatDataChannel? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_perVertexFloats.SequenceEqual(other.m_perVertexFloats) &&
-                   m_dimensions.Equals(other.m_dimensions) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_perVertexFloats.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_dimensions);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

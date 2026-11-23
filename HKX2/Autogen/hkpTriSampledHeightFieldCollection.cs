@@ -16,10 +16,15 @@ namespace HKX2
     public partial class hkpTriSampledHeightFieldCollection : hkpShapeCollection, IEquatable<hkpTriSampledHeightFieldCollection?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpSampledHeightFieldShape? m_heightfield { set; get; }
+        [field: HavokValueMember]
         private int m_childSize { set; get; }
+        [field: HavokValueMember]
         public float m_radius { set; get; }
+        [field: HavokValueMember]
         public IList<ushort> m_weldingInfo { set; get; } = Array.Empty<ushort>();
+        [field: HavokValueMember]
         public Vector4 m_triangleExtrusion { set; get; }
 
         public override uint Signature { set; get; } = 0xc291ddde;
@@ -71,25 +76,12 @@ namespace HKX2
 
         public bool Equals(hkpTriSampledHeightFieldCollection? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_heightfield is null && other.m_heightfield is null) || (m_heightfield is not null && other.m_heightfield is not null && m_heightfield.Equals((IHavokObject)other.m_heightfield))) &&
-                   m_radius.Equals(other.m_radius) &&
-                   m_weldingInfo.SequenceEqual(other.m_weldingInfo) &&
-                   m_triangleExtrusion.Equals(other.m_triangleExtrusion) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_heightfield);
-            hashcode.Add(m_radius);
-            hashcode.Add(m_weldingInfo.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_triangleExtrusion);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

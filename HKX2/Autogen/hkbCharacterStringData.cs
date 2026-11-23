@@ -22,18 +22,31 @@ namespace HKX2
     // m_behaviorFilename m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 184 flags: FLAGS_NONE enum: 
     public partial class hkbCharacterStringData : hkReferencedObject, IEquatable<hkbCharacterStringData?>
     {
+        [field: HavokValueMember]
         public IList<string> m_deformableSkinNames { set; get; } = Array.Empty<string>();
+        [field: HavokValueMember]
         public IList<string> m_rigidSkinNames { set; get; } = Array.Empty<string>();
+        [field: HavokValueMember]
         public IList<string> m_animationNames { set; get; } = Array.Empty<string>();
+        [field: HavokValueMember]
         public IList<string> m_animationFilenames { set; get; } = Array.Empty<string>();
+        [field: HavokValueMember]
         public IList<string> m_characterPropertyNames { set; get; } = Array.Empty<string>();
+        [field: HavokValueMember]
         public IList<string> m_retargetingSkeletonMapperFilenames { set; get; } = Array.Empty<string>();
+        [field: HavokValueMember]
         public IList<string> m_lodNames { set; get; } = Array.Empty<string>();
+        [field: HavokValueMember]
         public IList<string> m_mirroredSyncPointSubstringsA { set; get; } = Array.Empty<string>();
+        [field: HavokValueMember]
         public IList<string> m_mirroredSyncPointSubstringsB { set; get; } = Array.Empty<string>();
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
+        [field: HavokValueMember]
         public string m_rigName { set; get; } = "";
+        [field: HavokValueMember]
         public string m_ragdollName { set; get; } = "";
+        [field: HavokValueMember]
         public string m_behaviorFilename { set; get; } = "";
 
         public override uint Signature { set; get; } = 0x655b42bc;
@@ -117,43 +130,12 @@ namespace HKX2
 
         public bool Equals(hkbCharacterStringData? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_deformableSkinNames.SequenceEqual(other.m_deformableSkinNames) &&
-                   m_rigidSkinNames.SequenceEqual(other.m_rigidSkinNames) &&
-                   m_animationNames.SequenceEqual(other.m_animationNames) &&
-                   m_animationFilenames.SequenceEqual(other.m_animationFilenames) &&
-                   m_characterPropertyNames.SequenceEqual(other.m_characterPropertyNames) &&
-                   m_retargetingSkeletonMapperFilenames.SequenceEqual(other.m_retargetingSkeletonMapperFilenames) &&
-                   m_lodNames.SequenceEqual(other.m_lodNames) &&
-                   m_mirroredSyncPointSubstringsA.SequenceEqual(other.m_mirroredSyncPointSubstringsA) &&
-                   m_mirroredSyncPointSubstringsB.SequenceEqual(other.m_mirroredSyncPointSubstringsB) &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   (m_rigName is null && other.m_rigName is null || m_rigName == other.m_rigName || m_rigName is null && other.m_rigName == "" || m_rigName == "" && other.m_rigName is null) &&
-                   (m_ragdollName is null && other.m_ragdollName is null || m_ragdollName == other.m_ragdollName || m_ragdollName is null && other.m_ragdollName == "" || m_ragdollName == "" && other.m_ragdollName is null) &&
-                   (m_behaviorFilename is null && other.m_behaviorFilename is null || m_behaviorFilename == other.m_behaviorFilename || m_behaviorFilename is null && other.m_behaviorFilename == "" || m_behaviorFilename == "" && other.m_behaviorFilename is null) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_deformableSkinNames.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_rigidSkinNames.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_animationNames.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_animationFilenames.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_characterPropertyNames.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_retargetingSkeletonMapperFilenames.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_lodNames.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_mirroredSyncPointSubstringsA.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_mirroredSyncPointSubstringsB.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_name);
-            hashcode.Add(m_rigName);
-            hashcode.Add(m_ragdollName);
-            hashcode.Add(m_behaviorFilename);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

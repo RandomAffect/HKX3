@@ -15,13 +15,21 @@ namespace HKX2
     // m_attachmentType m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 44 flags: FLAGS_NONE enum: AttachmentType
     public partial class hkbAttachmentSetup : hkReferencedObject, IEquatable<hkbAttachmentSetup?>
     {
+        [field: HavokValueMember]
         public float m_blendInTime { set; get; }
+        [field: HavokValueMember]
         public float m_moveAttacherFraction { set; get; }
+        [field: HavokValueMember]
         public float m_gain { set; get; }
+        [field: HavokValueMember]
         public float m_extrapolationTimeStep { set; get; }
+        [field: HavokValueMember]
         public float m_fixUpGain { set; get; }
+        [field: HavokValueMember]
         public float m_maxLinearDistance { set; get; }
+        [field: HavokValueMember]
         public float m_maxAngularDistance { set; get; }
+        [field: HavokValueMember]
         public sbyte m_attachmentType { set; get; }
 
         public override uint Signature { set; get; } = 0x774632b;
@@ -87,33 +95,12 @@ namespace HKX2
 
         public bool Equals(hkbAttachmentSetup? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_blendInTime.Equals(other.m_blendInTime) &&
-                   m_moveAttacherFraction.Equals(other.m_moveAttacherFraction) &&
-                   m_gain.Equals(other.m_gain) &&
-                   m_extrapolationTimeStep.Equals(other.m_extrapolationTimeStep) &&
-                   m_fixUpGain.Equals(other.m_fixUpGain) &&
-                   m_maxLinearDistance.Equals(other.m_maxLinearDistance) &&
-                   m_maxAngularDistance.Equals(other.m_maxAngularDistance) &&
-                   m_attachmentType.Equals(other.m_attachmentType) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_blendInTime);
-            hashcode.Add(m_moveAttacherFraction);
-            hashcode.Add(m_gain);
-            hashcode.Add(m_extrapolationTimeStep);
-            hashcode.Add(m_fixUpGain);
-            hashcode.Add(m_maxLinearDistance);
-            hashcode.Add(m_maxAngularDistance);
-            hashcode.Add(m_attachmentType);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

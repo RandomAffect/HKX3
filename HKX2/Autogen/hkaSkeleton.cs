@@ -17,14 +17,21 @@ namespace HKX2
     // m_localFrames m_class: hkaSkeletonLocalFrameOnBone Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 104 flags: FLAGS_NONE enum: 
     public partial class hkaSkeleton : hkReferencedObject, IEquatable<hkaSkeleton?>
     {
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
+        [field: HavokValueMember]
         public IList<short> m_parentIndices { set; get; } = Array.Empty<short>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkaBone> m_bones { set; get; } = Array.Empty<hkaBone>();
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public IList<Matrix4x4> m_referencePose { set; get; } = Array.Empty<Matrix4x4>();
+        [field: HavokValueMember]
         public IList<float> m_referenceFloats { set; get; } = Array.Empty<float>();
+        [field: HavokValueMember]
         public IList<string> m_floatSlots { set; get; } = Array.Empty<string>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkaSkeletonLocalFrameOnBone> m_localFrames { set; get; } = Array.Empty<hkaSkeletonLocalFrameOnBone>();
 
         public override uint Signature { set; get; } = 0x366e8220;
@@ -84,31 +91,12 @@ namespace HKX2
 
         public bool Equals(hkaSkeleton? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   m_parentIndices.SequenceEqual(other.m_parentIndices) &&
-                   m_bones.SequenceEqual(other.m_bones) &&
-                   m_referencePose.SequenceEqual(other.m_referencePose) &&
-                   m_referenceFloats.SequenceEqual(other.m_referenceFloats) &&
-                   m_floatSlots.SequenceEqual(other.m_floatSlots) &&
-                   m_localFrames.SequenceEqual(other.m_localFrames) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_name);
-            hashcode.Add(m_parentIndices.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_bones.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_referencePose.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_referenceFloats.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_floatSlots.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_localFrames.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -12,8 +12,10 @@ namespace HKX2
     public partial class hkbBehaviorGraphInternalState : hkReferencedObject, IEquatable<hkbBehaviorGraphInternalState?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkbNodeInternalStateInfo> m_nodeInternalStateInfos { set; get; } = Array.Empty<hkbNodeInternalStateInfo>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbVariableValueSet? m_variableValueSet { set; get; }
 
         public override uint Signature { set; get; } = 0x8699b6eb;
@@ -53,21 +55,12 @@ namespace HKX2
 
         public bool Equals(hkbBehaviorGraphInternalState? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_nodeInternalStateInfos.SequenceEqual(other.m_nodeInternalStateInfos) &&
-                   ((m_variableValueSet is null && other.m_variableValueSet is null) || (m_variableValueSet is not null && other.m_variableValueSet is not null && m_variableValueSet.Equals((IHavokObject)other.m_variableValueSet))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_nodeInternalStateInfos.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_variableValueSet);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

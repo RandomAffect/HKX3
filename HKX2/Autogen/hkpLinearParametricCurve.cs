@@ -15,10 +15,15 @@ namespace HKX2
     // m_distance m_class:  Type.TYPE_ARRAY Type.TYPE_REAL arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     public partial class hkpLinearParametricCurve : hkpParametricCurve, IEquatable<hkpLinearParametricCurve?>
     {
+        [field: HavokValueMember]
         public float m_smoothingFactor { set; get; }
+        [field: HavokValueMember]
         public bool m_closedLoop { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_dirNotParallelToTangentAlongWholePath { set; get; }
+        [field: HavokValueMember]
         public IList<Vector4> m_points { set; get; } = Array.Empty<Vector4>();
+        [field: HavokValueMember]
         public IList<float> m_distance { set; get; } = Array.Empty<float>();
 
         public override uint Signature { set; get; } = 0xd7b3be03;
@@ -72,27 +77,12 @@ namespace HKX2
 
         public bool Equals(hkpLinearParametricCurve? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_smoothingFactor.Equals(other.m_smoothingFactor) &&
-                   m_closedLoop.Equals(other.m_closedLoop) &&
-                   m_dirNotParallelToTangentAlongWholePath.Equals(other.m_dirNotParallelToTangentAlongWholePath) &&
-                   m_points.SequenceEqual(other.m_points) &&
-                   m_distance.SequenceEqual(other.m_distance) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_smoothingFactor);
-            hashcode.Add(m_closedLoop);
-            hashcode.Add(m_dirNotParallelToTangentAlongWholePath);
-            hashcode.Add(m_points.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_distance.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

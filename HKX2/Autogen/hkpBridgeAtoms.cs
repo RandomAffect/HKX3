@@ -9,6 +9,7 @@ namespace HKX2
     public partial class hkpBridgeAtoms : IHavokObject, IEquatable<hkpBridgeAtoms?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpBridgeConstraintAtom m_bridgeAtom { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0xde152a4d;
@@ -40,17 +41,12 @@ namespace HKX2
 
         public bool Equals(hkpBridgeAtoms? other)
         {
-            return other is not null &&
-                   ((m_bridgeAtom is null && other.m_bridgeAtom is null) || (m_bridgeAtom is not null && other.m_bridgeAtom is not null && m_bridgeAtom.Equals((IHavokObject)other.m_bridgeAtom))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_bridgeAtom);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -17,14 +17,23 @@ namespace HKX2
     // m_extents m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 
     public partial class hkpSampledHeightFieldShape : hkpHeightFieldShape, IEquatable<hkpSampledHeightFieldShape?>
     {
+        [field: HavokValueMember]
         public int m_xRes { set; get; }
+        [field: HavokValueMember]
         public int m_zRes { set; get; }
+        [field: HavokValueMember]
         public float m_heightCenter { set; get; }
+        [field: HavokValueMember]
         public bool m_useProjectionBasedHeight { set; get; }
+        [field: HavokValueMember]
         public byte m_heightfieldType { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_intToFloatScale { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_floatToIntScale { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_floatToIntOffsetFloorCorrected { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_extents { set; get; }
 
         public override uint Signature { set; get; } = 0x11213421;
@@ -94,35 +103,12 @@ namespace HKX2
 
         public bool Equals(hkpSampledHeightFieldShape? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_xRes.Equals(other.m_xRes) &&
-                   m_zRes.Equals(other.m_zRes) &&
-                   m_heightCenter.Equals(other.m_heightCenter) &&
-                   m_useProjectionBasedHeight.Equals(other.m_useProjectionBasedHeight) &&
-                   m_heightfieldType.Equals(other.m_heightfieldType) &&
-                   m_intToFloatScale.Equals(other.m_intToFloatScale) &&
-                   m_floatToIntScale.Equals(other.m_floatToIntScale) &&
-                   m_floatToIntOffsetFloorCorrected.Equals(other.m_floatToIntOffsetFloorCorrected) &&
-                   m_extents.Equals(other.m_extents) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_xRes);
-            hashcode.Add(m_zRes);
-            hashcode.Add(m_heightCenter);
-            hashcode.Add(m_useProjectionBasedHeight);
-            hashcode.Add(m_heightfieldType);
-            hashcode.Add(m_intToFloatScale);
-            hashcode.Add(m_floatToIntScale);
-            hashcode.Add(m_floatToIntOffsetFloorCorrected);
-            hashcode.Add(m_extents);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

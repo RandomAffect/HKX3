@@ -21,18 +21,31 @@ namespace HKX2
     // m_ankleIndex m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkbFootIkDriverInfoLeg : IHavokObject, IEquatable<hkbFootIkDriverInfoLeg?>
     {
+        [field: HavokValueMember]
         private Quaternion m_prevAnkleRotLS { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_kneeAxisLS { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_footEndLS { set; get; }
+        [field: HavokValueMember]
         public float m_footPlantedAnkleHeightMS { set; get; }
+        [field: HavokValueMember]
         public float m_footRaisedAnkleHeightMS { set; get; }
+        [field: HavokValueMember]
         public float m_maxAnkleHeightMS { set; get; }
+        [field: HavokValueMember]
         public float m_minAnkleHeightMS { set; get; }
+        [field: HavokValueMember]
         public float m_maxKneeAngleDegrees { set; get; }
+        [field: HavokValueMember]
         public float m_minKneeAngleDegrees { set; get; }
+        [field: HavokValueMember]
         public float m_maxAnkleAngleDegrees { set; get; }
+        [field: HavokValueMember]
         public short m_hipIndex { set; get; }
+        [field: HavokValueMember]
         public short m_kneeIndex { set; get; }
+        [field: HavokValueMember]
         public short m_ankleIndex { set; get; }
 
         public virtual uint Signature { set; get; } = 0x224b18d1;
@@ -114,39 +127,12 @@ namespace HKX2
 
         public bool Equals(hkbFootIkDriverInfoLeg? other)
         {
-            return other is not null &&
-                   m_kneeAxisLS.Equals(other.m_kneeAxisLS) &&
-                   m_footEndLS.Equals(other.m_footEndLS) &&
-                   m_footPlantedAnkleHeightMS.Equals(other.m_footPlantedAnkleHeightMS) &&
-                   m_footRaisedAnkleHeightMS.Equals(other.m_footRaisedAnkleHeightMS) &&
-                   m_maxAnkleHeightMS.Equals(other.m_maxAnkleHeightMS) &&
-                   m_minAnkleHeightMS.Equals(other.m_minAnkleHeightMS) &&
-                   m_maxKneeAngleDegrees.Equals(other.m_maxKneeAngleDegrees) &&
-                   m_minKneeAngleDegrees.Equals(other.m_minKneeAngleDegrees) &&
-                   m_maxAnkleAngleDegrees.Equals(other.m_maxAnkleAngleDegrees) &&
-                   m_hipIndex.Equals(other.m_hipIndex) &&
-                   m_kneeIndex.Equals(other.m_kneeIndex) &&
-                   m_ankleIndex.Equals(other.m_ankleIndex) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_kneeAxisLS);
-            hashcode.Add(m_footEndLS);
-            hashcode.Add(m_footPlantedAnkleHeightMS);
-            hashcode.Add(m_footRaisedAnkleHeightMS);
-            hashcode.Add(m_maxAnkleHeightMS);
-            hashcode.Add(m_minAnkleHeightMS);
-            hashcode.Add(m_maxKneeAngleDegrees);
-            hashcode.Add(m_minKneeAngleDegrees);
-            hashcode.Add(m_maxAnkleAngleDegrees);
-            hashcode.Add(m_hipIndex);
-            hashcode.Add(m_kneeIndex);
-            hashcode.Add(m_ankleIndex);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

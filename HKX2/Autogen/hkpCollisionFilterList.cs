@@ -11,6 +11,7 @@ namespace HKX2
     public partial class hkpCollisionFilterList : hkpCollisionFilter, IEquatable<hkpCollisionFilterList?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkpCollisionFilter> m_collisionFilters { set; get; } = Array.Empty<hkpCollisionFilter>();
 
         public override uint Signature { set; get; } = 0x2603bf04;
@@ -46,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkpCollisionFilterList? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_collisionFilters.SequenceEqual(other.m_collisionFilters) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_collisionFilters.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

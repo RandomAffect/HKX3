@@ -12,10 +12,15 @@ namespace HKX2
     // m_numElements m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 12 flags: FLAGS_NONE enum: 
     public partial class hkxVertexDescriptionElementDecl : IHavokObject, IEquatable<hkxVertexDescriptionElementDecl?>
     {
+        [field: HavokValueMember]
         public uint m_byteOffset { set; get; }
+        [field: HavokValueMember]
         public ushort m_type { set; get; }
+        [field: HavokValueMember]
         public ushort m_usage { set; get; }
+        [field: HavokValueMember]
         public uint m_byteStride { set; get; }
+        [field: HavokValueMember]
         public byte m_numElements { set; get; }
 
         public virtual uint Signature { set; get; } = 0x483a429b;
@@ -65,25 +70,12 @@ namespace HKX2
 
         public bool Equals(hkxVertexDescriptionElementDecl? other)
         {
-            return other is not null &&
-                   m_byteOffset.Equals(other.m_byteOffset) &&
-                   m_type.Equals(other.m_type) &&
-                   m_usage.Equals(other.m_usage) &&
-                   m_byteStride.Equals(other.m_byteStride) &&
-                   m_numElements.Equals(other.m_numElements) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_byteOffset);
-            hashcode.Add(m_type);
-            hashcode.Add(m_usage);
-            hashcode.Add(m_byteStride);
-            hashcode.Add(m_numElements);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

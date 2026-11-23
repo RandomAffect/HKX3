@@ -17,14 +17,23 @@ namespace HKX2
     // m_invertResult m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 178 flags: FLAGS_NONE enum: 
     public partial class hkbCombineTransformsModifier : hkbModifier, IEquatable<hkbCombineTransformsModifier?>
     {
+        [field: HavokValueMember]
         public Vector4 m_translationOut { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_rotationOut { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_leftTranslation { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_leftRotation { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_rightTranslation { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_rightRotation { set; get; }
+        [field: HavokValueMember]
         public bool m_invertLeftTransform { set; get; }
+        [field: HavokValueMember]
         public bool m_invertRightTransform { set; get; }
+        [field: HavokValueMember]
         public bool m_invertResult { set; get; }
 
         public override uint Signature { set; get; } = 0xfd1f0b79;
@@ -94,35 +103,12 @@ namespace HKX2
 
         public bool Equals(hkbCombineTransformsModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_translationOut.Equals(other.m_translationOut) &&
-                   m_rotationOut.Equals(other.m_rotationOut) &&
-                   m_leftTranslation.Equals(other.m_leftTranslation) &&
-                   m_leftRotation.Equals(other.m_leftRotation) &&
-                   m_rightTranslation.Equals(other.m_rightTranslation) &&
-                   m_rightRotation.Equals(other.m_rightRotation) &&
-                   m_invertLeftTransform.Equals(other.m_invertLeftTransform) &&
-                   m_invertRightTransform.Equals(other.m_invertRightTransform) &&
-                   m_invertResult.Equals(other.m_invertResult) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_translationOut);
-            hashcode.Add(m_rotationOut);
-            hashcode.Add(m_leftTranslation);
-            hashcode.Add(m_leftRotation);
-            hashcode.Add(m_rightTranslation);
-            hashcode.Add(m_rightRotation);
-            hashcode.Add(m_invertLeftTransform);
-            hashcode.Add(m_invertRightTransform);
-            hashcode.Add(m_invertResult);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

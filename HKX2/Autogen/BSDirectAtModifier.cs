@@ -33,28 +33,50 @@ namespace HKX2
     // m_boneChainIndices m_class:  Type.TYPE_ARRAY Type.TYPE_VOID arrSize: 0 offset: 208 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BSDirectAtModifier : hkbModifier, IEquatable<BSDirectAtModifier?>
     {
+        [field: HavokValueMember]
         public bool m_directAtTarget { set; get; }
+        [field: HavokValueMember]
         public short m_sourceBoneIndex { set; get; }
+        [field: HavokValueMember]
         public short m_startBoneIndex { set; get; }
+        [field: HavokValueMember]
         public short m_endBoneIndex { set; get; }
+        [field: HavokValueMember]
         public float m_limitHeadingDegrees { set; get; }
+        [field: HavokValueMember]
         public float m_limitPitchDegrees { set; get; }
+        [field: HavokValueMember]
         public float m_offsetHeadingDegrees { set; get; }
+        [field: HavokValueMember]
         public float m_offsetPitchDegrees { set; get; }
+        [field: HavokValueMember]
         public float m_onGain { set; get; }
+        [field: HavokValueMember]
         public float m_offGain { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_targetLocation { set; get; }
+        [field: HavokValueMember]
         public uint m_userInfo { set; get; }
+        [field: HavokValueMember]
         public bool m_directAtCamera { set; get; }
+        [field: HavokValueMember]
         public float m_directAtCameraX { set; get; }
+        [field: HavokValueMember]
         public float m_directAtCameraY { set; get; }
+        [field: HavokValueMember]
         public float m_directAtCameraZ { set; get; }
+        [field: HavokValueMember]
         public bool m_active { set; get; }
+        [field: HavokValueMember]
         public float m_currentHeadingOffset { set; get; }
+        [field: HavokValueMember]
         public float m_currentPitchOffset { set; get; }
+        [field: HavokValueMember]
         private float m_timeStep { set; get; }
         private object? m_pSkeletonMemory { set; get; }
+        [field: HavokValueMember]
         private bool m_hasTarget { set; get; }
+        [field: HavokValueMember]
         private Vector4 m_directAtTargetLocation { set; get; }
         private IList<object> m_boneChainIndices { set; get; } = Array.Empty<object>();
 
@@ -193,55 +215,12 @@ namespace HKX2
 
         public bool Equals(BSDirectAtModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_directAtTarget.Equals(other.m_directAtTarget) &&
-                   m_sourceBoneIndex.Equals(other.m_sourceBoneIndex) &&
-                   m_startBoneIndex.Equals(other.m_startBoneIndex) &&
-                   m_endBoneIndex.Equals(other.m_endBoneIndex) &&
-                   m_limitHeadingDegrees.Equals(other.m_limitHeadingDegrees) &&
-                   m_limitPitchDegrees.Equals(other.m_limitPitchDegrees) &&
-                   m_offsetHeadingDegrees.Equals(other.m_offsetHeadingDegrees) &&
-                   m_offsetPitchDegrees.Equals(other.m_offsetPitchDegrees) &&
-                   m_onGain.Equals(other.m_onGain) &&
-                   m_offGain.Equals(other.m_offGain) &&
-                   m_targetLocation.Equals(other.m_targetLocation) &&
-                   m_userInfo.Equals(other.m_userInfo) &&
-                   m_directAtCamera.Equals(other.m_directAtCamera) &&
-                   m_directAtCameraX.Equals(other.m_directAtCameraX) &&
-                   m_directAtCameraY.Equals(other.m_directAtCameraY) &&
-                   m_directAtCameraZ.Equals(other.m_directAtCameraZ) &&
-                   m_active.Equals(other.m_active) &&
-                   m_currentHeadingOffset.Equals(other.m_currentHeadingOffset) &&
-                   m_currentPitchOffset.Equals(other.m_currentPitchOffset) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_directAtTarget);
-            hashcode.Add(m_sourceBoneIndex);
-            hashcode.Add(m_startBoneIndex);
-            hashcode.Add(m_endBoneIndex);
-            hashcode.Add(m_limitHeadingDegrees);
-            hashcode.Add(m_limitPitchDegrees);
-            hashcode.Add(m_offsetHeadingDegrees);
-            hashcode.Add(m_offsetPitchDegrees);
-            hashcode.Add(m_onGain);
-            hashcode.Add(m_offGain);
-            hashcode.Add(m_targetLocation);
-            hashcode.Add(m_userInfo);
-            hashcode.Add(m_directAtCamera);
-            hashcode.Add(m_directAtCameraX);
-            hashcode.Add(m_directAtCameraY);
-            hashcode.Add(m_directAtCameraZ);
-            hashcode.Add(m_active);
-            hashcode.Add(m_currentHeadingOffset);
-            hashcode.Add(m_currentPitchOffset);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

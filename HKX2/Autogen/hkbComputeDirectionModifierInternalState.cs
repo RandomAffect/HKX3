@@ -12,9 +12,13 @@ namespace HKX2
     // m_computedOutput m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
     public partial class hkbComputeDirectionModifierInternalState : hkReferencedObject, IEquatable<hkbComputeDirectionModifierInternalState?>
     {
+        [field: HavokValueMember]
         public Vector4 m_pointOut { set; get; }
+        [field: HavokValueMember]
         public float m_groundAngleOut { set; get; }
+        [field: HavokValueMember]
         public float m_upAngleOut { set; get; }
+        [field: HavokValueMember]
         public bool m_computedOutput { set; get; }
 
         public override uint Signature { set; get; } = 0x6ac054d7;
@@ -64,25 +68,12 @@ namespace HKX2
 
         public bool Equals(hkbComputeDirectionModifierInternalState? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_pointOut.Equals(other.m_pointOut) &&
-                   m_groundAngleOut.Equals(other.m_groundAngleOut) &&
-                   m_upAngleOut.Equals(other.m_upAngleOut) &&
-                   m_computedOutput.Equals(other.m_computedOutput) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_pointOut);
-            hashcode.Add(m_groundAngleOut);
-            hashcode.Add(m_upAngleOut);
-            hashcode.Add(m_computedOutput);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

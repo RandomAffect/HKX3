@@ -24,21 +24,35 @@ namespace HKX2
     public partial class hkbGeneratorTransitionEffect : hkbTransitionEffect, IEquatable<hkbGeneratorTransitionEffect?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbGenerator? m_transitionGenerator { set; get; }
+        [field: HavokValueMember]
         public float m_blendInDuration { set; get; }
+        [field: HavokValueMember]
         public float m_blendOutDuration { set; get; }
+        [field: HavokValueMember]
         public bool m_syncToGeneratorStartTime { set; get; }
         private object? m_fromGenerator { set; get; }
         private object? m_toGenerator { set; get; }
+        [field: HavokValueMember]
         private float m_timeInTransition { set; get; }
+        [field: HavokValueMember]
         private float m_duration { set; get; }
+        [field: HavokValueMember]
         private float m_effectiveBlendInDuration { set; get; }
+        [field: HavokValueMember]
         private float m_effectiveBlendOutDuration { set; get; }
+        [field: HavokValueMember]
         private sbyte m_toGeneratorState { set; get; }
+        [field: HavokValueMember]
         private bool m_echoTransitionGenerator { set; get; }
+        [field: HavokValueMember]
         private bool m_echoToGenerator { set; get; }
+        [field: HavokValueMember]
         private bool m_justActivated { set; get; }
+        [field: HavokValueMember]
         private bool m_updateActiveNodes { set; get; }
+        [field: HavokValueMember]
         private sbyte m_stage { set; get; }
 
         public override uint Signature { set; get; } = 0x5f771b12;
@@ -138,25 +152,12 @@ namespace HKX2
 
         public bool Equals(hkbGeneratorTransitionEffect? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_transitionGenerator is null && other.m_transitionGenerator is null) || (m_transitionGenerator is not null && other.m_transitionGenerator is not null && m_transitionGenerator.Equals((IHavokObject)other.m_transitionGenerator))) &&
-                   m_blendInDuration.Equals(other.m_blendInDuration) &&
-                   m_blendOutDuration.Equals(other.m_blendOutDuration) &&
-                   m_syncToGeneratorStartTime.Equals(other.m_syncToGeneratorStartTime) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_transitionGenerator);
-            hashcode.Add(m_blendInDuration);
-            hashcode.Add(m_blendOutDuration);
-            hashcode.Add(m_syncToGeneratorStartTime);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

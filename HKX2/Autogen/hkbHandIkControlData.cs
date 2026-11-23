@@ -20,18 +20,30 @@ namespace HKX2
     // m_fixUp m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 81 flags: FLAGS_NONE enum: 
     public partial class hkbHandIkControlData : IHavokObject, IEquatable<hkbHandIkControlData?>
     {
+        [field: HavokValueMember]
         public Vector4 m_targetPosition { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_targetRotation { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_targetNormal { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbHandle? m_targetHandle { set; get; }
+        [field: HavokValueMember]
         public float m_transformOnFraction { set; get; }
+        [field: HavokValueMember]
         public float m_normalOnFraction { set; get; }
+        [field: HavokValueMember]
         public float m_fadeInDuration { set; get; }
+        [field: HavokValueMember]
         public float m_fadeOutDuration { set; get; }
+        [field: HavokValueMember]
         public float m_extrapolationTimeStep { set; get; }
+        [field: HavokValueMember]
         public float m_handleChangeSpeed { set; get; }
+        [field: HavokValueMember]
         public sbyte m_handleChangeMode { set; get; }
+        [field: HavokValueMember]
         public bool m_fixUp { set; get; }
 
         public virtual uint Signature { set; get; } = 0xd72b8d17;
@@ -109,39 +121,12 @@ namespace HKX2
 
         public bool Equals(hkbHandIkControlData? other)
         {
-            return other is not null &&
-                   m_targetPosition.Equals(other.m_targetPosition) &&
-                   m_targetRotation.Equals(other.m_targetRotation) &&
-                   m_targetNormal.Equals(other.m_targetNormal) &&
-                   ((m_targetHandle is null && other.m_targetHandle is null) || (m_targetHandle is not null && other.m_targetHandle is not null && m_targetHandle.Equals((IHavokObject)other.m_targetHandle))) &&
-                   m_transformOnFraction.Equals(other.m_transformOnFraction) &&
-                   m_normalOnFraction.Equals(other.m_normalOnFraction) &&
-                   m_fadeInDuration.Equals(other.m_fadeInDuration) &&
-                   m_fadeOutDuration.Equals(other.m_fadeOutDuration) &&
-                   m_extrapolationTimeStep.Equals(other.m_extrapolationTimeStep) &&
-                   m_handleChangeSpeed.Equals(other.m_handleChangeSpeed) &&
-                   m_handleChangeMode.Equals(other.m_handleChangeMode) &&
-                   m_fixUp.Equals(other.m_fixUp) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_targetPosition);
-            hashcode.Add(m_targetRotation);
-            hashcode.Add(m_targetNormal);
-            hashcode.Add(m_targetHandle);
-            hashcode.Add(m_transformOnFraction);
-            hashcode.Add(m_normalOnFraction);
-            hashcode.Add(m_fadeInDuration);
-            hashcode.Add(m_fadeOutDuration);
-            hashcode.Add(m_extrapolationTimeStep);
-            hashcode.Add(m_handleChangeSpeed);
-            hashcode.Add(m_handleChangeMode);
-            hashcode.Add(m_fixUp);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

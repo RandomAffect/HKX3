@@ -10,9 +10,12 @@ namespace HKX2
     // m_value m_class: hkpPropertyValue Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkpProperty : IHavokObject, IEquatable<hkpProperty?>
     {
+        [field: HavokValueMember]
         public uint m_key { set; get; }
+        [field: HavokValueMember]
         public uint m_alignmentPadding { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpPropertyValue m_value { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0x9ce308e9;
@@ -52,21 +55,12 @@ namespace HKX2
 
         public bool Equals(hkpProperty? other)
         {
-            return other is not null &&
-                   m_key.Equals(other.m_key) &&
-                   m_alignmentPadding.Equals(other.m_alignmentPadding) &&
-                   ((m_value is null && other.m_value is null) || (m_value is not null && other.m_value is not null && m_value.Equals((IHavokObject)other.m_value))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_key);
-            hashcode.Add(m_alignmentPadding);
-            hashcode.Add(m_value);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

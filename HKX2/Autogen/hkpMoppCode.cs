@@ -13,8 +13,11 @@ namespace HKX2
     public partial class hkpMoppCode : hkReferencedObject, IEquatable<hkpMoppCode?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpMoppCodeCodeInfo m_info { set; get; } = new();
+        [field: HavokValueMember]
         public IList<byte> m_data { set; get; } = Array.Empty<byte>();
+        [field: HavokValueMember]
         public sbyte m_buildType { set; get; }
 
         public override uint Signature { set; get; } = 0x924c2661;
@@ -60,23 +63,12 @@ namespace HKX2
 
         public bool Equals(hkpMoppCode? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_info is null && other.m_info is null) || (m_info is not null && other.m_info is not null && m_info.Equals((IHavokObject)other.m_info))) &&
-                   m_data.SequenceEqual(other.m_data) &&
-                   m_buildType.Equals(other.m_buildType) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_info);
-            hashcode.Add(m_data.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_buildType);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

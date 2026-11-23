@@ -19,17 +19,29 @@ namespace HKX2
     // m_ankleOrientationGain m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 44 flags: FLAGS_NONE enum: 
     public partial class hkbFootIkGains : IHavokObject, IEquatable<hkbFootIkGains?>
     {
+        [field: HavokValueMember]
         public float m_onOffGain { set; get; }
+        [field: HavokValueMember]
         public float m_groundAscendingGain { set; get; }
+        [field: HavokValueMember]
         public float m_groundDescendingGain { set; get; }
+        [field: HavokValueMember]
         public float m_footPlantedGain { set; get; }
+        [field: HavokValueMember]
         public float m_footRaisedGain { set; get; }
+        [field: HavokValueMember]
         public float m_footUnlockGain { set; get; }
+        [field: HavokValueMember]
         public float m_worldFromModelFeedbackGain { set; get; }
+        [field: HavokValueMember]
         public float m_errorUpDownBias { set; get; }
+        [field: HavokValueMember]
         public float m_alignWorldFromModelGain { set; get; }
+        [field: HavokValueMember]
         public float m_hipOrientationGain { set; get; }
+        [field: HavokValueMember]
         public float m_maxKneeAngleDifference { set; get; }
+        [field: HavokValueMember]
         public float m_ankleOrientationGain { set; get; }
 
         public virtual uint Signature { set; get; } = 0xa681b7f0;
@@ -105,39 +117,12 @@ namespace HKX2
 
         public bool Equals(hkbFootIkGains? other)
         {
-            return other is not null &&
-                   m_onOffGain.Equals(other.m_onOffGain) &&
-                   m_groundAscendingGain.Equals(other.m_groundAscendingGain) &&
-                   m_groundDescendingGain.Equals(other.m_groundDescendingGain) &&
-                   m_footPlantedGain.Equals(other.m_footPlantedGain) &&
-                   m_footRaisedGain.Equals(other.m_footRaisedGain) &&
-                   m_footUnlockGain.Equals(other.m_footUnlockGain) &&
-                   m_worldFromModelFeedbackGain.Equals(other.m_worldFromModelFeedbackGain) &&
-                   m_errorUpDownBias.Equals(other.m_errorUpDownBias) &&
-                   m_alignWorldFromModelGain.Equals(other.m_alignWorldFromModelGain) &&
-                   m_hipOrientationGain.Equals(other.m_hipOrientationGain) &&
-                   m_maxKneeAngleDifference.Equals(other.m_maxKneeAngleDifference) &&
-                   m_ankleOrientationGain.Equals(other.m_ankleOrientationGain) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_onOffGain);
-            hashcode.Add(m_groundAscendingGain);
-            hashcode.Add(m_groundDescendingGain);
-            hashcode.Add(m_footPlantedGain);
-            hashcode.Add(m_footRaisedGain);
-            hashcode.Add(m_footUnlockGain);
-            hashcode.Add(m_worldFromModelFeedbackGain);
-            hashcode.Add(m_errorUpDownBias);
-            hashcode.Add(m_alignWorldFromModelGain);
-            hashcode.Add(m_hipOrientationGain);
-            hashcode.Add(m_maxKneeAngleDifference);
-            hashcode.Add(m_ankleOrientationGain);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

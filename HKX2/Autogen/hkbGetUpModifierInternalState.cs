@@ -10,8 +10,11 @@ namespace HKX2
     // m_initNextModify m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 
     public partial class hkbGetUpModifierInternalState : hkReferencedObject, IEquatable<hkbGetUpModifierInternalState?>
     {
+        [field: HavokValueMember]
         public float m_timeSinceBegin { set; get; }
+        [field: HavokValueMember]
         public float m_timeStep { set; get; }
+        [field: HavokValueMember]
         public bool m_initNextModify { set; get; }
 
         public override uint Signature { set; get; } = 0xd84cad4a;
@@ -57,23 +60,12 @@ namespace HKX2
 
         public bool Equals(hkbGetUpModifierInternalState? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_timeSinceBegin.Equals(other.m_timeSinceBegin) &&
-                   m_timeStep.Equals(other.m_timeStep) &&
-                   m_initNextModify.Equals(other.m_initNextModify) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_timeSinceBegin);
-            hashcode.Add(m_timeStep);
-            hashcode.Add(m_initNextModify);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

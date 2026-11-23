@@ -16,13 +16,21 @@ namespace HKX2
     // m_pSkeletonMemory m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 112 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BSLimbIKModifier : hkbModifier, IEquatable<BSLimbIKModifier?>
     {
+        [field: HavokValueMember]
         public float m_limitAngleDegrees { set; get; }
+        [field: HavokValueMember]
         private float m_currentAngle { set; get; }
+        [field: HavokValueMember]
         public short m_startBoneIndex { set; get; }
+        [field: HavokValueMember]
         public short m_endBoneIndex { set; get; }
+        [field: HavokValueMember]
         public float m_gain { set; get; }
+        [field: HavokValueMember]
         public float m_boneRadius { set; get; }
+        [field: HavokValueMember]
         public float m_castOffset { set; get; }
+        [field: HavokValueMember]
         private float m_timeStep { set; get; }
         private object? m_pSkeletonMemory { set; get; }
 
@@ -93,29 +101,12 @@ namespace HKX2
 
         public bool Equals(BSLimbIKModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_limitAngleDegrees.Equals(other.m_limitAngleDegrees) &&
-                   m_startBoneIndex.Equals(other.m_startBoneIndex) &&
-                   m_endBoneIndex.Equals(other.m_endBoneIndex) &&
-                   m_gain.Equals(other.m_gain) &&
-                   m_boneRadius.Equals(other.m_boneRadius) &&
-                   m_castOffset.Equals(other.m_castOffset) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_limitAngleDegrees);
-            hashcode.Add(m_startBoneIndex);
-            hashcode.Add(m_endBoneIndex);
-            hashcode.Add(m_gain);
-            hashcode.Add(m_boneRadius);
-            hashcode.Add(m_castOffset);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

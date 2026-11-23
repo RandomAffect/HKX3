@@ -10,8 +10,11 @@ namespace HKX2
     // m_damping m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkpLinSoftConstraintAtom : hkpConstraintAtom, IEquatable<hkpLinSoftConstraintAtom?>
     {
+        [field: HavokValueMember]
         public byte m_axisIndex { set; get; }
+        [field: HavokValueMember]
         public float m_tau { set; get; }
+        [field: HavokValueMember]
         public float m_damping { set; get; }
 
         public override uint Signature { set; get; } = 0x52b27d69;
@@ -57,23 +60,12 @@ namespace HKX2
 
         public bool Equals(hkpLinSoftConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_axisIndex.Equals(other.m_axisIndex) &&
-                   m_tau.Equals(other.m_tau) &&
-                   m_damping.Equals(other.m_damping) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_axisIndex);
-            hashcode.Add(m_tau);
-            hashcode.Add(m_damping);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

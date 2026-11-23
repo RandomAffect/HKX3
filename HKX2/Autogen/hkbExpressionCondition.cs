@@ -9,6 +9,7 @@ namespace HKX2
     // m_compiledExpressionSet m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 24 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbExpressionCondition : hkbCondition, IEquatable<hkbExpressionCondition?>
     {
+        [field: HavokValueMember]
         public string m_expression { set; get; } = "";
         private object? m_compiledExpressionSet { set; get; }
 
@@ -49,19 +50,12 @@ namespace HKX2
 
         public bool Equals(hkbExpressionCondition? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   (m_expression is null && other.m_expression is null || m_expression == other.m_expression || m_expression is null && other.m_expression == "" || m_expression == "" && other.m_expression is null) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_expression);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

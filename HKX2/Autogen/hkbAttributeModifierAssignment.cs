@@ -9,7 +9,9 @@ namespace HKX2
     // m_attributeValue m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 
     public partial class hkbAttributeModifierAssignment : IHavokObject, IEquatable<hkbAttributeModifierAssignment?>
     {
+        [field: HavokValueMember]
         public int m_attributeIndex { set; get; }
+        [field: HavokValueMember]
         public float m_attributeValue { set; get; }
 
         public virtual uint Signature { set; get; } = 0x48b8ad52;
@@ -45,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkbAttributeModifierAssignment? other)
         {
-            return other is not null &&
-                   m_attributeIndex.Equals(other.m_attributeIndex) &&
-                   m_attributeValue.Equals(other.m_attributeValue) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_attributeIndex);
-            hashcode.Add(m_attributeValue);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

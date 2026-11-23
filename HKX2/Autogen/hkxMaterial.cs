@@ -19,18 +19,27 @@ namespace HKX2
     // m_properties m_class: hkxMaterialProperty Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 152 flags: FLAGS_NONE enum: 
     public partial class hkxMaterial : hkxAttributeHolder, IEquatable<hkxMaterial?>
     {
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkxMaterialTextureStage> m_stages { set; get; } = Array.Empty<hkxMaterialTextureStage>();
+        [field: HavokValueMember]
         public Vector4 m_diffuseColor { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_ambientColor { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_specularColor { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_emissiveColor { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkxMaterial> m_subMaterials { set; get; } = Array.Empty<hkxMaterial>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkReferencedObject? m_extraData { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkxMaterialProperty> m_properties { set; get; } = Array.Empty<hkxMaterialProperty>();
 
         public override uint Signature { set; get; } = 0x2954537a;
@@ -102,35 +111,12 @@ namespace HKX2
 
         public bool Equals(hkxMaterial? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   m_stages.SequenceEqual(other.m_stages) &&
-                   m_diffuseColor.Equals(other.m_diffuseColor) &&
-                   m_ambientColor.Equals(other.m_ambientColor) &&
-                   m_specularColor.Equals(other.m_specularColor) &&
-                   m_emissiveColor.Equals(other.m_emissiveColor) &&
-                   m_subMaterials.SequenceEqual(other.m_subMaterials) &&
-                   ((m_extraData is null && other.m_extraData is null) || (m_extraData is not null && other.m_extraData is not null && m_extraData.Equals((IHavokObject)other.m_extraData))) &&
-                   m_properties.SequenceEqual(other.m_properties) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_name);
-            hashcode.Add(m_stages.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_diffuseColor);
-            hashcode.Add(m_ambientColor);
-            hashcode.Add(m_specularColor);
-            hashcode.Add(m_emissiveColor);
-            hashcode.Add(m_subMaterials.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_extraData);
-            hashcode.Add(m_properties.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

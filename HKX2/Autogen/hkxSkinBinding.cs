@@ -15,9 +15,13 @@ namespace HKX2
     public partial class hkxSkinBinding : hkReferencedObject, IEquatable<hkxSkinBinding?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkxMesh? m_mesh { set; get; }
+        [field: HavokValueMember]
         public IList<string> m_nodeNames { set; get; } = Array.Empty<string>();
+        [field: HavokValueMember]
         public IList<Matrix4x4> m_bindPose { set; get; } = Array.Empty<Matrix4x4>();
+        [field: HavokValueMember]
         public Matrix4x4 m_initSkinTransform { set; get; }
 
         public override uint Signature { set; get; } = 0x5a93f338;
@@ -67,25 +71,12 @@ namespace HKX2
 
         public bool Equals(hkxSkinBinding? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_mesh is null && other.m_mesh is null) || (m_mesh is not null && other.m_mesh is not null && m_mesh.Equals((IHavokObject)other.m_mesh))) &&
-                   m_nodeNames.SequenceEqual(other.m_nodeNames) &&
-                   m_bindPose.SequenceEqual(other.m_bindPose) &&
-                   m_initSkinTransform.Equals(other.m_initSkinTransform) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_mesh);
-            hashcode.Add(m_nodeNames.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_bindPose.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_initSkinTransform);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

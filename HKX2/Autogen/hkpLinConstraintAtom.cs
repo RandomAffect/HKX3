@@ -8,6 +8,7 @@ namespace HKX2
     // m_axisIndex m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 2 flags: FLAGS_NONE enum: 
     public partial class hkpLinConstraintAtom : hkpConstraintAtom, IEquatable<hkpLinConstraintAtom?>
     {
+        [field: HavokValueMember]
         public byte m_axisIndex { set; get; }
 
         public override uint Signature { set; get; } = 0x7b6b0210;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkpLinConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_axisIndex.Equals(other.m_axisIndex) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_axisIndex);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

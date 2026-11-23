@@ -9,7 +9,9 @@ namespace HKX2
     // m_wasTrueInPreviousFrame m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 1 flags: FLAGS_NONE enum: 
     public partial class hkbEvaluateExpressionModifierInternalExpressionData : IHavokObject, IEquatable<hkbEvaluateExpressionModifierInternalExpressionData?>
     {
+        [field: HavokValueMember]
         public bool m_raisedEvent { set; get; }
+        [field: HavokValueMember]
         public bool m_wasTrueInPreviousFrame { set; get; }
 
         public virtual uint Signature { set; get; } = 0xb8686f6b;
@@ -45,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkbEvaluateExpressionModifierInternalExpressionData? other)
         {
-            return other is not null &&
-                   m_raisedEvent.Equals(other.m_raisedEvent) &&
-                   m_wasTrueInPreviousFrame.Equals(other.m_wasTrueInPreviousFrame) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_raisedEvent);
-            hashcode.Add(m_wasTrueInPreviousFrame);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

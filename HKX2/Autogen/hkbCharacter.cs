@@ -29,19 +29,26 @@ namespace HKX2
     public partial class hkbCharacter : hkReferencedObject, IEquatable<hkbCharacter?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkbCharacter> m_nearbyCharacters { set; get; } = Array.Empty<hkbCharacter>();
+        [field: HavokValueMember]
         public short m_currentLod { set; get; }
+        [field: HavokValueMember]
         private short m_numTracksInLod { set; get; }
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
         private object? m_ragdollDriver { set; get; }
         private object? m_characterControllerDriver { set; get; }
         private object? m_footIkDriver { set; get; }
         private object? m_handIkDriver { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbCharacterSetup? m_setup { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbBehaviorGraph? m_behaviorGraph { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbProjectData? m_projectData { set; get; }
         private object? m_animationBindingSet { set; get; }
         private object? m_raycastInterface { set; get; }
@@ -49,7 +56,9 @@ namespace HKX2
         private object? m_eventQueue { set; get; }
         private object? m_worldFromModel { set; get; }
         private object? m_poseLocal { set; get; }
+        [field: HavokValueMember]
         private bool m_deleteWorldFromModel { set; get; }
+        [field: HavokValueMember]
         private bool m_deletePoseLocal { set; get; }
 
         public override uint Signature { set; get; } = 0x3088a5c5;
@@ -159,29 +168,12 @@ namespace HKX2
 
         public bool Equals(hkbCharacter? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_nearbyCharacters.SequenceEqual(other.m_nearbyCharacters) &&
-                   m_currentLod.Equals(other.m_currentLod) &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   ((m_setup is null && other.m_setup is null) || (m_setup is not null && other.m_setup is not null && m_setup.Equals((IHavokObject)other.m_setup))) &&
-                   ((m_behaviorGraph is null && other.m_behaviorGraph is null) || (m_behaviorGraph is not null && other.m_behaviorGraph is not null && m_behaviorGraph.Equals((IHavokObject)other.m_behaviorGraph))) &&
-                   ((m_projectData is null && other.m_projectData is null) || (m_projectData is not null && other.m_projectData is not null && m_projectData.Equals((IHavokObject)other.m_projectData))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_nearbyCharacters.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_currentLod);
-            hashcode.Add(m_name);
-            hashcode.Add(m_setup);
-            hashcode.Add(m_behaviorGraph);
-            hashcode.Add(m_projectData);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

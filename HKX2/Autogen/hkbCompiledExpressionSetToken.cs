@@ -10,8 +10,11 @@ namespace HKX2
     // m_operator m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 5 flags: FLAGS_NONE enum: Operator
     public partial class hkbCompiledExpressionSetToken : IHavokObject, IEquatable<hkbCompiledExpressionSetToken?>
     {
+        [field: HavokValueMember]
         public float m_data { set; get; }
+        [field: HavokValueMember]
         public sbyte m_type { set; get; }
+        [field: HavokValueMember]
         public sbyte m_operator { set; get; }
 
         public virtual uint Signature { set; get; } = 0xc6aaccc8;
@@ -53,21 +56,12 @@ namespace HKX2
 
         public bool Equals(hkbCompiledExpressionSetToken? other)
         {
-            return other is not null &&
-                   m_data.Equals(other.m_data) &&
-                   m_type.Equals(other.m_type) &&
-                   m_operator.Equals(other.m_operator) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_data);
-            hashcode.Add(m_type);
-            hashcode.Add(m_operator);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

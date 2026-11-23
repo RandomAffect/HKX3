@@ -28,24 +28,40 @@ namespace HKX2
     public partial class BSSynchronizedClipGenerator : hkbGenerator, IEquatable<BSSynchronizedClipGenerator?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbGenerator? m_pClipGenerator { set; get; }
+        [field: HavokValueMember]
         public string m_SyncAnimPrefix { set; get; } = "";
+        [field: HavokValueMember]
         public bool m_bSyncClipIgnoreMarkPlacement { set; get; }
+        [field: HavokValueMember]
         public float m_fGetToMarkTime { set; get; }
+        [field: HavokValueMember]
         public float m_fMarkErrorThreshold { set; get; }
+        [field: HavokValueMember]
         public bool m_bLeadCharacter { set; get; }
+        [field: HavokValueMember]
         public bool m_bReorientSupportChar { set; get; }
+        [field: HavokValueMember]
         public bool m_bApplyMotionFromRoot { set; get; }
         private object? m_pSyncScene { set; get; }
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         private Matrix4x4 m_StartMarkWS { set; get; }
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         private Matrix4x4 m_EndMarkWS { set; get; }
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         private Matrix4x4 m_StartMarkMS { set; get; }
+        [field: HavokValueMember]
         private float m_fCurrentLerp { set; get; }
         private object? m_pLocalSyncBinding { set; get; }
         private object? m_pEventMap { set; get; }
+        [field: HavokValueMember]
         public short m_sAnimationBindingIndex { set; get; }
+        [field: HavokValueMember]
         private bool m_bAtMark { set; get; }
+        [field: HavokValueMember]
         private bool m_bAllCharactersInScene { set; get; }
+        [field: HavokValueMember]
         private bool m_bAllCharactersAtMarks { set; get; }
 
         public override uint Signature { set; get; } = 0xd83bea64;
@@ -165,35 +181,12 @@ namespace HKX2
 
         public bool Equals(BSSynchronizedClipGenerator? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_pClipGenerator is null && other.m_pClipGenerator is null) || (m_pClipGenerator is not null && other.m_pClipGenerator is not null && m_pClipGenerator.Equals((IHavokObject)other.m_pClipGenerator))) &&
-                   (m_SyncAnimPrefix is null && other.m_SyncAnimPrefix is null || m_SyncAnimPrefix == other.m_SyncAnimPrefix || m_SyncAnimPrefix is null && other.m_SyncAnimPrefix == "" || m_SyncAnimPrefix == "" && other.m_SyncAnimPrefix is null) &&
-                   m_bSyncClipIgnoreMarkPlacement.Equals(other.m_bSyncClipIgnoreMarkPlacement) &&
-                   m_fGetToMarkTime.Equals(other.m_fGetToMarkTime) &&
-                   m_fMarkErrorThreshold.Equals(other.m_fMarkErrorThreshold) &&
-                   m_bLeadCharacter.Equals(other.m_bLeadCharacter) &&
-                   m_bReorientSupportChar.Equals(other.m_bReorientSupportChar) &&
-                   m_bApplyMotionFromRoot.Equals(other.m_bApplyMotionFromRoot) &&
-                   m_sAnimationBindingIndex.Equals(other.m_sAnimationBindingIndex) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_pClipGenerator);
-            hashcode.Add(m_SyncAnimPrefix);
-            hashcode.Add(m_bSyncClipIgnoreMarkPlacement);
-            hashcode.Add(m_fGetToMarkTime);
-            hashcode.Add(m_fMarkErrorThreshold);
-            hashcode.Add(m_bLeadCharacter);
-            hashcode.Add(m_bReorientSupportChar);
-            hashcode.Add(m_bApplyMotionFromRoot);
-            hashcode.Add(m_sAnimationBindingIndex);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

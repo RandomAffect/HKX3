@@ -11,8 +11,11 @@ namespace HKX2
     public partial class BSIStateManagerModifierBSiStateData : IHavokObject, IEquatable<BSIStateManagerModifierBSiStateData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbGenerator? m_pStateMachine { set; get; }
+        [field: HavokValueMember]
         public int m_StateID { set; get; }
+        [field: HavokValueMember]
         public int m_iStateToSetAs { set; get; }
 
         public virtual uint Signature { set; get; } = 0x6b8a15fc;
@@ -52,21 +55,12 @@ namespace HKX2
 
         public bool Equals(BSIStateManagerModifierBSiStateData? other)
         {
-            return other is not null &&
-                   ((m_pStateMachine is null && other.m_pStateMachine is null) || (m_pStateMachine is not null && other.m_pStateMachine is not null && m_pStateMachine.Equals((IHavokObject)other.m_pStateMachine))) &&
-                   m_StateID.Equals(other.m_StateID) &&
-                   m_iStateToSetAs.Equals(other.m_iStateToSetAs) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_pStateMachine);
-            hashcode.Add(m_StateID);
-            hashcode.Add(m_iStateToSetAs);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -11,6 +11,7 @@ namespace HKX2
     public partial class hkxMaterialShaderSet : hkReferencedObject, IEquatable<hkxMaterialShaderSet?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkxMaterialShader> m_shaders { set; get; } = Array.Empty<hkxMaterialShader>();
 
         public override uint Signature { set; get; } = 0x154650f3;
@@ -46,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkxMaterialShaderSet? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_shaders.SequenceEqual(other.m_shaders) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_shaders.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

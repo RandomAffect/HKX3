@@ -10,8 +10,10 @@ namespace HKX2
     public partial class hkpEntityExtendedListeners : IHavokObject, IEquatable<hkpEntityExtendedListeners?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpEntitySmallArraySerializeOverrideType m_activationListeners { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpEntitySmallArraySerializeOverrideType m_entityListeners { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0xf557023c;
@@ -47,16 +49,12 @@ namespace HKX2
 
         public bool Equals(hkpEntityExtendedListeners? other)
         {
-            return other is not null &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

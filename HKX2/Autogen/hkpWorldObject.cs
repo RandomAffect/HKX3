@@ -17,13 +17,18 @@ namespace HKX2
     public partial class hkpWorldObject : hkReferencedObject, IEquatable<hkpWorldObject?>
     {
         private object? m_world { set; get; }
+        [field: HavokValueMember]
         public ulong m_userData { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpLinkedCollidable m_collidable { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkMultiThreadCheck m_multiThreadCheck { set; get; } = new();
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkpProperty> m_properties { set; get; } = Array.Empty<hkpProperty>();
         private object? m_treeData { set; get; }
 
@@ -86,27 +91,12 @@ namespace HKX2
 
         public bool Equals(hkpWorldObject? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_userData.Equals(other.m_userData) &&
-                   ((m_collidable is null && other.m_collidable is null) || (m_collidable is not null && other.m_collidable is not null && m_collidable.Equals((IHavokObject)other.m_collidable))) &&
-                   ((m_multiThreadCheck is null && other.m_multiThreadCheck is null) || (m_multiThreadCheck is not null && other.m_multiThreadCheck is not null && m_multiThreadCheck.Equals((IHavokObject)other.m_multiThreadCheck))) &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   m_properties.SequenceEqual(other.m_properties) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_userData);
-            hashcode.Add(m_collidable);
-            hashcode.Add(m_multiThreadCheck);
-            hashcode.Add(m_name);
-            hashcode.Add(m_properties.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

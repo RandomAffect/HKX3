@@ -9,6 +9,7 @@ namespace HKX2
     // m_transform m_class:  Type.TYPE_TRANSFORM Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkpSerializedDisplayMarker : hkReferencedObject, IEquatable<hkpSerializedDisplayMarker?>
     {
+        [field: HavokValueMember]
         public Matrix4x4 m_transform { set; get; }
 
         public override uint Signature { set; get; } = 0xd7c8c54f;
@@ -44,19 +45,12 @@ namespace HKX2
 
         public bool Equals(hkpSerializedDisplayMarker? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_transform.Equals(other.m_transform) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_transform);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

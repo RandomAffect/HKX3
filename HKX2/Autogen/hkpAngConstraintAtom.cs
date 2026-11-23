@@ -9,7 +9,9 @@ namespace HKX2
     // m_numConstrainedAxes m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 3 flags: FLAGS_NONE enum: 
     public partial class hkpAngConstraintAtom : hkpConstraintAtom, IEquatable<hkpAngConstraintAtom?>
     {
+        [field: HavokValueMember]
         public byte m_firstConstrainedAxis { set; get; }
+        [field: HavokValueMember]
         public byte m_numConstrainedAxes { set; get; }
 
         public override uint Signature { set; get; } = 0x35bb3cd0;
@@ -49,21 +51,12 @@ namespace HKX2
 
         public bool Equals(hkpAngConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_firstConstrainedAxis.Equals(other.m_firstConstrainedAxis) &&
-                   m_numConstrainedAxes.Equals(other.m_numConstrainedAxes) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_firstConstrainedAxis);
-            hashcode.Add(m_numConstrainedAxes);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

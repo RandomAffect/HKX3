@@ -12,8 +12,10 @@ namespace HKX2
     // m_triangles m_class: hkGeometryTriangle Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkGeometry : IHavokObject, IEquatable<hkGeometry?>
     {
+        [field: HavokValueMember]
         public IList<Vector4> m_vertices { set; get; } = Array.Empty<Vector4>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkGeometryTriangle> m_triangles { set; get; } = Array.Empty<hkGeometryTriangle>();
 
         public virtual uint Signature { set; get; } = 0x98dd8bdc;
@@ -49,19 +51,12 @@ namespace HKX2
 
         public bool Equals(hkGeometry? other)
         {
-            return other is not null &&
-                   m_vertices.SequenceEqual(other.m_vertices) &&
-                   m_triangles.SequenceEqual(other.m_triangles) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_vertices.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_triangles.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

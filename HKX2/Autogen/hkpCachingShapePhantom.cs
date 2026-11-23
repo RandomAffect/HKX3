@@ -11,6 +11,7 @@ namespace HKX2
     public partial class hkpCachingShapePhantom : hkpShapePhantom, IEquatable<hkpCachingShapePhantom?>
     {
         private IList<object> m_collisionDetails { set; get; } = Array.Empty<object>();
+        [field: HavokValueMember]
         private bool m_orderDirty { set; get; }
 
         public override uint Signature { set; get; } = 0xcf227f58;
@@ -52,17 +53,12 @@ namespace HKX2
 
         public bool Equals(hkpCachingShapePhantom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -8,6 +8,7 @@ namespace HKX2
     // m_freeRotationAxis m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 2 flags: FLAGS_NONE enum: 
     public partial class hkp2dAngConstraintAtom : hkpConstraintAtom, IEquatable<hkp2dAngConstraintAtom?>
     {
+        [field: HavokValueMember]
         public byte m_freeRotationAxis { set; get; }
 
         public override uint Signature { set; get; } = 0xdcdb8b8b;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkp2dAngConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_freeRotationAxis.Equals(other.m_freeRotationAxis) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_freeRotationAxis);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

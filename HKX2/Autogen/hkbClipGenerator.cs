@@ -36,17 +36,28 @@ namespace HKX2
     // m_pingPongBackward m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 262 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbClipGenerator : hkbGenerator, IEquatable<hkbClipGenerator?>
     {
+        [field: HavokValueMember]
         public string m_animationName { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbClipTriggerArray? m_triggers { set; get; }
+        [field: HavokValueMember]
         public float m_cropStartAmountLocalTime { set; get; }
+        [field: HavokValueMember]
         public float m_cropEndAmountLocalTime { set; get; }
+        [field: HavokValueMember]
         public float m_startTime { set; get; }
+        [field: HavokValueMember]
         public float m_playbackSpeed { set; get; }
+        [field: HavokValueMember]
         public float m_enforcedDuration { set; get; }
+        [field: HavokValueMember]
         public float m_userControlledTimeFraction { set; get; }
+        [field: HavokValueMember]
         public short m_animationBindingIndex { set; get; }
+        [field: HavokValueMember]
         public sbyte m_mode { set; get; }
+        [field: HavokValueMember]
         public sbyte m_flags { set; get; }
         private IList<object> m_animDatas { set; get; } = Array.Empty<object>();
         private object? m_animationControl { set; get; }
@@ -54,15 +65,24 @@ namespace HKX2
         private object? m_mapperData { set; get; }
         private object? m_binding { set; get; }
         private object? m_mirroredAnimation { set; get; }
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         private Matrix4x4 m_extractedMotion { set; get; }
         private IList<object> m_echos { set; get; } = Array.Empty<object>();
+        [field: HavokValueMember]
         private float m_localTime { set; get; }
+        [field: HavokValueMember]
         private float m_time { set; get; }
+        [field: HavokValueMember]
         private float m_previousUserControlledTimeFraction { set; get; }
+        [field: HavokValueMember]
         private int m_bufferSize { set; get; }
+        [field: HavokValueMember]
         private int m_echoBufferSize { set; get; }
+        [field: HavokValueMember]
         private bool m_atEnd { set; get; }
+        [field: HavokValueMember]
         private bool m_ignoreStartTime { set; get; }
+        [field: HavokValueMember]
         private bool m_pingPongBackward { set; get; }
 
         public override uint Signature { set; get; } = 0x333b85b9;
@@ -206,39 +226,12 @@ namespace HKX2
 
         public bool Equals(hkbClipGenerator? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   (m_animationName is null && other.m_animationName is null || m_animationName == other.m_animationName || m_animationName is null && other.m_animationName == "" || m_animationName == "" && other.m_animationName is null) &&
-                   ((m_triggers is null && other.m_triggers is null) || (m_triggers is not null && other.m_triggers is not null && m_triggers.Equals((IHavokObject)other.m_triggers))) &&
-                   m_cropStartAmountLocalTime.Equals(other.m_cropStartAmountLocalTime) &&
-                   m_cropEndAmountLocalTime.Equals(other.m_cropEndAmountLocalTime) &&
-                   m_startTime.Equals(other.m_startTime) &&
-                   m_playbackSpeed.Equals(other.m_playbackSpeed) &&
-                   m_enforcedDuration.Equals(other.m_enforcedDuration) &&
-                   m_userControlledTimeFraction.Equals(other.m_userControlledTimeFraction) &&
-                   m_animationBindingIndex.Equals(other.m_animationBindingIndex) &&
-                   m_mode.Equals(other.m_mode) &&
-                   m_flags.Equals(other.m_flags) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_animationName);
-            hashcode.Add(m_triggers);
-            hashcode.Add(m_cropStartAmountLocalTime);
-            hashcode.Add(m_cropEndAmountLocalTime);
-            hashcode.Add(m_startTime);
-            hashcode.Add(m_playbackSpeed);
-            hashcode.Add(m_enforcedDuration);
-            hashcode.Add(m_userControlledTimeFraction);
-            hashcode.Add(m_animationBindingIndex);
-            hashcode.Add(m_mode);
-            hashcode.Add(m_flags);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

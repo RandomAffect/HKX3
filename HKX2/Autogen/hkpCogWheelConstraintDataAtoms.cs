@@ -10,8 +10,10 @@ namespace HKX2
     public partial class hkpCogWheelConstraintDataAtoms : IHavokObject, IEquatable<hkpCogWheelConstraintDataAtoms?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpSetLocalTransformsConstraintAtom m_transforms { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpCogWheelConstraintAtom m_cogWheels { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0xf855ba44;
@@ -47,19 +49,12 @@ namespace HKX2
 
         public bool Equals(hkpCogWheelConstraintDataAtoms? other)
         {
-            return other is not null &&
-                   ((m_transforms is null && other.m_transforms is null) || (m_transforms is not null && other.m_transforms is not null && m_transforms.Equals((IHavokObject)other.m_transforms))) &&
-                   ((m_cogWheels is null && other.m_cogWheels is null) || (m_cogWheels is not null && other.m_cogWheels is not null && m_cogWheels.Equals((IHavokObject)other.m_cogWheels))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_transforms);
-            hashcode.Add(m_cogWheels);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

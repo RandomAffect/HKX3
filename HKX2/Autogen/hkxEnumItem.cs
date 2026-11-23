@@ -9,7 +9,9 @@ namespace HKX2
     // m_name m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkxEnumItem : IHavokObject, IEquatable<hkxEnumItem?>
     {
+        [field: HavokValueMember]
         public int m_value { set; get; }
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
 
         public virtual uint Signature { set; get; } = 0xdf4cf1e9;
@@ -47,19 +49,12 @@ namespace HKX2
 
         public bool Equals(hkxEnumItem? other)
         {
-            return other is not null &&
-                   m_value.Equals(other.m_value) &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_value);
-            hashcode.Add(m_name);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

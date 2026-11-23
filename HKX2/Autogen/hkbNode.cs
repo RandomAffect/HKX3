@@ -12,10 +12,15 @@ namespace HKX2
     // m_padNode m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 1 offset: 67 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbNode : hkbBindable, IEquatable<hkbNode?>
     {
+        [field: HavokValueMember]
         public ulong m_userData { set; get; }
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
+        [field: HavokValueMember]
         private short m_id { set; get; }
+        [field: HavokValueMember]
         private sbyte m_cloneState { set; get; }
+        [HavokValueMember]
         public bool[] m_padNode = new bool[1];
 
         public override uint Signature { set; get; } = 0x6d26f61d;
@@ -69,21 +74,12 @@ namespace HKX2
 
         public bool Equals(hkbNode? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_userData.Equals(other.m_userData) &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_userData);
-            hashcode.Add(m_name);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

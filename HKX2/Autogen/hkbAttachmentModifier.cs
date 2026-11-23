@@ -20,22 +20,32 @@ namespace HKX2
     public partial class hkbAttachmentModifier : hkbModifier, IEquatable<hkbAttachmentModifier?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbEventProperty m_sendToAttacherOnAttach { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbEventProperty m_sendToAttacheeOnAttach { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbEventProperty m_sendToAttacherOnDetach { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbEventProperty m_sendToAttacheeOnDetach { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbAttachmentSetup? m_attachmentSetup { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbHandle? m_attacherHandle { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbHandle? m_attacheeHandle { set; get; }
+        [field: HavokValueMember]
         public int m_attacheeLayer { set; get; }
         private object? m_attacheeRB { set; get; }
+        [field: HavokValueMember]
         private byte m_oldMotionType { set; get; }
+        [field: HavokValueMember]
         private int m_oldFilterInfo { set; get; }
         private object? m_attachment { set; get; }
 
@@ -120,33 +130,12 @@ namespace HKX2
 
         public bool Equals(hkbAttachmentModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_sendToAttacherOnAttach is null && other.m_sendToAttacherOnAttach is null) || (m_sendToAttacherOnAttach is not null && other.m_sendToAttacherOnAttach is not null && m_sendToAttacherOnAttach.Equals((IHavokObject)other.m_sendToAttacherOnAttach))) &&
-                   ((m_sendToAttacheeOnAttach is null && other.m_sendToAttacheeOnAttach is null) || (m_sendToAttacheeOnAttach is not null && other.m_sendToAttacheeOnAttach is not null && m_sendToAttacheeOnAttach.Equals((IHavokObject)other.m_sendToAttacheeOnAttach))) &&
-                   ((m_sendToAttacherOnDetach is null && other.m_sendToAttacherOnDetach is null) || (m_sendToAttacherOnDetach is not null && other.m_sendToAttacherOnDetach is not null && m_sendToAttacherOnDetach.Equals((IHavokObject)other.m_sendToAttacherOnDetach))) &&
-                   ((m_sendToAttacheeOnDetach is null && other.m_sendToAttacheeOnDetach is null) || (m_sendToAttacheeOnDetach is not null && other.m_sendToAttacheeOnDetach is not null && m_sendToAttacheeOnDetach.Equals((IHavokObject)other.m_sendToAttacheeOnDetach))) &&
-                   ((m_attachmentSetup is null && other.m_attachmentSetup is null) || (m_attachmentSetup is not null && other.m_attachmentSetup is not null && m_attachmentSetup.Equals((IHavokObject)other.m_attachmentSetup))) &&
-                   ((m_attacherHandle is null && other.m_attacherHandle is null) || (m_attacherHandle is not null && other.m_attacherHandle is not null && m_attacherHandle.Equals((IHavokObject)other.m_attacherHandle))) &&
-                   ((m_attacheeHandle is null && other.m_attacheeHandle is null) || (m_attacheeHandle is not null && other.m_attacheeHandle is not null && m_attacheeHandle.Equals((IHavokObject)other.m_attacheeHandle))) &&
-                   m_attacheeLayer.Equals(other.m_attacheeLayer) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_sendToAttacherOnAttach);
-            hashcode.Add(m_sendToAttacheeOnAttach);
-            hashcode.Add(m_sendToAttacherOnDetach);
-            hashcode.Add(m_sendToAttacheeOnDetach);
-            hashcode.Add(m_attachmentSetup);
-            hashcode.Add(m_attacherHandle);
-            hashcode.Add(m_attacheeHandle);
-            hashcode.Add(m_attacheeLayer);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -9,7 +9,9 @@ namespace HKX2
     // m_halfLife m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 20 flags: FLAGS_NONE enum: 
     public partial class hkbCameraShakeEventPayload : hkbEventPayload, IEquatable<hkbCameraShakeEventPayload?>
     {
+        [field: HavokValueMember]
         public float m_amplitude { set; get; }
+        [field: HavokValueMember]
         public float m_halfLife { set; get; }
 
         public override uint Signature { set; get; } = 0x64136982;
@@ -49,21 +51,12 @@ namespace HKX2
 
         public bool Equals(hkbCameraShakeEventPayload? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_amplitude.Equals(other.m_amplitude) &&
-                   m_halfLife.Equals(other.m_halfLife) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_amplitude);
-            hashcode.Add(m_halfLife);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

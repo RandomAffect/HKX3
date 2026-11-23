@@ -275,7 +275,7 @@ namespace HKX2
 
         private bool Equals(GlobalFixup other)
         {
-            return Src == other.Src && Dst == other.Dst;
+            return Src == other.Src && DstSectionIndex == other.DstSectionIndex && Dst == other.Dst;
         }
 
         public override bool Equals(object obj)
@@ -287,7 +287,7 @@ namespace HKX2
 
         public override int GetHashCode()
         {
-            return HashCode.Combine(Src, Dst);
+            return HashCode.Combine(Src, DstSectionIndex, Dst);
         }
     }
 
@@ -317,7 +317,7 @@ namespace HKX2
 
         private bool Equals(VirtualFixup other)
         {
-            return Src == other.Src && Dst == other.Dst;
+            return Src == other.Src && DstSectionIndex == other.DstSectionIndex && Dst == other.Dst;
         }
 
         public override bool Equals(object obj)
@@ -329,7 +329,7 @@ namespace HKX2
 
         public override int GetHashCode()
         {
-            return HashCode.Combine(Src, Dst);
+            return HashCode.Combine(Src, DstSectionIndex, Dst);
         }
     }
 

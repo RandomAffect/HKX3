@@ -12,9 +12,13 @@ namespace HKX2
     // m_isValid m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 34 flags: FLAGS_NONE enum: 
     public partial class hkbKeyframeBonesModifierKeyframeInfo : IHavokObject, IEquatable<hkbKeyframeBonesModifierKeyframeInfo?>
     {
+        [field: HavokValueMember]
         public Vector4 m_keyframedPosition { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_keyframedRotation { set; get; }
+        [field: HavokValueMember]
         public short m_boneIndex { set; get; }
+        [field: HavokValueMember]
         public bool m_isValid { set; get; }
 
         public virtual uint Signature { set; get; } = 0x72deb7a6;
@@ -60,23 +64,12 @@ namespace HKX2
 
         public bool Equals(hkbKeyframeBonesModifierKeyframeInfo? other)
         {
-            return other is not null &&
-                   m_keyframedPosition.Equals(other.m_keyframedPosition) &&
-                   m_keyframedRotation.Equals(other.m_keyframedRotation) &&
-                   m_boneIndex.Equals(other.m_boneIndex) &&
-                   m_isValid.Equals(other.m_isValid) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_keyframedPosition);
-            hashcode.Add(m_keyframedRotation);
-            hashcode.Add(m_boneIndex);
-            hashcode.Add(m_isValid);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

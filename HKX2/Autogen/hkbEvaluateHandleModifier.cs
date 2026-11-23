@@ -21,18 +21,30 @@ namespace HKX2
     public partial class hkbEvaluateHandleModifier : hkbModifier, IEquatable<hkbEvaluateHandleModifier?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbHandle? m_handle { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_handlePositionOut { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_handleRotationOut { set; get; }
+        [field: HavokValueMember]
         public bool m_isValidOut { set; get; }
+        [field: HavokValueMember]
         public float m_extrapolationTimeStep { set; get; }
+        [field: HavokValueMember]
         public float m_handleChangeSpeed { set; get; }
+        [field: HavokValueMember]
         public sbyte m_handleChangeMode { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbHandle m_oldHandle { set; get; } = new();
+        [field: HavokValueMember]
         private Vector4 m_oldHandlePosition { set; get; }
+        [field: HavokValueMember]
         private Quaternion m_oldHandleRotation { set; get; }
+        [field: HavokValueMember]
         private float m_timeSinceLastModify { set; get; }
+        [field: HavokValueMember]
         private bool m_smoothlyChangingHandles { set; get; }
 
         public override uint Signature { set; get; } = 0x79757102;
@@ -120,31 +132,12 @@ namespace HKX2
 
         public bool Equals(hkbEvaluateHandleModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_handle is null && other.m_handle is null) || (m_handle is not null && other.m_handle is not null && m_handle.Equals((IHavokObject)other.m_handle))) &&
-                   m_handlePositionOut.Equals(other.m_handlePositionOut) &&
-                   m_handleRotationOut.Equals(other.m_handleRotationOut) &&
-                   m_isValidOut.Equals(other.m_isValidOut) &&
-                   m_extrapolationTimeStep.Equals(other.m_extrapolationTimeStep) &&
-                   m_handleChangeSpeed.Equals(other.m_handleChangeSpeed) &&
-                   m_handleChangeMode.Equals(other.m_handleChangeMode) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_handle);
-            hashcode.Add(m_handlePositionOut);
-            hashcode.Add(m_handleRotationOut);
-            hashcode.Add(m_isValidOut);
-            hashcode.Add(m_extrapolationTimeStep);
-            hashcode.Add(m_handleChangeSpeed);
-            hashcode.Add(m_handleChangeMode);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -19,18 +19,27 @@ namespace HKX2
     public partial class hkbStateMachineStateInfo : hkbBindable, IEquatable<hkbStateMachineStateInfo?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkbStateListener> m_listeners { set; get; } = Array.Empty<hkbStateListener>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbStateMachineEventPropertyArray? m_enterNotifyEvents { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbStateMachineEventPropertyArray? m_exitNotifyEvents { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbStateMachineTransitionInfoArray? m_transitions { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbGenerator? m_generator { set; get; }
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
+        [field: HavokValueMember]
         public int m_stateId { set; get; }
+        [field: HavokValueMember]
         public float m_probability { set; get; }
+        [field: HavokValueMember]
         public bool m_enable { set; get; }
 
         public override uint Signature { set; get; } = 0xed7f9d0;
@@ -100,35 +109,12 @@ namespace HKX2
 
         public bool Equals(hkbStateMachineStateInfo? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_listeners.SequenceEqual(other.m_listeners) &&
-                   ((m_enterNotifyEvents is null && other.m_enterNotifyEvents is null) || (m_enterNotifyEvents is not null && other.m_enterNotifyEvents is not null && m_enterNotifyEvents.Equals((IHavokObject)other.m_enterNotifyEvents))) &&
-                   ((m_exitNotifyEvents is null && other.m_exitNotifyEvents is null) || (m_exitNotifyEvents is not null && other.m_exitNotifyEvents is not null && m_exitNotifyEvents.Equals((IHavokObject)other.m_exitNotifyEvents))) &&
-                   ((m_transitions is null && other.m_transitions is null) || (m_transitions is not null && other.m_transitions is not null && m_transitions.Equals((IHavokObject)other.m_transitions))) &&
-                   ((m_generator is null && other.m_generator is null) || (m_generator is not null && other.m_generator is not null && m_generator.Equals((IHavokObject)other.m_generator))) &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   m_stateId.Equals(other.m_stateId) &&
-                   m_probability.Equals(other.m_probability) &&
-                   m_enable.Equals(other.m_enable) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_listeners.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_enterNotifyEvents);
-            hashcode.Add(m_exitNotifyEvents);
-            hashcode.Add(m_transitions);
-            hashcode.Add(m_generator);
-            hashcode.Add(m_name);
-            hashcode.Add(m_stateId);
-            hashcode.Add(m_probability);
-            hashcode.Add(m_enable);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

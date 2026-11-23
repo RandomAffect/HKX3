@@ -10,7 +10,9 @@ namespace HKX2
     // m_rotationB m_class:  Type.TYPE_ROTATION Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     public partial class hkpSetLocalRotationsConstraintAtom : hkpConstraintAtom, IEquatable<hkpSetLocalRotationsConstraintAtom?>
     {
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public Matrix4x4 m_rotationA { set; get; }
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public Matrix4x4 m_rotationB { set; get; }
 
         public override uint Signature { set; get; } = 0xf81db8e;
@@ -52,21 +54,12 @@ namespace HKX2
 
         public bool Equals(hkpSetLocalRotationsConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_rotationA.Equals(other.m_rotationA) &&
-                   m_rotationB.Equals(other.m_rotationB) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_rotationA);
-            hashcode.Add(m_rotationB);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

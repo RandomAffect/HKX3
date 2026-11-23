@@ -14,11 +14,15 @@ namespace HKX2
     public partial class hkaRagdollInstance : hkReferencedObject, IEquatable<hkaRagdollInstance?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkpRigidBody> m_rigidBodies { set; get; } = Array.Empty<hkpRigidBody>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkpConstraintInstance> m_constraints { set; get; } = Array.Empty<hkpConstraintInstance>();
+        [field: HavokValueMember]
         public IList<int> m_boneToRigidBodyMap { set; get; } = Array.Empty<int>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkaSkeleton? m_skeleton { set; get; }
 
         public override uint Signature { set; get; } = 0x154948e8;
@@ -66,25 +70,12 @@ namespace HKX2
 
         public bool Equals(hkaRagdollInstance? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_rigidBodies.SequenceEqual(other.m_rigidBodies) &&
-                   m_constraints.SequenceEqual(other.m_constraints) &&
-                   m_boneToRigidBodyMap.SequenceEqual(other.m_boneToRigidBodyMap) &&
-                   ((m_skeleton is null && other.m_skeleton is null) || (m_skeleton is not null && other.m_skeleton is not null && m_skeleton.Equals((IHavokObject)other.m_skeleton))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_rigidBodies.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_constraints.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_boneToRigidBodyMap.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_skeleton);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

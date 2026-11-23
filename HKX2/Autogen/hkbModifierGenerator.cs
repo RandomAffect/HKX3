@@ -10,8 +10,10 @@ namespace HKX2
     public partial class hkbModifierGenerator : hkbGenerator, IEquatable<hkbModifierGenerator?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbModifier? m_modifier { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbGenerator? m_generator { set; get; }
 
         public override uint Signature { set; get; } = 0x1f81fae6;
@@ -51,21 +53,12 @@ namespace HKX2
 
         public bool Equals(hkbModifierGenerator? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_modifier is null && other.m_modifier is null) || (m_modifier is not null && other.m_modifier is not null && m_modifier.Equals((IHavokObject)other.m_modifier))) &&
-                   ((m_generator is null && other.m_generator is null) || (m_generator is not null && other.m_generator is not null && m_generator.Equals((IHavokObject)other.m_generator))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_modifier);
-            hashcode.Add(m_generator);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

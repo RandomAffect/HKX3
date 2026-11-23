@@ -11,9 +11,13 @@ namespace HKX2
     // m_markBitStack m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 0 offset: 10 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkMultiThreadCheck : IHavokObject, IEquatable<hkMultiThreadCheck?>
     {
+        [field: HavokValueMember]
         private uint m_threadId { set; get; }
+        [field: HavokValueMember]
         private int m_stackTraceId { set; get; }
+        [field: HavokValueMember]
         private ushort m_markCount { set; get; }
+        [field: HavokValueMember]
         private ushort m_markBitStack { set; get; }
 
         public virtual uint Signature { set; get; } = 0x11e4408b;
@@ -57,16 +61,12 @@ namespace HKX2
 
         public bool Equals(hkMultiThreadCheck? other)
         {
-            return other is not null &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

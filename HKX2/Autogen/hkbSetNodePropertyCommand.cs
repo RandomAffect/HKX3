@@ -12,11 +12,16 @@ namespace HKX2
     // m_padding m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 44 flags: FLAGS_NONE enum: 
     public partial class hkbSetNodePropertyCommand : hkReferencedObject, IEquatable<hkbSetNodePropertyCommand?>
     {
+        [field: HavokValueMember]
         public ulong m_characterId { set; get; }
+        [field: HavokValueMember]
         public string m_nodeName { set; get; } = "";
+        [field: HavokValueMember]
         public string m_propertyName { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbVariableValue m_propertyValue { set; get; } = new();
+        [field: HavokValueMember]
         public int m_padding { set; get; }
 
         public override uint Signature { set; get; } = 0xc5160b64;
@@ -68,27 +73,12 @@ namespace HKX2
 
         public bool Equals(hkbSetNodePropertyCommand? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_characterId.Equals(other.m_characterId) &&
-                   (m_nodeName is null && other.m_nodeName is null || m_nodeName == other.m_nodeName || m_nodeName is null && other.m_nodeName == "" || m_nodeName == "" && other.m_nodeName is null) &&
-                   (m_propertyName is null && other.m_propertyName is null || m_propertyName == other.m_propertyName || m_propertyName is null && other.m_propertyName == "" || m_propertyName == "" && other.m_propertyName is null) &&
-                   ((m_propertyValue is null && other.m_propertyValue is null) || (m_propertyValue is not null && other.m_propertyValue is not null && m_propertyValue.Equals((IHavokObject)other.m_propertyValue))) &&
-                   m_padding.Equals(other.m_padding) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_characterId);
-            hashcode.Add(m_nodeName);
-            hashcode.Add(m_propertyName);
-            hashcode.Add(m_propertyValue);
-            hashcode.Add(m_padding);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

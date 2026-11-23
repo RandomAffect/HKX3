@@ -10,6 +10,7 @@ namespace HKX2
     // m_mapping m_class:  Type.TYPE_ARRAY Type.TYPE_INT16 arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     public partial class hkaMeshBindingMapping : IHavokObject, IEquatable<hkaMeshBindingMapping?>
     {
+        [field: HavokValueMember]
         public IList<short> m_mapping { set; get; } = Array.Empty<short>();
 
         public virtual uint Signature { set; get; } = 0x48aceb75;
@@ -41,17 +42,12 @@ namespace HKX2
 
         public bool Equals(hkaMeshBindingMapping? other)
         {
-            return other is not null &&
-                   m_mapping.SequenceEqual(other.m_mapping) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_mapping.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

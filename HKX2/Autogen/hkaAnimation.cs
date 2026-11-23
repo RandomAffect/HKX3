@@ -15,13 +15,19 @@ namespace HKX2
     // m_annotationTracks m_class: hkaAnnotationTrack Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
     public partial class hkaAnimation : hkReferencedObject, IEquatable<hkaAnimation?>
     {
+        [field: HavokValueMember]
         public int m_type { set; get; }
+        [field: HavokValueMember]
         public float m_duration { set; get; }
+        [field: HavokValueMember]
         public int m_numberOfTransformTracks { set; get; }
+        [field: HavokValueMember]
         public int m_numberOfFloatTracks { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkaAnimatedReferenceFrame? m_extractedMotion { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkaAnnotationTrack> m_annotationTracks { set; get; } = Array.Empty<hkaAnnotationTrack>();
 
         public override uint Signature { set; get; } = 0xa6fa7e88;
@@ -77,29 +83,12 @@ namespace HKX2
 
         public bool Equals(hkaAnimation? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_type.Equals(other.m_type) &&
-                   m_duration.Equals(other.m_duration) &&
-                   m_numberOfTransformTracks.Equals(other.m_numberOfTransformTracks) &&
-                   m_numberOfFloatTracks.Equals(other.m_numberOfFloatTracks) &&
-                   ((m_extractedMotion is null && other.m_extractedMotion is null) || (m_extractedMotion is not null && other.m_extractedMotion is not null && m_extractedMotion.Equals((IHavokObject)other.m_extractedMotion))) &&
-                   m_annotationTracks.SequenceEqual(other.m_annotationTracks) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_type);
-            hashcode.Add(m_duration);
-            hashcode.Add(m_numberOfTransformTracks);
-            hashcode.Add(m_numberOfFloatTracks);
-            hashcode.Add(m_extractedMotion);
-            hashcode.Add(m_annotationTracks.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

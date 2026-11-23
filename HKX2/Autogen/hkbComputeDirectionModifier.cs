@@ -19,16 +19,27 @@ namespace HKX2
     // m_computedOutput m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 129 flags: FLAGS_NONE enum: 
     public partial class hkbComputeDirectionModifier : hkbModifier, IEquatable<hkbComputeDirectionModifier?>
     {
+        [field: HavokValueMember]
         public Vector4 m_pointIn { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_pointOut { set; get; }
+        [field: HavokValueMember]
         public float m_groundAngleOut { set; get; }
+        [field: HavokValueMember]
         public float m_upAngleOut { set; get; }
+        [field: HavokValueMember]
         public float m_verticalOffset { set; get; }
+        [field: HavokValueMember]
         public bool m_reverseGroundAngle { set; get; }
+        [field: HavokValueMember]
         public bool m_reverseUpAngle { set; get; }
+        [field: HavokValueMember]
         public bool m_projectPoint { set; get; }
+        [field: HavokValueMember]
         public bool m_normalizePoint { set; get; }
+        [field: HavokValueMember]
         public bool m_computeOnlyOnce { set; get; }
+        [field: HavokValueMember]
         public bool m_computedOutput { set; get; }
 
         public override uint Signature { set; get; } = 0xdf358bd3;
@@ -106,39 +117,12 @@ namespace HKX2
 
         public bool Equals(hkbComputeDirectionModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_pointIn.Equals(other.m_pointIn) &&
-                   m_pointOut.Equals(other.m_pointOut) &&
-                   m_groundAngleOut.Equals(other.m_groundAngleOut) &&
-                   m_upAngleOut.Equals(other.m_upAngleOut) &&
-                   m_verticalOffset.Equals(other.m_verticalOffset) &&
-                   m_reverseGroundAngle.Equals(other.m_reverseGroundAngle) &&
-                   m_reverseUpAngle.Equals(other.m_reverseUpAngle) &&
-                   m_projectPoint.Equals(other.m_projectPoint) &&
-                   m_normalizePoint.Equals(other.m_normalizePoint) &&
-                   m_computeOnlyOnce.Equals(other.m_computeOnlyOnce) &&
-                   m_computedOutput.Equals(other.m_computedOutput) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_pointIn);
-            hashcode.Add(m_pointOut);
-            hashcode.Add(m_groundAngleOut);
-            hashcode.Add(m_upAngleOut);
-            hashcode.Add(m_verticalOffset);
-            hashcode.Add(m_reverseGroundAngle);
-            hashcode.Add(m_reverseUpAngle);
-            hashcode.Add(m_projectPoint);
-            hashcode.Add(m_normalizePoint);
-            hashcode.Add(m_computeOnlyOnce);
-            hashcode.Add(m_computedOutput);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -12,7 +12,9 @@ namespace HKX2
     public partial class hkbHandIkDriverInfo : hkReferencedObject, IEquatable<hkbHandIkDriverInfo?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbHandIkDriverInfoHand> m_hands { set; get; } = Array.Empty<hkbHandIkDriverInfoHand>();
+        [field: HavokValueMember]
         public sbyte m_fadeInOutCurve { set; get; }
 
         public override uint Signature { set; get; } = 0xc299090a;
@@ -54,21 +56,12 @@ namespace HKX2
 
         public bool Equals(hkbHandIkDriverInfo? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_hands.SequenceEqual(other.m_hands) &&
-                   m_fadeInOutCurve.Equals(other.m_fadeInOutCurve) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_hands.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_fadeInOutCurve);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

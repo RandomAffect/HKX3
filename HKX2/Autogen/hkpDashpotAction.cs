@@ -13,9 +13,13 @@ namespace HKX2
     // m_impulse m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
     public partial class hkpDashpotAction : hkpBinaryAction, IEquatable<hkpDashpotAction?>
     {
+        [HavokValueMember]
         public Vector4[] m_point = new Vector4[2];
+        [field: HavokValueMember]
         public float m_strength { set; get; }
+        [field: HavokValueMember]
         public float m_damping { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_impulse { set; get; }
 
         public override uint Signature { set; get; } = 0x50746c6e;
@@ -65,25 +69,12 @@ namespace HKX2
 
         public bool Equals(hkpDashpotAction? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_point.SequenceEqual(other.m_point) &&
-                   m_strength.Equals(other.m_strength) &&
-                   m_damping.Equals(other.m_damping) &&
-                   m_impulse.Equals(other.m_impulse) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_point.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_strength);
-            hashcode.Add(m_damping);
-            hashcode.Add(m_impulse);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

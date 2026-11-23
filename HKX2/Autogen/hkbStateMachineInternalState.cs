@@ -21,17 +21,28 @@ namespace HKX2
     public partial class hkbStateMachineInternalState : hkReferencedObject, IEquatable<hkbStateMachineInternalState?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbStateMachineActiveTransitionInfo> m_activeTransitions { set; get; } = Array.Empty<hkbStateMachineActiveTransitionInfo>();
+        [field: HavokValueMember]
         public IList<byte> m_transitionFlags { set; get; } = Array.Empty<byte>();
+        [field: HavokValueMember]
         public IList<byte> m_wildcardTransitionFlags { set; get; } = Array.Empty<byte>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbStateMachineDelayedTransitionInfo> m_delayedTransitions { set; get; } = Array.Empty<hkbStateMachineDelayedTransitionInfo>();
+        [field: HavokValueMember]
         public float m_timeInState { set; get; }
+        [field: HavokValueMember]
         public float m_lastLocalTime { set; get; }
+        [field: HavokValueMember]
         public int m_currentStateId { set; get; }
+        [field: HavokValueMember]
         public int m_previousStateId { set; get; }
+        [field: HavokValueMember]
         public int m_nextStartStateIndexOverride { set; get; }
+        [field: HavokValueMember]
         public bool m_stateOrTransitionChanged { set; get; }
+        [field: HavokValueMember]
         public bool m_echoNextUpdate { set; get; }
 
         public override uint Signature { set; get; } = 0xbd1a7502;
@@ -109,39 +120,12 @@ namespace HKX2
 
         public bool Equals(hkbStateMachineInternalState? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_activeTransitions.SequenceEqual(other.m_activeTransitions) &&
-                   m_transitionFlags.SequenceEqual(other.m_transitionFlags) &&
-                   m_wildcardTransitionFlags.SequenceEqual(other.m_wildcardTransitionFlags) &&
-                   m_delayedTransitions.SequenceEqual(other.m_delayedTransitions) &&
-                   m_timeInState.Equals(other.m_timeInState) &&
-                   m_lastLocalTime.Equals(other.m_lastLocalTime) &&
-                   m_currentStateId.Equals(other.m_currentStateId) &&
-                   m_previousStateId.Equals(other.m_previousStateId) &&
-                   m_nextStartStateIndexOverride.Equals(other.m_nextStartStateIndexOverride) &&
-                   m_stateOrTransitionChanged.Equals(other.m_stateOrTransitionChanged) &&
-                   m_echoNextUpdate.Equals(other.m_echoNextUpdate) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_activeTransitions.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_transitionFlags.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_wildcardTransitionFlags.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_delayedTransitions.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_timeInState);
-            hashcode.Add(m_lastLocalTime);
-            hashcode.Add(m_currentStateId);
-            hashcode.Add(m_previousStateId);
-            hashcode.Add(m_nextStartStateIndexOverride);
-            hashcode.Add(m_stateOrTransitionChanged);
-            hashcode.Add(m_echoNextUpdate);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -15,11 +15,16 @@ namespace HKX2
     public partial class hkpPointToPathConstraintData : hkpConstraintData, IEquatable<hkpPointToPathConstraintData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpBridgeAtoms m_atoms { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpParametricCurve? m_path { set; get; }
+        [field: HavokValueMember]
         public float m_maxFrictionForce { set; get; }
+        [field: HavokValueMember]
         public sbyte m_angularConstrainedDOF { set; get; }
+        [HavokValueMember]
         public Matrix4x4[] m_transform_OS_KS = new Matrix4x4[2];
 
         public override uint Signature { set; get; } = 0x8e7cb5da;
@@ -73,27 +78,12 @@ namespace HKX2
 
         public bool Equals(hkpPointToPathConstraintData? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_atoms is null && other.m_atoms is null) || (m_atoms is not null && other.m_atoms is not null && m_atoms.Equals((IHavokObject)other.m_atoms))) &&
-                   ((m_path is null && other.m_path is null) || (m_path is not null && other.m_path is not null && m_path.Equals((IHavokObject)other.m_path))) &&
-                   m_maxFrictionForce.Equals(other.m_maxFrictionForce) &&
-                   m_angularConstrainedDOF.Equals(other.m_angularConstrainedDOF) &&
-                   m_transform_OS_KS.SequenceEqual(other.m_transform_OS_KS) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_atoms);
-            hashcode.Add(m_path);
-            hashcode.Add(m_maxFrictionForce);
-            hashcode.Add(m_angularConstrainedDOF);
-            hashcode.Add(m_transform_OS_KS.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

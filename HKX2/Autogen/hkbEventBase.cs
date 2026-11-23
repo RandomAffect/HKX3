@@ -9,8 +9,10 @@ namespace HKX2
     // m_payload m_class: hkbEventPayload Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkbEventBase : IHavokObject, IEquatable<hkbEventBase?>
     {
+        [field: HavokValueMember]
         public int m_id { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbEventPayload? m_payload { set; get; }
 
         public virtual uint Signature { set; get; } = 0x76bddb31;
@@ -48,19 +50,12 @@ namespace HKX2
 
         public bool Equals(hkbEventBase? other)
         {
-            return other is not null &&
-                   m_id.Equals(other.m_id) &&
-                   ((m_payload is null && other.m_payload is null) || (m_payload is not null && other.m_payload is not null && m_payload.Equals((IHavokObject)other.m_payload))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_id);
-            hashcode.Add(m_payload);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

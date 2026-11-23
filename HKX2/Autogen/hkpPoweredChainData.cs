@@ -19,15 +19,24 @@ namespace HKX2
     public partial class hkpPoweredChainData : hkpConstraintChainData, IEquatable<hkpPoweredChainData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpBridgeAtoms m_atoms { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkpPoweredChainDataConstraintInfo> m_infos { set; get; } = Array.Empty<hkpPoweredChainDataConstraintInfo>();
+        [field: HavokValueMember]
         public float m_tau { set; get; }
+        [field: HavokValueMember]
         public float m_damping { set; get; }
+        [field: HavokValueMember]
         public float m_cfmLinAdd { set; get; }
+        [field: HavokValueMember]
         public float m_cfmLinMul { set; get; }
+        [field: HavokValueMember]
         public float m_cfmAngAdd { set; get; }
+        [field: HavokValueMember]
         public float m_cfmAngMul { set; get; }
+        [field: HavokValueMember]
         public float m_maxErrorDistance { set; get; }
 
         public override uint Signature { set; get; } = 0x38aeafc3;
@@ -97,35 +106,12 @@ namespace HKX2
 
         public bool Equals(hkpPoweredChainData? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_atoms is null && other.m_atoms is null) || (m_atoms is not null && other.m_atoms is not null && m_atoms.Equals((IHavokObject)other.m_atoms))) &&
-                   m_infos.SequenceEqual(other.m_infos) &&
-                   m_tau.Equals(other.m_tau) &&
-                   m_damping.Equals(other.m_damping) &&
-                   m_cfmLinAdd.Equals(other.m_cfmLinAdd) &&
-                   m_cfmLinMul.Equals(other.m_cfmLinMul) &&
-                   m_cfmAngAdd.Equals(other.m_cfmAngAdd) &&
-                   m_cfmAngMul.Equals(other.m_cfmAngMul) &&
-                   m_maxErrorDistance.Equals(other.m_maxErrorDistance) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_atoms);
-            hashcode.Add(m_infos.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_tau);
-            hashcode.Add(m_damping);
-            hashcode.Add(m_cfmLinAdd);
-            hashcode.Add(m_cfmLinMul);
-            hashcode.Add(m_cfmAngAdd);
-            hashcode.Add(m_cfmAngMul);
-            hashcode.Add(m_maxErrorDistance);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

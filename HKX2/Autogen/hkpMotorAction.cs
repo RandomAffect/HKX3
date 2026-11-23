@@ -12,9 +12,13 @@ namespace HKX2
     // m_active m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 
     public partial class hkpMotorAction : hkpUnaryAction, IEquatable<hkpMotorAction?>
     {
+        [field: HavokValueMember]
         public Vector4 m_axis { set; get; }
+        [field: HavokValueMember]
         public float m_spinRate { set; get; }
+        [field: HavokValueMember]
         public float m_gain { set; get; }
+        [field: HavokValueMember]
         public bool m_active { set; get; }
 
         public override uint Signature { set; get; } = 0x8ff131d9;
@@ -66,25 +70,12 @@ namespace HKX2
 
         public bool Equals(hkpMotorAction? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_axis.Equals(other.m_axis) &&
-                   m_spinRate.Equals(other.m_spinRate) &&
-                   m_gain.Equals(other.m_gain) &&
-                   m_active.Equals(other.m_active) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_axis);
-            hashcode.Add(m_spinRate);
-            hashcode.Add(m_gain);
-            hashcode.Add(m_active);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -14,9 +14,13 @@ namespace HKX2
     // m_referenceFrameSamples m_class:  Type.TYPE_ARRAY Type.TYPE_VECTOR4 arrSize: 0 offset: 56 flags: FLAGS_NONE enum: 
     public partial class hkaDefaultAnimatedReferenceFrame : hkaAnimatedReferenceFrame, IEquatable<hkaDefaultAnimatedReferenceFrame?>
     {
+        [field: HavokValueMember]
         public Vector4 m_up { set; get; }
+        [field: HavokValueMember]
         public Vector4 m_forward { set; get; }
+        [field: HavokValueMember]
         public float m_duration { set; get; }
+        [field: HavokValueMember]
         public IList<Vector4> m_referenceFrameSamples { set; get; } = Array.Empty<Vector4>();
 
         public override uint Signature { set; get; } = 0x6d85e445;
@@ -68,25 +72,12 @@ namespace HKX2
 
         public bool Equals(hkaDefaultAnimatedReferenceFrame? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_up.Equals(other.m_up) &&
-                   m_forward.Equals(other.m_forward) &&
-                   m_duration.Equals(other.m_duration) &&
-                   m_referenceFrameSamples.SequenceEqual(other.m_referenceFrameSamples) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_up);
-            hashcode.Add(m_forward);
-            hashcode.Add(m_duration);
-            hashcode.Add(m_referenceFrameSamples.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

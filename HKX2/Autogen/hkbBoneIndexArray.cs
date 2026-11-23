@@ -10,6 +10,7 @@ namespace HKX2
     // m_boneIndices m_class:  Type.TYPE_ARRAY Type.TYPE_INT16 arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkbBoneIndexArray : hkbBindable, IEquatable<hkbBoneIndexArray?>
     {
+        [field: HavokValueMember]
         public IList<short> m_boneIndices { set; get; } = Array.Empty<short>();
 
         public override uint Signature { set; get; } = 0xaa8619;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkbBoneIndexArray? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_boneIndices.SequenceEqual(other.m_boneIndices) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_boneIndices.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

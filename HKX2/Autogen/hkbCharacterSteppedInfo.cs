@@ -15,10 +15,15 @@ namespace HKX2
     // m_rigidAttachmentTransforms m_class:  Type.TYPE_ARRAY Type.TYPE_QSTRANSFORM arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 
     public partial class hkbCharacterSteppedInfo : hkReferencedObject, IEquatable<hkbCharacterSteppedInfo?>
     {
+        [field: HavokValueMember]
         public ulong m_characterId { set; get; }
+        [field: HavokValueMember]
         public float m_deltaTime { set; get; }
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public Matrix4x4 m_worldFromModel { set; get; }
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public IList<Matrix4x4> m_poseModelSpace { set; get; } = Array.Empty<Matrix4x4>();
+        [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public IList<Matrix4x4> m_rigidAttachmentTransforms { set; get; } = Array.Empty<Matrix4x4>();
 
         public override uint Signature { set; get; } = 0x2eda84f8;
@@ -72,27 +77,12 @@ namespace HKX2
 
         public bool Equals(hkbCharacterSteppedInfo? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_characterId.Equals(other.m_characterId) &&
-                   m_deltaTime.Equals(other.m_deltaTime) &&
-                   m_worldFromModel.Equals(other.m_worldFromModel) &&
-                   m_poseModelSpace.SequenceEqual(other.m_poseModelSpace) &&
-                   m_rigidAttachmentTransforms.SequenceEqual(other.m_rigidAttachmentTransforms) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_characterId);
-            hashcode.Add(m_deltaTime);
-            hashcode.Add(m_worldFromModel);
-            hashcode.Add(m_poseModelSpace.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_rigidAttachmentTransforms.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

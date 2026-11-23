@@ -22,19 +22,29 @@ namespace HKX2
     {
         private object? m_owner { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpConstraintData? m_data { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpModifierConstraintAtom? m_constraintModifiers { set; get; }
         [HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [HavokValueMember]
         public hkpEntity?[] m_entities = new hkpEntity?[2];
+        [field: HavokValueMember]
         public byte m_priority { set; get; }
+        [field: HavokValueMember]
         public bool m_wantRuntime { set; get; }
+        [field: HavokValueMember]
         public byte m_destructionRemapInfo { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpConstraintInstanceSmallArraySerializeOverrideType m_listeners { set; get; } = new();
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
+        [field: HavokValueMember]
         public ulong m_userData { set; get; }
         private object? m_internal { set; get; }
+        [field: HavokValueMember]
         private uint m_uid { set; get; }
 
         public override uint Signature { set; get; } = 0x34eba5f;
@@ -118,33 +128,12 @@ namespace HKX2
 
         public bool Equals(hkpConstraintInstance? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_data is null && other.m_data is null) || (m_data is not null && other.m_data is not null && m_data.Equals((IHavokObject)other.m_data))) &&
-                   ((m_constraintModifiers is null && other.m_constraintModifiers is null) || (m_constraintModifiers is not null && other.m_constraintModifiers is not null && m_constraintModifiers.Equals((IHavokObject)other.m_constraintModifiers))) &&
-                   m_entities.SequenceEqual(other.m_entities) &&
-                   m_priority.Equals(other.m_priority) &&
-                   m_wantRuntime.Equals(other.m_wantRuntime) &&
-                   m_destructionRemapInfo.Equals(other.m_destructionRemapInfo) &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   m_userData.Equals(other.m_userData) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_data);
-            hashcode.Add(m_constraintModifiers);
-            hashcode.Add(m_entities.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_priority);
-            hashcode.Add(m_wantRuntime);
-            hashcode.Add(m_destructionRemapInfo);
-            hashcode.Add(m_name);
-            hashcode.Add(m_userData);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

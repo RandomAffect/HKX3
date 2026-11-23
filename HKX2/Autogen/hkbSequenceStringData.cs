@@ -11,7 +11,9 @@ namespace HKX2
     // m_variableNames m_class:  Type.TYPE_ARRAY Type.TYPE_STRINGPTR arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkbSequenceStringData : hkReferencedObject, IEquatable<hkbSequenceStringData?>
     {
+        [field: HavokValueMember]
         public IList<string> m_eventNames { set; get; } = Array.Empty<string>();
+        [field: HavokValueMember]
         public IList<string> m_variableNames { set; get; } = Array.Empty<string>();
 
         public override uint Signature { set; get; } = 0x6a5094e3;
@@ -51,21 +53,12 @@ namespace HKX2
 
         public bool Equals(hkbSequenceStringData? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_eventNames.SequenceEqual(other.m_eventNames) &&
-                   m_variableNames.SequenceEqual(other.m_variableNames) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_eventNames.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_variableNames.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

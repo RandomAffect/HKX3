@@ -11,7 +11,9 @@ namespace HKX2
     // m_numVerticesPerFace m_class:  Type.TYPE_ARRAY Type.TYPE_UINT8 arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkpConvexVerticesConnectivity : hkReferencedObject, IEquatable<hkpConvexVerticesConnectivity?>
     {
+        [field: HavokValueMember]
         public IList<ushort> m_vertexIndices { set; get; } = Array.Empty<ushort>();
+        [field: HavokValueMember]
         public IList<byte> m_numVerticesPerFace { set; get; } = Array.Empty<byte>();
 
         public override uint Signature { set; get; } = 0x63d38e9c;
@@ -51,21 +53,12 @@ namespace HKX2
 
         public bool Equals(hkpConvexVerticesConnectivity? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_vertexIndices.SequenceEqual(other.m_vertexIndices) &&
-                   m_numVerticesPerFace.SequenceEqual(other.m_numVerticesPerFace) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_vertexIndices.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_numVerticesPerFace.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -8,6 +8,7 @@ namespace HKX2
     // m_isAdditive m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkbMirrorModifier : hkbModifier, IEquatable<hkbMirrorModifier?>
     {
+        [field: HavokValueMember]
         public bool m_isAdditive { set; get; }
 
         public override uint Signature { set; get; } = 0xa9a271ea;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkbMirrorModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_isAdditive.Equals(other.m_isAdditive) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_isAdditive);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

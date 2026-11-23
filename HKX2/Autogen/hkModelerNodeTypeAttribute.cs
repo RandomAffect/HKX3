@@ -8,6 +8,7 @@ namespace HKX2
     // m_type m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 0 flags: FLAGS_NONE enum: ModelerType
     public partial class hkModelerNodeTypeAttribute : IHavokObject, IEquatable<hkModelerNodeTypeAttribute?>
     {
+        [field: HavokValueMember]
         public sbyte m_type { set; get; }
 
         public virtual uint Signature { set; get; } = 0x338c092f;
@@ -39,17 +40,12 @@ namespace HKX2
 
         public bool Equals(hkModelerNodeTypeAttribute? other)
         {
-            return other is not null &&
-                   m_type.Equals(other.m_type) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_type);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

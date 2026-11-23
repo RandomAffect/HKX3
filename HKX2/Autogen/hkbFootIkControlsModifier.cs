@@ -15,10 +15,14 @@ namespace HKX2
     public partial class hkbFootIkControlsModifier : hkbModifier, IEquatable<hkbFootIkControlsModifier?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbFootIkControlData m_controlData { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbFootIkControlsModifierLeg> m_legs { set; get; } = Array.Empty<hkbFootIkControlsModifierLeg>();
+        [field: HavokValueMember]
         public Vector4 m_errorOutTranslation { set; get; }
+        [field: HavokValueMember]
         public Quaternion m_alignWithGroundRotation { set; get; }
 
         public override uint Signature { set; get; } = 0xe5b6f544;
@@ -66,25 +70,12 @@ namespace HKX2
 
         public bool Equals(hkbFootIkControlsModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_controlData is null && other.m_controlData is null) || (m_controlData is not null && other.m_controlData is not null && m_controlData.Equals((IHavokObject)other.m_controlData))) &&
-                   m_legs.SequenceEqual(other.m_legs) &&
-                   m_errorOutTranslation.Equals(other.m_errorOutTranslation) &&
-                   m_alignWithGroundRotation.Equals(other.m_alignWithGroundRotation) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_controlData);
-            hashcode.Add(m_legs.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_errorOutTranslation);
-            hashcode.Add(m_alignWithGroundRotation);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

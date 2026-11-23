@@ -25,16 +25,23 @@ namespace HKX2
     public partial class hkbSequence : hkbModifier, IEquatable<hkbSequence?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkbEventSequencedData> m_eventSequencedData { set; get; } = Array.Empty<hkbEventSequencedData>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkbRealVariableSequencedData> m_realVariableSequencedData { set; get; } = Array.Empty<hkbRealVariableSequencedData>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkbBoolVariableSequencedData> m_boolVariableSequencedData { set; get; } = Array.Empty<hkbBoolVariableSequencedData>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkbIntVariableSequencedData> m_intVariableSequencedData { set; get; } = Array.Empty<hkbIntVariableSequencedData>();
+        [field: HavokValueMember]
         public int m_enableEventId { set; get; }
+        [field: HavokValueMember]
         public int m_disableEventId { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbSequenceStringData? m_stringData { set; get; }
         private object? m_variableIdMap { set; get; }
         private object? m_eventIdMap { set; get; }
@@ -42,7 +49,9 @@ namespace HKX2
         private IList<object> m_nextSampleReals { set; get; } = Array.Empty<object>();
         private IList<object> m_nextSampleBools { set; get; } = Array.Empty<object>();
         private IList<object> m_nextSampleInts { set; get; } = Array.Empty<object>();
+        [field: HavokValueMember]
         private float m_time { set; get; }
+        [field: HavokValueMember]
         private bool m_isEnabled { set; get; }
 
         public override uint Signature { set; get; } = 0x43182ca3;
@@ -136,31 +145,12 @@ namespace HKX2
 
         public bool Equals(hkbSequence? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_eventSequencedData.SequenceEqual(other.m_eventSequencedData) &&
-                   m_realVariableSequencedData.SequenceEqual(other.m_realVariableSequencedData) &&
-                   m_boolVariableSequencedData.SequenceEqual(other.m_boolVariableSequencedData) &&
-                   m_intVariableSequencedData.SequenceEqual(other.m_intVariableSequencedData) &&
-                   m_enableEventId.Equals(other.m_enableEventId) &&
-                   m_disableEventId.Equals(other.m_disableEventId) &&
-                   ((m_stringData is null && other.m_stringData is null) || (m_stringData is not null && other.m_stringData is not null && m_stringData.Equals((IHavokObject)other.m_stringData))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_eventSequencedData.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_realVariableSequencedData.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_boolVariableSequencedData.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_intVariableSequencedData.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_enableEventId);
-            hashcode.Add(m_disableEventId);
-            hashcode.Add(m_stringData);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

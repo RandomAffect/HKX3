@@ -16,11 +16,15 @@ namespace HKX2
     public partial class hkpGenericConstraintDataScheme : IHavokObject, IEquatable<hkpGenericConstraintDataScheme?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpGenericConstraintDataSchemeConstraintInfo m_info { set; get; } = new();
+        [field: HavokValueMember]
         public IList<Vector4> m_data { set; get; } = Array.Empty<Vector4>();
+        [field: HavokValueMember]
         public IList<int> m_commands { set; get; } = Array.Empty<int>();
         private IList<object> m_modifiers { set; get; } = Array.Empty<object>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkpConstraintMotor> m_motors { set; get; } = Array.Empty<hkpConstraintMotor>();
 
         public virtual uint Signature { set; get; } = 0x11fd6f6c;
@@ -68,21 +72,12 @@ namespace HKX2
 
         public bool Equals(hkpGenericConstraintDataScheme? other)
         {
-            return other is not null &&
-                   m_data.SequenceEqual(other.m_data) &&
-                   m_commands.SequenceEqual(other.m_commands) &&
-                   m_motors.SequenceEqual(other.m_motors) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_data.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_commands.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_motors.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

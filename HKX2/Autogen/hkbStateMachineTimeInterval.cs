@@ -11,9 +11,13 @@ namespace HKX2
     // m_exitTime m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 12 flags: FLAGS_NONE enum: 
     public partial class hkbStateMachineTimeInterval : IHavokObject, IEquatable<hkbStateMachineTimeInterval?>
     {
+        [field: HavokValueMember]
         public int m_enterEventId { set; get; }
+        [field: HavokValueMember]
         public int m_exitEventId { set; get; }
+        [field: HavokValueMember]
         public float m_enterTime { set; get; }
+        [field: HavokValueMember]
         public float m_exitTime { set; get; }
 
         public virtual uint Signature { set; get; } = 0x60a881e5;
@@ -57,23 +61,12 @@ namespace HKX2
 
         public bool Equals(hkbStateMachineTimeInterval? other)
         {
-            return other is not null &&
-                   m_enterEventId.Equals(other.m_enterEventId) &&
-                   m_exitEventId.Equals(other.m_exitEventId) &&
-                   m_enterTime.Equals(other.m_enterTime) &&
-                   m_exitTime.Equals(other.m_exitTime) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_enterEventId);
-            hashcode.Add(m_exitEventId);
-            hashcode.Add(m_enterTime);
-            hashcode.Add(m_exitTime);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

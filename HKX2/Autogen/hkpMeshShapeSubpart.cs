@@ -23,19 +23,30 @@ namespace HKX2
     public partial class hkpMeshShapeSubpart : IHavokObject, IEquatable<hkpMeshShapeSubpart?>
     {
         private object? m_vertexBase { set; get; }
+        [field: HavokValueMember]
         public int m_vertexStriding { set; get; }
+        [field: HavokValueMember]
         public int m_numVertices { set; get; }
         private object? m_indexBase { set; get; }
+        [field: HavokValueMember]
         public sbyte m_stridingType { set; get; }
+        [field: HavokValueMember]
         public sbyte m_materialIndexStridingType { set; get; }
+        [field: HavokValueMember]
         public int m_indexStriding { set; get; }
+        [field: HavokValueMember]
         public int m_flipAlternateTriangles { set; get; }
+        [field: HavokValueMember]
         public int m_numTriangles { set; get; }
         private object? m_materialIndexBase { set; get; }
+        [field: HavokValueMember]
         public int m_materialIndexStriding { set; get; }
         private object? m_materialBase { set; get; }
+        [field: HavokValueMember]
         public int m_materialStriding { set; get; }
+        [field: HavokValueMember]
         public int m_numMaterials { set; get; }
+        [field: HavokValueMember]
         public int m_triangleOffset { set; get; }
 
         public virtual uint Signature { set; get; } = 0x27336e5d;
@@ -129,37 +140,12 @@ namespace HKX2
 
         public bool Equals(hkpMeshShapeSubpart? other)
         {
-            return other is not null &&
-                   m_vertexStriding.Equals(other.m_vertexStriding) &&
-                   m_numVertices.Equals(other.m_numVertices) &&
-                   m_stridingType.Equals(other.m_stridingType) &&
-                   m_materialIndexStridingType.Equals(other.m_materialIndexStridingType) &&
-                   m_indexStriding.Equals(other.m_indexStriding) &&
-                   m_flipAlternateTriangles.Equals(other.m_flipAlternateTriangles) &&
-                   m_numTriangles.Equals(other.m_numTriangles) &&
-                   m_materialIndexStriding.Equals(other.m_materialIndexStriding) &&
-                   m_materialStriding.Equals(other.m_materialStriding) &&
-                   m_numMaterials.Equals(other.m_numMaterials) &&
-                   m_triangleOffset.Equals(other.m_triangleOffset) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_vertexStriding);
-            hashcode.Add(m_numVertices);
-            hashcode.Add(m_stridingType);
-            hashcode.Add(m_materialIndexStridingType);
-            hashcode.Add(m_indexStriding);
-            hashcode.Add(m_flipAlternateTriangles);
-            hashcode.Add(m_numTriangles);
-            hashcode.Add(m_materialIndexStriding);
-            hashcode.Add(m_materialStriding);
-            hashcode.Add(m_numMaterials);
-            hashcode.Add(m_triangleOffset);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

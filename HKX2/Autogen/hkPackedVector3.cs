@@ -9,6 +9,7 @@ namespace HKX2
     // m_values m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 4 offset: 0 flags: FLAGS_NONE enum: 
     public partial class hkPackedVector3 : IHavokObject, IEquatable<hkPackedVector3?>
     {
+        [HavokValueMember]
         public short[] m_values = new short[4];
 
         public virtual uint Signature { set; get; } = 0x9c16df5b;
@@ -40,17 +41,12 @@ namespace HKX2
 
         public bool Equals(hkPackedVector3? other)
         {
-            return other is not null &&
-                   m_values.SequenceEqual(other.m_values) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_values.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

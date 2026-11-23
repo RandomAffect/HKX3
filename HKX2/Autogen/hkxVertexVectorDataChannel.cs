@@ -11,6 +11,7 @@ namespace HKX2
     // m_perVertexVectors m_class:  Type.TYPE_ARRAY Type.TYPE_VECTOR4 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkxVertexVectorDataChannel : hkReferencedObject, IEquatable<hkxVertexVectorDataChannel?>
     {
+        [field: HavokValueMember]
         public IList<Vector4> m_perVertexVectors { set; get; } = Array.Empty<Vector4>();
 
         public override uint Signature { set; get; } = 0x2ea63179;
@@ -46,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkxVertexVectorDataChannel? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_perVertexVectors.SequenceEqual(other.m_perVertexVectors) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_perVertexVectors.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

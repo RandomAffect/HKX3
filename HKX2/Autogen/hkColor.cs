@@ -8,6 +8,7 @@ namespace HKX2
 
     public partial class hkColor : IHavokObject, IEquatable<hkColor?>
     {
+        [HavokValueMember]
         private byte[] unk0 = new byte[1];
 
         public virtual uint Signature { set; get; } = 0x106b96ce;
@@ -39,16 +40,12 @@ namespace HKX2
 
         public bool Equals(hkColor? other)
         {
-            return other is not null &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

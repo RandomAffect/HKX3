@@ -8,6 +8,7 @@ namespace HKX2
     // m_type m_class:  Type.TYPE_ENUM Type.TYPE_UINT16 arrSize: 0 offset: 0 flags: FLAGS_NONE enum: AtomType
     public partial class hkpConstraintAtom : IHavokObject, IEquatable<hkpConstraintAtom?>
     {
+        [field: HavokValueMember]
         public ushort m_type { set; get; }
 
         public virtual uint Signature { set; get; } = 0x59d67ef6;
@@ -39,17 +40,12 @@ namespace HKX2
 
         public bool Equals(hkpConstraintAtom? other)
         {
-            return other is not null &&
-                   m_type.Equals(other.m_type) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_type);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

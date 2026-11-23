@@ -9,7 +9,9 @@ namespace HKX2
     // m_lockTranslation m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkaBone : IHavokObject, IEquatable<hkaBone?>
     {
+        [field: HavokValueMember]
         public string m_name { set; get; } = "";
+        [field: HavokValueMember]
         public bool m_lockTranslation { set; get; }
 
         public virtual uint Signature { set; get; } = 0x35912f8a;
@@ -47,19 +49,12 @@ namespace HKX2
 
         public bool Equals(hkaBone? other)
         {
-            return other is not null &&
-                   (m_name is null && other.m_name is null || m_name == other.m_name || m_name is null && other.m_name == "" || m_name == "" && other.m_name is null) &&
-                   m_lockTranslation.Equals(other.m_lockTranslation) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_name);
-            hashcode.Add(m_lockTranslation);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

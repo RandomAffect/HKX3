@@ -10,8 +10,11 @@ namespace HKX2
     // m_nodeId m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 28 flags: FLAGS_NONE enum: 
     public partial class hkbSetLocalTimeOfClipGeneratorCommand : hkReferencedObject, IEquatable<hkbSetLocalTimeOfClipGeneratorCommand?>
     {
+        [field: HavokValueMember]
         public ulong m_characterId { set; get; }
+        [field: HavokValueMember]
         public float m_localTime { set; get; }
+        [field: HavokValueMember]
         public short m_nodeId { set; get; }
 
         public override uint Signature { set; get; } = 0xfab12b45;
@@ -57,23 +60,12 @@ namespace HKX2
 
         public bool Equals(hkbSetLocalTimeOfClipGeneratorCommand? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_characterId.Equals(other.m_characterId) &&
-                   m_localTime.Equals(other.m_localTime) &&
-                   m_nodeId.Equals(other.m_nodeId) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_characterId);
-            hashcode.Add(m_localTime);
-            hashcode.Add(m_nodeId);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

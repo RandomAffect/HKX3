@@ -11,9 +11,12 @@ namespace HKX2
     public partial class hkpMalleableConstraintData : hkpConstraintData, IEquatable<hkpMalleableConstraintData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpConstraintData? m_constraintData { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpBridgeAtoms m_atoms { set; get; } = new();
+        [field: HavokValueMember]
         public float m_strength { set; get; }
 
         public override uint Signature { set; get; } = 0x6748b2cf;
@@ -59,23 +62,12 @@ namespace HKX2
 
         public bool Equals(hkpMalleableConstraintData? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_constraintData is null && other.m_constraintData is null) || (m_constraintData is not null && other.m_constraintData is not null && m_constraintData.Equals((IHavokObject)other.m_constraintData))) &&
-                   ((m_atoms is null && other.m_atoms is null) || (m_atoms is not null && other.m_atoms is not null && m_atoms.Equals((IHavokObject)other.m_atoms))) &&
-                   m_strength.Equals(other.m_strength) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_constraintData);
-            hashcode.Add(m_atoms);
-            hashcode.Add(m_strength);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

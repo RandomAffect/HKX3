@@ -11,8 +11,11 @@ namespace HKX2
     public partial class hkbHandIkControlsModifierHand : IHavokObject, IEquatable<hkbHandIkControlsModifierHand?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbHandIkControlData m_controlData { set; get; } = new();
+        [field: HavokValueMember]
         public int m_handIndex { set; get; }
+        [field: HavokValueMember]
         public bool m_enable { set; get; }
 
         public virtual uint Signature { set; get; } = 0x9c72e9e3;
@@ -54,21 +57,12 @@ namespace HKX2
 
         public bool Equals(hkbHandIkControlsModifierHand? other)
         {
-            return other is not null &&
-                   ((m_controlData is null && other.m_controlData is null) || (m_controlData is not null && other.m_controlData is not null && m_controlData.Equals((IHavokObject)other.m_controlData))) &&
-                   m_handIndex.Equals(other.m_handIndex) &&
-                   m_enable.Equals(other.m_enable) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_controlData);
-            hashcode.Add(m_handIndex);
-            hashcode.Add(m_enable);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

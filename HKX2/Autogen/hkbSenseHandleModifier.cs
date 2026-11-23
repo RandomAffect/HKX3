@@ -30,27 +30,46 @@ namespace HKX2
     public partial class hkbSenseHandleModifier : hkbModifier, IEquatable<hkbSenseHandleModifier?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbHandle m_handle { set; get; } = new();
+        [field: HavokValueMember]
         public Vector4 m_sensorLocalOffset { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbSenseHandleModifierRange> m_ranges { set; get; } = Array.Empty<hkbSenseHandleModifierRange>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbHandle? m_handleOut { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbHandle? m_handleIn { set; get; }
+        [field: HavokValueMember]
         public string m_localFrameName { set; get; } = "";
+        [field: HavokValueMember]
         public string m_sensorLocalFrameName { set; get; } = "";
+        [field: HavokValueMember]
         public float m_minDistance { set; get; }
+        [field: HavokValueMember]
         public float m_maxDistance { set; get; }
+        [field: HavokValueMember]
         public float m_distanceOut { set; get; }
+        [field: HavokValueMember]
         public uint m_collisionFilterInfo { set; get; }
+        [field: HavokValueMember]
         public short m_sensorRagdollBoneIndex { set; get; }
+        [field: HavokValueMember]
         public short m_sensorAnimationBoneIndex { set; get; }
+        [field: HavokValueMember]
         public sbyte m_sensingMode { set; get; }
+        [field: HavokValueMember]
         public bool m_extrapolateSensorPosition { set; get; }
+        [field: HavokValueMember]
         public bool m_keepFirstSensedHandle { set; get; }
+        [field: HavokValueMember]
         public bool m_foundHandleOut { set; get; }
+        [field: HavokValueMember]
         private float m_timeSinceLastModify { set; get; }
+        [field: HavokValueMember]
         private int m_rangeIndexForEventToSendNextUpdate { set; get; }
 
         public override uint Signature { set; get; } = 0x2a064d99;
@@ -158,49 +177,12 @@ namespace HKX2
 
         public bool Equals(hkbSenseHandleModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_sensorLocalOffset.Equals(other.m_sensorLocalOffset) &&
-                   m_ranges.SequenceEqual(other.m_ranges) &&
-                   ((m_handleOut is null && other.m_handleOut is null) || (m_handleOut is not null && other.m_handleOut is not null && m_handleOut.Equals((IHavokObject)other.m_handleOut))) &&
-                   ((m_handleIn is null && other.m_handleIn is null) || (m_handleIn is not null && other.m_handleIn is not null && m_handleIn.Equals((IHavokObject)other.m_handleIn))) &&
-                   (m_localFrameName is null && other.m_localFrameName is null || m_localFrameName == other.m_localFrameName || m_localFrameName is null && other.m_localFrameName == "" || m_localFrameName == "" && other.m_localFrameName is null) &&
-                   (m_sensorLocalFrameName is null && other.m_sensorLocalFrameName is null || m_sensorLocalFrameName == other.m_sensorLocalFrameName || m_sensorLocalFrameName is null && other.m_sensorLocalFrameName == "" || m_sensorLocalFrameName == "" && other.m_sensorLocalFrameName is null) &&
-                   m_minDistance.Equals(other.m_minDistance) &&
-                   m_maxDistance.Equals(other.m_maxDistance) &&
-                   m_distanceOut.Equals(other.m_distanceOut) &&
-                   m_collisionFilterInfo.Equals(other.m_collisionFilterInfo) &&
-                   m_sensorRagdollBoneIndex.Equals(other.m_sensorRagdollBoneIndex) &&
-                   m_sensorAnimationBoneIndex.Equals(other.m_sensorAnimationBoneIndex) &&
-                   m_sensingMode.Equals(other.m_sensingMode) &&
-                   m_extrapolateSensorPosition.Equals(other.m_extrapolateSensorPosition) &&
-                   m_keepFirstSensedHandle.Equals(other.m_keepFirstSensedHandle) &&
-                   m_foundHandleOut.Equals(other.m_foundHandleOut) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_sensorLocalOffset);
-            hashcode.Add(m_ranges.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(m_handleOut);
-            hashcode.Add(m_handleIn);
-            hashcode.Add(m_localFrameName);
-            hashcode.Add(m_sensorLocalFrameName);
-            hashcode.Add(m_minDistance);
-            hashcode.Add(m_maxDistance);
-            hashcode.Add(m_distanceOut);
-            hashcode.Add(m_collisionFilterInfo);
-            hashcode.Add(m_sensorRagdollBoneIndex);
-            hashcode.Add(m_sensorAnimationBoneIndex);
-            hashcode.Add(m_sensingMode);
-            hashcode.Add(m_extrapolateSensorPosition);
-            hashcode.Add(m_keepFirstSensedHandle);
-            hashcode.Add(m_foundHandleOut);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

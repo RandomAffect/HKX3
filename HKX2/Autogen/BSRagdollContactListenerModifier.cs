@@ -13,9 +13,12 @@ namespace HKX2
     public partial class BSRagdollContactListenerModifier : hkbModifier, IEquatable<BSRagdollContactListenerModifier?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbEventProperty m_contactEvent { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbBoneIndexArray? m_bones { set; get; }
+        [field: HavokValueMember]
         private bool m_throwEvent { set; get; }
         private IList<object> m_ragdollRigidBodies { set; get; } = Array.Empty<object>();
 
@@ -68,21 +71,12 @@ namespace HKX2
 
         public bool Equals(BSRagdollContactListenerModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_contactEvent is null && other.m_contactEvent is null) || (m_contactEvent is not null && other.m_contactEvent is not null && m_contactEvent.Equals((IHavokObject)other.m_contactEvent))) &&
-                   ((m_bones is null && other.m_bones is null) || (m_bones is not null && other.m_bones is not null && m_bones.Equals((IHavokObject)other.m_bones))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_contactEvent);
-            hashcode.Add(m_bones);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

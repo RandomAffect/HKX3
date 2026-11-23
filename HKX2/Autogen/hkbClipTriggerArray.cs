@@ -11,6 +11,7 @@ namespace HKX2
     public partial class hkbClipTriggerArray : hkReferencedObject, IEquatable<hkbClipTriggerArray?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public IList<hkbClipTrigger> m_triggers { set; get; } = Array.Empty<hkbClipTrigger>();
 
         public override uint Signature { set; get; } = 0x59c23a0f;
@@ -46,19 +47,12 @@ namespace HKX2
 
         public bool Equals(hkbClipTriggerArray? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_triggers.SequenceEqual(other.m_triggers) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_triggers.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

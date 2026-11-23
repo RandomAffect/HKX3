@@ -12,10 +12,15 @@ namespace HKX2
     // m_angularLimitsTauFactor m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 12 flags: FLAGS_NONE enum: 
     public partial class hkpAngLimitConstraintAtom : hkpConstraintAtom, IEquatable<hkpAngLimitConstraintAtom?>
     {
+        [field: HavokValueMember]
         public byte m_isEnabled { set; get; }
+        [field: HavokValueMember]
         public byte m_limitAxis { set; get; }
+        [field: HavokValueMember]
         public float m_minAngle { set; get; }
+        [field: HavokValueMember]
         public float m_maxAngle { set; get; }
+        [field: HavokValueMember]
         public float m_angularLimitsTauFactor { set; get; }
 
         public override uint Signature { set; get; } = 0x9be0d9d;
@@ -67,27 +72,12 @@ namespace HKX2
 
         public bool Equals(hkpAngLimitConstraintAtom? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_isEnabled.Equals(other.m_isEnabled) &&
-                   m_limitAxis.Equals(other.m_limitAxis) &&
-                   m_minAngle.Equals(other.m_minAngle) &&
-                   m_maxAngle.Equals(other.m_maxAngle) &&
-                   m_angularLimitsTauFactor.Equals(other.m_angularLimitsTauFactor) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_isEnabled);
-            hashcode.Add(m_limitAxis);
-            hashcode.Add(m_minAngle);
-            hashcode.Add(m_maxAngle);
-            hashcode.Add(m_angularLimitsTauFactor);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

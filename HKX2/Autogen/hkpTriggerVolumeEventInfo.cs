@@ -10,9 +10,12 @@ namespace HKX2
     // m_operation m_class:  Type.TYPE_ENUM Type.TYPE_INT32 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: Operation
     public partial class hkpTriggerVolumeEventInfo : IHavokObject, IEquatable<hkpTriggerVolumeEventInfo?>
     {
+        [field: HavokValueMember]
         public ulong m_sortValue { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpRigidBody? m_body { set; get; }
+        [field: HavokValueMember]
         public int m_operation { set; get; }
 
         public virtual uint Signature { set; get; } = 0xeb60f431;
@@ -54,21 +57,12 @@ namespace HKX2
 
         public bool Equals(hkpTriggerVolumeEventInfo? other)
         {
-            return other is not null &&
-                   m_sortValue.Equals(other.m_sortValue) &&
-                   ((m_body is null && other.m_body is null) || (m_body is not null && other.m_body is not null && m_body.Equals((IHavokObject)other.m_body))) &&
-                   m_operation.Equals(other.m_operation) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_sortValue);
-            hashcode.Add(m_body);
-            hashcode.Add(m_operation);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

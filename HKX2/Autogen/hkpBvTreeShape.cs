@@ -8,6 +8,7 @@ namespace HKX2
     // m_bvTreeType m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 32 flags: FLAGS_NONE enum: BvTreeType
     public partial class hkpBvTreeShape : hkpShape, IEquatable<hkpBvTreeShape?>
     {
+        [field: HavokValueMember]
         public byte m_bvTreeType { set; get; }
 
         public override uint Signature { set; get; } = 0xa823d623;
@@ -45,19 +46,12 @@ namespace HKX2
 
         public bool Equals(hkpBvTreeShape? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_bvTreeType.Equals(other.m_bvTreeType) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_bvTreeType);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

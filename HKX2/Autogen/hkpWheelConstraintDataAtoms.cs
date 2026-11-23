@@ -15,18 +15,25 @@ namespace HKX2
     public partial class hkpWheelConstraintDataAtoms : IHavokObject, IEquatable<hkpWheelConstraintDataAtoms?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpSetLocalTransformsConstraintAtom m_suspensionBase { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpLinLimitConstraintAtom m_lin0Limit { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpLinSoftConstraintAtom m_lin0Soft { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpLinConstraintAtom m_lin1 { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpLinConstraintAtom m_lin2 { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkpSetLocalRotationsConstraintAtom m_steeringBase { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkp2dAngConstraintAtom m_2dAng { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0x1188cbe1;
@@ -84,29 +91,12 @@ namespace HKX2
 
         public bool Equals(hkpWheelConstraintDataAtoms? other)
         {
-            return other is not null &&
-                   ((m_suspensionBase is null && other.m_suspensionBase is null) || (m_suspensionBase is not null && other.m_suspensionBase is not null && m_suspensionBase.Equals((IHavokObject)other.m_suspensionBase))) &&
-                   ((m_lin0Limit is null && other.m_lin0Limit is null) || (m_lin0Limit is not null && other.m_lin0Limit is not null && m_lin0Limit.Equals((IHavokObject)other.m_lin0Limit))) &&
-                   ((m_lin0Soft is null && other.m_lin0Soft is null) || (m_lin0Soft is not null && other.m_lin0Soft is not null && m_lin0Soft.Equals((IHavokObject)other.m_lin0Soft))) &&
-                   ((m_lin1 is null && other.m_lin1 is null) || (m_lin1 is not null && other.m_lin1 is not null && m_lin1.Equals((IHavokObject)other.m_lin1))) &&
-                   ((m_lin2 is null && other.m_lin2 is null) || (m_lin2 is not null && other.m_lin2 is not null && m_lin2.Equals((IHavokObject)other.m_lin2))) &&
-                   ((m_steeringBase is null && other.m_steeringBase is null) || (m_steeringBase is not null && other.m_steeringBase is not null && m_steeringBase.Equals((IHavokObject)other.m_steeringBase))) &&
-                   ((m_2dAng is null && other.m_2dAng is null) || (m_2dAng is not null && other.m_2dAng is not null && m_2dAng.Equals((IHavokObject)other.m_2dAng))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_suspensionBase);
-            hashcode.Add(m_lin0Limit);
-            hashcode.Add(m_lin0Soft);
-            hashcode.Add(m_lin1);
-            hashcode.Add(m_lin2);
-            hashcode.Add(m_steeringBase);
-            hashcode.Add(m_2dAng);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

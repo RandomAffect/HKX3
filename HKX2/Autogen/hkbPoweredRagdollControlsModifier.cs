@@ -12,12 +12,16 @@ namespace HKX2
     public partial class hkbPoweredRagdollControlsModifier : hkbModifier, IEquatable<hkbPoweredRagdollControlsModifier?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbPoweredRagdollControlData m_controlData { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbBoneIndexArray? m_bones { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbWorldFromModelModeData m_worldFromModelModeData { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkbBoneWeightArray? m_boneWeights { set; get; }
 
         public override uint Signature { set; get; } = 0x7cb54065;
@@ -67,25 +71,12 @@ namespace HKX2
 
         public bool Equals(hkbPoweredRagdollControlsModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_controlData is null && other.m_controlData is null) || (m_controlData is not null && other.m_controlData is not null && m_controlData.Equals((IHavokObject)other.m_controlData))) &&
-                   ((m_bones is null && other.m_bones is null) || (m_bones is not null && other.m_bones is not null && m_bones.Equals((IHavokObject)other.m_bones))) &&
-                   ((m_worldFromModelModeData is null && other.m_worldFromModelModeData is null) || (m_worldFromModelModeData is not null && other.m_worldFromModelModeData is not null && m_worldFromModelModeData.Equals((IHavokObject)other.m_worldFromModelModeData))) &&
-                   ((m_boneWeights is null && other.m_boneWeights is null) || (m_boneWeights is not null && other.m_boneWeights is not null && m_boneWeights.Equals((IHavokObject)other.m_boneWeights))) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_controlData);
-            hashcode.Add(m_bones);
-            hashcode.Add(m_worldFromModelModeData);
-            hashcode.Add(m_boneWeights);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

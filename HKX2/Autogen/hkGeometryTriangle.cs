@@ -11,9 +11,13 @@ namespace HKX2
     // m_material m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 12 flags: FLAGS_NONE enum: 
     public partial class hkGeometryTriangle : IHavokObject, IEquatable<hkGeometryTriangle?>
     {
+        [field: HavokValueMember]
         public int m_a { set; get; }
+        [field: HavokValueMember]
         public int m_b { set; get; }
+        [field: HavokValueMember]
         public int m_c { set; get; }
+        [field: HavokValueMember]
         public int m_material { set; get; }
 
         public virtual uint Signature { set; get; } = 0x9687513b;
@@ -57,23 +61,12 @@ namespace HKX2
 
         public bool Equals(hkGeometryTriangle? other)
         {
-            return other is not null &&
-                   m_a.Equals(other.m_a) &&
-                   m_b.Equals(other.m_b) &&
-                   m_c.Equals(other.m_c) &&
-                   m_material.Equals(other.m_material) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_a);
-            hashcode.Add(m_b);
-            hashcode.Add(m_c);
-            hashcode.Add(m_material);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

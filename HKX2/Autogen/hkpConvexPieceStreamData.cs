@@ -12,8 +12,11 @@ namespace HKX2
     // m_convexPieceSingleTriangles m_class:  Type.TYPE_ARRAY Type.TYPE_UINT32 arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkpConvexPieceStreamData : hkReferencedObject, IEquatable<hkpConvexPieceStreamData?>
     {
+        [field: HavokValueMember]
         public IList<uint> m_convexPieceStream { set; get; } = Array.Empty<uint>();
+        [field: HavokValueMember]
         public IList<uint> m_convexPieceOffsets { set; get; } = Array.Empty<uint>();
+        [field: HavokValueMember]
         public IList<uint> m_convexPieceSingleTriangles { set; get; } = Array.Empty<uint>();
 
         public override uint Signature { set; get; } = 0xa5bd1d6e;
@@ -57,23 +60,12 @@ namespace HKX2
 
         public bool Equals(hkpConvexPieceStreamData? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_convexPieceStream.SequenceEqual(other.m_convexPieceStream) &&
-                   m_convexPieceOffsets.SequenceEqual(other.m_convexPieceOffsets) &&
-                   m_convexPieceSingleTriangles.SequenceEqual(other.m_convexPieceSingleTriangles) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_convexPieceStream.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_convexPieceOffsets.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_convexPieceSingleTriangles.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -9,6 +9,7 @@ namespace HKX2
     // m_rotationOut m_class:  Type.TYPE_QUATERNION Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbComputeRotationFromAxisAngleModifierInternalState : hkReferencedObject, IEquatable<hkbComputeRotationFromAxisAngleModifierInternalState?>
     {
+        [field: HavokValueMember]
         public Quaternion m_rotationOut { set; get; }
 
         public override uint Signature { set; get; } = 0x71cd1eb0;
@@ -44,19 +45,12 @@ namespace HKX2
 
         public bool Equals(hkbComputeRotationFromAxisAngleModifierInternalState? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_rotationOut.Equals(other.m_rotationOut) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_rotationOut);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

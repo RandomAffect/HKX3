@@ -11,7 +11,9 @@ namespace HKX2
     // m_triangleFlip m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 128 flags: FLAGS_NONE enum: 
     public partial class hkpStorageSampledHeightFieldShape : hkpSampledHeightFieldShape, IEquatable<hkpStorageSampledHeightFieldShape?>
     {
+        [field: HavokValueMember]
         public IList<float> m_storage { set; get; } = Array.Empty<float>();
+        [field: HavokValueMember]
         public bool m_triangleFlip { set; get; }
 
         public override uint Signature { set; get; } = 0x15ff414b;
@@ -53,21 +55,12 @@ namespace HKX2
 
         public bool Equals(hkpStorageSampledHeightFieldShape? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_storage.SequenceEqual(other.m_storage) &&
-                   m_triangleFlip.Equals(other.m_triangleFlip) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_storage.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_triangleFlip);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

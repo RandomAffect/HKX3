@@ -12,8 +12,10 @@ namespace HKX2
     public partial class hkpPhysicsData : hkReferencedObject, IEquatable<hkpPhysicsData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public hkpWorldCinfo? m_worldCinfo { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
         public IList<hkpPhysicsSystem> m_systems { set; get; } = Array.Empty<hkpPhysicsSystem>();
 
         public override uint Signature { set; get; } = 0xc2a461e4;
@@ -53,21 +55,12 @@ namespace HKX2
 
         public bool Equals(hkpPhysicsData? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_worldCinfo is null && other.m_worldCinfo is null) || (m_worldCinfo is not null && other.m_worldCinfo is not null && m_worldCinfo.Equals((IHavokObject)other.m_worldCinfo))) &&
-                   m_systems.SequenceEqual(other.m_systems) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_worldCinfo);
-            hashcode.Add(m_systems.Aggregate(0, (x, y) => x ^ y?.GetHashCode() ?? 0));
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

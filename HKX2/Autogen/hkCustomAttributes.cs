@@ -39,17 +39,12 @@ namespace HKX2
 
         public bool Equals(hkCustomAttributes? other)
         {
-            return other is not null &&
-                   m_attributes.Equals(other.m_attributes) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(m_attributes);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

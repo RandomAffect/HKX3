@@ -12,7 +12,9 @@ namespace HKX2
     // m_skeleton m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 80 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkaQuantizedAnimation : hkaAnimation, IEquatable<hkaQuantizedAnimation?>
     {
+        [field: HavokValueMember]
         public IList<byte> m_data { set; get; } = Array.Empty<byte>();
+        [field: HavokValueMember]
         public uint m_endian { set; get; }
         private object? m_skeleton { set; get; }
 
@@ -59,21 +61,12 @@ namespace HKX2
 
         public bool Equals(hkaQuantizedAnimation? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   m_data.SequenceEqual(other.m_data) &&
-                   m_endian.Equals(other.m_endian) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_data.Aggregate(0, (x, y) => x ^ y.GetHashCode()));
-            hashcode.Add(m_endian);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

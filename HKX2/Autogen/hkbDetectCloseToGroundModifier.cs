@@ -15,12 +15,19 @@ namespace HKX2
     public partial class hkbDetectCloseToGroundModifier : hkbModifier, IEquatable<hkbDetectCloseToGroundModifier?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
         public hkbEventProperty m_closeToGroundEvent { set; get; } = new();
+        [field: HavokValueMember]
         public float m_closeToGroundHeight { set; get; }
+        [field: HavokValueMember]
         public float m_raycastDistanceDown { set; get; }
+        [field: HavokValueMember]
         public uint m_collisionFilterInfo { set; get; }
+        [field: HavokValueMember]
         public short m_boneIndex { set; get; }
+        [field: HavokValueMember]
         public short m_animBoneIndex { set; get; }
+        [field: HavokValueMember]
         private bool m_isCloseToGround { set; get; }
 
         public override uint Signature { set; get; } = 0x981687b2;
@@ -82,29 +89,12 @@ namespace HKX2
 
         public bool Equals(hkbDetectCloseToGroundModifier? other)
         {
-            return other is not null &&
-                   base.Equals(other) &&
-                   ((m_closeToGroundEvent is null && other.m_closeToGroundEvent is null) || (m_closeToGroundEvent is not null && other.m_closeToGroundEvent is not null && m_closeToGroundEvent.Equals((IHavokObject)other.m_closeToGroundEvent))) &&
-                   m_closeToGroundHeight.Equals(other.m_closeToGroundHeight) &&
-                   m_raycastDistanceDown.Equals(other.m_raycastDistanceDown) &&
-                   m_collisionFilterInfo.Equals(other.m_collisionFilterInfo) &&
-                   m_boneIndex.Equals(other.m_boneIndex) &&
-                   m_animBoneIndex.Equals(other.m_animBoneIndex) &&
-                   Signature == other.Signature; ;
+            return HavokValueEquality.AreEqual(this, other);
         }
 
         public override int GetHashCode()
         {
-            var hashcode = new HashCode();
-            hashcode.Add(base.GetHashCode());
-            hashcode.Add(m_closeToGroundEvent);
-            hashcode.Add(m_closeToGroundHeight);
-            hashcode.Add(m_raycastDistanceDown);
-            hashcode.Add(m_collisionFilterInfo);
-            hashcode.Add(m_boneIndex);
-            hashcode.Add(m_animBoneIndex);
-            hashcode.Add(Signature);
-            return hashcode.ToHashCode();
+            return HavokValueEquality.GetHashCode(this);
         }
     }
 }
