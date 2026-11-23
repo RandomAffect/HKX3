@@ -11,9 +11,9 @@ namespace HKX2
     // m_subTracks m_class: hkpSerializedSubTrack1nInfo Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkpSerializedTrack1nInfo : IHavokObject, IEquatable<hkpSerializedTrack1nInfo?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkpAgent1nSector> m_sectors { set; get; } = Array.Empty<hkpAgent1nSector>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkpSerializedSubTrack1nInfo> m_subTracks { set; get; } = Array.Empty<hkpSerializedSubTrack1nInfo>();
 
         public virtual uint Signature { set; get; } = 0xf12d48d9;
@@ -30,13 +30,13 @@ namespace HKX2
             s.WriteClassPointerArray(bw, m_subTracks);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_sectors = xd.ReadClassPointerArray<hkpAgent1nSector>(xe, nameof(m_sectors));
             m_subTracks = xd.ReadClassPointerArray<hkpSerializedSubTrack1nInfo>(xe, nameof(m_subTracks));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClassPointerArray(xe, nameof(m_sectors), m_sectors);
             xs.WriteClassPointerArray(xe, nameof(m_subTracks), m_subTracks);

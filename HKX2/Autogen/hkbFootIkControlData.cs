@@ -8,7 +8,7 @@ namespace HKX2
     // m_gains m_class: hkbFootIkGains Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 0 flags: ALIGN_16|FLAGS_NONE enum: 
     public partial class hkbFootIkControlData : IHavokObject, IEquatable<hkbFootIkControlData?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbFootIkGains m_gains { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0xa111b704;
@@ -23,12 +23,12 @@ namespace HKX2
             m_gains.Write(s, bw);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_gains = xd.ReadClass<hkbFootIkGains>(xe, nameof(m_gains));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClass<hkbFootIkGains>(xe, nameof(m_gains), m_gains);
         }

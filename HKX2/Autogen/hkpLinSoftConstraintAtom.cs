@@ -34,17 +34,17 @@ namespace HKX2
             bw.WriteSingle(m_damping);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_axisIndex = xd.ReadByte(xe, nameof(m_axisIndex));
             m_tau = xd.ReadSingle(xe, nameof(m_tau));
             m_damping = xd.ReadSingle(xe, nameof(m_damping));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_axisIndex), m_axisIndex);
             xs.WriteFloat(xe, nameof(m_tau), m_tau);
             xs.WriteFloat(xe, nameof(m_damping), m_damping);

@@ -9,9 +9,9 @@ namespace HKX2
     // m_desc m_class: hkxVertexDescription Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 120 flags: FLAGS_NONE enum: 
     public partial class hkxVertexBuffer : hkReferencedObject, IEquatable<hkxVertexBuffer?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkxVertexBufferVertexData m_data { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkxVertexDescription m_desc { set; get; } = new();
 
         public override uint Signature { set; get; } = 0x4ab10615;
@@ -30,16 +30,16 @@ namespace HKX2
             m_desc.Write(s, bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_data = xd.ReadClass<hkxVertexBufferVertexData>(xe, nameof(m_data));
             m_desc = xd.ReadClass<hkxVertexDescription>(xe, nameof(m_desc));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkxVertexBufferVertexData>(xe, nameof(m_data), m_data);
             xs.WriteClass<hkxVertexDescription>(xe, nameof(m_desc), m_desc);
         }

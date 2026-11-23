@@ -14,7 +14,7 @@ namespace HKX2
 
         public string m_name { set; get; } = "";
         public string m_className { set; get; } = "";
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkReferencedObject? m_variant { set; get; } = default;
 
         public uint Signature { set; get; } = 0xb103a2cd;
@@ -33,14 +33,14 @@ namespace HKX2
             s.WriteClassPointer(bw, m_variant);
         }
 
-        public void ReadXml(XmlDeserializer xd, XElement xe)
+        public void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_name = xd.ReadString(xe, nameof(m_name));
             m_className = xd.ReadString(xe, nameof(m_className));
             m_variant = xd.ReadClassPointer<hkReferencedObject>(xe, nameof(m_variant));
         }
 
-        public void WriteXml(XmlSerializer xs, XElement xe)
+        public void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteString(xe, nameof(m_className), m_className);

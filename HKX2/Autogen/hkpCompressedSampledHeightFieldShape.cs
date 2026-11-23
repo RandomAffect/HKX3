@@ -42,18 +42,18 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_storage = xd.ReadUInt16Array(xe, nameof(m_storage));
             m_triangleFlip = xd.ReadBoolean(xe, nameof(m_triangleFlip));
             m_offset = xd.ReadSingle(xe, nameof(m_offset));
             m_scale = xd.ReadSingle(xe, nameof(m_scale));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumberArray(xe, nameof(m_storage), m_storage);
             xs.WriteBoolean(xe, nameof(m_triangleFlip), m_triangleFlip);
             xs.WriteFloat(xe, nameof(m_offset), m_offset);

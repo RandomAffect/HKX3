@@ -36,17 +36,17 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_characterId = xd.ReadUInt64(xe, nameof(m_characterId));
             m_externalEventIds = xd.ReadInt16Array(xe, nameof(m_externalEventIds));
             m_padding = xd.ReadInt32(xe, nameof(m_padding));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_characterId), m_characterId);
             xs.WriteNumberArray(xe, nameof(m_externalEventIds), m_externalEventIds);
             xs.WriteNumber(xe, nameof(m_padding), m_padding);

@@ -62,9 +62,9 @@ namespace HKX2
             bw.Position += 2;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_timeInTransition = xd.ReadSingle(xe, nameof(m_timeInTransition));
             m_duration = xd.ReadSingle(xe, nameof(m_duration));
             m_effectiveBlendInDuration = xd.ReadSingle(xe, nameof(m_effectiveBlendInDuration));
@@ -77,9 +77,9 @@ namespace HKX2
             m_stage = xd.ReadFlag<Stage, sbyte>(xe, nameof(m_stage));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_timeInTransition), m_timeInTransition);
             xs.WriteFloat(xe, nameof(m_duration), m_duration);
             xs.WriteFloat(xe, nameof(m_effectiveBlendInDuration), m_effectiveBlendInDuration);

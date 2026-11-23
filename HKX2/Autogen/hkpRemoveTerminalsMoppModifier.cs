@@ -32,16 +32,16 @@ namespace HKX2
             s.WriteVoidPointer(bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_removeInfo = xd.ReadUInt32Array(xe, nameof(m_removeInfo));
             xd.ReadEmptyPointer(xe, nameof(m_tempShapesToRemove));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumberArray(xe, nameof(m_removeInfo), m_removeInfo);
             xs.WriteEmptyPointer(xe, nameof(m_tempShapesToRemove));
         }

@@ -25,7 +25,7 @@ namespace HKX2
     public partial class hkpCharacterRigidBodyCinfo : hkpCharacterControllerCinfo, IEquatable<hkpCharacterRigidBodyCinfo?>
     {
         public uint m_collisionFilterInfo { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpShape? m_shape { set; get; }
         public Vector4 m_position { set; get; }
         public Quaternion m_rotation { set; get; }
@@ -90,9 +90,9 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_collisionFilterInfo = xd.ReadUInt32(xe, nameof(m_collisionFilterInfo));
             m_shape = xd.ReadClassPointer<hkpShape>(xe, nameof(m_shape));
             m_position = xd.ReadVector4(xe, nameof(m_position));
@@ -111,9 +111,9 @@ namespace HKX2
             m_vdbColor = xd.ReadInt32(xe, nameof(m_vdbColor));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_collisionFilterInfo), m_collisionFilterInfo);
             xs.WriteClassPointer(xe, nameof(m_shape), m_shape);
             xs.WriteVector4(xe, nameof(m_position), m_position);

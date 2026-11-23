@@ -46,9 +46,9 @@ namespace HKX2
             bw.WriteSByte(m_memOffsetToRevolutionCounter);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_cogWheelRadiusA = xd.ReadSingle(xe, nameof(m_cogWheelRadiusA));
             m_cogWheelRadiusB = xd.ReadSingle(xe, nameof(m_cogWheelRadiusB));
             m_isScrew = xd.ReadBoolean(xe, nameof(m_isScrew));
@@ -57,9 +57,9 @@ namespace HKX2
             m_memOffsetToRevolutionCounter = xd.ReadSByte(xe, nameof(m_memOffsetToRevolutionCounter));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_cogWheelRadiusA), m_cogWheelRadiusA);
             xs.WriteFloat(xe, nameof(m_cogWheelRadiusB), m_cogWheelRadiusB);
             xs.WriteBoolean(xe, nameof(m_isScrew), m_isScrew);

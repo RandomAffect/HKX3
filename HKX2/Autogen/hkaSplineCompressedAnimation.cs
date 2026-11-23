@@ -78,9 +78,9 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_numFrames = xd.ReadInt32(xe, nameof(m_numFrames));
             m_numBlocks = xd.ReadInt32(xe, nameof(m_numBlocks));
             m_maxFramesPerBlock = xd.ReadInt32(xe, nameof(m_maxFramesPerBlock));
@@ -96,9 +96,9 @@ namespace HKX2
             m_endian = xd.ReadInt32(xe, nameof(m_endian));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_numFrames), m_numFrames);
             xs.WriteNumber(xe, nameof(m_numBlocks), m_numBlocks);
             xs.WriteNumber(xe, nameof(m_maxFramesPerBlock), m_maxFramesPerBlock);

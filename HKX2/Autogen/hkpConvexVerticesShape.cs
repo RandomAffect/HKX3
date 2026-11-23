@@ -20,13 +20,13 @@ namespace HKX2
     {
         public Vector4 m_aabbHalfExtents { set; get; }
         public Vector4 m_aabbCenter { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkpConvexVerticesShapeFourVectors> m_rotatedVertices { set; get; } = Array.Empty<hkpConvexVerticesShapeFourVectors>();
         public int m_numVertices { set; get; }
         private object? m_externalObject { set; get; }
         private object? m_getFaceNormals { set; get; }
         public IList<Vector4> m_planeEquations { set; get; } = Array.Empty<Vector4>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpConvexVerticesConnectivity? m_connectivity { set; get; }
 
         public override uint Signature { set; get; } = 0x28726ad8;
@@ -61,9 +61,9 @@ namespace HKX2
             s.WriteClassPointer(bw, m_connectivity);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_aabbHalfExtents = xd.ReadVector4(xe, nameof(m_aabbHalfExtents));
             m_aabbCenter = xd.ReadVector4(xe, nameof(m_aabbCenter));
             m_rotatedVertices = xd.ReadClassArray<hkpConvexVerticesShapeFourVectors>(xe, nameof(m_rotatedVertices));
@@ -74,9 +74,9 @@ namespace HKX2
             m_connectivity = xd.ReadClassPointer<hkpConvexVerticesConnectivity>(xe, nameof(m_connectivity));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_aabbHalfExtents), m_aabbHalfExtents);
             xs.WriteVector4(xe, nameof(m_aabbCenter), m_aabbCenter);
             xs.WriteClassArray(xe, nameof(m_rotatedVertices), m_rotatedVertices);

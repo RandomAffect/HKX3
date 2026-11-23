@@ -42,9 +42,9 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_currentMatch = xd.ReadInt32(xe, nameof(m_currentMatch));
             m_bestMatch = xd.ReadInt32(xe, nameof(m_bestMatch));
             m_timeSinceBetterMatch = xd.ReadSingle(xe, nameof(m_timeSinceBetterMatch));
@@ -52,9 +52,9 @@ namespace HKX2
             m_resetCurrentMatchLocalTime = xd.ReadBoolean(xe, nameof(m_resetCurrentMatchLocalTime));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_currentMatch), m_currentMatch);
             xs.WriteNumber(xe, nameof(m_bestMatch), m_bestMatch);
             xs.WriteFloat(xe, nameof(m_timeSinceBetterMatch), m_timeSinceBetterMatch);

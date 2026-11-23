@@ -22,12 +22,12 @@ namespace HKX2
             bw.WriteUInt32(m_id);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_id = xd.ReadUInt32(xe, nameof(m_id));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_id), m_id);
         }

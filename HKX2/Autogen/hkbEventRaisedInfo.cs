@@ -44,9 +44,9 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_characterId = xd.ReadUInt64(xe, nameof(m_characterId));
             m_eventName = xd.ReadString(xe, nameof(m_eventName));
             m_raisedBySdk = xd.ReadBoolean(xe, nameof(m_raisedBySdk));
@@ -54,9 +54,9 @@ namespace HKX2
             m_padding = xd.ReadInt32(xe, nameof(m_padding));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_characterId), m_characterId);
             xs.WriteString(xe, nameof(m_eventName), m_eventName);
             xs.WriteBoolean(xe, nameof(m_raisedBySdk), m_raisedBySdk);

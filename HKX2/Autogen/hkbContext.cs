@@ -22,7 +22,7 @@ namespace HKX2
         private object? m_nodeToIndexMap { set; get; }
         private object? m_eventQueue { set; get; }
         private object? m_sharedEventQueue { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbGeneratorOutputListener? m_generatorOutputListener { set; get; }
         private bool m_eventTriggeredTransition { set; get; }
         private object? m_world { set; get; }
@@ -61,7 +61,7 @@ namespace HKX2
             s.WriteVoidPointer(bw);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             xd.ReadEmptyPointer(xe, nameof(m_character));
             xd.ReadEmptyPointer(xe, nameof(m_behavior));
@@ -75,7 +75,7 @@ namespace HKX2
             xd.ReadEmptyPointer(xe, nameof(m_animationCache));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteEmptyPointer(xe, nameof(m_character));
             xs.WriteEmptyPointer(xe, nameof(m_behavior));

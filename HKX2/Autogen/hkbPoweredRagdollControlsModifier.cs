@@ -11,13 +11,13 @@ namespace HKX2
     // m_boneWeights m_class: hkbBoneWeightArray Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 128 flags: FLAGS_NONE enum: 
     public partial class hkbPoweredRagdollControlsModifier : hkbModifier, IEquatable<hkbPoweredRagdollControlsModifier?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbPoweredRagdollControlData m_controlData { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbBoneIndexArray? m_bones { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbWorldFromModelModeData m_worldFromModelModeData { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbBoneWeightArray? m_boneWeights { set; get; }
 
         public override uint Signature { set; get; } = 0x7cb54065;
@@ -42,18 +42,18 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_controlData = xd.ReadClass<hkbPoweredRagdollControlData>(xe, nameof(m_controlData));
             m_bones = xd.ReadClassPointer<hkbBoneIndexArray>(xe, nameof(m_bones));
             m_worldFromModelModeData = xd.ReadClass<hkbWorldFromModelModeData>(xe, nameof(m_worldFromModelModeData));
             m_boneWeights = xd.ReadClassPointer<hkbBoneWeightArray>(xe, nameof(m_boneWeights));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkbPoweredRagdollControlData>(xe, nameof(m_controlData), m_controlData);
             xs.WriteClassPointer(xe, nameof(m_bones), m_bones);
             xs.WriteClass<hkbWorldFromModelModeData>(xe, nameof(m_worldFromModelModeData), m_worldFromModelModeData);

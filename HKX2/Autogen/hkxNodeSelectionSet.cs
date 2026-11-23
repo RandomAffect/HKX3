@@ -11,7 +11,7 @@ namespace HKX2
     // m_name m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkxNodeSelectionSet : hkxAttributeHolder, IEquatable<hkxNodeSelectionSet?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkxNode> m_selectedNodes { set; get; } = Array.Empty<hkxNode>();
         public string m_name { set; get; } = "";
 
@@ -31,16 +31,16 @@ namespace HKX2
             s.WriteStringPointer(bw, m_name);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_selectedNodes = xd.ReadClassPointerArray<hkxNode>(xe, nameof(m_selectedNodes));
             m_name = xd.ReadString(xe, nameof(m_name));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_selectedNodes), m_selectedNodes);
             xs.WriteString(xe, nameof(m_name), m_name);
         }

@@ -27,13 +27,13 @@ namespace HKX2
             s.WriteUInt16CStyleArray(bw, m_extras);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_data = xd.ReadUInt16CStyleArray(xe, nameof(m_data), 6);
             m_extras = xd.ReadUInt16CStyleArray(xe, nameof(m_extras), 2);
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumberArray(xe, nameof(m_data), m_data);
             xs.WriteNumberArray(xe, nameof(m_extras), m_extras);

@@ -223,9 +223,9 @@ namespace HKX2
         }
 
         /// \brief Checks all definitions and reports each value issue once at its physical file offset.
-        internal static void ValidatePackFile(Stream input, Action<HkxIssueKind, string> report)
+        internal static void ValidatePackFile(Stream input, Action<HKXIssueKind, string> report)
         {
-            var reported = new HashSet<(long Offset, HkxIssueKind Kind)>();
+            var reported = new HashSet<(long Offset, HKXIssueKind Kind)>();
             var reader = new BinaryReaderEx(input)
             {
                 ValidationIssue = (offset, kind, message) =>
@@ -268,7 +268,7 @@ namespace HKX2
             {
                 ValidationIssue = (offset, kind, message) =>
                 {
-                    if (!autoCorrect && kind is (HkxIssueKind.NaN or HkxIssueKind.Infinity or HkxIssueKind.String))
+                    if (!autoCorrect && kind is (HKXIssueKind.NaN or HKXIssueKind.Infinity or HKXIssueKind.String))
                         throw new InvalidDataException($"Lossy correction requires --auto-correct. File offset 0x{offset:X}: {message}");
                 }
             };
@@ -653,7 +653,7 @@ namespace HKX2
         }
 
         /// \brief Checks stored W defaults and approximate orthonormality of the rotation.
-        private static void ValidateTransform(Action<long, HkxIssueKind, string> report, long offset, Matrix4x4 transform)
+        private static void ValidateTransform(Action<long, HKXIssueKind, string> report, long offset, Matrix4x4 transform)
         {
             CheckTransformFourthComponent(report, offset + 3 * sizeof(float), "M14", transform.M14, 0f);
             CheckTransformFourthComponent(report, offset + 7 * sizeof(float), "M24", transform.M24, 0f);
@@ -674,17 +674,17 @@ namespace HKX2
                 || MathF.Abs(Vector3.Dot(first, second)) > tolerance
                 || MathF.Abs(Vector3.Dot(second, third)) > tolerance
                 || MathF.Abs(Vector3.Dot(third, first)) > tolerance)
-                report(offset, HkxIssueKind.Transform, "Non-orthonormal hkTransform rotation (absolute tolerance 0.001).");
+                report(offset, HKXIssueKind.Transform, "Non-orthonormal hkTransform rotation (absolute tolerance 0.001).");
         }
 
         private static bool IsFinite(Vector3 value) => float.IsFinite(value.X) && float.IsFinite(value.Y) && float.IsFinite(value.Z);
 
-        private static void CheckTransformFourthComponent(Action<long, HkxIssueKind, string> report, long offset,
+        private static void CheckTransformFourthComponent(Action<long, HKXIssueKind, string> report, long offset,
             string name, float value, float expected)
         {
             uint bits = BitConverter.SingleToUInt32Bits(value);
             if (bits != BitConverter.SingleToUInt32Bits(expected))
-                report(offset, HkxIssueKind.Transform,
+                report(offset, HKXIssueKind.Transform,
                     $"Non-default hkTransform fourth component {name} (bits 0x{bits:X8}, expected {expected}).");
         }
 

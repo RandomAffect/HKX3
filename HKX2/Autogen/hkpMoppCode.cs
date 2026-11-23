@@ -12,7 +12,7 @@ namespace HKX2
     // m_buildType m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 48 flags: FLAGS_NONE enum: BuildType
     public partial class hkpMoppCode : hkReferencedObject, IEquatable<hkpMoppCode?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpMoppCodeCodeInfo m_info { set; get; } = new();
         public IList<byte> m_data { set; get; } = Array.Empty<byte>();
         public sbyte m_buildType { set; get; }
@@ -37,17 +37,17 @@ namespace HKX2
             bw.Position += 15;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_info = xd.ReadClass<hkpMoppCodeCodeInfo>(xe, nameof(m_info));
             m_data = xd.ReadByteArray(xe, nameof(m_data));
             m_buildType = xd.ReadFlag<BuildType, sbyte>(xe, nameof(m_buildType));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkpMoppCodeCodeInfo>(xe, nameof(m_info), m_info);
             xs.WriteNumberArray(xe, nameof(m_data), m_data);
             xs.WriteEnum<BuildType, sbyte>(xe, nameof(m_buildType), m_buildType);

@@ -33,17 +33,17 @@ namespace HKX2
             bw.WriteVector4(m_aabbHalfExtents);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_plane = xd.ReadVector4(xe, nameof(m_plane));
             m_aabbCenter = xd.ReadVector4(xe, nameof(m_aabbCenter));
             m_aabbHalfExtents = xd.ReadVector4(xe, nameof(m_aabbHalfExtents));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_plane), m_plane);
             xs.WriteVector4(xe, nameof(m_aabbCenter), m_aabbCenter);
             xs.WriteVector4(xe, nameof(m_aabbHalfExtents), m_aabbHalfExtents);

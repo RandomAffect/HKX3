@@ -16,9 +16,9 @@ namespace HKX2
     // m_traceParents m_class:  Type.TYPE_ARRAY Type.TYPE_INT32 arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
     public partial class hkTrackerSerializableScanSnapshot : hkReferencedObject, IEquatable<hkTrackerSerializableScanSnapshot?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkTrackerSerializableScanSnapshotAllocation> m_allocations { set; get; } = Array.Empty<hkTrackerSerializableScanSnapshotAllocation>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkTrackerSerializableScanSnapshotBlock> m_blocks { set; get; } = Array.Empty<hkTrackerSerializableScanSnapshotBlock>();
         public IList<int> m_refs { set; get; } = Array.Empty<int>();
         public IList<byte> m_typeNames { set; get; } = Array.Empty<byte>();
@@ -52,9 +52,9 @@ namespace HKX2
             s.WriteInt32Array(bw, m_traceParents);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_allocations = xd.ReadClassArray<hkTrackerSerializableScanSnapshotAllocation>(xe, nameof(m_allocations));
             m_blocks = xd.ReadClassArray<hkTrackerSerializableScanSnapshotBlock>(xe, nameof(m_blocks));
             m_refs = xd.ReadInt32Array(xe, nameof(m_refs));
@@ -64,9 +64,9 @@ namespace HKX2
             m_traceParents = xd.ReadInt32Array(xe, nameof(m_traceParents));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_allocations), m_allocations);
             xs.WriteClassArray(xe, nameof(m_blocks), m_blocks);
             xs.WriteNumberArray(xe, nameof(m_refs), m_refs);

@@ -8,7 +8,7 @@ namespace HKX2
     // m_collidable m_class: hkpCollidable Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     public partial class hkpSimpleShapePhantomCollisionDetail : IHavokObject, IEquatable<hkpSimpleShapePhantomCollisionDetail?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpCollidable? m_collidable { set; get; }
 
         public virtual uint Signature { set; get; } = 0x98bfa6ce;
@@ -23,12 +23,12 @@ namespace HKX2
             s.WriteClassPointer(bw, m_collidable);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_collidable = xd.ReadClassPointer<hkpCollidable>(xe, nameof(m_collidable));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClassPointer(xe, nameof(m_collidable), m_collidable);
         }

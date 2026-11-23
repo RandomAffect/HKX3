@@ -14,7 +14,7 @@ namespace HKX2
         public float m_capsuleHeight { set; get; }
         public float m_capsuleRadius { set; get; }
         public uint m_collisionFilterInfo { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpCharacterControllerCinfo? m_characterControllerCinfo { set; get; }
 
         public virtual uint Signature { set; get; } = 0xa0f415bf;
@@ -37,7 +37,7 @@ namespace HKX2
             s.WriteClassPointer(bw, m_characterControllerCinfo);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_capsuleHeight = xd.ReadSingle(xe, nameof(m_capsuleHeight));
             m_capsuleRadius = xd.ReadSingle(xe, nameof(m_capsuleRadius));
@@ -45,7 +45,7 @@ namespace HKX2
             m_characterControllerCinfo = xd.ReadClassPointer<hkpCharacterControllerCinfo>(xe, nameof(m_characterControllerCinfo));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_capsuleHeight), m_capsuleHeight);
             xs.WriteFloat(xe, nameof(m_capsuleRadius), m_capsuleRadius);

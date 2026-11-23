@@ -45,9 +45,9 @@ namespace HKX2
             bw.WriteVector4(m_perpendicular2);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_cylRadius = xd.ReadSingle(xe, nameof(m_cylRadius));
             m_cylBaseRadiusFactorForHeightFieldCollisions = xd.ReadSingle(xe, nameof(m_cylBaseRadiusFactorForHeightFieldCollisions));
             m_vertexA = xd.ReadVector4(xe, nameof(m_vertexA));
@@ -56,9 +56,9 @@ namespace HKX2
             m_perpendicular2 = xd.ReadVector4(xe, nameof(m_perpendicular2));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_cylRadius), m_cylRadius);
             xs.WriteFloat(xe, nameof(m_cylBaseRadiusFactorForHeightFieldCollisions), m_cylBaseRadiusFactorForHeightFieldCollisions);
             xs.WriteVector4(xe, nameof(m_vertexA), m_vertexA);

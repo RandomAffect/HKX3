@@ -19,7 +19,7 @@ namespace HKX2
         public Vector4 m_pivotInB { set; get; }
         public Quaternion m_aTc { set; get; }
         public Quaternion m_bTc { set; get; }
-        [HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpConstraintMotor?[] m_motors = new hkpConstraintMotor?[3];
         public bool m_switchBodies { set; get; }
 
@@ -47,7 +47,7 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_pivotInA = xd.ReadVector4(xe, nameof(m_pivotInA));
             m_pivotInB = xd.ReadVector4(xe, nameof(m_pivotInB));
@@ -57,7 +57,7 @@ namespace HKX2
             m_switchBodies = xd.ReadBoolean(xe, nameof(m_switchBodies));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4(xe, nameof(m_pivotInA), m_pivotInA);
             xs.WriteVector4(xe, nameof(m_pivotInB), m_pivotInB);

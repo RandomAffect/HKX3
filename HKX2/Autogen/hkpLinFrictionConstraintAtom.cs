@@ -32,17 +32,17 @@ namespace HKX2
             bw.WriteSingle(m_maxFrictionForce);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_isEnabled = xd.ReadByte(xe, nameof(m_isEnabled));
             m_frictionAxis = xd.ReadByte(xe, nameof(m_frictionAxis));
             m_maxFrictionForce = xd.ReadSingle(xe, nameof(m_maxFrictionForce));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_isEnabled), m_isEnabled);
             xs.WriteNumber(xe, nameof(m_frictionAxis), m_frictionAxis);
             xs.WriteFloat(xe, nameof(m_maxFrictionForce), m_maxFrictionForce);

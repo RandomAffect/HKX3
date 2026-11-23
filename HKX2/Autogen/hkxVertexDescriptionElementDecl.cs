@@ -40,7 +40,7 @@ namespace HKX2
             bw.Position += 3;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_byteOffset = xd.ReadUInt32(xe, nameof(m_byteOffset));
             m_type = xd.ReadFlag<DataType, ushort>(xe, nameof(m_type));
@@ -49,7 +49,7 @@ namespace HKX2
             m_numElements = xd.ReadByte(xe, nameof(m_numElements));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_byteOffset), m_byteOffset);
             xs.WriteEnum<DataType, ushort>(xe, nameof(m_type), m_type);

@@ -11,9 +11,9 @@ namespace HKX2
     // m_userChannelInfos m_class: hkxMeshUserChannelInfo Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkxMesh : hkReferencedObject, IEquatable<hkxMesh?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkxMeshSection> m_sections { set; get; } = Array.Empty<hkxMeshSection>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkxMeshUserChannelInfo> m_userChannelInfos { set; get; } = Array.Empty<hkxMeshUserChannelInfo>();
 
         public override uint Signature { set; get; } = 0xf2edcc5f;
@@ -32,16 +32,16 @@ namespace HKX2
             s.WriteClassPointerArray(bw, m_userChannelInfos);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_sections = xd.ReadClassPointerArray<hkxMeshSection>(xe, nameof(m_sections));
             m_userChannelInfos = xd.ReadClassPointerArray<hkxMeshUserChannelInfo>(xe, nameof(m_userChannelInfos));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_sections), m_sections);
             xs.WriteClassPointerArray(xe, nameof(m_userChannelInfos), m_userChannelInfos);
         }

@@ -34,17 +34,17 @@ namespace HKX2
             bw.Position += 5;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_selfTransitionMode = xd.ReadFlag<SelfTransitionMode, sbyte>(xe, nameof(m_selfTransitionMode));
             m_eventMode = xd.ReadFlag<EventMode, sbyte>(xe, nameof(m_eventMode));
             m_defaultEventMode = xd.ReadSByte(xe, nameof(m_defaultEventMode));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteEnum<SelfTransitionMode, sbyte>(xe, nameof(m_selfTransitionMode), m_selfTransitionMode);
             xs.WriteEnum<EventMode, sbyte>(xe, nameof(m_eventMode), m_eventMode);
             xs.WriteNumber(xe, nameof(m_defaultEventMode), m_defaultEventMode);

@@ -9,7 +9,7 @@ namespace HKX2
     // m_time m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 
     public partial class hkbEventSequencedDataSequencedEvent : IHavokObject, IEquatable<hkbEventSequencedDataSequencedEvent?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEvent m_event { set; get; } = new();
         public float m_time { set; get; }
 
@@ -29,13 +29,13 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_event = xd.ReadClass<hkbEvent>(xe, nameof(m_event));
             m_time = xd.ReadSingle(xe, nameof(m_time));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClass<hkbEvent>(xe, nameof(m_event), m_event);
             xs.WriteFloat(xe, nameof(m_time), m_time);

@@ -42,9 +42,9 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_userData = xd.ReadUInt64(xe, nameof(m_userData));
             m_name = xd.ReadString(xe, nameof(m_name));
             m_id = xd.ReadInt16(xe, nameof(m_id));
@@ -52,9 +52,9 @@ namespace HKX2
             m_padNode = xd.ReadBooleanCStyleArray(xe, nameof(m_padNode), 1);
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_userData), m_userData);
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteNumber(xe, nameof(m_id), m_id);

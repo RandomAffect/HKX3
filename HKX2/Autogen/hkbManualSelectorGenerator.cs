@@ -12,7 +12,7 @@ namespace HKX2
     // m_currentGeneratorIndex m_class:  Type.TYPE_INT8 Type.TYPE_VOID arrSize: 0 offset: 89 flags: FLAGS_NONE enum: 
     public partial class hkbManualSelectorGenerator : hkbGenerator, IEquatable<hkbManualSelectorGenerator?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkbGenerator> m_generators { set; get; } = Array.Empty<hkbGenerator>();
         public sbyte m_selectedGeneratorIndex { set; get; }
         public sbyte m_currentGeneratorIndex { set; get; }
@@ -37,17 +37,17 @@ namespace HKX2
             bw.Position += 6;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_generators = xd.ReadClassPointerArray<hkbGenerator>(xe, nameof(m_generators));
             m_selectedGeneratorIndex = xd.ReadSByte(xe, nameof(m_selectedGeneratorIndex));
             m_currentGeneratorIndex = xd.ReadSByte(xe, nameof(m_currentGeneratorIndex));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_generators), m_generators);
             xs.WriteNumber(xe, nameof(m_selectedGeneratorIndex), m_selectedGeneratorIndex);
             xs.WriteNumber(xe, nameof(m_currentGeneratorIndex), m_currentGeneratorIndex);

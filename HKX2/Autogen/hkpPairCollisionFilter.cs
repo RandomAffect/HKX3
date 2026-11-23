@@ -9,9 +9,9 @@ namespace HKX2
     // m_childFilter m_class: hkpCollisionFilter Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 
     public partial class hkpPairCollisionFilter : hkpCollisionFilter, IEquatable<hkpPairCollisionFilter?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpPairCollisionFilterMapPairFilterKeyOverrideType m_disabledPairs { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpCollisionFilter? m_childFilter { set; get; }
 
         public override uint Signature { set; get; } = 0x4abc140e;
@@ -30,16 +30,16 @@ namespace HKX2
             s.WriteClassPointer(bw, m_childFilter);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_disabledPairs = xd.ReadClass<hkpPairCollisionFilterMapPairFilterKeyOverrideType>(xe, nameof(m_disabledPairs));
             m_childFilter = xd.ReadClassPointer<hkpCollisionFilter>(xe, nameof(m_childFilter));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass(xe, nameof(m_disabledPairs), m_disabledPairs);
             xs.WriteClassPointer(xe, nameof(m_childFilter), m_childFilter);
         }

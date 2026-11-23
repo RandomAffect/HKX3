@@ -27,15 +27,15 @@ namespace HKX2
             bw.WriteVector4(m_halfExtents);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_halfExtents = xd.ReadVector4(xe, nameof(m_halfExtents));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_halfExtents), m_halfExtents);
         }
 

@@ -11,7 +11,7 @@ namespace HKX2
     // m_ignoreHandle m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 
     public partial class hkbSenseHandleModifierRange : IHavokObject, IEquatable<hkbSenseHandleModifierRange?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_event { set; get; } = new();
         public float m_minDistance { set; get; }
         public float m_maxDistance { set; get; }
@@ -37,7 +37,7 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_event = xd.ReadClass<hkbEventProperty>(xe, nameof(m_event));
             m_minDistance = xd.ReadSingle(xe, nameof(m_minDistance));
@@ -45,7 +45,7 @@ namespace HKX2
             m_ignoreHandle = xd.ReadBoolean(xe, nameof(m_ignoreHandle));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_event), m_event);
             xs.WriteFloat(xe, nameof(m_minDistance), m_minDistance);

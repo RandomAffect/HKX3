@@ -36,7 +36,7 @@ namespace HKX2
             bw.WriteSingle(m_restitution);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_responseType = xd.ReadFlag<ResponseType, sbyte>(xe, nameof(m_responseType));
             m_rollingFrictionMultiplier = xd.ReadHalf(xe, nameof(m_rollingFrictionMultiplier));
@@ -44,7 +44,7 @@ namespace HKX2
             m_restitution = xd.ReadSingle(xe, nameof(m_restitution));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteEnum<ResponseType, sbyte>(xe, nameof(m_responseType), m_responseType);
             xs.WriteFloat(xe, nameof(m_rollingFrictionMultiplier), m_rollingFrictionMultiplier);

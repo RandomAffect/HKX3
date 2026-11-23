@@ -35,17 +35,17 @@ namespace HKX2
             s.WriteByteCStyleArray(bw, m_padding);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_enabled = xd.ReadBoolean(xe, nameof(m_enabled));
             m_maxAngle = xd.ReadSingle(xe, nameof(m_maxAngle));
             m_padding = xd.ReadByteCStyleArray(xe, nameof(m_padding), 8);
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_enabled), m_enabled);
             xs.WriteFloat(xe, nameof(m_maxAngle), m_maxAngle);
             xs.WriteNumberArray(xe, nameof(m_padding), m_padding);

@@ -26,15 +26,15 @@ namespace HKX2
             s.WriteInt32Array(bw, m_selectedTriangles);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_selectedTriangles = xd.ReadInt32Array(xe, nameof(m_selectedTriangles));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumberArray(xe, nameof(m_selectedTriangles), m_selectedTriangles);
         }
 

@@ -16,9 +16,9 @@ namespace HKX2
         private sbyte m_ownerOffset { set; get; }
         public byte m_forceCollideOntoPpu { set; get; }
         private ushort m_shapeSizeOnSpu { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpTypedBroadPhaseHandle m_broadPhaseHandle { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpCollidableBoundingVolumeData m_boundingVolumeData { set; get; } = new();
         public float m_allowedPenetrationDepth { set; get; }
 
@@ -48,9 +48,9 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_ownerOffset = xd.ReadSByte(xe, nameof(m_ownerOffset));
             m_forceCollideOntoPpu = xd.ReadByte(xe, nameof(m_forceCollideOntoPpu));
             m_shapeSizeOnSpu = xd.ReadUInt16(xe, nameof(m_shapeSizeOnSpu));
@@ -59,9 +59,9 @@ namespace HKX2
             m_allowedPenetrationDepth = xd.ReadSingle(xe, nameof(m_allowedPenetrationDepth));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_ownerOffset), m_ownerOffset);
             xs.WriteNumber(xe, nameof(m_forceCollideOntoPpu), m_forceCollideOntoPpu);
             xs.WriteNumber(xe, nameof(m_shapeSizeOnSpu), m_shapeSizeOnSpu);

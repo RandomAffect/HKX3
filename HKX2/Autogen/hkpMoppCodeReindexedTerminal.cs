@@ -26,13 +26,13 @@ namespace HKX2
             bw.WriteUInt32(m_reindexedShapeKey);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_origShapeKey = xd.ReadUInt32(xe, nameof(m_origShapeKey));
             m_reindexedShapeKey = xd.ReadUInt32(xe, nameof(m_reindexedShapeKey));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_origShapeKey), m_origShapeKey);
             xs.WriteNumber(xe, nameof(m_reindexedShapeKey), m_reindexedShapeKey);

@@ -40,7 +40,7 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_userData = xd.ReadUInt64(xe, nameof(m_userData));
             m_friction = xd.ReadByte(xe, nameof(m_friction));
@@ -49,7 +49,7 @@ namespace HKX2
             m_flags = xd.ReadByte(xe, nameof(m_flags));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_userData), m_userData);
             xs.WriteNumber(xe, nameof(m_friction), m_friction);

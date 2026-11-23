@@ -1,3 +1,4 @@
+using HKX2.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Buffers.Binary;
 using System.Xml.Linq;
@@ -18,7 +19,7 @@ namespace HKX2.Tests
         private const int EventSenderOffset = 16;
 
         [TestMethod]
-        public void ReadHkxAcceptsArrayFixupAtRootObjectOffset()
+        public void ReadHKXAcceptsArrayFixupAtRootObjectOffset()
         {
             var root = new hkRootLevelContainer
             {
@@ -34,7 +35,7 @@ namespace HKX2.Tests
             };
 
             // The array is the first field, so its local fixup and the virtual fixup share offset zero.
-            var packFile = Util.ReadHKX(Util.WriteHKX(root, HKXHeader.SkyrimSE()));
+            var packFile = Util.ReadHKX(PackFileFixture.WriteHKX(root, HKXHeader.SkyrimSE()));
             var variant = ((hkRootLevelContainer)packFile.Root).m_namedVariants.Single()!;
 
             Assert.AreEqual("payload", variant.m_name);
@@ -44,7 +45,7 @@ namespace HKX2.Tests
         [DataTestMethod]
         [DataRow(false)]
         [DataRow(true)]
-        public void ReadHkxRejectsFixupForIgnoredEventSender(bool global)
+        public void ReadHKXRejectsFixupForIgnoredEventSender(bool global)
         {
             byte[] bytes = WriteEventFixture();
             int dataStart = ReadWord(bytes, DataStartField);
@@ -57,7 +58,7 @@ namespace HKX2.Tests
         }
 
         [TestMethod]
-        public void ReadHkxRejectsLocalFixupAtClassPointer()
+        public void ReadHKXRejectsLocalFixupAtClassPointer()
         {
             byte[] bytes = WriteEventFixture();
             int dataStart = ReadWord(bytes, DataStartField);
@@ -71,7 +72,7 @@ namespace HKX2.Tests
         }
 
         [TestMethod]
-        public void ReadHkxRejectsConflictingFixupsAtClassPointer()
+        public void ReadHKXRejectsConflictingFixupsAtClassPointer()
         {
             byte[] bytes = WriteEventFixture();
             int dataStart = ReadWord(bytes, DataStartField);
@@ -82,7 +83,7 @@ namespace HKX2.Tests
         }
 
         [TestMethod]
-        public void ReadHkxRejectsClassPointerWithoutTargetDefinition()
+        public void ReadHKXRejectsClassPointerWithoutTargetDefinition()
         {
             byte[] bytes = WriteEventFixture();
             int dataStart = ReadWord(bytes, DataStartField);
@@ -95,7 +96,7 @@ namespace HKX2.Tests
         [DataTestMethod]
         [DataRow(1, 1)]
         [DataRow(2, 0)]
-        public void ReadHkxRejectsInvalidVirtualClassNameTarget(int word, int value)
+        public void ReadHKXRejectsInvalidVirtualClassNameTarget(int word, int value)
         {
             byte[] bytes = WriteEventFixture();
             int virtualFixup = ReadWord(bytes, DataStartField) + ReadWord(bytes, VirtualFixupsField);
@@ -108,10 +109,10 @@ namespace HKX2.Tests
         [DataTestMethod]
         [DataRow(false)]
         [DataRow(true)]
-        public void ReadHkxRejectsNonemptyArrayWithoutBackingStorage(bool ignored)
+        public void ReadHKXRejectsNonemptyArrayWithoutBackingStorage(bool ignored)
         {
             IHavokObject root = ignored ? new hkbTwistModifier() : new hkRootLevelContainer();
-            byte[] bytes = Util.WriteHKX(root, HKXHeader.SkyrimSE());
+            byte[] bytes = PackFileFixture.WriteHKX(root, HKXHeader.SkyrimSE());
             const int boneChainIndicesOffset = 112;
             int arrayOffset = ignored ? boneChainIndicesOffset : 0;
             int countOffset = ReadWord(bytes, DataStartField) + arrayOffset + sizeof(ulong);
@@ -122,7 +123,7 @@ namespace HKX2.Tests
         }
 
         [TestMethod]
-        public void ReadHkxAcceptsAnImportRegionWithOnlyPadding()
+        public void ReadHKXAcceptsAnImportRegionWithOnlyPadding()
         {
             byte[] bytes = WriteEventFixtureWithImportRegion(0xFF);
 
@@ -130,7 +131,7 @@ namespace HKX2.Tests
         }
 
         [TestMethod]
-        public void ReadHkxRejectsUnsupportedImportData()
+        public void ReadHKXRejectsUnsupportedImportData()
         {
             byte[] bytes = WriteEventFixtureWithImportRegion(0);
 
@@ -139,83 +140,83 @@ namespace HKX2.Tests
         }
 
         [TestMethod]
-        public void XmlMarksIgnoredPointerAndReadsMarkedValueOrLegacyOmission()
+        public void XMLMarksIgnoredPointerAndReadsMarkedValueOrLegacyOmission()
         {
-            XDocument xml = WriteXml(new hkbEvent { m_id = 42 });
+            XDocument xml = WriteXML(new hkbEvent { m_id = 42 });
             XElement definition = Definition(xml);
             Assert.IsFalse(definition.Elements("hkparam").Any(field => (string?)field.Attribute("name") == "sender"));
             XComment marker = definition.Nodes().OfType<XComment>().Single(comment => comment.Value == "sender SERIALIZE_IGNORED");
             XElement sender = new("hkparam", new XAttribute("name", "sender"), "#005001");
             marker.AddAfterSelf(sender);
-            Assert.AreEqual(42, ((hkbEvent)ReadXml(xml)).m_id);
+            Assert.AreEqual(42, ((hkbEvent)ReadXML(xml)).m_id);
 
             marker.Remove();
             sender.Remove();
 
-            Assert.AreEqual(42, ((hkbEvent)ReadXml(xml)).m_id);
+            Assert.AreEqual(42, ((hkbEvent)ReadXML(xml)).m_id);
         }
 
         [DataTestMethod]
         [DataRow("null", "anotherField SERIALIZE_IGNORED")]
         [DataRow("#005001", "sender serialize_ignored")]
-        public void XmlRejectsIgnoredPointerValueWithoutMatchingMarker(string value, string comment)
+        public void XMLRejectsIgnoredPointerValueWithoutMatchingMarker(string value, string comment)
         {
-            XDocument xml = WriteXml(new hkbEvent());
+            XDocument xml = WriteXML(new hkbEvent());
             Definition(xml).Nodes().OfType<XComment>().Single(node => node.Value == "sender SERIALIZE_IGNORED")
                 .ReplaceWith(new XComment(comment), new XElement("hkparam", new XAttribute("name", "sender"), value));
 
-            var error = Assert.ThrowsException<InvalidDataException>(() => ReadXml(xml));
+            var error = Assert.ThrowsException<InvalidDataException>(() => ReadXML(xml));
             StringAssert.Contains(error.Message, "sender");
         }
 
         [TestMethod]
-        public void XmlMarksIgnoredArrayAndReadsMarkedValueOrLegacyOmission()
+        public void XMLMarksIgnoredArrayAndReadsMarkedValueOrLegacyOmission()
         {
-            var root = new hkbTwistModifier { m_boneChainIndices = new object[] { 1 } };
-            XDocument xml = WriteXml(root);
+            var root = new hkbTwistModifier { m_startBoneIndex = 3 };
+            XDocument xml = WriteXML(root);
             XElement definition = Definition(xml);
             Assert.IsFalse(definition.Elements("hkparam").Any(field => (string?)field.Attribute("name") == "boneChainIndices"));
             XComment marker = definition.Nodes().OfType<XComment>().Single(comment => comment.Value == "boneChainIndices SERIALIZE_IGNORED");
             XElement indices = new("hkparam", new XAttribute("name", "boneChainIndices"), new XAttribute("numelements", 1), "1");
             marker.AddAfterSelf(indices);
-            Assert.AreEqual(0, ((hkbTwistModifier)ReadXml(xml)).m_boneChainIndices.Count);
+            Assert.AreEqual(3, ((hkbTwistModifier)ReadXML(xml)).m_startBoneIndex);
 
             marker.Remove();
             indices.Remove();
 
-            Assert.AreEqual(0, ((hkbTwistModifier)ReadXml(xml)).m_boneChainIndices.Count);
+            Assert.AreEqual(3, ((hkbTwistModifier)ReadXML(xml)).m_startBoneIndex);
         }
 
         [DataTestMethod]
         [DataRow(0, "")]
         [DataRow(1, "1")]
-        public void XmlRejectsIgnoredArrayValueWithoutMarker(int count, string contents)
+        public void XMLRejectsIgnoredArrayValueWithoutMarker(int count, string contents)
         {
-            XDocument xml = WriteXml(new hkbTwistModifier());
+            XDocument xml = WriteXML(new hkbTwistModifier());
             Definition(xml).Nodes().OfType<XComment>().Single(comment => comment.Value == "boneChainIndices SERIALIZE_IGNORED")
                 .ReplaceWith(new XElement("hkparam", new XAttribute("name", "boneChainIndices"), new XAttribute("numelements", count), contents));
 
-            var error = Assert.ThrowsException<InvalidDataException>(() => ReadXml(xml));
+            var error = Assert.ThrowsException<InvalidDataException>(() => ReadXML(xml));
             StringAssert.Contains(error.Message, "boneChainIndices");
         }
 
         [TestMethod]
-        public void XmlReadsNormalFieldValueEvenWithLegacyIgnoredComment()
+        public void XMLReadsNormalFieldValueEvenWithLegacyIgnoredComment()
         {
-            XDocument xml = WriteXml(new hkbEvent { m_id = 42 });
+            XDocument xml = WriteXML(new hkbEvent { m_id = 42 });
             XElement id = Definition(xml).Elements("hkparam").Single(field => (string?)field.Attribute("name") == "id");
             id.AddBeforeSelf(new XComment(" id SERIALIZE_IGNORED "));
 
-            Assert.AreEqual(42, ((hkbEvent)ReadXml(xml)).m_id);
+            Assert.AreEqual(42, ((hkbEvent)ReadXML(xml)).m_id);
 
             id.Remove();
 
-            Assert.AreEqual(0, ((hkbEvent)ReadXml(xml)).m_id);
+            Assert.AreEqual(0, ((hkbEvent)ReadXML(xml)).m_id);
         }
 
         private static byte[] WriteEventFixture()
         {
-            return Util.WriteHKX(new hkbEvent
+            return PackFileFixture.WriteHKX(new hkbEvent
             {
                 m_id = 42,
                 m_payload = new hkbStringEventPayload { m_data = "payload" }
@@ -247,21 +248,21 @@ namespace HKX2.Tests
             BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(offset), value);
         }
 
-        private static XDocument WriteXml(IHavokObject root)
+        private static XDocument WriteXML(IHavokObject root)
         {
             using var stream = new MemoryStream();
             var packFile = new PackFile(HKXHeader.SkyrimSE(), root, new Dictionary<uint, IHavokObject>());
-            Util.WriteXml(packFile, stream);
+            Util.WriteXML(packFile, stream);
             stream.Position = 0;
             return XDocument.Load(stream);
         }
 
-        private static IHavokObject ReadXml(XDocument xml)
+        private static IHavokObject ReadXML(XDocument xml)
         {
             using var stream = new MemoryStream();
             xml.Save(stream);
             stream.Position = 0;
-            return Util.ReadXml(stream, HKXHeader.SkyrimSE());
+            return Util.ReadXML(stream, HKXHeader.SkyrimSE()).Root;
         }
 
         private static XElement Definition(XDocument xml)

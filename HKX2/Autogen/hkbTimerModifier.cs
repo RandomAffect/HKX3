@@ -11,7 +11,7 @@ namespace HKX2
     public partial class hkbTimerModifier : hkbModifier, IEquatable<hkbTimerModifier?>
     {
         public float m_alarmTimeSeconds { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_alarmEvent { set; get; } = new();
         private float m_secondsElapsed { set; get; }
 
@@ -37,17 +37,17 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_alarmTimeSeconds = xd.ReadSingle(xe, nameof(m_alarmTimeSeconds));
             m_alarmEvent = xd.ReadClass<hkbEventProperty>(xe, nameof(m_alarmEvent));
             m_secondsElapsed = xd.ReadSingle(xe, nameof(m_secondsElapsed));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_alarmTimeSeconds), m_alarmTimeSeconds);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_alarmEvent), m_alarmEvent);
             xs.WriteFloat(xe, nameof(m_secondsElapsed), m_secondsElapsed);

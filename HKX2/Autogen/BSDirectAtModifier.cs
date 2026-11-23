@@ -56,7 +56,7 @@ namespace HKX2
         private object? m_pSkeletonMemory { set; get; }
         private bool m_hasTarget { set; get; }
         private Vector4 m_directAtTargetLocation { set; get; }
-        public IList<object> m_boneChainIndices { set; get; } = Array.Empty<object>();
+        private IList<object> m_boneChainIndices { set; get; } = Array.Empty<object>();
 
         public override uint Signature { set; get; } = 0x19a005c0;
 
@@ -128,9 +128,9 @@ namespace HKX2
             s.WriteVoidArray(bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_directAtTarget = xd.ReadBoolean(xe, nameof(m_directAtTarget));
             m_sourceBoneIndex = xd.ReadInt16(xe, nameof(m_sourceBoneIndex));
             m_startBoneIndex = xd.ReadInt16(xe, nameof(m_startBoneIndex));
@@ -157,9 +157,9 @@ namespace HKX2
             xd.ReadEmptyArray(xe, nameof(m_boneChainIndices));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_directAtTarget), m_directAtTarget);
             xs.WriteNumber(xe, nameof(m_sourceBoneIndex), m_sourceBoneIndex);
             xs.WriteNumber(xe, nameof(m_startBoneIndex), m_startBoneIndex);

@@ -11,7 +11,7 @@ namespace HKX2
     public partial class hkbEventRangeData : IHavokObject, IEquatable<hkbEventRangeData?>
     {
         public float m_upperBound { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_event { set; get; } = new();
         public sbyte m_eventMode { set; get; }
 
@@ -35,14 +35,14 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_upperBound = xd.ReadSingle(xe, nameof(m_upperBound));
             m_event = xd.ReadClass<hkbEventProperty>(xe, nameof(m_event));
             m_eventMode = xd.ReadFlag<EventRangeMode, sbyte>(xe, nameof(m_eventMode));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_upperBound), m_upperBound);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_event), m_event);

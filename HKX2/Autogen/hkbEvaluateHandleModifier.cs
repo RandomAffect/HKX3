@@ -20,7 +20,7 @@ namespace HKX2
     // m_smoothlyChangingHandles m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 228 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbEvaluateHandleModifier : hkbModifier, IEquatable<hkbEvaluateHandleModifier?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbHandle? m_handle { set; get; }
         public Vector4 m_handlePositionOut { set; get; }
         public Quaternion m_handleRotationOut { set; get; }
@@ -28,7 +28,7 @@ namespace HKX2
         public float m_extrapolationTimeStep { set; get; }
         public float m_handleChangeSpeed { set; get; }
         public sbyte m_handleChangeMode { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbHandle m_oldHandle { set; get; } = new();
         private Vector4 m_oldHandlePosition { set; get; }
         private Quaternion m_oldHandleRotation { set; get; }
@@ -79,9 +79,9 @@ namespace HKX2
             bw.Position += 11;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_handle = xd.ReadClassPointer<hkbHandle>(xe, nameof(m_handle));
             m_handlePositionOut = xd.ReadVector4(xe, nameof(m_handlePositionOut));
             m_handleRotationOut = xd.ReadQuaternion(xe, nameof(m_handleRotationOut));
@@ -96,9 +96,9 @@ namespace HKX2
             m_smoothlyChangingHandles = xd.ReadBoolean(xe, nameof(m_smoothlyChangingHandles));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_handle), m_handle);
             xs.WriteVector4(xe, nameof(m_handlePositionOut), m_handlePositionOut);
             xs.WriteQuaternion(xe, nameof(m_handleRotationOut), m_handleRotationOut);

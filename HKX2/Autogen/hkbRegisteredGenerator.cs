@@ -11,7 +11,7 @@ namespace HKX2
     // m_relativeDirection m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkbRegisteredGenerator : hkbBindable, IEquatable<hkbRegisteredGenerator?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbGenerator? m_generator { set; get; }
         public Vector4 m_relativePosition { set; get; }
         public Vector4 m_relativeDirection { set; get; }
@@ -36,17 +36,17 @@ namespace HKX2
             bw.WriteVector4(m_relativeDirection);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_generator = xd.ReadClassPointer<hkbGenerator>(xe, nameof(m_generator));
             m_relativePosition = xd.ReadVector4(xe, nameof(m_relativePosition));
             m_relativeDirection = xd.ReadVector4(xe, nameof(m_relativeDirection));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_generator), m_generator);
             xs.WriteVector4(xe, nameof(m_relativePosition), m_relativePosition);
             xs.WriteVector4(xe, nameof(m_relativeDirection), m_relativeDirection);

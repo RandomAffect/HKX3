@@ -1,3 +1,4 @@
+using HKX2.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Buffers.Binary;
 using System.Diagnostics;
@@ -9,7 +10,7 @@ namespace HKX2.Tests;
 [TestClass]
 public class ConversionCommandTests
 {
-    private const string SampleXml = """
+    private const string SampleXML = """
         <hkpackfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="17" toplevelobject="urn:hkx:root">
           <hksection name="__data__">
             <hkobject name="urn:hkx:root" class="hkRootLevelContainer"/>
@@ -22,26 +23,26 @@ public class ConversionCommandTests
     {
         string xml = Path.Combine(directory, "-skeleton.xml");
         string hkx = Path.ChangeExtension(xml, ".hkx");
-        File.WriteAllText(xml, SampleXml);
+        File.WriteAllText(xml, SampleXML);
 
-        var toHkx = await Run("xml-to-hkx", directory, "--sidecar", "--", "-skeleton.xml");
-        Assert.AreEqual(0, toHkx.Code, toHkx.Error);
-        Assert.AreEqual(hkx, toHkx.Output.TrimEnd());
+        var toHKX = await Run("xml-to-hkx", directory, "--sidecar", "--", "-skeleton.xml");
+        Assert.AreEqual(0, toHKX.Code, toHKX.Error);
+        Assert.AreEqual(hkx, toHKX.Output.TrimEnd());
         Assert.IsTrue(File.Exists(hkx + ".ids.json"));
-        var firstHkx = File.ReadAllBytes(hkx);
-        Assert.AreEqual(17, Util.ReadHKX(firstHkx).Header.UserTag);
+        var firstHKX = File.ReadAllBytes(hkx);
+        Assert.AreEqual(17, Util.ReadHKX(firstHKX).Header.UserTag);
 
-        var toXml = await Run("hkx-to-xml", directory, "-s", "--", "-skeleton.hkx");
-        Assert.AreEqual(0, toXml.Code, toXml.Error);
-        Assert.AreEqual(xml, toXml.Output.TrimEnd());
+        var toXML = await Run("hkx-to-xml", directory, "-s", "--", "-skeleton.hkx");
+        Assert.AreEqual(0, toXML.Code, toXML.Error);
+        Assert.AreEqual(xml, toXML.Output.TrimEnd());
         var packfile = XDocument.Load(xml).Root!;
         Assert.AreEqual("urn:hkx:root", (string?)packfile.Attribute("toplevelobject"));
         Assert.AreEqual("urn:hkx:root", (string?)packfile.Descendants("hkobject").Single().Attribute("name"));
         Assert.AreEqual(17, (int?)packfile.Attribute("usertag"));
 
-        toHkx = await Run("xml-to-hkx", directory, "--sidecar", "--", "-skeleton.xml");
-        Assert.AreEqual(0, toHkx.Code, toHkx.Error);
-        CollectionAssert.AreEqual(firstHkx, File.ReadAllBytes(hkx));
+        toHKX = await Run("xml-to-hkx", directory, "--sidecar", "--", "-skeleton.xml");
+        Assert.AreEqual(0, toHKX.Code, toHKX.Error);
+        CollectionAssert.AreEqual(firstHKX, File.ReadAllBytes(hkx));
     });
 
     [TestMethod]
@@ -51,7 +52,7 @@ public class ConversionCommandTests
         string output = Path.ChangeExtension(input, ".xml");
         string alias = Path.Combine(directory, "alias");
         string target = Path.Combine(alias, Path.GetFileName(output));
-        byte[] expected = Util.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE());
+        byte[] expected = PackFileFixture.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE());
         File.WriteAllBytes(output, expected);
 
         try
@@ -82,7 +83,7 @@ public class ConversionCommandTests
         string sidecar = hkx + ".ids.json";
         string blocked = sidecarIsDirectory ? sidecar : hkx;
         string existing = sidecarIsDirectory ? hkx : sidecar;
-        File.WriteAllText(xml, SampleXml);
+        File.WriteAllText(xml, SampleXML);
         Directory.CreateDirectory(blocked);
         File.WriteAllText(existing, "existing output");
 
@@ -104,7 +105,7 @@ public class ConversionCommandTests
         transform.M42 = float.NegativeInfinity;
         transform.M43 = float.PositiveInfinity;
         var frame = new hkSimpleLocalFrame { m_transform = transform, m_name = "sample-name" };
-        byte[] bytes = Util.WriteHKX(frame, HKXHeader.SkyrimSE());
+        byte[] bytes = PackFileFixture.WriteHKX(frame, HKXHeader.SkyrimSE());
         int nameOffset = bytes.AsSpan().IndexOf("sample-name"u8);
         Assert.IsTrue(nameOffset >= 0);
         bytes[nameOffset] = 0xE9;
@@ -157,7 +158,7 @@ public class ConversionCommandTests
     {
         string path = Path.Combine(directory, "-material.hkx");
         var material = new hkpMaterial { m_rollingFrictionMultiplier = BitConverter.UInt16BitsToHalf(0x7F80) };
-        File.WriteAllBytes(path, Util.WriteHKX(material, HKXHeader.SkyrimSE()));
+        File.WriteAllBytes(path, PackFileFixture.WriteHKX(material, HKXHeader.SkyrimSE()));
         var nativeInfinity = await Run("check-hkx", directory, "-d", "--", "-material.hkx");
         Assert.AreEqual(1, nativeInfinity.Code, nativeInfinity.Error);
         StringAssert.Contains(nativeInfinity.Output, "hkHalf value +Infinity (bits 0x7F80)");
@@ -168,7 +169,7 @@ public class ConversionCommandTests
         Assert.AreEqual((ushort)0x7F7F, BitConverter.HalfToUInt16Bits(repaired.m_rollingFrictionMultiplier));
 
         material.m_rollingFrictionMultiplier = BitConverter.UInt16BitsToHalf(0x7C00);
-        File.WriteAllBytes(path, Util.WriteHKX(material, HKXHeader.SkyrimSE()));
+        File.WriteAllBytes(path, PackFileFixture.WriteHKX(material, HKXHeader.SkyrimSE()));
         var nativeFinite = await Run("check-hkx", directory, "--", "-material.hkx");
         Assert.AreEqual(0, nativeFinite.Code, nativeFinite.Error);
         StringAssert.Contains(nativeFinite.Output, "0 problem(s)");
@@ -178,7 +179,7 @@ public class ConversionCommandTests
     public Task CheckerReportsStructuralProblemsAndIncompleteChecks() => WithScratchDirectory(async directory =>
     {
         string path = Path.Combine(directory, "structure.hkx");
-        byte[] expected = Util.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE());
+        byte[] expected = PackFileFixture.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE());
         byte[] bytes = (byte[])expected.Clone();
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(0x20), 1);
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(0x24), 0);
@@ -212,7 +213,7 @@ public class ConversionCommandTests
     {
         string path = Path.Combine(directory, "recoverable.hkx");
         var header = HKXHeader.SkyrimSE();
-        byte[] expected = Util.WriteHKX(new hkaBone { m_lockTranslation = true }, header);
+        byte[] expected = PackFileFixture.WriteHKX(new hkaBone { m_lockTranslation = true }, header);
         byte[] bytes = (byte[])expected.Clone();
         const int dataHeader = 0x40 + 2 * 0x30;
         int dataStart = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(dataHeader + 0x14));
@@ -229,11 +230,11 @@ public class ConversionCommandTests
         CollectionAssert.AreEqual(expected, File.ReadAllBytes(path));
 
         var frame = new hkSimpleLocalFrame { m_transform = Matrix4x4.Identity };
-        expected = Util.WriteHKX(frame, header);
+        expected = PackFileFixture.WriteHKX(frame, header);
         var transform = frame.m_transform;
         transform.M44 = 0;
         frame.m_transform = transform;
-        File.WriteAllBytes(path, Util.WriteHKX(frame, header));
+        File.WriteAllBytes(path, PackFileFixture.WriteHKX(frame, header));
         sanitize = await Run("sanitize-hkx", directory, path);
         Assert.AreEqual(0, sanitize.Code, sanitize.Error);
         CollectionAssert.AreEqual(expected, File.ReadAllBytes(path));
@@ -243,7 +244,7 @@ public class ConversionCommandTests
     public Task CheckerIdentifiesDuplicateFixupRecordsOnStdout() => WithScratchDirectory(async directory =>
     {
         string path = Path.Combine(directory, "duplicate-fixup.hkx");
-        byte[] bytes = Util.WriteHKX(new hkbProjectStringData(), HKXHeader.SkyrimSE());
+        byte[] bytes = PackFileFixture.WriteHKX(new hkbProjectStringData(), HKXHeader.SkyrimSE());
         const int dataHeader = 0x40 + 2 * 0x30;
         int dataStart = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(dataHeader + 0x14));
         int localFixups = dataStart + BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(dataHeader + 0x18));

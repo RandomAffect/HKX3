@@ -37,9 +37,9 @@ namespace HKX2
     // m_sCurrentStateIndexAndEntered m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 0 offset: 258 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbStateMachine : hkbGenerator, IEquatable<hkbStateMachine?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEvent m_eventToSendWhenStateOrTransitionChanges { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbStateChooser? m_startStateChooser { set; get; }
         public int m_startStateId { set; get; }
         public int m_returnToPreviousStateEventId { set; get; }
@@ -53,15 +53,15 @@ namespace HKX2
         public sbyte m_startStateMode { set; get; }
         public sbyte m_selfTransitionMode { set; get; }
         private bool m_isActive { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkbStateMachineStateInfo> m_states { set; get; } = Array.Empty<hkbStateMachineStateInfo>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbStateMachineTransitionInfoArray? m_wildcardTransitions { set; get; }
         private object? m_stateIdToIndexMap { set; get; }
-        public IList<object> m_activeTransitions { set; get; } = Array.Empty<object>();
-        public IList<object> m_transitionFlags { set; get; } = Array.Empty<object>();
-        public IList<object> m_wildcardTransitionFlags { set; get; } = Array.Empty<object>();
-        public IList<object> m_delayedTransitions { set; get; } = Array.Empty<object>();
+        private IList<object> m_activeTransitions { set; get; } = Array.Empty<object>();
+        private IList<object> m_transitionFlags { set; get; } = Array.Empty<object>();
+        private IList<object> m_wildcardTransitionFlags { set; get; } = Array.Empty<object>();
+        private IList<object> m_delayedTransitions { set; get; } = Array.Empty<object>();
         private float m_timeInState { set; get; }
         private float m_lastLocalTime { set; get; }
         private int m_previousStateId { set; get; }
@@ -142,9 +142,9 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_eventToSendWhenStateOrTransitionChanges = xd.ReadClass<hkbEvent>(xe, nameof(m_eventToSendWhenStateOrTransitionChanges));
             m_startStateChooser = xd.ReadClassPointer<hkbStateChooser>(xe, nameof(m_startStateChooser));
             m_startStateId = xd.ReadInt32(xe, nameof(m_startStateId));
@@ -175,9 +175,9 @@ namespace HKX2
             m_sCurrentStateIndexAndEntered = xd.ReadUInt16(xe, nameof(m_sCurrentStateIndexAndEntered));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkbEvent>(xe, nameof(m_eventToSendWhenStateOrTransitionChanges), m_eventToSendWhenStateOrTransitionChanges);
             xs.WriteClassPointer(xe, nameof(m_startStateChooser), m_startStateChooser);
             xs.WriteNumber(xe, nameof(m_startStateId), m_startStateId);

@@ -44,7 +44,7 @@ namespace HKX2
             bw.WriteUInt16(m_transformIndex);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_a = xd.ReadUInt16(xe, nameof(m_a));
             m_b = xd.ReadUInt16(xe, nameof(m_b));
@@ -54,7 +54,7 @@ namespace HKX2
             m_transformIndex = xd.ReadUInt16(xe, nameof(m_transformIndex));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_a), m_a);
             xs.WriteNumber(xe, nameof(m_b), m_b);

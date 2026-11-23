@@ -48,9 +48,9 @@ namespace HKX2
             s.WriteByteArray(bw, m_data);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_name = xd.ReadString(xe, nameof(m_name));
             m_type = xd.ReadFlag<ShaderType, byte>(xe, nameof(m_type));
             m_vertexEntryName = xd.ReadString(xe, nameof(m_vertexEntryName));
@@ -59,9 +59,9 @@ namespace HKX2
             m_data = xd.ReadByteArray(xe, nameof(m_data));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteEnum<ShaderType, byte>(xe, nameof(m_type), m_type);
             xs.WriteString(xe, nameof(m_vertexEntryName), m_vertexEntryName);

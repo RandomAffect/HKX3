@@ -32,14 +32,14 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_offsetLocalTime = xd.ReadSingle(xe, nameof(m_offsetLocalTime));
             m_weight = xd.ReadSingle(xe, nameof(m_weight));
             m_dwdt = xd.ReadSingle(xe, nameof(m_dwdt));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_offsetLocalTime), m_offsetLocalTime);
             xs.WriteFloat(xe, nameof(m_weight), m_weight);

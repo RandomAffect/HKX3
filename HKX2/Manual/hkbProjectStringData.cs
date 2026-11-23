@@ -59,9 +59,9 @@ namespace HKX2
             s.WriteStringPointer(bw, m_rootPath);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_animationFilenames = xd.ReadStringArray(xe, nameof(m_animationFilenames));
             m_behaviorFilenames = xd.ReadStringArray(xe, nameof(m_behaviorFilenames));
             m_characterFilenames = xd.ReadStringArray(xe, nameof(m_characterFilenames));
@@ -73,9 +73,9 @@ namespace HKX2
             m_rootPath = xd.ReadString(xe, nameof(m_rootPath));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteStringArray(xe, nameof(m_animationFilenames), m_animationFilenames);
             xs.WriteStringArray(xe, nameof(m_behaviorFilenames), m_behaviorFilenames);
             xs.WriteStringArray(xe, nameof(m_characterFilenames), m_characterFilenames);

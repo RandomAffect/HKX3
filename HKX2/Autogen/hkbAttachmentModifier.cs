@@ -19,19 +19,19 @@ namespace HKX2
     // m_attachment m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 192 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbAttachmentModifier : hkbModifier, IEquatable<hkbAttachmentModifier?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_sendToAttacherOnAttach { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_sendToAttacheeOnAttach { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_sendToAttacherOnDetach { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_sendToAttacheeOnDetach { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbAttachmentSetup? m_attachmentSetup { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbHandle? m_attacherHandle { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbHandle? m_attacheeHandle { set; get; }
         public int m_attacheeLayer { set; get; }
         private object? m_attacheeRB { set; get; }
@@ -79,9 +79,9 @@ namespace HKX2
             s.WriteVoidPointer(bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_sendToAttacherOnAttach = xd.ReadClass<hkbEventProperty>(xe, nameof(m_sendToAttacherOnAttach));
             m_sendToAttacheeOnAttach = xd.ReadClass<hkbEventProperty>(xe, nameof(m_sendToAttacheeOnAttach));
             m_sendToAttacherOnDetach = xd.ReadClass<hkbEventProperty>(xe, nameof(m_sendToAttacherOnDetach));
@@ -96,9 +96,9 @@ namespace HKX2
             xd.ReadEmptyPointer(xe, nameof(m_attachment));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_sendToAttacherOnAttach), m_sendToAttacherOnAttach);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_sendToAttacheeOnAttach), m_sendToAttacheeOnAttach);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_sendToAttacherOnDetach), m_sendToAttacherOnDetach);

@@ -10,8 +10,8 @@ namespace HKX2
     // m_phantomListeners m_class:  Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 224 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpPhantom : hkpWorldObject, IEquatable<hkpPhantom?>
     {
-        public IList<object> m_overlapListeners { set; get; } = Array.Empty<object>();
-        public IList<object> m_phantomListeners { set; get; } = Array.Empty<object>();
+        private IList<object> m_overlapListeners { set; get; } = Array.Empty<object>();
+        private IList<object> m_phantomListeners { set; get; } = Array.Empty<object>();
 
         public override uint Signature { set; get; } = 0x9b7e6f86;
 
@@ -29,16 +29,16 @@ namespace HKX2
             s.WriteVoidArray(bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             xd.ReadEmptyArray(xe, nameof(m_overlapListeners));
             xd.ReadEmptyArray(xe, nameof(m_phantomListeners));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteEmptyArray(xe, nameof(m_overlapListeners));
             xs.WriteEmptyArray(xe, nameof(m_phantomListeners));
         }

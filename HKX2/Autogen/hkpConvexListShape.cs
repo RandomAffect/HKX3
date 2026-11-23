@@ -19,7 +19,7 @@ namespace HKX2
         public Vector4 m_aabbHalfExtents { set; get; }
         public Vector4 m_aabbCenter { set; get; }
         public bool m_useCachedAabb { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkpConvexShape> m_childShapes { set; get; } = Array.Empty<hkpConvexShape>();
 
         public override uint Signature { set; get; } = 0x450b26e8;
@@ -52,9 +52,9 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_minDistanceToUseConvexHullForGetClosestPoints = xd.ReadSingle(xe, nameof(m_minDistanceToUseConvexHullForGetClosestPoints));
             m_aabbHalfExtents = xd.ReadVector4(xe, nameof(m_aabbHalfExtents));
             m_aabbCenter = xd.ReadVector4(xe, nameof(m_aabbCenter));
@@ -62,9 +62,9 @@ namespace HKX2
             m_childShapes = xd.ReadClassPointerArray<hkpConvexShape>(xe, nameof(m_childShapes));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_minDistanceToUseConvexHullForGetClosestPoints), m_minDistanceToUseConvexHullForGetClosestPoints);
             xs.WriteVector4(xe, nameof(m_aabbHalfExtents), m_aabbHalfExtents);
             xs.WriteVector4(xe, nameof(m_aabbCenter), m_aabbCenter);

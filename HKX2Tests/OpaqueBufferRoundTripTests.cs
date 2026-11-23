@@ -1,3 +1,4 @@
+using HKX2.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Buffers.Binary;
 using System.Xml.Linq;
@@ -11,11 +12,11 @@ namespace HKX2.Tests
         [DataRow(typeof(hkColor), 0, "D7")]
         [DataRow(typeof(hkpShapeContainer), 0, "001122337F80FAFF")]
         [DataRow(typeof(hkpBvShape), 40, "FEDCBA9876543210")]
-        public void HkxThroughXmlPreservesOpaqueBuffer(System.Type objectType, int bufferOffset, string expectedHex)
+        public void HKXThroughXMLPreservesOpaqueBuffer(System.Type objectType, int bufferOffset, string expectedHex)
         {
             var header = HKXHeader.SkyrimSE();
             var root = (IHavokObject)Activator.CreateInstance(objectType)!;
-            byte[] bytes = Util.WriteHKX(root, header);
+            byte[] bytes = PackFileFixture.WriteHKX(root, header);
             byte[] expected = Convert.FromHexString(expectedHex);
 
             // The Skyrim SE data section holds the root at offset zero.
@@ -25,7 +26,7 @@ namespace HKX2.Tests
 
             using var xml = new MemoryStream();
             PackFile packFile = Util.ReadHKX(bytes);
-            Util.WriteXml(packFile, xml);
+            Util.WriteXML(packFile, xml);
 
             xml.Position = 0;
             var document = XDocument.Load(xml);
@@ -34,9 +35,11 @@ namespace HKX2.Tests
             Assert.AreEqual(expectedHex, string.Concat(field.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
 
             xml.Position = 0;
-            IHavokObject restored = Util.ReadXml(xml, packFile.Header);
-            Assert.IsInstanceOfType(restored, objectType);
-            CollectionAssert.AreEqual(bytes, Util.WriteHKX(restored, packFile.Header));
+            PackFile restored = Util.ReadXML(xml, packFile.Header);
+            Assert.IsInstanceOfType(restored.Root, objectType);
+            using var binary = new MemoryStream();
+            Util.WriteHKX(restored, binary);
+            CollectionAssert.AreEqual(bytes, binary.ToArray());
         }
 
         [TestMethod]
@@ -44,7 +47,7 @@ namespace HKX2.Tests
         {
             byte[] expected = Enumerable.Range(0, 65).Select(value => (byte)value).ToArray();
             var node = new XElement("hkobject");
-            new XmlSerializer().WriteHexBytes(node, "unk0", expected);
+            new XMLSerializer().WriteHexBytes(node, "unk0", expected);
 
             string[] rows = node.Element("hkparam")!.Value.Split('\n')
                 .Where(row => !string.IsNullOrWhiteSpace(row))
@@ -57,7 +60,7 @@ namespace HKX2.Tests
             StringAssert.StartsWith(rows[0].Trim(), "00 01 02 ");
             StringAssert.StartsWith(rows[1].Trim(), "20 21 22 ");
             Assert.AreEqual("40", rows[2].Trim());
-            CollectionAssert.AreEqual(expected, new XmlDeserializer().ReadHexBytes(node, "unk0", expected.Length));
+            CollectionAssert.AreEqual(expected, new XMLDeserializer().ReadHexBytes(node, "unk0", expected.Length));
         }
 
         [TestMethod]
@@ -66,8 +69,8 @@ namespace HKX2.Tests
             var node = new XElement("hkobject",
                 new XElement("hkparam", new XAttribute("name", "unk0"), new XAttribute("numelements", 2), "  ab\n\tCd  "));
 
-            CollectionAssert.AreEqual(new byte[] { 0xab, 0xcd }, new XmlDeserializer().ReadHexBytes(node, "unk0", 2));
-            CollectionAssert.AreEqual(new byte[8], new XmlDeserializer().ReadHexBytes(node, "absent", 8));
+            CollectionAssert.AreEqual(new byte[] { 0xab, 0xcd }, new XMLDeserializer().ReadHexBytes(node, "unk0", 2));
+            CollectionAssert.AreEqual(new byte[8], new XMLDeserializer().ReadHexBytes(node, "absent", 8));
         }
 
         [DataTestMethod]
@@ -80,7 +83,7 @@ namespace HKX2.Tests
             var node = new XElement("hkobject",
                 new XElement("hkparam", new XAttribute("name", "unk0"), new XAttribute("numelements", declaredLength), value));
 
-            Assert.ThrowsException<FormatException>(() => new XmlDeserializer().ReadHexBytes(node, "unk0", expectedLength));
+            Assert.ThrowsException<FormatException>(() => new XMLDeserializer().ReadHexBytes(node, "unk0", expectedLength));
         }
     }
 }

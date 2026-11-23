@@ -66,7 +66,7 @@ namespace HKX2
             bw.WriteSingle(m_ankleOrientationGain);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_onOffGain = xd.ReadSingle(xe, nameof(m_onOffGain));
             m_groundAscendingGain = xd.ReadSingle(xe, nameof(m_groundAscendingGain));
@@ -82,7 +82,7 @@ namespace HKX2
             m_ankleOrientationGain = xd.ReadSingle(xe, nameof(m_ankleOrientationGain));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_onOffGain), m_onOffGain);
             xs.WriteFloat(xe, nameof(m_groundAscendingGain), m_groundAscendingGain);

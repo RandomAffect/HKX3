@@ -23,12 +23,12 @@ namespace HKX2
             bw.WriteVector4(m_offset);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_offset = xd.ReadVector4(xe, nameof(m_offset));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4(xe, nameof(m_offset), m_offset);
         }

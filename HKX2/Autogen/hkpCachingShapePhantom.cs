@@ -10,7 +10,7 @@ namespace HKX2
     // m_orderDirty m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 432 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpCachingShapePhantom : hkpShapePhantom, IEquatable<hkpCachingShapePhantom?>
     {
-        public IList<object> m_collisionDetails { set; get; } = Array.Empty<object>();
+        private IList<object> m_collisionDetails { set; get; } = Array.Empty<object>();
         private bool m_orderDirty { set; get; }
 
         public override uint Signature { set; get; } = 0xcf227f58;
@@ -31,16 +31,16 @@ namespace HKX2
             bw.Position += 15;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             xd.ReadEmptyArray(xe, nameof(m_collisionDetails));
             m_orderDirty = xd.ReadBoolean(xe, nameof(m_orderDirty));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteEmptyArray(xe, nameof(m_collisionDetails));
             xs.WriteBoolean(xe, nameof(m_orderDirty), m_orderDirty);
         }

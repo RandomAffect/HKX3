@@ -8,7 +8,7 @@ namespace HKX2
     // m_motionState m_class: hkMotionState Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 240 flags: FLAGS_NONE enum: 
     public partial class hkpShapePhantom : hkpPhantom, IEquatable<hkpShapePhantom?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkMotionState m_motionState { set; get; } = new();
 
         public override uint Signature { set; get; } = 0xcb22fbcd;
@@ -25,15 +25,15 @@ namespace HKX2
             m_motionState.Write(s, bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_motionState = xd.ReadClass<hkMotionState>(xe, nameof(m_motionState));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkMotionState>(xe, nameof(m_motionState), m_motionState);
         }
 

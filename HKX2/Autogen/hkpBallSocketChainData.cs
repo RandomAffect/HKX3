@@ -15,9 +15,9 @@ namespace HKX2
     // m_maxErrorDistance m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 76 flags: FLAGS_NONE enum: 
     public partial class hkpBallSocketChainData : hkpConstraintChainData, IEquatable<hkpBallSocketChainData?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpBridgeAtoms m_atoms { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkpBallSocketChainDataConstraintInfo> m_infos { set; get; } = Array.Empty<hkpBallSocketChainDataConstraintInfo>();
         public float m_tau { set; get; }
         public float m_damping { set; get; }
@@ -48,9 +48,9 @@ namespace HKX2
             bw.WriteSingle(m_maxErrorDistance);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_atoms = xd.ReadClass<hkpBridgeAtoms>(xe, nameof(m_atoms));
             m_infos = xd.ReadClassArray<hkpBallSocketChainDataConstraintInfo>(xe, nameof(m_infos));
             m_tau = xd.ReadSingle(xe, nameof(m_tau));
@@ -59,9 +59,9 @@ namespace HKX2
             m_maxErrorDistance = xd.ReadSingle(xe, nameof(m_maxErrorDistance));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkpBridgeAtoms>(xe, nameof(m_atoms), m_atoms);
             xs.WriteClassArray(xe, nameof(m_infos), m_infos);
             xs.WriteFloat(xe, nameof(m_tau), m_tau);

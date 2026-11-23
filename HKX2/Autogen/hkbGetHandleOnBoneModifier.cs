@@ -11,7 +11,7 @@ namespace HKX2
     // m_animationBoneIndex m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 98 flags: FLAGS_NONE enum: 
     public partial class hkbGetHandleOnBoneModifier : hkbModifier, IEquatable<hkbGetHandleOnBoneModifier?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbHandle? m_handleOut { set; get; }
         public string m_localFrameName { set; get; } = "";
         public short m_ragdollBoneIndex { set; get; }
@@ -39,18 +39,18 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_handleOut = xd.ReadClassPointer<hkbHandle>(xe, nameof(m_handleOut));
             m_localFrameName = xd.ReadString(xe, nameof(m_localFrameName));
             m_ragdollBoneIndex = xd.ReadInt16(xe, nameof(m_ragdollBoneIndex));
             m_animationBoneIndex = xd.ReadInt16(xe, nameof(m_animationBoneIndex));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_handleOut), m_handleOut);
             xs.WriteString(xe, nameof(m_localFrameName), m_localFrameName);
             xs.WriteNumber(xe, nameof(m_ragdollBoneIndex), m_ragdollBoneIndex);

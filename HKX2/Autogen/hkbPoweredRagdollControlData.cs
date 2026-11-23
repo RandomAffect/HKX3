@@ -40,7 +40,7 @@ namespace HKX2
             bw.Position += 12;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_maxForce = xd.ReadSingle(xe, nameof(m_maxForce));
             m_tau = xd.ReadSingle(xe, nameof(m_tau));
@@ -49,7 +49,7 @@ namespace HKX2
             m_constantRecoveryVelocity = xd.ReadSingle(xe, nameof(m_constantRecoveryVelocity));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_maxForce), m_maxForce);
             xs.WriteFloat(xe, nameof(m_tau), m_tau);

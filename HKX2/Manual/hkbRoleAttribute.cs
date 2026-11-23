@@ -26,13 +26,13 @@ namespace HKX2
             bw.WriteInt16(m_flags);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_role = xd.ReadFlag<Role, short>(xe, nameof(m_role));
             m_flags = xd.ReadFlag<RoleFlags, short>(xe, nameof(m_flags));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteEnum<Role, short>(xe, nameof(m_role), m_role);
             xs.WriteFlag<RoleFlags, short>(xe, nameof(m_flags), m_flags);

@@ -10,7 +10,7 @@ namespace HKX2
     // m_variables m_class: hkxEnvironmentVariable Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkxEnvironment : hkReferencedObject, IEquatable<hkxEnvironment?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkxEnvironmentVariable> m_variables { set; get; } = Array.Empty<hkxEnvironmentVariable>();
 
         public override uint Signature { set; get; } = 0x41e1aa5;
@@ -27,15 +27,15 @@ namespace HKX2
             s.WriteClassArray(bw, m_variables);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_variables = xd.ReadClassArray<hkxEnvironmentVariable>(xe, nameof(m_variables));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_variables), m_variables);
         }
 

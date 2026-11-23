@@ -11,9 +11,9 @@ namespace HKX2
     // m_rigidBodyFromDisplayObjectTransform m_class:  Type.TYPE_MATRIX4 Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkpDisplayBindingDataRigidBody : hkReferencedObject, IEquatable<hkpDisplayBindingDataRigidBody?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpRigidBody? m_rigidBody { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkReferencedObject? m_displayObjectPtr { set; get; }
         public Matrix4x4 m_rigidBodyFromDisplayObjectTransform { set; get; }
 
@@ -35,17 +35,17 @@ namespace HKX2
             s.WriteMatrix4(bw, m_rigidBodyFromDisplayObjectTransform);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_rigidBody = xd.ReadClassPointer<hkpRigidBody>(xe, nameof(m_rigidBody));
             m_displayObjectPtr = xd.ReadClassPointer<hkReferencedObject>(xe, nameof(m_displayObjectPtr));
             m_rigidBodyFromDisplayObjectTransform = xd.ReadMatrix4(xe, nameof(m_rigidBodyFromDisplayObjectTransform));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_rigidBody), m_rigidBody);
             xs.WriteClassPointer(xe, nameof(m_displayObjectPtr), m_displayObjectPtr);
             xs.WriteMatrix4(xe, nameof(m_rigidBodyFromDisplayObjectTransform), m_rigidBodyFromDisplayObjectTransform);

@@ -132,36 +132,36 @@ namespace HKX2.Tests
         }
 
         [TestMethod]
-        public void XmlRoundTripsEnumsWithDifferentBackingAndFieldWidths()
+        public void XMLRoundTripsEnumsWithDifferentBackingAndFieldWidths()
         {
             var command = new hkbSetWordVariableCommand { m_type = (byte)VariableType.VARIABLE_TYPE_INT16 };
             var variable = new hkbVariableInfo { m_type = -1 };
             var unknownVariable = new hkbVariableInfo { m_type = -2 };
             var member = new hkClassMember { m_flags = (ushort)FlagValues.FLAGS_NOT_SERIALIZABLE };
 
-            Assert.AreEqual(command.m_type, RoundTripXml(command).m_type);
-            Assert.AreEqual(variable.m_type, RoundTripXml(variable).m_type);
-            Assert.AreEqual(unknownVariable.m_type, RoundTripXml(unknownVariable).m_type);
-            Assert.AreEqual(member.m_flags, RoundTripXml(member).m_flags);
+            Assert.AreEqual(command.m_type, RoundTripXML(command).m_type);
+            Assert.AreEqual(variable.m_type, RoundTripXML(variable).m_type);
+            Assert.AreEqual(unknownVariable.m_type, RoundTripXML(unknownVariable).m_type);
+            Assert.AreEqual(member.m_flags, RoundTripXML(member).m_flags);
         }
 
         [TestMethod]
-        public void XmlRoundTripsSignedFlagsWithUnknownHighBit()
+        public void XMLRoundTripsSignedFlagsWithUnknownHighBit()
         {
             var role = new hkbRoleAttribute { m_flags = unchecked((short)0x8001) };
 
             Assert.AreEqual("FLAG_RAGDOLL|-32768", role.m_flags.ToFlagString<RoleFlags, short>());
-            Assert.AreEqual(role.m_flags, RoundTripXml(role).m_flags);
+            Assert.AreEqual(role.m_flags, RoundTripXML(role).m_flags);
         }
 
-        private static T RoundTripXml<T>(T root) where T : IHavokObject
+        private static T RoundTripXML<T>(T root) where T : IHavokObject
         {
             var header = HKXHeader.SkyrimSE();
             var packFile = new PackFile(header, root, new Dictionary<uint, IHavokObject>());
             using var stream = new MemoryStream();
-            Util.WriteXml(packFile, stream);
+            Util.WriteXML(packFile, stream);
             stream.Position = 0;
-            return (T)Util.ReadXml(stream, header);
+            return (T)Util.ReadXML(stream, header).Root;
         }
     }
 }

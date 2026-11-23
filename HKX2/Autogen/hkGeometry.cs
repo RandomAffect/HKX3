@@ -13,7 +13,7 @@ namespace HKX2
     public partial class hkGeometry : IHavokObject, IEquatable<hkGeometry?>
     {
         public IList<Vector4> m_vertices { set; get; } = Array.Empty<Vector4>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkGeometryTriangle> m_triangles { set; get; } = Array.Empty<hkGeometryTriangle>();
 
         public virtual uint Signature { set; get; } = 0x98dd8bdc;
@@ -30,13 +30,13 @@ namespace HKX2
             s.WriteClassArray(bw, m_triangles);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_vertices = xd.ReadVector4Array(xe, nameof(m_vertices));
             m_triangles = xd.ReadClassArray<hkGeometryTriangle>(xe, nameof(m_triangles));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4Array(xe, nameof(m_vertices), m_vertices);
             xs.WriteClassArray(xe, nameof(m_triangles), m_triangles);

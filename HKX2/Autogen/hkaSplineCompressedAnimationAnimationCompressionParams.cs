@@ -28,13 +28,13 @@ namespace HKX2
             bw.Position += 1;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_maxFramesPerBlock = xd.ReadUInt16(xe, nameof(m_maxFramesPerBlock));
             m_enableSampleSingleTracks = xd.ReadBoolean(xe, nameof(m_enableSampleSingleTracks));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_maxFramesPerBlock), m_maxFramesPerBlock);
             xs.WriteBoolean(xe, nameof(m_enableSampleSingleTracks), m_enableSampleSingleTracks);

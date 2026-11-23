@@ -17,16 +17,16 @@ namespace HKX2
     public partial class hkClassMember : IHavokObject, IEquatable<hkClassMember?>
     {
         public string m_name { set; get; } = "";
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkClass? m_class { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkClassEnum? m_enum { set; get; }
         public byte m_type { set; get; }
         public byte m_subtype { set; get; }
         public short m_cArraySize { set; get; }
         public ushort m_flags { set; get; }
         public ushort m_offset { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         private hkCustomAttributes? m_attributes { set; get; }
 
         public virtual uint Signature { set; get; } = 0x5c7ea4c2;
@@ -57,7 +57,7 @@ namespace HKX2
             s.WriteClassPointer(bw, m_attributes);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_name = xd.ReadString(xe, nameof(m_name));
             m_class = xd.ReadClassPointer<hkClass>(xe, nameof(m_class));
@@ -70,7 +70,7 @@ namespace HKX2
             m_attributes = xd.ReadClassPointer<hkCustomAttributes>(xe, nameof(m_attributes));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteClassPointer(xe, nameof(m_class), m_class);

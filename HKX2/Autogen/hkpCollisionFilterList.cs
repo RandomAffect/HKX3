@@ -10,7 +10,7 @@ namespace HKX2
     // m_collisionFilters m_class: hkpCollisionFilter Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 
     public partial class hkpCollisionFilterList : hkpCollisionFilter, IEquatable<hkpCollisionFilterList?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkpCollisionFilter> m_collisionFilters { set; get; } = Array.Empty<hkpCollisionFilter>();
 
         public override uint Signature { set; get; } = 0x2603bf04;
@@ -27,15 +27,15 @@ namespace HKX2
             s.WriteClassPointerArray(bw, m_collisionFilters);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_collisionFilters = xd.ReadClassPointerArray<hkpCollisionFilter>(xe, nameof(m_collisionFilters));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_collisionFilters), m_collisionFilters);
         }
 

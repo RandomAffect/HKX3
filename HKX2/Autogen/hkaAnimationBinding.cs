@@ -15,7 +15,7 @@ namespace HKX2
     public partial class hkaAnimationBinding : hkReferencedObject, IEquatable<hkaAnimationBinding?>
     {
         public string m_originalSkeletonName { set; get; } = "";
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkaAnimation? m_animation { set; get; }
         public IList<short> m_transformTrackToBoneIndices { set; get; } = Array.Empty<short>();
         public IList<short> m_floatTrackToFloatSlotIndices { set; get; } = Array.Empty<short>();
@@ -45,9 +45,9 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_originalSkeletonName = xd.ReadString(xe, nameof(m_originalSkeletonName));
             m_animation = xd.ReadClassPointer<hkaAnimation>(xe, nameof(m_animation));
             m_transformTrackToBoneIndices = xd.ReadInt16Array(xe, nameof(m_transformTrackToBoneIndices));
@@ -55,9 +55,9 @@ namespace HKX2
             m_blendHint = xd.ReadFlag<BlendHint, sbyte>(xe, nameof(m_blendHint));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteString(xe, nameof(m_originalSkeletonName), m_originalSkeletonName);
             xs.WriteClassPointer(xe, nameof(m_animation), m_animation);
             xs.WriteNumberArray(xe, nameof(m_transformTrackToBoneIndices), m_transformTrackToBoneIndices);

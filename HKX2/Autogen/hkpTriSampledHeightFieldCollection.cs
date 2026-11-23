@@ -15,7 +15,7 @@ namespace HKX2
     // m_triangleExtrusion m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkpTriSampledHeightFieldCollection : hkpShapeCollection, IEquatable<hkpTriSampledHeightFieldCollection?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpSampledHeightFieldShape? m_heightfield { set; get; }
         private int m_childSize { set; get; }
         public float m_radius { set; get; }
@@ -44,9 +44,9 @@ namespace HKX2
             bw.WriteVector4(m_triangleExtrusion);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_heightfield = xd.ReadClassPointer<hkpSampledHeightFieldShape>(xe, nameof(m_heightfield));
             m_childSize = xd.ReadInt32(xe, nameof(m_childSize));
             m_radius = xd.ReadSingle(xe, nameof(m_radius));
@@ -54,9 +54,9 @@ namespace HKX2
             m_triangleExtrusion = xd.ReadVector4(xe, nameof(m_triangleExtrusion));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_heightfield), m_heightfield);
             xs.WriteNumber(xe, nameof(m_childSize), m_childSize);
             xs.WriteFloat(xe, nameof(m_radius), m_radius);

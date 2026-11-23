@@ -46,9 +46,9 @@ namespace HKX2
             bw.WriteSingle(m_angularLimitsTauFactor);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_isEnabled = xd.ReadByte(xe, nameof(m_isEnabled));
             m_twistAxis = xd.ReadByte(xe, nameof(m_twistAxis));
             m_refAxis = xd.ReadByte(xe, nameof(m_refAxis));
@@ -57,9 +57,9 @@ namespace HKX2
             m_angularLimitsTauFactor = xd.ReadSingle(xe, nameof(m_angularLimitsTauFactor));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_isEnabled), m_isEnabled);
             xs.WriteNumber(xe, nameof(m_twistAxis), m_twistAxis);
             xs.WriteNumber(xe, nameof(m_refAxis), m_refAxis);

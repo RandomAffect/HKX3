@@ -27,13 +27,13 @@ namespace HKX2
             bw.WriteVector4(m_max);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_min = xd.ReadVector4(xe, nameof(m_min));
             m_max = xd.ReadVector4(xe, nameof(m_max));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4(xe, nameof(m_min), m_min);
             xs.WriteVector4(xe, nameof(m_max), m_max);

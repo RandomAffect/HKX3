@@ -28,13 +28,13 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_name = xd.ReadString(xe, nameof(m_name));
             throw new NotImplementedException("TPYE_VARIANT");
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_name), m_name);
             throw new NotImplementedException("TPYE_VARIANT");

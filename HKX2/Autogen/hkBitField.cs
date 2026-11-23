@@ -30,13 +30,13 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_words = xd.ReadUInt32Array(xe, nameof(m_words));
             m_numBits = xd.ReadInt32(xe, nameof(m_numBits));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumberArray(xe, nameof(m_words), m_words);
             xs.WriteNumber(xe, nameof(m_numBits), m_numBits);

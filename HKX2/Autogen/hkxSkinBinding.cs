@@ -14,7 +14,7 @@ namespace HKX2
     // m_initSkinTransform m_class:  Type.TYPE_MATRIX4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     public partial class hkxSkinBinding : hkReferencedObject, IEquatable<hkxSkinBinding?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkxMesh? m_mesh { set; get; }
         public IList<string> m_nodeNames { set; get; } = Array.Empty<string>();
         public IList<Matrix4x4> m_bindPose { set; get; } = Array.Empty<Matrix4x4>();
@@ -42,18 +42,18 @@ namespace HKX2
             s.WriteMatrix4(bw, m_initSkinTransform);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_mesh = xd.ReadClassPointer<hkxMesh>(xe, nameof(m_mesh));
             m_nodeNames = xd.ReadStringArray(xe, nameof(m_nodeNames));
             m_bindPose = xd.ReadMatrix4Array(xe, nameof(m_bindPose));
             m_initSkinTransform = xd.ReadMatrix4(xe, nameof(m_initSkinTransform));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_mesh), m_mesh);
             xs.WriteStringArray(xe, nameof(m_nodeNames), m_nodeNames);
             xs.WriteMatrix4Array(xe, nameof(m_bindPose), m_bindPose);

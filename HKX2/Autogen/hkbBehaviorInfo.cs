@@ -13,9 +13,9 @@ namespace HKX2
     public partial class hkbBehaviorInfo : hkReferencedObject, IEquatable<hkbBehaviorInfo?>
     {
         public ulong m_characterId { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbBehaviorGraphData? m_data { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbBehaviorInfoIdToNamePair> m_idToNamePairs { set; get; } = Array.Empty<hkbBehaviorInfoIdToNamePair>();
 
         public override uint Signature { set; get; } = 0xf7645395;
@@ -36,17 +36,17 @@ namespace HKX2
             s.WriteClassArray(bw, m_idToNamePairs);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_characterId = xd.ReadUInt64(xe, nameof(m_characterId));
             m_data = xd.ReadClassPointer<hkbBehaviorGraphData>(xe, nameof(m_data));
             m_idToNamePairs = xd.ReadClassArray<hkbBehaviorInfoIdToNamePair>(xe, nameof(m_idToNamePairs));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_characterId), m_characterId);
             xs.WriteClassPointer(xe, nameof(m_data), m_data);
             xs.WriteClassArray(xe, nameof(m_idToNamePairs), m_idToNamePairs);

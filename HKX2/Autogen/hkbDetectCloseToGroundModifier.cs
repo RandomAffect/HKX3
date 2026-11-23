@@ -14,7 +14,7 @@ namespace HKX2
     // m_isCloseToGround m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 112 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbDetectCloseToGroundModifier : hkbModifier, IEquatable<hkbDetectCloseToGroundModifier?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_closeToGroundEvent { set; get; } = new();
         public float m_closeToGroundHeight { set; get; }
         public float m_raycastDistanceDown { set; get; }
@@ -51,9 +51,9 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_closeToGroundEvent = xd.ReadClass<hkbEventProperty>(xe, nameof(m_closeToGroundEvent));
             m_closeToGroundHeight = xd.ReadSingle(xe, nameof(m_closeToGroundHeight));
             m_raycastDistanceDown = xd.ReadSingle(xe, nameof(m_raycastDistanceDown));
@@ -63,9 +63,9 @@ namespace HKX2
             m_isCloseToGround = xd.ReadBoolean(xe, nameof(m_isCloseToGround));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_closeToGroundEvent), m_closeToGroundEvent);
             xs.WriteFloat(xe, nameof(m_closeToGroundHeight), m_closeToGroundHeight);
             xs.WriteFloat(xe, nameof(m_raycastDistanceDown), m_raycastDistanceDown);

@@ -38,18 +38,18 @@ namespace HKX2
             bw.WriteSingle(m_maxFrictionTorque);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_isEnabled = xd.ReadByte(xe, nameof(m_isEnabled));
             m_firstFrictionAxis = xd.ReadByte(xe, nameof(m_firstFrictionAxis));
             m_numFrictionAxes = xd.ReadByte(xe, nameof(m_numFrictionAxes));
             m_maxFrictionTorque = xd.ReadSingle(xe, nameof(m_maxFrictionTorque));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_isEnabled), m_isEnabled);
             xs.WriteNumber(xe, nameof(m_firstFrictionAxis), m_firstFrictionAxis);
             xs.WriteNumber(xe, nameof(m_numFrictionAxes), m_numFrictionAxes);

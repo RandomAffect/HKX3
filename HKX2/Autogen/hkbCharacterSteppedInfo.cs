@@ -45,9 +45,9 @@ namespace HKX2
             s.WriteQSTransformArray(bw, m_rigidAttachmentTransforms);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_characterId = xd.ReadUInt64(xe, nameof(m_characterId));
             m_deltaTime = xd.ReadSingle(xe, nameof(m_deltaTime));
             m_worldFromModel = xd.ReadQSTransform(xe, nameof(m_worldFromModel));
@@ -55,9 +55,9 @@ namespace HKX2
             m_rigidAttachmentTransforms = xd.ReadQSTransformArray(xe, nameof(m_rigidAttachmentTransforms));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_characterId), m_characterId);
             xs.WriteFloat(xe, nameof(m_deltaTime), m_deltaTime);
             xs.WriteQSTransform(xe, nameof(m_worldFromModel), m_worldFromModel);

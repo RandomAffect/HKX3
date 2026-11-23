@@ -44,7 +44,7 @@ namespace HKX2
             bw.Position += 5;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_expression = xd.ReadString(xe, nameof(m_expression));
             m_assignmentVariableIndex = xd.ReadInt32(xe, nameof(m_assignmentVariableIndex));
@@ -54,7 +54,7 @@ namespace HKX2
             m_wasTrueInPreviousFrame = xd.ReadBoolean(xe, nameof(m_wasTrueInPreviousFrame));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_expression), m_expression);
             xs.WriteNumber(xe, nameof(m_assignmentVariableIndex), m_assignmentVariableIndex);

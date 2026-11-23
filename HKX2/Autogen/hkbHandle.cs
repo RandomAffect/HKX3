@@ -11,11 +11,11 @@ namespace HKX2
     // m_animationBoneIndex m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
     public partial class hkbHandle : hkReferencedObject, IEquatable<hkbHandle?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkLocalFrame? m_frame { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpRigidBody? m_rigidBody { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbCharacter? m_character { set; get; }
         public short m_animationBoneIndex { set; get; }
 
@@ -41,18 +41,18 @@ namespace HKX2
             bw.Position += 6;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_frame = xd.ReadClassPointer<hkLocalFrame>(xe, nameof(m_frame));
             m_rigidBody = xd.ReadClassPointer<hkpRigidBody>(xe, nameof(m_rigidBody));
             m_character = xd.ReadClassPointer<hkbCharacter>(xe, nameof(m_character));
             m_animationBoneIndex = xd.ReadInt16(xe, nameof(m_animationBoneIndex));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_frame), m_frame);
             xs.WriteClassPointer(xe, nameof(m_rigidBody), m_rigidBody);
             xs.WriteClassPointer(xe, nameof(m_character), m_character);

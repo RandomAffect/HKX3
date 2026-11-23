@@ -39,13 +39,13 @@ namespace HKX2
     public partial class hkbBehaviorGraph : hkbGenerator, IEquatable<hkbBehaviorGraph?>
     {
         public sbyte m_variableMode { set; get; }
-        public IList<object> m_uniqueIdPool { set; get; } = Array.Empty<object>();
+        private IList<object> m_uniqueIdPool { set; get; } = Array.Empty<object>();
         private object? m_idToStateMachineTemplateMap { set; get; }
-        public IList<object> m_mirroredExternalIdMap { set; get; } = Array.Empty<object>();
+        private IList<object> m_mirroredExternalIdMap { set; get; } = Array.Empty<object>();
         private object? m_pseudoRandomGenerator { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbGenerator? m_rootGenerator { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbBehaviorGraphData? m_data { set; get; }
         private object? m_rootGeneratorClone { set; get; }
         private object? m_activeNodes { set; get; }
@@ -62,8 +62,8 @@ namespace HKX2
         private object? m_stateListenerTemplateToCloneMap { set; get; }
         private object? m_nodePartitionInfo { set; get; }
         private int m_numIntermediateOutputs { set; get; }
-        public IList<object> m_jobs { set; get; } = Array.Empty<object>();
-        public IList<object> m_allPartitionMemory { set; get; } = Array.Empty<object>();
+        private IList<object> m_jobs { set; get; } = Array.Empty<object>();
+        private IList<object> m_allPartitionMemory { set; get; } = Array.Empty<object>();
         private short m_numStaticNodes { set; get; }
         private short m_nextUniqueId { set; get; }
         private bool m_isActive { set; get; }
@@ -147,9 +147,9 @@ namespace HKX2
             bw.WriteBoolean(m_stateOrTransitionChanged);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_variableMode = xd.ReadFlag<VariableMode, sbyte>(xe, nameof(m_variableMode));
             xd.ReadEmptyArray(xe, nameof(m_uniqueIdPool));
             xd.ReadEmptyPointer(xe, nameof(m_idToStateMachineTemplateMap));
@@ -182,9 +182,9 @@ namespace HKX2
             m_stateOrTransitionChanged = xd.ReadBoolean(xe, nameof(m_stateOrTransitionChanged));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteEnum<VariableMode, sbyte>(xe, nameof(m_variableMode), m_variableMode);
             xs.WriteEmptyArray(xe, nameof(m_uniqueIdPool));
             xs.WriteEmptyPointer(xe, nameof(m_idToStateMachineTemplateMap));

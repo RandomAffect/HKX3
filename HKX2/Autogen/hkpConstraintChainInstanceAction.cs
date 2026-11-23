@@ -8,7 +8,7 @@ namespace HKX2
     // m_constraintInstance m_class: hkpConstraintChainInstance Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 48 flags: NOT_OWNED|FLAGS_NONE enum: 
     public partial class hkpConstraintChainInstanceAction : hkpAction, IEquatable<hkpConstraintChainInstanceAction?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpConstraintChainInstance? m_constraintInstance { set; get; }
 
         public override uint Signature { set; get; } = 0xc3971189;
@@ -25,15 +25,15 @@ namespace HKX2
             s.WriteClassPointer(bw, m_constraintInstance);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_constraintInstance = xd.ReadClassPointer<hkpConstraintChainInstance>(xe, nameof(m_constraintInstance));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_constraintInstance), m_constraintInstance);
         }
 

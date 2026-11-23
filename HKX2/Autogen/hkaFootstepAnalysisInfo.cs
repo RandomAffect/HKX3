@@ -80,9 +80,9 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_name = xd.ReadString(xe, nameof(m_name));
             m_nameStrike = xd.ReadString(xe, nameof(m_nameStrike));
             m_nameLift = xd.ReadString(xe, nameof(m_nameLift));
@@ -99,9 +99,9 @@ namespace HKX2
             m_duration = xd.ReadSingle(xe, nameof(m_duration));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteString(xe, nameof(m_nameStrike), m_nameStrike);
             xs.WriteString(xe, nameof(m_nameLift), m_nameLift);

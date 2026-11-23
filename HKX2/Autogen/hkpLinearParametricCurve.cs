@@ -45,9 +45,9 @@ namespace HKX2
             s.WriteSingleArray(bw, m_distance);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_smoothingFactor = xd.ReadSingle(xe, nameof(m_smoothingFactor));
             m_closedLoop = xd.ReadBoolean(xe, nameof(m_closedLoop));
             m_dirNotParallelToTangentAlongWholePath = xd.ReadVector4(xe, nameof(m_dirNotParallelToTangentAlongWholePath));
@@ -55,9 +55,9 @@ namespace HKX2
             m_distance = xd.ReadSingleArray(xe, nameof(m_distance));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_smoothingFactor), m_smoothingFactor);
             xs.WriteBoolean(xe, nameof(m_closedLoop), m_closedLoop);
             xs.WriteVector4(xe, nameof(m_dirNotParallelToTangentAlongWholePath), m_dirNotParallelToTangentAlongWholePath);

@@ -9,7 +9,7 @@ namespace HKX2
     // m_collisionEntries m_class:  Type.TYPE_ARRAY Type.TYPE_VOID arrSize: 0 offset: 112 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpLinkedCollidable : hkpCollidable, IEquatable<hkpLinkedCollidable?>
     {
-        public IList<object> m_collisionEntries { set; get; } = Array.Empty<object>();
+        private IList<object> m_collisionEntries { set; get; } = Array.Empty<object>();
 
         public override uint Signature { set; get; } = 0xe1a81497;
 
@@ -25,15 +25,15 @@ namespace HKX2
             s.WriteVoidArray(bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             xd.ReadEmptyArray(xe, nameof(m_collisionEntries));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteEmptyArray(xe, nameof(m_collisionEntries));
         }
 

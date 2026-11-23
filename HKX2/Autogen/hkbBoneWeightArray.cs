@@ -26,15 +26,15 @@ namespace HKX2
             s.WriteSingleArray(bw, m_boneWeights);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_boneWeights = xd.ReadSingleArray(xe, nameof(m_boneWeights));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloatArray(xe, nameof(m_boneWeights), m_boneWeights);
         }
 

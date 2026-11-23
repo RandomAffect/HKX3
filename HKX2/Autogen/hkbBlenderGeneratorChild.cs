@@ -11,9 +11,9 @@ namespace HKX2
     // m_worldFromModelWeight m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 68 flags: FLAGS_NONE enum: 
     public partial class hkbBlenderGeneratorChild : hkbBindable, IEquatable<hkbBlenderGeneratorChild?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbGenerator? m_generator { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbBoneWeightArray? m_boneWeights { set; get; }
         public float m_weight { set; get; }
         public float m_worldFromModelWeight { set; get; }
@@ -40,18 +40,18 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_generator = xd.ReadClassPointer<hkbGenerator>(xe, nameof(m_generator));
             m_boneWeights = xd.ReadClassPointer<hkbBoneWeightArray>(xe, nameof(m_boneWeights));
             m_weight = xd.ReadSingle(xe, nameof(m_weight));
             m_worldFromModelWeight = xd.ReadSingle(xe, nameof(m_worldFromModelWeight));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_generator), m_generator);
             xs.WriteClassPointer(xe, nameof(m_boneWeights), m_boneWeights);
             xs.WriteFloat(xe, nameof(m_weight), m_weight);

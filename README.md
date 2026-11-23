@@ -53,26 +53,29 @@ The float checks interpret `hkHalf` as the high 16 bits of a single-precision fl
 
 Then reference it in your solution and project.
 
+`Util.ReadHKX` and `Util.ReadXML` return a `PackFile`. Pass it to `Util.WriteHKX` or `Util.WriteXML`, or access its root object through `PackFile.Root`.
+
 ```C#
 using HKX2;
 using System.IO;
 
-PackFile pack = Util.UpdateHkxIdSidecar("skeleton.hkx");
+PackFile pack = Util.UpdateHKXIdSidecar("skeleton.hkx");
 using var xml = File.Create("skeleton.xml");
-Util.WriteXml(pack, xml);
+Util.WriteXML(pack, xml);
 ```
 
-`Util.UpdateHkxIdSidecar` creates or updates `skeleton.hkx.ids.json` and returns the `PackFile` with the reconciled IDs. Pass an explicit second path for a different sidecar location. `Util.ReadHKX(path)` opens the conventional sidecar when present. Use `Util.ReadHKX(hkxStream, sidecarStream)` for a sidecar at a custom location.
+`Util.UpdateHKXIdSidecar` creates or updates `skeleton.hkx.ids.json` and returns the `PackFile` with the reconciled IDs. Pass an explicit second path for a different sidecar location. `Util.ReadHKX(path)` opens the conventional sidecar when present. Use `Util.ReadHKX(hkxStream, sidecarStream)` for a sidecar at a custom location.
 
-To migrate existing XML, call `Util.NormalizeXmlObjectIds(input, output)` with separate streams. It updates named definitions and their linked references while preserving document order and unrelated fields. `Util.ReadXmlPackFile` accepts integer IDs with or without `#` and assigns their replacement URIs after linking references.
+To migrate existing XML, call `Util.NormalizeXMLObjectIds(input, output)` with separate streams. It updates named definitions and their linked references while preserving document order and unrelated fields. `Util.ReadXML` accepts integer IDs with or without `#` and assigns their replacement URIs after linking references.
 
-`Util.WriteHKX(pack, hkxOutput)` writes standalone definitions in `PackFile.SortedObjects` order. The binary header points to the emitted root, which can follow another definition. Standalone definitions of a class must agree on its signature. The writer rejects conflicting signatures before writing the packfile. To preserve IDs while writing a new HKX revision, use a `PackFile` from `Util.ReadXmlPackFile` or a sidecar-aware load and call `Util.WriteHKX(pack, hkxOutput, sidecarOutput)` with separate output streams. The sidecar records the emitted offsets and retains the identities of distinct objects with identical data.
+`Util.WriteHKX(pack, hkxOutput)` writes standalone definitions in `PackFile.SortedObjects` order. The binary header points to the emitted root, which can follow another definition. Standalone definitions of a class must agree on its signature. The writer rejects conflicting signatures before writing the packfile. To preserve IDs while writing a new HKX revision, use a `PackFile` from `Util.ReadXML` or a sidecar-aware load and call `Util.WriteHKX(pack, hkxOutput, sidecarOutput)` with separate output streams. The sidecar records the emitted offsets and retains the identities of distinct objects with identical data.
 
 The sidecar records every standalone binary definition, including disconnected ones. It gives priority to a matching section offset and SHA-256 fingerprint, then restores IDs by fingerprint where exactly one unmatched definition remains in each revision. Each fingerprint covers the object's class, signature, stored bytes, inline arrays and strings. Class pointers contribute their presence and kind. An identical replacement at the old offset keeps the old ID under this policy. If the remaining matches are ambiguous, the updater reports the conflict and leaves the previous sidecar intact.
 
 ### Technical details
 
-- `./HKX2/Autogen/` contains Havok classes generated from Skyrim class data dumped by an SKSE plugin. The exporter source is absent from this repository. Future exports need an exporter that emits [hkxBinaryMember.cs](HKX2/Autogen/hkxBinaryMember.cs) and the binary member annotations.
+- `./HKX2/Autogen/` contains Havok classes generated from Skyrim class data dumped by an SKSE plugin. The exporter source is absent from this repository. Future exports need an exporter that emits [hkxBinaryMember.cs](HKX2/Autogen/hkxBinaryMember.cs) and the binary member annotations and follows the checked-in naming and visibility conventions.
+- The checked-in exports spell the acronyms `XML` and `HKX` in mixed-case identifiers and declare ignored array placeholders private. Fields preserved by the binary codecs retain their existing visibility.
 - `./HKX2/Manual/` contains separately maintained Havok classes. [hkbProjectStringData](HKX2/Manual/hkbProjectStringData.cs) owns its nullable `rootPath` XML field. The build uses this maintained definition when an export also contains the class.
 - `hkxBinaryMember` records whether an object-valued field or array element is a pointer, an inline value, or ignored by the binary writer. `PackFile.SortedObjects` reads these roles to determine which objects have standalone binary definitions.
 - HKX2 XML emits named standalone definitions in `PackFile.SortedObjects` order. Definitions, pointer fields, and `toplevelobject` use the same persistent URIs. Inline objects remain embedded in their owning definitions.
@@ -81,7 +84,7 @@ The sidecar records every standalone binary definition, including disconnected o
 - HKX2 XML uses invariant round-trip formatting for `float` and `Half`. NaN values use `NaN:<hex>` with eight hexadecimal digits for `float` or four for `Half`, preserving the exact bits.
 - Opaque binary buffers use two-digit hexadecimal bytes in XML, with up to 32 bytes per line. Matrix3 and QSTransform parameters use an optional `wcomponents` attribute for binary lanes outside their standard XML tuples.
 - Havok's `hkTransform` represents a rigid rotation and translation. Its stored fourth components may contain arbitrary values, and Havok's rigid-transform math assumes `M14 = M24 = M34 = 0` and `M44 = 1`. Set those defaults on the matrix before using the stored transform directly as an affine 4×4 matrix. HKX and XML reads and writes preserve the model's stored values. Transform XML uses an optional `wcomponents` attribute for the four values outside its XYZ tuples, with the Havok defaults when the attribute is absent. [Havok SDK documentation](https://github.com/nitaigao/engine-showcase/blob/master/etc/vendor/havok/Source/Common/Base/Math/Matrix/hkTransform.h#L13-L18)
-- `Util.ReadXmlPackFile` restores `classversion`, `contentsversion`, `usertag`, `flags`, and `maxpredicate` on a copy of the supplied binary header and uses the supplied values for any missing attributes. The supplied header selects the binary layout. Reachable named definitions retain document order, and XML IDs resolve references.
+- `Util.ReadXML` restores `classversion`, `contentsversion`, `usertag`, `flags`, and `maxpredicate` on a copy of the supplied binary header and uses the supplied values for any missing attributes. The supplied header selects the binary layout. Reachable named definitions retain document order, and XML IDs resolve references.
 - ~Differences in class structure between games and platforms is dependent on Havok version used and platform's header information (pointer size, endian, padding option).~ no
 
 ### Round-trip tests

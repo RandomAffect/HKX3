@@ -28,13 +28,13 @@ namespace HKX2
             s.WriteStringPointer(bw, m_description);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_time = xd.ReadSingle(xe, nameof(m_time));
             m_description = xd.ReadString(xe, nameof(m_description));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_time), m_time);
             xs.WriteString(xe, nameof(m_description), m_description);

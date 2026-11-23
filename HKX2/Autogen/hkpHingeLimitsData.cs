@@ -8,7 +8,7 @@ namespace HKX2
     // m_atoms m_class: hkpHingeLimitsDataAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: ALIGN_16|FLAGS_NONE enum: 
     public partial class hkpHingeLimitsData : hkpConstraintData, IEquatable<hkpHingeLimitsData?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpHingeLimitsDataAtoms m_atoms { set; get; } = new();
 
         public override uint Signature { set; get; } = 0xbd46760a;
@@ -27,15 +27,15 @@ namespace HKX2
             m_atoms.Write(s, bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_atoms = xd.ReadClass<hkpHingeLimitsDataAtoms>(xe, nameof(m_atoms));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkpHingeLimitsDataAtoms>(xe, nameof(m_atoms), m_atoms);
         }
 

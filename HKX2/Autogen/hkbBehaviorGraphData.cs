@@ -18,19 +18,19 @@ namespace HKX2
     public partial class hkbBehaviorGraphData : hkReferencedObject, IEquatable<hkbBehaviorGraphData?>
     {
         public IList<float> m_attributeDefaults { set; get; } = Array.Empty<float>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbVariableInfo> m_variableInfos { set; get; } = Array.Empty<hkbVariableInfo>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbVariableInfo> m_characterPropertyInfos { set; get; } = Array.Empty<hkbVariableInfo>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbEventInfo> m_eventInfos { set; get; } = Array.Empty<hkbEventInfo>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbVariableValue> m_wordMinVariableValues { set; get; } = Array.Empty<hkbVariableValue>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbVariableValue> m_wordMaxVariableValues { set; get; } = Array.Empty<hkbVariableValue>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbVariableValueSet? m_variableInitialValues { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbBehaviorGraphStringData? m_stringData { set; get; }
 
         public override uint Signature { set; get; } = 0x95aca5d;
@@ -61,9 +61,9 @@ namespace HKX2
             s.WriteClassPointer(bw, m_stringData);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_attributeDefaults = xd.ReadSingleArray(xe, nameof(m_attributeDefaults));
             m_variableInfos = xd.ReadClassArray<hkbVariableInfo>(xe, nameof(m_variableInfos));
             m_characterPropertyInfos = xd.ReadClassArray<hkbVariableInfo>(xe, nameof(m_characterPropertyInfos));
@@ -74,9 +74,9 @@ namespace HKX2
             m_stringData = xd.ReadClassPointer<hkbBehaviorGraphStringData>(xe, nameof(m_stringData));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloatArray(xe, nameof(m_attributeDefaults), m_attributeDefaults);
             xs.WriteClassArray(xe, nameof(m_variableInfos), m_variableInfos);
             xs.WriteClassArray(xe, nameof(m_characterPropertyInfos), m_characterPropertyInfos);

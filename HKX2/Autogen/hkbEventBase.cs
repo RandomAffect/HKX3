@@ -10,7 +10,7 @@ namespace HKX2
     public partial class hkbEventBase : IHavokObject, IEquatable<hkbEventBase?>
     {
         public int m_id { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbEventPayload? m_payload { set; get; }
 
         public virtual uint Signature { set; get; } = 0x76bddb31;
@@ -29,13 +29,13 @@ namespace HKX2
             s.WriteClassPointer(bw, m_payload);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_id = xd.ReadInt32(xe, nameof(m_id));
             m_payload = xd.ReadClassPointer<hkbEventPayload>(xe, nameof(m_payload));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_id), m_id);
             xs.WriteClassPointer(xe, nameof(m_payload), m_payload);

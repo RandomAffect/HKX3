@@ -11,9 +11,9 @@ namespace HKX2
     // m_variableValueSet m_class: hkbVariableValueSet Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkbBehaviorGraphInternalState : hkReferencedObject, IEquatable<hkbBehaviorGraphInternalState?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkbNodeInternalStateInfo> m_nodeInternalStateInfos { set; get; } = Array.Empty<hkbNodeInternalStateInfo>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbVariableValueSet? m_variableValueSet { set; get; }
 
         public override uint Signature { set; get; } = 0x8699b6eb;
@@ -32,16 +32,16 @@ namespace HKX2
             s.WriteClassPointer(bw, m_variableValueSet);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_nodeInternalStateInfos = xd.ReadClassPointerArray<hkbNodeInternalStateInfo>(xe, nameof(m_nodeInternalStateInfos));
             m_variableValueSet = xd.ReadClassPointer<hkbVariableValueSet>(xe, nameof(m_variableValueSet));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_nodeInternalStateInfos), m_nodeInternalStateInfos);
             xs.WriteClassPointer(xe, nameof(m_variableValueSet), m_variableValueSet);
         }

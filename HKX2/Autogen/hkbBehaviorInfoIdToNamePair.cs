@@ -38,7 +38,7 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_behaviorName = xd.ReadString(xe, nameof(m_behaviorName));
             m_nodeName = xd.ReadString(xe, nameof(m_nodeName));
@@ -46,7 +46,7 @@ namespace HKX2
             m_id = xd.ReadInt16(xe, nameof(m_id));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_behaviorName), m_behaviorName);
             xs.WriteString(xe, nameof(m_nodeName), m_nodeName);

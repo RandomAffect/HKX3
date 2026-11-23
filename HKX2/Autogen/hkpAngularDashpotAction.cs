@@ -35,17 +35,17 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_rotation = xd.ReadQuaternion(xe, nameof(m_rotation));
             m_strength = xd.ReadSingle(xe, nameof(m_strength));
             m_damping = xd.ReadSingle(xe, nameof(m_damping));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteQuaternion(xe, nameof(m_rotation), m_rotation);
             xs.WriteFloat(xe, nameof(m_strength), m_strength);
             xs.WriteFloat(xe, nameof(m_damping), m_damping);

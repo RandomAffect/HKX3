@@ -41,18 +41,18 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_fixedPivotAinWorld = xd.ReadVector4(xe, nameof(m_fixedPivotAinWorld));
             m_fixedPivotBinWorld = xd.ReadVector4(xe, nameof(m_fixedPivotBinWorld));
             m_ropeLength = xd.ReadSingle(xe, nameof(m_ropeLength));
             m_leverageOnBodyB = xd.ReadSingle(xe, nameof(m_leverageOnBodyB));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_fixedPivotAinWorld), m_fixedPivotAinWorld);
             xs.WriteVector4(xe, nameof(m_fixedPivotBinWorld), m_fixedPivotBinWorld);
             xs.WriteFloat(xe, nameof(m_ropeLength), m_ropeLength);

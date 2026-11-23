@@ -39,18 +39,18 @@ namespace HKX2
             bw.Position += 14;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_translation = xd.ReadVector4(xe, nameof(m_translation));
             m_rotation = xd.ReadQuaternion(xe, nameof(m_rotation));
             m_setTranslation = xd.ReadBoolean(xe, nameof(m_setTranslation));
             m_setRotation = xd.ReadBoolean(xe, nameof(m_setRotation));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_translation), m_translation);
             xs.WriteQuaternion(xe, nameof(m_rotation), m_rotation);
             xs.WriteBoolean(xe, nameof(m_setTranslation), m_setTranslation);

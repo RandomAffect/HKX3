@@ -11,63 +11,63 @@ namespace HKX2.Tests
     public class CompareTests
     {
         [TestMethod]
-        public void XmlToXmlDeepCompare()
+        public void XMLToXMLDeepCompare()
         {
             CheckFixtures("XML to XML", (path, directory, failures) =>
             {
                 var (expected, input) = ReadFixture(path);
-                var originalXml = Path.Combine(directory, "input.xml");
-                var resultXml = Path.Combine(directory, "result.xml");
-                var fromXml = RoundTripXml(input, expected, originalXml, failures);
-                WriteXml(fromXml, resultXml);
-                CheckFile(originalXml, resultXml, failures);
-                CheckHierarchy(expected, Util.ReadXmlPackFile(resultXml, input.Header), "XML to XML", failures);
+                var originalXML = Path.Combine(directory, "input.xml");
+                var resultXML = Path.Combine(directory, "result.xml");
+                var fromXML = RoundTripXML(input, expected, originalXML, failures);
+                WriteXML(fromXML, resultXML);
+                CheckFile(originalXML, resultXML, failures);
+                CheckHierarchy(expected, Util.ReadXML(resultXML, input.Header), "XML to XML", failures);
             });
         }
 
         [TestMethod]
-        public void HkxToHkxDeepCompare()
+        public void HKXToHKXDeepCompare()
         {
             CheckFixtures("HKX to HKX", (path, directory, failures) =>
             {
                 var (expected, input) = ReadFixture(path);
-                var resultHkx = Path.Combine(directory, "result.hkx");
-                WriteHkx(input, resultHkx);
-                CheckFile(path, resultHkx, failures);
-                CheckHierarchy(expected, Util.ReadHKX(resultHkx), "HKX to HKX", failures);
+                var resultHKX = Path.Combine(directory, "result.hkx");
+                WriteHKX(input, resultHKX);
+                CheckFile(path, resultHKX, failures);
+                CheckHierarchy(expected, Util.ReadHKX(resultHKX), "HKX to HKX", failures);
             });
         }
 
         [TestMethod]
-        public void HkxToXmlToHkxDeepCompare()
+        public void HKXToXMLToHKXDeepCompare()
         {
             CheckFixtures("HKX to XML to HKX", (path, directory, failures) =>
             {
                 var (expected, input) = ReadFixture(path);
-                var fromXml = RoundTripXml(input, expected, Path.Combine(directory, "intermediate.xml"), failures);
-                var resultHkx = Path.Combine(directory, "result.hkx");
-                WriteHkx(fromXml, resultHkx);
-                CheckFile(path, resultHkx, failures);
-                CheckHierarchy(expected, Util.ReadHKX(resultHkx), "HKX to XML to HKX", failures);
+                var fromXML = RoundTripXML(input, expected, Path.Combine(directory, "intermediate.xml"), failures);
+                var resultHKX = Path.Combine(directory, "result.hkx");
+                WriteHKX(fromXML, resultHKX);
+                CheckFile(path, resultHKX, failures);
+                CheckHierarchy(expected, Util.ReadHKX(resultHKX), "HKX to XML to HKX", failures);
             });
         }
 
         [TestMethod]
-        public void XmlToHkxToXmlDeepCompare()
+        public void XMLToHKXToXMLDeepCompare()
         {
             CheckFixtures("XML to HKX to XML", (path, directory, failures) =>
             {
                 var (expected, input) = ReadFixture(path);
-                var originalXml = Path.Combine(directory, "input.xml");
-                var intermediateHkx = Path.Combine(directory, "intermediate.hkx");
-                var resultXml = Path.Combine(directory, "result.xml");
-                var fromXml = RoundTripXml(input, expected, originalXml, failures);
-                WriteHkx(fromXml, intermediateHkx, preserveXmlIds: true);
-                var fromHkx = Util.ReadHKX(intermediateHkx);
-                CheckHierarchy(expected, fromHkx, "XML to HKX", failures);
-                WriteXml(fromHkx, resultXml);
-                CheckFile(originalXml, resultXml, failures);
-                CheckHierarchy(expected, Util.ReadXmlPackFile(resultXml, input.Header), "XML to HKX to XML", failures);
+                var originalXML = Path.Combine(directory, "input.xml");
+                var intermediateHKX = Path.Combine(directory, "intermediate.hkx");
+                var resultXML = Path.Combine(directory, "result.xml");
+                var fromXML = RoundTripXML(input, expected, originalXML, failures);
+                WriteHKX(fromXML, intermediateHKX, preserveXMLIds: true);
+                var fromHKX = Util.ReadHKX(intermediateHKX);
+                CheckHierarchy(expected, fromHKX, "XML to HKX", failures);
+                WriteXML(fromHKX, resultXML);
+                CheckFile(originalXML, resultXML, failures);
+                CheckHierarchy(expected, Util.ReadXML(resultXML, input.Header), "XML to HKX to XML", failures);
             });
         }
 
@@ -193,10 +193,10 @@ namespace HKX2.Tests
         /// \brief Loads an independent expected packfile so a writer cannot change the comparison baseline.
         private static (PackFile Expected, PackFile Input) ReadFixture(string path) => (Util.ReadHKX(path), Util.ReadHKX(path));
 
-        private static void WriteHkx(PackFile packFile, string path, bool preserveXmlIds = false)
+        private static void WriteHKX(PackFile packFile, string path, bool preserveXMLIds = false)
         {
             using var stream = File.Create(path);
-            if (preserveXmlIds)
+            if (preserveXMLIds)
             {
                 using var sidecar = File.Create(path + ".ids.json");
                 Util.WriteHKX(packFile, stream, sidecar);
@@ -207,15 +207,15 @@ namespace HKX2.Tests
             }
         }
 
-        private static void WriteXml(PackFile packFile, string path)
+        private static void WriteXML(PackFile packFile, string path)
         {
             using var stream = File.Create(path);
-            Util.WriteXml(packFile, stream);
+            Util.WriteXML(packFile, stream);
         }
 
-        private static PackFile RoundTripXml(PackFile input, PackFile expected, string path, List<string> failures)
+        private static PackFile RoundTripXML(PackFile input, PackFile expected, string path, List<string> failures)
         {
-            WriteXml(input, path);
+            WriteXML(input, path);
             using (var reader = XmlReader.Create(path))
             {
                 reader.MoveToContent();
@@ -225,7 +225,7 @@ namespace HKX2.Tests
                     failures.Add("XML contentsversion changed.");
             }
 
-            var result = Util.ReadXmlPackFile(path, input.Header);
+            var result = Util.ReadXML(path, input.Header);
             CheckHierarchy(expected, result, "HKX to XML", failures);
             return result;
         }

@@ -12,7 +12,7 @@ namespace HKX2
     public partial class hkxAttributeGroup : IHavokObject, IEquatable<hkxAttributeGroup?>
     {
         public string m_name { set; get; } = "";
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkxAttribute> m_attributes { set; get; } = Array.Empty<hkxAttribute>();
 
         public virtual uint Signature { set; get; } = 0x345ca95d;
@@ -29,13 +29,13 @@ namespace HKX2
             s.WriteClassArray(bw, m_attributes);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_name = xd.ReadString(xe, nameof(m_name));
             m_attributes = xd.ReadClassArray<hkxAttribute>(xe, nameof(m_attributes));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteClassArray(xe, nameof(m_attributes), m_attributes);

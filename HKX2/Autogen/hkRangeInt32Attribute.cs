@@ -34,7 +34,7 @@ namespace HKX2
             bw.WriteInt32(m_softmax);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_absmin = xd.ReadInt32(xe, nameof(m_absmin));
             m_absmax = xd.ReadInt32(xe, nameof(m_absmax));
@@ -42,7 +42,7 @@ namespace HKX2
             m_softmax = xd.ReadInt32(xe, nameof(m_softmax));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_absmin), m_absmin);
             xs.WriteNumber(xe, nameof(m_absmax), m_absmax);

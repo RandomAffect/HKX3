@@ -16,11 +16,11 @@ namespace HKX2
     // m_currentMode m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 168 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BSCyclicBlendTransitionGenerator : hkbGenerator, IEquatable<BSCyclicBlendTransitionGenerator?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbGenerator? m_pBlenderGenerator { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_EventToFreezeBlendValue { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_EventToCrossBlend { set; get; } = new();
         public float m_fBlendParameter { set; get; }
         public float m_fTransitionDuration { set; get; }
@@ -67,9 +67,9 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_pBlenderGenerator = xd.ReadClassPointer<hkbGenerator>(xe, nameof(m_pBlenderGenerator));
             m_EventToFreezeBlendValue = xd.ReadClass<hkbEventProperty>(xe, nameof(m_EventToFreezeBlendValue));
             m_EventToCrossBlend = xd.ReadClass<hkbEventProperty>(xe, nameof(m_EventToCrossBlend));
@@ -81,9 +81,9 @@ namespace HKX2
             m_currentMode = xd.ReadSByte(xe, nameof(m_currentMode));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_pBlenderGenerator), m_pBlenderGenerator);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_EventToFreezeBlendValue), m_EventToFreezeBlendValue);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_EventToCrossBlend), m_EventToCrossBlend);

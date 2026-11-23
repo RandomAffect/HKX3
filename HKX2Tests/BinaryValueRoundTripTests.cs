@@ -1,3 +1,4 @@
+using HKX2.Tests.Support;
 using System.Numerics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -32,22 +33,22 @@ namespace HKX2.Tests
         }
 
         [TestMethod]
-        public void CStringPointersDistinguishNullFromStoredEmptyStringsAcrossXml()
+        public void CStringPointersDistinguishNullFromStoredEmptyStringsAcrossXML()
         {
             var header = HKXHeader.SkyrimSE();
             foreach (string? value in new[] { null, string.Empty, " scene \t" })
             {
                 var source = new BGSGamebryoSequenceGenerator { m_pSequence = value! };
-                byte[] binary = Util.WriteHKX(source, header);
+                byte[] binary = PackFileFixture.WriteHKX(source, header);
                 var pack = Util.ReadHKX(binary);
                 var restored = (BGSGamebryoSequenceGenerator)pack.Root;
                 Assert.AreEqual(value, restored.m_pSequence);
 
                 using var xml = new MemoryStream();
-                Util.WriteXml(pack, xml);
+                Util.WriteXML(pack, xml);
                 xml.Position = 0;
                 using var result = new MemoryStream();
-                Util.WriteHKX(Util.ReadXmlPackFile(xml, header), result);
+                Util.WriteHKX(Util.ReadXML(xml, header), result);
                 CollectionAssert.AreEqual(binary, result.ToArray());
             }
         }
@@ -64,8 +65,9 @@ namespace HKX2.Tests
 
             foreach (var source in new IHavokObject[] { sequence, payload })
             {
+                var packFile = PackFileFixture.Create(source, header);
                 using var output = new MemoryStream();
-                var error = Assert.ThrowsException<InvalidDataException>(() => Util.WriteHKX(source, header, output));
+                var error = Assert.ThrowsException<InvalidDataException>(() => Util.WriteHKX(packFile, output));
                 StringAssert.Contains(error.Message, "ASCII text at offset");
                 Assert.AreEqual(0, output.Length);
             }
@@ -75,7 +77,7 @@ namespace HKX2.Tests
         public void BinaryReaderRejectsNonAsciiBytesInCStringPointers()
         {
             var sequence = new BGSGamebryoSequenceGenerator { m_pSequence = "sequence_text" };
-            byte[] binary = Util.WriteHKX(sequence, HKXHeader.SkyrimSE());
+            byte[] binary = PackFileFixture.WriteHKX(sequence, HKXHeader.SkyrimSE());
             int position = binary.AsSpan().IndexOf("sequence_text"u8);
             Assert.IsTrue(position >= 0);
             binary[position] = 0xE9;
@@ -99,7 +101,8 @@ namespace HKX2.Tests
             var root = new hkSimpleLocalFrame { Signature = 0x1122_3344, m_children = new[] { child } };
             using var output = new MemoryStream();
 
-            var error = Assert.ThrowsException<InvalidDataException>(() => Util.WriteHKX(root, HKXHeader.SkyrimSE(), output));
+            var packFile = PackFileFixture.Create(root, HKXHeader.SkyrimSE());
+            var error = Assert.ThrowsException<InvalidDataException>(() => Util.WriteHKX(packFile, output));
 
             StringAssert.Contains(error.Message, nameof(hkSimpleLocalFrame));
             StringAssert.Contains(error.Message, "0x11223344 and 0x55667788");
@@ -139,7 +142,7 @@ namespace HKX2.Tests
         {
             var texture = new hkxTextureInplace { m_fileType = "DDS10" };
 
-            Assert.ThrowsException<ArgumentException>(() => Util.WriteHKX(texture, HKXHeader.SkyrimSE()));
+            Assert.ThrowsException<ArgumentException>(() => PackFileFixture.WriteHKX(texture, HKXHeader.SkyrimSE()));
         }
 
         [TestMethod]
@@ -155,7 +158,7 @@ namespace HKX2.Tests
 
         private static T RoundTrip<T>(T source) where T : IHavokObject
         {
-            return (T)Util.ReadHKX(Util.WriteHKX(source, HKXHeader.SkyrimSE())).Root;
+            return (T)Util.ReadHKX(PackFileFixture.WriteHKX(source, HKXHeader.SkyrimSE())).Root;
         }
     }
 }

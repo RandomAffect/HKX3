@@ -41,7 +41,7 @@ namespace HKX2
         public Stream Stream { get; }
 
         /// \brief Reports a value issue at an offset relative to this reader's stream during validation.
-        internal Action<long, HkxIssueKind, string>? ValidationIssue { get; set; }
+        internal Action<long, HKXIssueKind, string>? ValidationIssue { get; set; }
 
         /// \brief Proposes a replacement for a known-width value in an object data section.
         internal Action<long, int, ulong>? ProposeRepair { get; set; }
@@ -135,7 +135,7 @@ namespace HKX2
             if (b > 1 && ValidationIssue is { } report)
             {
                 long offset = Position - 1;
-                report(offset, HkxIssueKind.Structure, $"Noncanonical hkBool byte 0x{b:X2}; expected 0 or 1.");
+                report(offset, HKXIssueKind.Structure, $"Noncanonical hkBool byte 0x{b:X2}; expected 0 or 1.");
                 ProposeRepair?.Invoke(offset, sizeof(byte), 1);
                 return true;
             }
@@ -336,13 +336,13 @@ namespace HKX2
 
         #endregion
 
-        private void ReportNonFinite(Action<long, HkxIssueKind, string> report, long offset, int width, double value,
+        private void ReportNonFinite(Action<long, HKXIssueKind, string> report, long offset, int width, double value,
             string type, string bits)
         {
             bool nan = double.IsNaN(value);
             bool negative = double.IsNegativeInfinity(value);
             string description = nan ? "NaN" : negative ? "-Infinity" : "+Infinity";
-            var kind = nan ? HkxIssueKind.NaN : HkxIssueKind.Infinity;
+            var kind = nan ? HKXIssueKind.NaN : HKXIssueKind.Infinity;
             report(offset, kind, $"Non-finite {type} value {description} (bits 0x{bits}).");
 
             if (ProposeRepair is { } repair)
@@ -367,12 +367,12 @@ namespace HKX2
 
         #region String
 
-        private void CheckAsciiByte(Action<long, HkxIssueKind, string> report, long offset, byte value)
+        private void CheckAsciiByte(Action<long, HKXIssueKind, string> report, long offset, byte value)
         {
             if (value > 0x7F)
-                report(offset, HkxIssueKind.String, $"Non-ASCII byte 0x{value:X2} is unrepresentable in an HKX ASCII string.");
+                report(offset, HKXIssueKind.String, $"Non-ASCII byte 0x{value:X2} is unrepresentable in an HKX ASCII string.");
             else if (value < 0x20 && value is not (0x09 or 0x0A or 0x0D))
-                report(offset, HkxIssueKind.String, $"ASCII control byte 0x{value:X2} is unrepresentable in an XML 1.0 string.");
+                report(offset, HKXIssueKind.String, $"ASCII control byte 0x{value:X2} is unrepresentable in an XML 1.0 string.");
             else
                 return;
 

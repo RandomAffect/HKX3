@@ -26,13 +26,13 @@ namespace HKX2
             bw.WriteBoolean(m_wasTrueInPreviousFrame);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_raisedEvent = xd.ReadBoolean(xe, nameof(m_raisedEvent));
             m_wasTrueInPreviousFrame = xd.ReadBoolean(xe, nameof(m_wasTrueInPreviousFrame));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteBoolean(xe, nameof(m_raisedEvent), m_raisedEvent);
             xs.WriteBoolean(xe, nameof(m_wasTrueInPreviousFrame), m_wasTrueInPreviousFrame);

@@ -67,9 +67,9 @@ namespace HKX2
             bw.Position += 14;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_pointIn = xd.ReadVector4(xe, nameof(m_pointIn));
             m_pointOut = xd.ReadVector4(xe, nameof(m_pointOut));
             m_groundAngleOut = xd.ReadSingle(xe, nameof(m_groundAngleOut));
@@ -83,9 +83,9 @@ namespace HKX2
             m_computedOutput = xd.ReadBoolean(xe, nameof(m_computedOutput));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_pointIn), m_pointIn);
             xs.WriteVector4(xe, nameof(m_pointOut), m_pointOut);
             xs.WriteFloat(xe, nameof(m_groundAngleOut), m_groundAngleOut);

@@ -36,17 +36,17 @@ namespace HKX2
             s.WriteVector4CStyleArray(bw, m_pad256);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_nextFreeSystemGroup = xd.ReadInt32(xe, nameof(m_nextFreeSystemGroup));
             m_collisionLookupTable = xd.ReadUInt32CStyleArray(xe, nameof(m_collisionLookupTable), 32);
             m_pad256 = xd.ReadVector4CStyleArray(xe, nameof(m_pad256), 4);
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_nextFreeSystemGroup), m_nextFreeSystemGroup);
             xs.WriteNumberArray(xe, nameof(m_collisionLookupTable), m_collisionLookupTable);
             xs.WriteVector4Array(xe, nameof(m_pad256), m_pad256);

@@ -18,12 +18,12 @@ namespace HKX2
     {
         private object? m_world { set; get; }
         public ulong m_userData { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpLinkedCollidable m_collidable { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkMultiThreadCheck m_multiThreadCheck { set; get; } = new();
         public string m_name { set; get; } = "";
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkpProperty> m_properties { set; get; } = Array.Empty<hkpProperty>();
         private object? m_treeData { set; get; }
 
@@ -55,9 +55,9 @@ namespace HKX2
             s.WriteVoidPointer(bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             xd.ReadEmptyPointer(xe, nameof(m_world));
             m_userData = xd.ReadUInt64(xe, nameof(m_userData));
             m_collidable = xd.ReadClass<hkpLinkedCollidable>(xe, nameof(m_collidable));
@@ -67,9 +67,9 @@ namespace HKX2
             xd.ReadEmptyPointer(xe, nameof(m_treeData));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteEmptyPointer(xe, nameof(m_world));
             xs.WriteNumber(xe, nameof(m_userData), m_userData);
             xs.WriteClass<hkpLinkedCollidable>(xe, nameof(m_collidable), m_collidable);

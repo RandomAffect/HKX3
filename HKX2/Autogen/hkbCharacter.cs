@@ -28,7 +28,7 @@ namespace HKX2
     // m_deletePoseLocal m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 157 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbCharacter : hkReferencedObject, IEquatable<hkbCharacter?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkbCharacter> m_nearbyCharacters { set; get; } = Array.Empty<hkbCharacter>();
         public short m_currentLod { set; get; }
         private short m_numTracksInLod { set; get; }
@@ -37,11 +37,11 @@ namespace HKX2
         private object? m_characterControllerDriver { set; get; }
         private object? m_footIkDriver { set; get; }
         private object? m_handIkDriver { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbCharacterSetup? m_setup { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbBehaviorGraph? m_behaviorGraph { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbProjectData? m_projectData { set; get; }
         private object? m_animationBindingSet { set; get; }
         private object? m_raycastInterface { set; get; }
@@ -104,9 +104,9 @@ namespace HKX2
             bw.WriteBoolean(m_deletePoseLocal);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_nearbyCharacters = xd.ReadClassPointerArray<hkbCharacter>(xe, nameof(m_nearbyCharacters));
             m_currentLod = xd.ReadInt16(xe, nameof(m_currentLod));
             m_numTracksInLod = xd.ReadInt16(xe, nameof(m_numTracksInLod));
@@ -128,9 +128,9 @@ namespace HKX2
             xd.ReadEmptyBoolean(xe, nameof(m_deletePoseLocal));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_nearbyCharacters), m_nearbyCharacters);
             xs.WriteNumber(xe, nameof(m_currentLod), m_currentLod);
             xs.WriteNumber(xe, nameof(m_numTracksInLod), m_numTracksInLod);

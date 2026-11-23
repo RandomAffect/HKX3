@@ -9,9 +9,9 @@ namespace HKX2
     // m_generator m_class: hkbGenerator Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkbModifierGenerator : hkbGenerator, IEquatable<hkbModifierGenerator?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbModifier? m_modifier { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbGenerator? m_generator { set; get; }
 
         public override uint Signature { set; get; } = 0x1f81fae6;
@@ -30,16 +30,16 @@ namespace HKX2
             s.WriteClassPointer(bw, m_generator);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_modifier = xd.ReadClassPointer<hkbModifier>(xe, nameof(m_modifier));
             m_generator = xd.ReadClassPointer<hkbGenerator>(xe, nameof(m_generator));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_modifier), m_modifier);
             xs.WriteClassPointer(xe, nameof(m_generator), m_generator);
         }

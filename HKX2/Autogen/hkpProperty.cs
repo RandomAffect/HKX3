@@ -12,7 +12,7 @@ namespace HKX2
     {
         public uint m_key { set; get; }
         public uint m_alignmentPadding { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpPropertyValue m_value { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0x9ce308e9;
@@ -31,14 +31,14 @@ namespace HKX2
             m_value.Write(s, bw);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_key = xd.ReadUInt32(xe, nameof(m_key));
             m_alignmentPadding = xd.ReadUInt32(xe, nameof(m_alignmentPadding));
             m_value = xd.ReadClass<hkpPropertyValue>(xe, nameof(m_value));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_key), m_key);
             xs.WriteNumber(xe, nameof(m_alignmentPadding), m_alignmentPadding);

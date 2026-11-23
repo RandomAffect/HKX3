@@ -32,16 +32,16 @@ namespace HKX2
             s.WriteVector4CStyleArray(bw, m_spheres);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_numSpheres = xd.ReadInt32(xe, nameof(m_numSpheres));
             m_spheres = xd.ReadVector4CStyleArray(xe, nameof(m_spheres), 8);
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_numSpheres), m_numSpheres);
             xs.WriteVector4Array(xe, nameof(m_spheres), m_spheres);
         }

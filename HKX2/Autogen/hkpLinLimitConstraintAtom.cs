@@ -34,17 +34,17 @@ namespace HKX2
             bw.WriteSingle(m_max);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_axisIndex = xd.ReadByte(xe, nameof(m_axisIndex));
             m_min = xd.ReadSingle(xe, nameof(m_min));
             m_max = xd.ReadSingle(xe, nameof(m_max));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_axisIndex), m_axisIndex);
             xs.WriteFloat(xe, nameof(m_min), m_min);
             xs.WriteFloat(xe, nameof(m_max), m_max);

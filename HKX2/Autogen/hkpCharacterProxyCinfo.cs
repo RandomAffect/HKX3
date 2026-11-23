@@ -35,7 +35,7 @@ namespace HKX2
         public Vector4 m_up { set; get; }
         public float m_extraUpStaticFriction { set; get; }
         public float m_extraDownStaticFriction { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpShapePhantom? m_shapePhantom { set; get; }
         public float m_keepDistance { set; get; }
         public float m_contactAngleSensitivity { set; get; }
@@ -102,9 +102,9 @@ namespace HKX2
             bw.Position += 11;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_position = xd.ReadVector4(xe, nameof(m_position));
             m_velocity = xd.ReadVector4(xe, nameof(m_velocity));
             m_dynamicFriction = xd.ReadSingle(xe, nameof(m_dynamicFriction));
@@ -126,9 +126,9 @@ namespace HKX2
             m_refreshManifoldInCheckSupport = xd.ReadBoolean(xe, nameof(m_refreshManifoldInCheckSupport));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_position), m_position);
             xs.WriteVector4(xe, nameof(m_velocity), m_velocity);
             xs.WriteFloat(xe, nameof(m_dynamicFriction), m_dynamicFriction);

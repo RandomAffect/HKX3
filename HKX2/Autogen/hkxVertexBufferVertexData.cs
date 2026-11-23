@@ -65,7 +65,7 @@ namespace HKX2
             bw.WriteUInt32(m_uint8Stride);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_vectorData = xd.ReadVector4Array(xe, nameof(m_vectorData));
             m_floatData = xd.ReadSingleArray(xe, nameof(m_floatData));
@@ -80,7 +80,7 @@ namespace HKX2
             m_uint8Stride = xd.ReadUInt32(xe, nameof(m_uint8Stride));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4Array(xe, nameof(m_vectorData), m_vectorData);
             xs.WriteFloatArray(xe, nameof(m_floatData), m_floatData);

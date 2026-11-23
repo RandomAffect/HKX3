@@ -22,7 +22,7 @@ namespace HKX2
         public byte m_numUserDatasForBodyB { set; get; }
         public byte m_contactPointPropertiesStriding { set; get; }
         public ushort m_maxNumContactPoints { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpSimpleContactConstraintDataInfo m_info { set; get; } = new();
 
         public override uint Signature { set; get; } = 0x920df11a;
@@ -57,9 +57,9 @@ namespace HKX2
             m_info.Write(s, bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_sizeOfAllAtoms = xd.ReadUInt16(xe, nameof(m_sizeOfAllAtoms));
             m_numContactPoints = xd.ReadUInt16(xe, nameof(m_numContactPoints));
             m_numReservedContactPoints = xd.ReadUInt16(xe, nameof(m_numReservedContactPoints));
@@ -70,9 +70,9 @@ namespace HKX2
             m_info = xd.ReadClass<hkpSimpleContactConstraintDataInfo>(xe, nameof(m_info));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_sizeOfAllAtoms), m_sizeOfAllAtoms);
             xs.WriteNumber(xe, nameof(m_numContactPoints), m_numContactPoints);
             xs.WriteNumber(xe, nameof(m_numReservedContactPoints), m_numReservedContactPoints);

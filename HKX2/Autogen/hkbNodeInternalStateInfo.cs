@@ -12,10 +12,10 @@ namespace HKX2
     // m_hasActivateBeenCalled m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 114 flags: FLAGS_NONE enum: 
     public partial class hkbNodeInternalStateInfo : hkReferencedObject, IEquatable<hkbNodeInternalStateInfo?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbGeneratorSyncInfo m_syncInfo { set; get; } = new();
         public string m_name { set; get; } = "";
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkReferencedObject? m_internalState { set; get; }
         public short m_nodeId { set; get; }
         public bool m_hasActivateBeenCalled { set; get; }
@@ -44,9 +44,9 @@ namespace HKX2
             bw.Position += 5;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_syncInfo = xd.ReadClass<hkbGeneratorSyncInfo>(xe, nameof(m_syncInfo));
             m_name = xd.ReadString(xe, nameof(m_name));
             m_internalState = xd.ReadClassPointer<hkReferencedObject>(xe, nameof(m_internalState));
@@ -54,9 +54,9 @@ namespace HKX2
             m_hasActivateBeenCalled = xd.ReadBoolean(xe, nameof(m_hasActivateBeenCalled));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkbGeneratorSyncInfo>(xe, nameof(m_syncInfo), m_syncInfo);
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteClassPointer(xe, nameof(m_internalState), m_internalState);

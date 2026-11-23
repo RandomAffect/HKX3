@@ -34,17 +34,17 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_tau = xd.ReadSingle(xe, nameof(m_tau));
             m_velocityTarget = xd.ReadSingle(xe, nameof(m_velocityTarget));
             m_useVelocityTargetFromConstraintTargets = xd.ReadBoolean(xe, nameof(m_useVelocityTargetFromConstraintTargets));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_tau), m_tau);
             xs.WriteFloat(xe, nameof(m_velocityTarget), m_velocityTarget);
             xs.WriteBoolean(xe, nameof(m_useVelocityTargetFromConstraintTargets), m_useVelocityTargetFromConstraintTargets);

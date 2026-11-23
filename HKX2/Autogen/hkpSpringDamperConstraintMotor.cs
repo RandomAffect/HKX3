@@ -28,16 +28,16 @@ namespace HKX2
             bw.WriteSingle(m_springDamping);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_springConstant = xd.ReadSingle(xe, nameof(m_springConstant));
             m_springDamping = xd.ReadSingle(xe, nameof(m_springDamping));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_springConstant), m_springConstant);
             xs.WriteFloat(xe, nameof(m_springDamping), m_springDamping);
         }

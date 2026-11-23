@@ -4,7 +4,7 @@ using System.Reflection;
 namespace HKX2.Tests
 {
     [TestClass]
-    public class HkxBinaryMemberTests
+    public class HKXBinaryMemberTests
     {
         private const BindingFlags DeclaredFields = BindingFlags.Instance | BindingFlags.Public
             | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
@@ -20,7 +20,7 @@ namespace HKX2.Tests
                     var fieldType = field.FieldType;
                     var carriesHavokObjects = havokObjectType.IsAssignableFrom(fieldType)
                         || typeof(IEnumerable<IHavokObject>).IsAssignableFrom(fieldType);
-                    var attribute = field.GetCustomAttribute<HkxBinaryMemberAttribute>();
+                    var attribute = field.GetCustomAttribute<HKXBinaryMemberAttribute>();
                     var memberName = $"{type.Name}.{field.Name}";
                     Assert.AreEqual(carriesHavokObjects, attribute is not null, $"Binary role presence for {memberName}.");
                     if (attribute is not null)
@@ -33,23 +33,23 @@ namespace HKX2.Tests
         public void ScalarRolesFollowHowEachMemberIsWritten()
         {
             AssertKind<hkbEvaluateHandleModifier>(nameof(hkbEvaluateHandleModifier.m_handle),
-                HkxBinaryMemberKind.Pointer);
+                HKXBinaryMemberKind.Pointer);
             AssertKind<hkbEvaluateHandleModifier>(nameof(hkbEvaluateHandleModifier.m_oldHandle),
-                HkxBinaryMemberKind.Inline);
-            AssertKind<hkMemoryResourceContainer>("m_parent", HkxBinaryMemberKind.Pointer);
+                HKXBinaryMemberKind.Inline);
+            AssertKind<hkMemoryResourceContainer>("m_parent", HKXBinaryMemberKind.Pointer);
             AssertKind<hkRootLevelContainerNamedVariant>(nameof(hkRootLevelContainerNamedVariant.m_variant),
-                HkxBinaryMemberKind.Pointer);
-            AssertKind<hkaSkeletonMapper>(nameof(hkaSkeletonMapper.m_mapping), HkxBinaryMemberKind.Inline);
-            AssertKind<hkaSkeletonMapperData>(nameof(hkaSkeletonMapperData.m_skeletonA), HkxBinaryMemberKind.Pointer);
+                HKXBinaryMemberKind.Pointer);
+            AssertKind<hkaSkeletonMapper>(nameof(hkaSkeletonMapper.m_mapping), HKXBinaryMemberKind.Inline);
+            AssertKind<hkaSkeletonMapperData>(nameof(hkaSkeletonMapperData.m_skeletonA), HKXBinaryMemberKind.Pointer);
         }
 
         [TestMethod]
         public void ArrayRolesDescribeTheSerializedElements()
         {
-            AssertKind<hkaAnimationContainer>(nameof(hkaAnimationContainer.m_animations), HkxBinaryMemberKind.Pointer);
-            AssertKind<hkRootLevelContainer>(nameof(hkRootLevelContainer.m_namedVariants), HkxBinaryMemberKind.Inline);
-            AssertKind<hkpConstraintInstance>(nameof(hkpConstraintInstance.m_entities), HkxBinaryMemberKind.Pointer);
-            AssertKind<hkbGeneratorSyncInfo>(nameof(hkbGeneratorSyncInfo.m_syncPoints), HkxBinaryMemberKind.Inline);
+            AssertKind<hkaAnimationContainer>(nameof(hkaAnimationContainer.m_animations), HKXBinaryMemberKind.Pointer);
+            AssertKind<hkRootLevelContainer>(nameof(hkRootLevelContainer.m_namedVariants), HKXBinaryMemberKind.Inline);
+            AssertKind<hkpConstraintInstance>(nameof(hkpConstraintInstance.m_entities), HKXBinaryMemberKind.Pointer);
+            AssertKind<hkbGeneratorSyncInfo>(nameof(hkbGeneratorSyncInfo.m_syncPoints), HKXBinaryMemberKind.Inline);
         }
 
         [TestMethod]
@@ -59,18 +59,24 @@ namespace HKX2.Tests
                 .GetProperty(nameof(hkaAnimation.m_extractedMotion))!.DeclaringType;
 
             Assert.AreEqual(typeof(hkaAnimation), declaringType);
-            AssertKind<hkaAnimation>(nameof(hkaAnimation.m_extractedMotion), HkxBinaryMemberKind.Pointer);
+            AssertKind<hkaAnimation>(nameof(hkaAnimation.m_extractedMotion), HKXBinaryMemberKind.Pointer);
         }
 
         [TestMethod]
-        public void TypedObjectMembersSkippedByTheWriterAreIgnored()
+        public void TypedObjectMembersSkippedByTheWriterArePrivateAndIgnored()
         {
-            AssertKind<hkpEntity>(nameof(hkpEntity.m_constraintsSlave), HkxBinaryMemberKind.Ignored);
+            const string memberName = "m_constraintsSlave";
+            var property = typeof(hkpEntity).GetProperty(memberName, DeclaredFields);
+
+            Assert.IsNotNull(property);
+            Assert.IsTrue(property.GetMethod?.IsPrivate == true);
+            Assert.IsTrue(property.SetMethod?.IsPrivate == true);
+            AssertKind<hkpEntity>(memberName, HKXBinaryMemberKind.Ignored);
         }
 
-        private static void AssertKind<T>(string memberName, HkxBinaryMemberKind expected)
+        private static void AssertKind<T>(string memberName, HKXBinaryMemberKind expected)
         {
-            var attribute = FindField<T>(memberName).GetCustomAttribute<HkxBinaryMemberAttribute>();
+            var attribute = FindField<T>(memberName).GetCustomAttribute<HKXBinaryMemberAttribute>();
             Assert.IsNotNull(attribute, $"Missing binary role for {typeof(T).Name}.{memberName}.");
             Assert.AreEqual(expected, attribute!.Kind, $"Binary role for {typeof(T).Name}.{memberName}.");
         }

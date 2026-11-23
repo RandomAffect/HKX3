@@ -14,9 +14,9 @@ namespace HKX2
     // m_alignWithGroundRotation m_class:  Type.TYPE_QUATERNION Type.TYPE_VOID arrSize: 0 offset: 160 flags: FLAGS_NONE enum: 
     public partial class hkbFootIkControlsModifier : hkbModifier, IEquatable<hkbFootIkControlsModifier?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbFootIkControlData m_controlData { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbFootIkControlsModifierLeg> m_legs { set; get; } = Array.Empty<hkbFootIkControlsModifierLeg>();
         public Vector4 m_errorOutTranslation { set; get; }
         public Quaternion m_alignWithGroundRotation { set; get; }
@@ -41,18 +41,18 @@ namespace HKX2
             s.WriteQuaternion(bw, m_alignWithGroundRotation);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_controlData = xd.ReadClass<hkbFootIkControlData>(xe, nameof(m_controlData));
             m_legs = xd.ReadClassArray<hkbFootIkControlsModifierLeg>(xe, nameof(m_legs));
             m_errorOutTranslation = xd.ReadVector4(xe, nameof(m_errorOutTranslation));
             m_alignWithGroundRotation = xd.ReadQuaternion(xe, nameof(m_alignWithGroundRotation));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkbFootIkControlData>(xe, nameof(m_controlData), m_controlData);
             xs.WriteClassArray(xe, nameof(m_legs), m_legs);
             xs.WriteVector4(xe, nameof(m_errorOutTranslation), m_errorOutTranslation);

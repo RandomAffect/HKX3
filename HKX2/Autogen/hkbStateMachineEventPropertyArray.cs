@@ -10,7 +10,7 @@ namespace HKX2
     // m_events m_class: hkbEventProperty Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbStateMachineEventPropertyArray : hkReferencedObject, IEquatable<hkbStateMachineEventPropertyArray?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbEventProperty> m_events { set; get; } = Array.Empty<hkbEventProperty>();
 
         public override uint Signature { set; get; } = 0xb07b4388;
@@ -27,15 +27,15 @@ namespace HKX2
             s.WriteClassArray(bw, m_events);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_events = xd.ReadClassArray<hkbEventProperty>(xe, nameof(m_events));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_events), m_events);
         }
 

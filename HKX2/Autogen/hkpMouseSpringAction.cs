@@ -24,7 +24,7 @@ namespace HKX2
         public float m_maxRelativeForce { set; get; }
         public float m_objectDamping { set; get; }
         public uint m_shapeKey { set; get; }
-        public IList<object> m_applyCallbacks { set; get; } = Array.Empty<object>();
+        private IList<object> m_applyCallbacks { set; get; } = Array.Empty<object>();
 
         public override uint Signature { set; get; } = 0x6e087fd6;
 
@@ -60,9 +60,9 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_positionInRbLocal = xd.ReadVector4(xe, nameof(m_positionInRbLocal));
             m_mousePositionInWorld = xd.ReadVector4(xe, nameof(m_mousePositionInWorld));
             m_springDamping = xd.ReadSingle(xe, nameof(m_springDamping));
@@ -73,9 +73,9 @@ namespace HKX2
             xd.ReadEmptyArray(xe, nameof(m_applyCallbacks));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_positionInRbLocal), m_positionInRbLocal);
             xs.WriteVector4(xe, nameof(m_mousePositionInWorld), m_mousePositionInWorld);
             xs.WriteFloat(xe, nameof(m_springDamping), m_springDamping);

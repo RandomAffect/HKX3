@@ -8,7 +8,7 @@ using System.Text.Json.Serialization;
 
 namespace HKX2;
 
-internal static class HkxIdSidecar
+internal static class HKXIdSidecar
 {
     private const int Version = 1;
     private static readonly JsonSerializerOptions s_json = new()
@@ -21,7 +21,8 @@ internal static class HkxIdSidecar
         [property: JsonRequired] string Fingerprint, [property: JsonRequired] string Id);
 
     private sealed record Document([property: JsonRequired] int Version,
-        [property: JsonRequired] string HkxSha256, [property: JsonRequired] Entry[] Objects);
+        [property: JsonRequired, JsonPropertyName("hkxSha256")] string HKXSha256,
+        [property: JsonRequired] Entry[] Objects);
 
     /// \brief Parses and hashes the same snapshot of the HKX bytes.
     internal static (PackFile Pack, string Hash) ReadSnapshot(Stream input)
@@ -49,7 +50,7 @@ internal static class HkxIdSidecar
     {
         var (previous, byOffset) = Read(input);
         var definitions = pack.BinaryDefinitions!;
-        if (previous.HkxSha256 == hash)
+        if (previous.HKXSha256 == hash)
         {
             if (byOffset.Count != definitions.Count)
                 throw new InvalidDataException("The HKX ID sidecar has the wrong definition count for this snapshot.");
@@ -105,7 +106,7 @@ internal static class HkxIdSidecar
             throw new InvalidDataException("Invalid HKX ID sidecar JSON.", ex);
         }
 
-        if (document is null || document.Version != Version || !IsDigest(document.HkxSha256) || document.Objects is null)
+        if (document is null || document.Version != Version || !IsDigest(document.HKXSha256) || document.Objects is null)
             throw new InvalidDataException("Invalid HKX ID sidecar version or snapshot metadata.");
 
         var offsets = new Dictionary<uint, Entry>();

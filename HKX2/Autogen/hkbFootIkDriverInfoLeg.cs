@@ -73,7 +73,7 @@ namespace HKX2
             bw.Position += 14;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_prevAnkleRotLS = xd.ReadQuaternion(xe, nameof(m_prevAnkleRotLS));
             m_kneeAxisLS = xd.ReadVector4(xe, nameof(m_kneeAxisLS));
@@ -90,7 +90,7 @@ namespace HKX2
             m_ankleIndex = xd.ReadInt16(xe, nameof(m_ankleIndex));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteQuaternion(xe, nameof(m_prevAnkleRotLS), m_prevAnkleRotLS);
             xs.WriteVector4(xe, nameof(m_kneeAxisLS), m_kneeAxisLS);

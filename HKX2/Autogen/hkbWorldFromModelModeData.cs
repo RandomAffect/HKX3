@@ -36,7 +36,7 @@ namespace HKX2
             bw.Position += 1;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_poseMatchingBone0 = xd.ReadInt16(xe, nameof(m_poseMatchingBone0));
             m_poseMatchingBone1 = xd.ReadInt16(xe, nameof(m_poseMatchingBone1));
@@ -44,7 +44,7 @@ namespace HKX2
             m_mode = xd.ReadFlag<WorldFromModelMode, sbyte>(xe, nameof(m_mode));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_poseMatchingBone0), m_poseMatchingBone0);
             xs.WriteNumber(xe, nameof(m_poseMatchingBone1), m_poseMatchingBone1);

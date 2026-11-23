@@ -8,7 +8,7 @@ namespace HKX2
     // m_mapping m_class: hkaSkeletonMapperData Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkaSkeletonMapper : hkReferencedObject, IEquatable<hkaSkeletonMapper?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkaSkeletonMapperData m_mapping { set; get; } = new();
 
         public override uint Signature { set; get; } = 0x12df42a5;
@@ -25,15 +25,15 @@ namespace HKX2
             m_mapping.Write(s, bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_mapping = xd.ReadClass<hkaSkeletonMapperData>(xe, nameof(m_mapping));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkaSkeletonMapperData>(xe, nameof(m_mapping), m_mapping);
         }
 

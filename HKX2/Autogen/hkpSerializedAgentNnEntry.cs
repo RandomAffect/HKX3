@@ -23,22 +23,22 @@ namespace HKX2
     // m_version m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 356 flags: FLAGS_NONE enum: 
     public partial class hkpSerializedAgentNnEntry : hkReferencedObject, IEquatable<hkpSerializedAgentNnEntry?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpEntity? m_bodyA { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpEntity? m_bodyB { set; get; }
         public ulong m_bodyAId { set; get; }
         public ulong m_bodyBId { set; get; }
         public bool m_useEntityIds { set; get; }
         public sbyte m_agentType { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpSimpleContactConstraintAtom m_atom { set; get; } = new();
         public IList<byte> m_propertiesStream { set; get; } = Array.Empty<byte>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkContactPoint> m_contactPoints { set; get; } = Array.Empty<hkContactPoint>();
         public IList<byte> m_cpIdMgr { set; get; } = Array.Empty<byte>();
         public byte[] m_nnEntryData = new byte[160];
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpSerializedTrack1nInfo m_trackInfo { set; get; } = new();
         public byte[] m_endianCheckBuffer = new byte[4];
         public uint m_version { set; get; }
@@ -87,9 +87,9 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_bodyA = xd.ReadClassPointer<hkpEntity>(xe, nameof(m_bodyA));
             m_bodyB = xd.ReadClassPointer<hkpEntity>(xe, nameof(m_bodyB));
             m_bodyAId = xd.ReadUInt64(xe, nameof(m_bodyAId));
@@ -106,9 +106,9 @@ namespace HKX2
             m_version = xd.ReadUInt32(xe, nameof(m_version));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_bodyA), m_bodyA);
             xs.WriteClassPointer(xe, nameof(m_bodyB), m_bodyB);
             xs.WriteNumber(xe, nameof(m_bodyAId), m_bodyAId);

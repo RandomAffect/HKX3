@@ -14,9 +14,9 @@ namespace HKX2
     // m_calculatedNumberOfEventsBeforeSend m_class:  Type.TYPE_INT8 Type.TYPE_VOID arrSize: 0 offset: 120 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BSEventEveryNEventsModifier : hkbModifier, IEquatable<BSEventEveryNEventsModifier?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_eventToCheckFor { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_eventToSend { set; get; } = new();
         public sbyte m_numberOfEventsBeforeSend { set; get; }
         public sbyte m_minimumNumberOfEventsBeforeSend { set; get; }
@@ -54,9 +54,9 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_eventToCheckFor = xd.ReadClass<hkbEventProperty>(xe, nameof(m_eventToCheckFor));
             m_eventToSend = xd.ReadClass<hkbEventProperty>(xe, nameof(m_eventToSend));
             m_numberOfEventsBeforeSend = xd.ReadSByte(xe, nameof(m_numberOfEventsBeforeSend));
@@ -66,9 +66,9 @@ namespace HKX2
             m_calculatedNumberOfEventsBeforeSend = xd.ReadSByte(xe, nameof(m_calculatedNumberOfEventsBeforeSend));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_eventToCheckFor), m_eventToCheckFor);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_eventToSend), m_eventToSend);
             xs.WriteNumber(xe, nameof(m_numberOfEventsBeforeSend), m_numberOfEventsBeforeSend);

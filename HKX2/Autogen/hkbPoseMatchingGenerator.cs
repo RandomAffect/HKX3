@@ -97,9 +97,9 @@ namespace HKX2
             s.WriteVoidPointer(bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_worldFromModelRotation = xd.ReadQuaternion(xe, nameof(m_worldFromModelRotation));
             m_blendSpeed = xd.ReadSingle(xe, nameof(m_blendSpeed));
             m_minSpeedToSwitch = xd.ReadSingle(xe, nameof(m_minSpeedToSwitch));
@@ -120,9 +120,9 @@ namespace HKX2
             xd.ReadEmptyPointer(xe, nameof(m_poseMatchingUtility));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteQuaternion(xe, nameof(m_worldFromModelRotation), m_worldFromModelRotation);
             xs.WriteFloat(xe, nameof(m_blendSpeed), m_blendSpeed);
             xs.WriteFloat(xe, nameof(m_minSpeedToSwitch), m_minSpeedToSwitch);

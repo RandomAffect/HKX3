@@ -13,10 +13,10 @@ namespace HKX2
     // m_variantVariableValues m_class: hkReferencedObject Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkbVariableValueSet : hkReferencedObject, IEquatable<hkbVariableValueSet?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbVariableValue> m_wordVariableValues { set; get; } = Array.Empty<hkbVariableValue>();
         public IList<Vector4> m_quadVariableValues { set; get; } = Array.Empty<Vector4>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkReferencedObject> m_variantVariableValues { set; get; } = Array.Empty<hkReferencedObject>();
 
         public override uint Signature { set; get; } = 0x27812d8d;
@@ -37,17 +37,17 @@ namespace HKX2
             s.WriteClassPointerArray(bw, m_variantVariableValues);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_wordVariableValues = xd.ReadClassArray<hkbVariableValue>(xe, nameof(m_wordVariableValues));
             m_quadVariableValues = xd.ReadVector4Array(xe, nameof(m_quadVariableValues));
             m_variantVariableValues = xd.ReadClassPointerArray<hkReferencedObject>(xe, nameof(m_variantVariableValues));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_wordVariableValues), m_wordVariableValues);
             xs.WriteVector4Array(xe, nameof(m_quadVariableValues), m_quadVariableValues);
             xs.WriteClassPointerArray(xe, nameof(m_variantVariableValues), m_variantVariableValues);

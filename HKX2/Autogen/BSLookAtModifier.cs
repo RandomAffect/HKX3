@@ -30,9 +30,9 @@ namespace HKX2
     public partial class BSLookAtModifier : hkbModifier, IEquatable<BSLookAtModifier?>
     {
         public bool m_lookAtTarget { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<BSLookAtModifierBoneData> m_bones { set; get; } = Array.Empty<BSLookAtModifierBoneData>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<BSLookAtModifierBoneData> m_eyeBones { set; get; } = Array.Empty<BSLookAtModifierBoneData>();
         public float m_limitAngleDegrees { set; get; }
         public float m_limitAngleThresholdDegrees { set; get; }
@@ -42,7 +42,7 @@ namespace HKX2
         public bool m_useBoneGains { set; get; }
         public Vector4 m_targetLocation { set; get; }
         public bool m_targetOutsideLimits { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_targetOutOfLimitEvent { set; get; } = new();
         public bool m_lookAtCamera { set; get; }
         public float m_lookAtCameraX { set; get; }
@@ -116,9 +116,9 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_lookAtTarget = xd.ReadBoolean(xe, nameof(m_lookAtTarget));
             m_bones = xd.ReadClassArray<BSLookAtModifierBoneData>(xe, nameof(m_bones));
             m_eyeBones = xd.ReadClassArray<BSLookAtModifierBoneData>(xe, nameof(m_eyeBones));
@@ -140,9 +140,9 @@ namespace HKX2
             xd.ReadEmptyPointer(xe, nameof(m_pSkeletonMemory));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_lookAtTarget), m_lookAtTarget);
             xs.WriteClassArray(xe, nameof(m_bones), m_bones);
             xs.WriteClassArray(xe, nameof(m_eyeBones), m_eyeBones);

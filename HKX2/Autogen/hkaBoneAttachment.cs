@@ -15,7 +15,7 @@ namespace HKX2
     {
         public string m_originalSkeletonName { set; get; } = "";
         public Matrix4x4 m_boneFromAttachment { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkReferencedObject? m_attachment { set; get; }
         public string m_name { set; get; } = "";
         public short m_boneIndex { set; get; }
@@ -46,9 +46,9 @@ namespace HKX2
             bw.Position += 14;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_originalSkeletonName = xd.ReadString(xe, nameof(m_originalSkeletonName));
             m_boneFromAttachment = xd.ReadMatrix4(xe, nameof(m_boneFromAttachment));
             m_attachment = xd.ReadClassPointer<hkReferencedObject>(xe, nameof(m_attachment));
@@ -56,9 +56,9 @@ namespace HKX2
             m_boneIndex = xd.ReadInt16(xe, nameof(m_boneIndex));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteString(xe, nameof(m_originalSkeletonName), m_originalSkeletonName);
             xs.WriteMatrix4(xe, nameof(m_boneFromAttachment), m_boneFromAttachment);
             xs.WriteClassPointer(xe, nameof(m_attachment), m_attachment);

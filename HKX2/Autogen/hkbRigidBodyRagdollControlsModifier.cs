@@ -9,9 +9,9 @@ namespace HKX2
     // m_bones m_class: hkbBoneIndexArray Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 144 flags: FLAGS_NONE enum: 
     public partial class hkbRigidBodyRagdollControlsModifier : hkbModifier, IEquatable<hkbRigidBodyRagdollControlsModifier?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbRigidBodyRagdollControlData m_controlData { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbBoneIndexArray? m_bones { set; get; }
 
         public override uint Signature { set; get; } = 0xaa87d1eb;
@@ -32,16 +32,16 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_controlData = xd.ReadClass<hkbRigidBodyRagdollControlData>(xe, nameof(m_controlData));
             m_bones = xd.ReadClassPointer<hkbBoneIndexArray>(xe, nameof(m_bones));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkbRigidBodyRagdollControlData>(xe, nameof(m_controlData), m_controlData);
             xs.WriteClassPointer(xe, nameof(m_bones), m_bones);
         }

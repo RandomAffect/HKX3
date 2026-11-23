@@ -24,24 +24,24 @@ namespace HKX2
     // m_isEnabled m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 244 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbSequence : hkbModifier, IEquatable<hkbSequence?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkbEventSequencedData> m_eventSequencedData { set; get; } = Array.Empty<hkbEventSequencedData>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkbRealVariableSequencedData> m_realVariableSequencedData { set; get; } = Array.Empty<hkbRealVariableSequencedData>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkbBoolVariableSequencedData> m_boolVariableSequencedData { set; get; } = Array.Empty<hkbBoolVariableSequencedData>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkbIntVariableSequencedData> m_intVariableSequencedData { set; get; } = Array.Empty<hkbIntVariableSequencedData>();
         public int m_enableEventId { set; get; }
         public int m_disableEventId { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbSequenceStringData? m_stringData { set; get; }
         private object? m_variableIdMap { set; get; }
         private object? m_eventIdMap { set; get; }
-        public IList<object> m_nextSampleEvents { set; get; } = Array.Empty<object>();
-        public IList<object> m_nextSampleReals { set; get; } = Array.Empty<object>();
-        public IList<object> m_nextSampleBools { set; get; } = Array.Empty<object>();
-        public IList<object> m_nextSampleInts { set; get; } = Array.Empty<object>();
+        private IList<object> m_nextSampleEvents { set; get; } = Array.Empty<object>();
+        private IList<object> m_nextSampleReals { set; get; } = Array.Empty<object>();
+        private IList<object> m_nextSampleBools { set; get; } = Array.Empty<object>();
+        private IList<object> m_nextSampleInts { set; get; } = Array.Empty<object>();
         private float m_time { set; get; }
         private bool m_isEnabled { set; get; }
 
@@ -89,9 +89,9 @@ namespace HKX2
             bw.Position += 3;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_eventSequencedData = xd.ReadClassPointerArray<hkbEventSequencedData>(xe, nameof(m_eventSequencedData));
             m_realVariableSequencedData = xd.ReadClassPointerArray<hkbRealVariableSequencedData>(xe, nameof(m_realVariableSequencedData));
             m_boolVariableSequencedData = xd.ReadClassPointerArray<hkbBoolVariableSequencedData>(xe, nameof(m_boolVariableSequencedData));
@@ -109,9 +109,9 @@ namespace HKX2
             m_isEnabled = xd.ReadBoolean(xe, nameof(m_isEnabled));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_eventSequencedData), m_eventSequencedData);
             xs.WriteClassPointerArray(xe, nameof(m_realVariableSequencedData), m_realVariableSequencedData);
             xs.WriteClassPointerArray(xe, nameof(m_boolVariableSequencedData), m_boolVariableSequencedData);

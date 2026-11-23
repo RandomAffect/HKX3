@@ -11,9 +11,9 @@ namespace HKX2
     // m_keyframedBonesList m_class: hkbBoneIndexArray Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 
     public partial class hkbKeyframeBonesModifier : hkbModifier, IEquatable<hkbKeyframeBonesModifier?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbKeyframeBonesModifierKeyframeInfo> m_keyframeInfo { set; get; } = Array.Empty<hkbKeyframeBonesModifierKeyframeInfo>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbBoneIndexArray? m_keyframedBonesList { set; get; }
 
         public override uint Signature { set; get; } = 0x95f66629;
@@ -32,16 +32,16 @@ namespace HKX2
             s.WriteClassPointer(bw, m_keyframedBonesList);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_keyframeInfo = xd.ReadClassArray<hkbKeyframeBonesModifierKeyframeInfo>(xe, nameof(m_keyframeInfo));
             m_keyframedBonesList = xd.ReadClassPointer<hkbBoneIndexArray>(xe, nameof(m_keyframedBonesList));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_keyframeInfo), m_keyframeInfo);
             xs.WriteClassPointer(xe, nameof(m_keyframedBonesList), m_keyframedBonesList);
         }

@@ -10,7 +10,7 @@ namespace HKX2
     // m_expressionsData m_class: hkbExpressionData Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbExpressionDataArray : hkReferencedObject, IEquatable<hkbExpressionDataArray?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbExpressionData> m_expressionsData { set; get; } = Array.Empty<hkbExpressionData>();
 
         public override uint Signature { set; get; } = 0x4b9ee1a2;
@@ -27,15 +27,15 @@ namespace HKX2
             s.WriteClassArray(bw, m_expressionsData);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_expressionsData = xd.ReadClassArray<hkbExpressionData>(xe, nameof(m_expressionsData));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_expressionsData), m_expressionsData);
         }
 

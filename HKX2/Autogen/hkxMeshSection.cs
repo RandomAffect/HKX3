@@ -13,13 +13,13 @@ namespace HKX2
     // m_userChannels m_class: hkReferencedObject Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkxMeshSection : hkReferencedObject, IEquatable<hkxMeshSection?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkxVertexBuffer? m_vertexBuffer { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkxIndexBuffer> m_indexBuffers { set; get; } = Array.Empty<hkxIndexBuffer>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkxMaterial? m_material { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkReferencedObject> m_userChannels { set; get; } = Array.Empty<hkReferencedObject>();
 
         public override uint Signature { set; get; } = 0xe2286cf8;
@@ -42,18 +42,18 @@ namespace HKX2
             s.WriteClassPointerArray(bw, m_userChannels);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_vertexBuffer = xd.ReadClassPointer<hkxVertexBuffer>(xe, nameof(m_vertexBuffer));
             m_indexBuffers = xd.ReadClassPointerArray<hkxIndexBuffer>(xe, nameof(m_indexBuffers));
             m_material = xd.ReadClassPointer<hkxMaterial>(xe, nameof(m_material));
             m_userChannels = xd.ReadClassPointerArray<hkReferencedObject>(xe, nameof(m_userChannels));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_vertexBuffer), m_vertexBuffer);
             xs.WriteClassPointerArray(xe, nameof(m_indexBuffers), m_indexBuffers);
             xs.WriteClassPointer(xe, nameof(m_material), m_material);

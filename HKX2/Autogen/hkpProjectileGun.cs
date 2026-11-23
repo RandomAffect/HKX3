@@ -17,7 +17,7 @@ namespace HKX2
         public int m_maxProjectiles { set; get; }
         public float m_reloadTime { set; get; }
         private float m_reload { set; get; }
-        public IList<object> m_projectiles { set; get; } = Array.Empty<object>();
+        private IList<object> m_projectiles { set; get; } = Array.Empty<object>();
         private object? m_world { set; get; }
         private object? m_destructionWorld { set; get; }
 
@@ -47,9 +47,9 @@ namespace HKX2
             s.WriteVoidPointer(bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_maxProjectiles = xd.ReadInt32(xe, nameof(m_maxProjectiles));
             m_reloadTime = xd.ReadSingle(xe, nameof(m_reloadTime));
             m_reload = xd.ReadSingle(xe, nameof(m_reload));
@@ -58,9 +58,9 @@ namespace HKX2
             xd.ReadEmptyPointer(xe, nameof(m_destructionWorld));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_maxProjectiles), m_maxProjectiles);
             xs.WriteFloat(xe, nameof(m_reloadTime), m_reloadTime);
             xs.WriteFloat(xe, nameof(m_reload), m_reload);

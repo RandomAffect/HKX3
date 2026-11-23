@@ -17,11 +17,11 @@ namespace HKX2
     public partial class hkbSetBehaviorCommand : hkReferencedObject, IEquatable<hkbSetBehaviorCommand?>
     {
         public ulong m_characterId { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbBehaviorGraph? m_behavior { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbGenerator? m_rootGenerator { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkbBehaviorGraph> m_referencedBehaviors { set; get; } = Array.Empty<hkbBehaviorGraph>();
         public int m_startStateIndex { set; get; }
         public bool m_randomizeSimulation { set; get; }
@@ -57,9 +57,9 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_characterId = xd.ReadUInt64(xe, nameof(m_characterId));
             m_behavior = xd.ReadClassPointer<hkbBehaviorGraph>(xe, nameof(m_behavior));
             m_rootGenerator = xd.ReadClassPointer<hkbGenerator>(xe, nameof(m_rootGenerator));
@@ -69,9 +69,9 @@ namespace HKX2
             m_padding = xd.ReadInt32(xe, nameof(m_padding));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_characterId), m_characterId);
             xs.WriteClassPointer(xe, nameof(m_behavior), m_behavior);
             xs.WriteClassPointer(xe, nameof(m_rootGenerator), m_rootGenerator);

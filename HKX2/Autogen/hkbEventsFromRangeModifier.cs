@@ -14,9 +14,9 @@ namespace HKX2
     {
         public float m_inputValue { set; get; }
         public float m_lowerBound { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbEventRangeDataArray? m_eventRanges { set; get; }
-        public IList<object> m_wasActiveInPreviousFrame { set; get; } = Array.Empty<object>();
+        private IList<object> m_wasActiveInPreviousFrame { set; get; } = Array.Empty<object>();
 
         public override uint Signature { set; get; } = 0xbc561b6e;
 
@@ -38,18 +38,18 @@ namespace HKX2
             s.WriteVoidArray(bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_inputValue = xd.ReadSingle(xe, nameof(m_inputValue));
             m_lowerBound = xd.ReadSingle(xe, nameof(m_lowerBound));
             m_eventRanges = xd.ReadClassPointer<hkbEventRangeDataArray>(xe, nameof(m_eventRanges));
             xd.ReadEmptyArray(xe, nameof(m_wasActiveInPreviousFrame));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_inputValue), m_inputValue);
             xs.WriteFloat(xe, nameof(m_lowerBound), m_lowerBound);
             xs.WriteClassPointer(xe, nameof(m_eventRanges), m_eventRanges);

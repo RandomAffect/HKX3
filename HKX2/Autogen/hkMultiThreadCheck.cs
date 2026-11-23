@@ -34,7 +34,7 @@ namespace HKX2
             bw.WriteUInt16(m_markBitStack);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_threadId = xd.ReadUInt32(xe, nameof(m_threadId));
             m_stackTraceId = xd.ReadInt32(xe, nameof(m_stackTraceId));
@@ -42,7 +42,7 @@ namespace HKX2
             m_markBitStack = xd.ReadUInt16(xe, nameof(m_markBitStack));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_threadId), m_threadId);
             xs.WriteNumber(xe, nameof(m_stackTraceId), m_stackTraceId);

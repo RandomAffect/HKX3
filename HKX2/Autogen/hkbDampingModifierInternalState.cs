@@ -47,9 +47,9 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_dampedVector = xd.ReadVector4(xe, nameof(m_dampedVector));
             m_vecErrorSum = xd.ReadVector4(xe, nameof(m_vecErrorSum));
             m_vecPreviousError = xd.ReadVector4(xe, nameof(m_vecPreviousError));
@@ -58,9 +58,9 @@ namespace HKX2
             m_previousError = xd.ReadSingle(xe, nameof(m_previousError));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_dampedVector), m_dampedVector);
             xs.WriteVector4(xe, nameof(m_vecErrorSum), m_vecErrorSum);
             xs.WriteVector4(xe, nameof(m_vecPreviousError), m_vecPreviousError);

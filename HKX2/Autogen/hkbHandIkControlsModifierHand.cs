@@ -10,7 +10,7 @@ namespace HKX2
     // m_enable m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 100 flags: FLAGS_NONE enum: 
     public partial class hkbHandIkControlsModifierHand : IHavokObject, IEquatable<hkbHandIkControlsModifierHand?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbHandIkControlData m_controlData { set; get; } = new();
         public int m_handIndex { set; get; }
         public bool m_enable { set; get; }
@@ -33,14 +33,14 @@ namespace HKX2
             bw.Position += 11;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_controlData = xd.ReadClass<hkbHandIkControlData>(xe, nameof(m_controlData));
             m_handIndex = xd.ReadInt32(xe, nameof(m_handIndex));
             m_enable = xd.ReadBoolean(xe, nameof(m_enable));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClass<hkbHandIkControlData>(xe, nameof(m_controlData), m_controlData);
             xs.WriteNumber(xe, nameof(m_handIndex), m_handIndex);

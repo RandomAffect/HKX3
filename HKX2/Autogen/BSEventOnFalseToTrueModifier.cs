@@ -21,15 +21,15 @@ namespace HKX2
     {
         public bool m_bEnableEvent1 { set; get; }
         public bool m_bVariableToTest1 { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_EventToSend1 { set; get; } = new();
         public bool m_bEnableEvent2 { set; get; }
         public bool m_bVariableToTest2 { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_EventToSend2 { set; get; } = new();
         public bool m_bEnableEvent3 { set; get; }
         public bool m_bVariableToTest3 { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_EventToSend3 { set; get; } = new();
         private bool m_bSlot1ActivatedLastFrame { set; get; }
         private bool m_bSlot2ActivatedLastFrame { set; get; }
@@ -79,9 +79,9 @@ namespace HKX2
             bw.Position += 5;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_bEnableEvent1 = xd.ReadBoolean(xe, nameof(m_bEnableEvent1));
             m_bVariableToTest1 = xd.ReadBoolean(xe, nameof(m_bVariableToTest1));
             m_EventToSend1 = xd.ReadClass<hkbEventProperty>(xe, nameof(m_EventToSend1));
@@ -96,9 +96,9 @@ namespace HKX2
             m_bSlot3ActivatedLastFrame = xd.ReadBoolean(xe, nameof(m_bSlot3ActivatedLastFrame));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_bEnableEvent1), m_bEnableEvent1);
             xs.WriteBoolean(xe, nameof(m_bVariableToTest1), m_bVariableToTest1);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_EventToSend1), m_EventToSend1);

@@ -47,7 +47,7 @@ namespace HKX2
             bw.Position += 12;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_offset = xd.ReadVector4(xe, nameof(m_offset));
             m_vertices = xd.ReadUInt16Array(xe, nameof(m_vertices));
@@ -57,7 +57,7 @@ namespace HKX2
             m_transformIndex = xd.ReadUInt16(xe, nameof(m_transformIndex));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4(xe, nameof(m_offset), m_offset);
             xs.WriteNumberArray(xe, nameof(m_vertices), m_vertices);

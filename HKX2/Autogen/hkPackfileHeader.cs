@@ -67,7 +67,7 @@ namespace HKX2
             s.WriteInt32CStyleArray(bw, m_pad);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_magic = xd.ReadInt32CStyleArray(xe, nameof(m_magic), 2);
             m_userTag = xd.ReadInt32(xe, nameof(m_userTag));
@@ -83,7 +83,7 @@ namespace HKX2
             m_pad = xd.ReadInt32CStyleArray(xe, nameof(m_pad), 1);
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumberArray(xe, nameof(m_magic), m_magic);
             xs.WriteNumber(xe, nameof(m_userTag), m_userTag);

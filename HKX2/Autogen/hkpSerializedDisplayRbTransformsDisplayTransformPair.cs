@@ -10,7 +10,7 @@ namespace HKX2
     // m_localToDisplay m_class:  Type.TYPE_TRANSFORM Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkpSerializedDisplayRbTransformsDisplayTransformPair : IHavokObject, IEquatable<hkpSerializedDisplayRbTransformsDisplayTransformPair?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpRigidBody? m_rb { set; get; }
         public Matrix4x4 m_localToDisplay { set; get; }
 
@@ -30,13 +30,13 @@ namespace HKX2
             s.WriteTransform(bw, m_localToDisplay);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_rb = xd.ReadClassPointer<hkpRigidBody>(xe, nameof(m_rb));
             m_localToDisplay = xd.ReadTransform(xe, nameof(m_localToDisplay));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClassPointer(xe, nameof(m_rb), m_rb);
             xs.WriteTransform(xe, nameof(m_localToDisplay), m_localToDisplay);

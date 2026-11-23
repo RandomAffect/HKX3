@@ -12,7 +12,7 @@ namespace HKX2
     {
         public int m_firstTargetIdx { set; get; }
         public int m_numTargets { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpConstraintInstance? m_limitConstraint { set; get; }
 
         public virtual uint Signature { set; get; } = 0xcf071a1b;
@@ -31,14 +31,14 @@ namespace HKX2
             s.WriteClassPointer(bw, m_limitConstraint);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_firstTargetIdx = xd.ReadInt32(xe, nameof(m_firstTargetIdx));
             m_numTargets = xd.ReadInt32(xe, nameof(m_numTargets));
             m_limitConstraint = xd.ReadClassPointer<hkpConstraintInstance>(xe, nameof(m_limitConstraint));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_firstTargetIdx), m_firstTargetIdx);
             xs.WriteNumber(xe, nameof(m_numTargets), m_numTargets);

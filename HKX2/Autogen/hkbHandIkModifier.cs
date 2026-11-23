@@ -12,10 +12,10 @@ namespace HKX2
     // m_internalHandData m_class:  Type.TYPE_ARRAY Type.TYPE_VOID arrSize: 0 offset: 104 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbHandIkModifier : hkbModifier, IEquatable<hkbHandIkModifier?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbHandIkModifierHand> m_hands { set; get; } = Array.Empty<hkbHandIkModifierHand>();
         public sbyte m_fadeInOutCurve { set; get; }
-        public IList<object> m_internalHandData { set; get; } = Array.Empty<object>();
+        private IList<object> m_internalHandData { set; get; } = Array.Empty<object>();
 
         public override uint Signature { set; get; } = 0xef8bc2f7;
 
@@ -37,17 +37,17 @@ namespace HKX2
             s.WriteVoidArray(bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_hands = xd.ReadClassArray<hkbHandIkModifierHand>(xe, nameof(m_hands));
             m_fadeInOutCurve = xd.ReadFlag<BlendCurve, sbyte>(xe, nameof(m_fadeInOutCurve));
             xd.ReadEmptyArray(xe, nameof(m_internalHandData));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_hands), m_hands);
             xs.WriteEnum<BlendCurve, sbyte>(xe, nameof(m_fadeInOutCurve), m_fadeInOutCurve);
             xs.WriteEmptyArray(xe, nameof(m_internalHandData));

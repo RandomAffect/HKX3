@@ -10,7 +10,7 @@ namespace HKX2
     // m_tcoordChannel m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 12 flags: FLAGS_NONE enum: 
     public partial class hkxMaterialTextureStage : IHavokObject, IEquatable<hkxMaterialTextureStage?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkReferencedObject? m_texture { set; get; }
         public int m_usageHint { set; get; }
         public int m_tcoordChannel { set; get; }
@@ -31,14 +31,14 @@ namespace HKX2
             bw.WriteInt32(m_tcoordChannel);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_texture = xd.ReadClassPointer<hkReferencedObject>(xe, nameof(m_texture));
             m_usageHint = xd.ReadFlag<TextureType, int>(xe, nameof(m_usageHint));
             m_tcoordChannel = xd.ReadInt32(xe, nameof(m_tcoordChannel));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClassPointer(xe, nameof(m_texture), m_texture);
             xs.WriteEnum<TextureType, int>(xe, nameof(m_usageHint), m_usageHint);

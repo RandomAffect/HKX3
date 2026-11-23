@@ -35,17 +35,17 @@ namespace HKX2
             s.WriteUInt32CStyleArray(bw, m_postpad);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_prepad = xd.ReadUInt32CStyleArray(xe, nameof(m_prepad), 2);
             m_type = xd.ReadFlag<hkpFilterType, uint>(xe, nameof(m_type));
             m_postpad = xd.ReadUInt32CStyleArray(xe, nameof(m_postpad), 3);
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumberArray(xe, nameof(m_prepad), m_prepad);
             xs.WriteEnum<hkpFilterType, uint>(xe, nameof(m_type), m_type);
             xs.WriteNumberArray(xe, nameof(m_postpad), m_postpad);

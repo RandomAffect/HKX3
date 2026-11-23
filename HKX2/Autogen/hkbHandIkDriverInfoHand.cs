@@ -77,7 +77,7 @@ namespace HKX2
             s.WriteStringPointer(bw, m_localFrameName);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_elbowAxisLS = xd.ReadVector4(xe, nameof(m_elbowAxisLS));
             m_backHandNormalLS = xd.ReadVector4(xe, nameof(m_backHandNormalLS));
@@ -95,7 +95,7 @@ namespace HKX2
             m_localFrameName = xd.ReadString(xe, nameof(m_localFrameName));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4(xe, nameof(m_elbowAxisLS), m_elbowAxisLS);
             xs.WriteVector4(xe, nameof(m_backHandNormalLS), m_backHandNormalLS);

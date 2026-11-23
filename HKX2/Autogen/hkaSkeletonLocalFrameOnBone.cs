@@ -9,7 +9,7 @@ namespace HKX2
     // m_boneIndex m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkaSkeletonLocalFrameOnBone : IHavokObject, IEquatable<hkaSkeletonLocalFrameOnBone?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkLocalFrame? m_localFrame { set; get; }
         public int m_boneIndex { set; get; }
 
@@ -29,13 +29,13 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_localFrame = xd.ReadClassPointer<hkLocalFrame>(xe, nameof(m_localFrame));
             m_boneIndex = xd.ReadInt32(xe, nameof(m_boneIndex));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClassPointer(xe, nameof(m_localFrame), m_localFrame);
             xs.WriteNumber(xe, nameof(m_boneIndex), m_boneIndex);

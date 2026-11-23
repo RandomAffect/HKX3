@@ -19,7 +19,7 @@ namespace HKX2
     public partial class hkMotionState : IHavokObject, IEquatable<hkMotionState?>
     {
         public Matrix4x4 m_transform { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkSweptTransform m_sweptTransform { set; get; } = new();
         public Vector4 m_deltaAngle { set; get; }
         public float m_objectRadius { set; get; }
@@ -62,7 +62,7 @@ namespace HKX2
             bw.Position += 3;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_transform = xd.ReadTransform(xe, nameof(m_transform));
             m_sweptTransform = xd.ReadClass<hkSweptTransform>(xe, nameof(m_sweptTransform));
@@ -76,7 +76,7 @@ namespace HKX2
             m_deactivationClass = xd.ReadByte(xe, nameof(m_deactivationClass));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteTransform(xe, nameof(m_transform), m_transform);
             xs.WriteClass<hkSweptTransform>(xe, nameof(m_sweptTransform), m_sweptTransform);

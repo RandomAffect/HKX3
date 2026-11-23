@@ -39,7 +39,7 @@ namespace HKX2
             bw.WriteSingle(m_maxHorizontalSeparation);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_desiredVelocity = xd.ReadVector4(xe, nameof(m_desiredVelocity));
             m_verticalGain = xd.ReadSingle(xe, nameof(m_verticalGain));
@@ -48,7 +48,7 @@ namespace HKX2
             m_maxHorizontalSeparation = xd.ReadSingle(xe, nameof(m_maxHorizontalSeparation));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4(xe, nameof(m_desiredVelocity), m_desiredVelocity);
             xs.WriteFloat(xe, nameof(m_verticalGain), m_verticalGain);

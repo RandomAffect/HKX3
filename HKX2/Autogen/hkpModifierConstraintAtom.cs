@@ -14,7 +14,7 @@ namespace HKX2
     {
         public ushort m_modifierAtomSize { set; get; }
         public ushort m_childSize { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpConstraintAtom? m_child { set; get; }
         public uint[] m_pad = new uint[2];
 
@@ -44,18 +44,18 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_modifierAtomSize = xd.ReadUInt16(xe, nameof(m_modifierAtomSize));
             m_childSize = xd.ReadUInt16(xe, nameof(m_childSize));
             m_child = xd.ReadClassPointer<hkpConstraintAtom>(xe, nameof(m_child));
             m_pad = xd.ReadUInt32CStyleArray(xe, nameof(m_pad), 2);
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_modifierAtomSize), m_modifierAtomSize);
             xs.WriteNumber(xe, nameof(m_childSize), m_childSize);
             xs.WriteClassPointer(xe, nameof(m_child), m_child);

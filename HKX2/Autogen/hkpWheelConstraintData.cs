@@ -11,7 +11,7 @@ namespace HKX2
     // m_initialSteeringAxisInB m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 352 flags: FLAGS_NONE enum: 
     public partial class hkpWheelConstraintData : hkpConstraintData, IEquatable<hkpWheelConstraintData?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpWheelConstraintDataAtoms m_atoms { set; get; } = new();
         public Vector4 m_initialAxleInB { set; get; }
         public Vector4 m_initialSteeringAxisInB { set; get; }
@@ -36,17 +36,17 @@ namespace HKX2
             bw.WriteVector4(m_initialSteeringAxisInB);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_atoms = xd.ReadClass<hkpWheelConstraintDataAtoms>(xe, nameof(m_atoms));
             m_initialAxleInB = xd.ReadVector4(xe, nameof(m_initialAxleInB));
             m_initialSteeringAxisInB = xd.ReadVector4(xe, nameof(m_initialSteeringAxisInB));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkpWheelConstraintDataAtoms>(xe, nameof(m_atoms), m_atoms);
             xs.WriteVector4(xe, nameof(m_initialAxleInB), m_initialAxleInB);
             xs.WriteVector4(xe, nameof(m_initialSteeringAxisInB), m_initialSteeringAxisInB);

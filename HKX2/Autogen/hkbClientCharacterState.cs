@@ -32,7 +32,7 @@ namespace HKX2
         public IList<ulong> m_deformableSkinIds { set; get; } = Array.Empty<ulong>();
         public IList<ulong> m_rigidSkinIds { set; get; } = Array.Empty<ulong>();
         public IList<short> m_externalEventIds { set; get; } = Array.Empty<short>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkbAuxiliaryNodeInfo> m_auxiliaryInfo { set; get; } = Array.Empty<hkbAuxiliaryNodeInfo>();
         public IList<short> m_activeEventIds { set; get; } = Array.Empty<short>();
         public IList<short> m_activeVariableIds { set; get; } = Array.Empty<short>();
@@ -40,14 +40,14 @@ namespace HKX2
         public string m_instanceName { set; get; } = "";
         public string m_templateName { set; get; } = "";
         public string m_fullPathToProject { set; get; } = "";
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbBehaviorGraphData? m_behaviorData { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbBehaviorGraphInternalState? m_behaviorInternalState { set; get; }
         private object? m_nodeIdToInternalStateMap { set; get; }
         public bool m_visible { set; get; }
         public float m_elapsedSimulationTime { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkaSkeleton? m_skeleton { set; get; }
         public Matrix4x4 m_worldFromModel { set; get; }
         public IList<Matrix4x4> m_poseModelSpace { set; get; } = Array.Empty<Matrix4x4>();
@@ -107,9 +107,9 @@ namespace HKX2
             s.WriteQSTransformArray(bw, m_rigidAttachmentTransforms);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_deformableSkinIds = xd.ReadUInt64Array(xe, nameof(m_deformableSkinIds));
             m_rigidSkinIds = xd.ReadUInt64Array(xe, nameof(m_rigidSkinIds));
             m_externalEventIds = xd.ReadInt16Array(xe, nameof(m_externalEventIds));
@@ -131,9 +131,9 @@ namespace HKX2
             m_rigidAttachmentTransforms = xd.ReadQSTransformArray(xe, nameof(m_rigidAttachmentTransforms));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumberArray(xe, nameof(m_deformableSkinIds), m_deformableSkinIds);
             xs.WriteNumberArray(xe, nameof(m_rigidSkinIds), m_rigidSkinIds);
             xs.WriteNumberArray(xe, nameof(m_externalEventIds), m_externalEventIds);

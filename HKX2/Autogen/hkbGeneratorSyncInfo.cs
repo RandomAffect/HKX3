@@ -16,7 +16,7 @@ namespace HKX2
     // m_isAdditive m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 79 flags: FLAGS_NONE enum: 
     public partial class hkbGeneratorSyncInfo : IHavokObject, IEquatable<hkbGeneratorSyncInfo?>
     {
-        [HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbGeneratorSyncInfoSyncPoint[] m_syncPoints = new hkbGeneratorSyncInfoSyncPoint[8];
         public float m_baseFrequency { set; get; }
         public float m_localTime { set; get; }
@@ -54,7 +54,7 @@ namespace HKX2
             bw.WriteBoolean(m_isAdditive);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_syncPoints = xd.ReadClassCStyleArray<hkbGeneratorSyncInfoSyncPoint>(xe, nameof(m_syncPoints), 8);
             m_baseFrequency = xd.ReadSingle(xe, nameof(m_baseFrequency));
@@ -66,7 +66,7 @@ namespace HKX2
             m_isAdditive = xd.ReadBoolean(xe, nameof(m_isAdditive));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClassArray<hkbGeneratorSyncInfoSyncPoint>(xe, nameof(m_syncPoints), m_syncPoints);
             xs.WriteFloat(xe, nameof(m_baseFrequency), m_baseFrequency);

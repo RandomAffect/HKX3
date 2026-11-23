@@ -38,18 +38,18 @@ namespace HKX2
             s.WriteStringPointerArray(bw, m_characterPropertyNames);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_eventNames = xd.ReadStringArray(xe, nameof(m_eventNames));
             m_attributeNames = xd.ReadStringArray(xe, nameof(m_attributeNames));
             m_variableNames = xd.ReadStringArray(xe, nameof(m_variableNames));
             m_characterPropertyNames = xd.ReadStringArray(xe, nameof(m_characterPropertyNames));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteStringArray(xe, nameof(m_eventNames), m_eventNames);
             xs.WriteStringArray(xe, nameof(m_attributeNames), m_attributeNames);
             xs.WriteStringArray(xe, nameof(m_variableNames), m_variableNames);

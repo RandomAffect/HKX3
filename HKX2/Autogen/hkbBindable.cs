@@ -11,9 +11,9 @@ namespace HKX2
     // m_areBindablesCached m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 40 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbBindable : hkReferencedObject, IEquatable<hkbBindable?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbVariableBindingSet? m_variableBindingSet { set; get; }
-        public IList<object> m_cachedBindables { set; get; } = Array.Empty<object>();
+        private IList<object> m_cachedBindables { set; get; } = Array.Empty<object>();
         private bool m_areBindablesCached { set; get; }
 
         public override uint Signature { set; get; } = 0x2c1432d7;
@@ -36,17 +36,17 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_variableBindingSet = xd.ReadClassPointer<hkbVariableBindingSet>(xe, nameof(m_variableBindingSet));
             xd.ReadEmptyArray(xe, nameof(m_cachedBindables));
             m_areBindablesCached = xd.ReadBoolean(xe, nameof(m_areBindablesCached));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_variableBindingSet), m_variableBindingSet);
             xs.WriteEmptyArray(xe, nameof(m_cachedBindables));
             xs.WriteBoolean(xe, nameof(m_areBindablesCached), m_areBindablesCached);

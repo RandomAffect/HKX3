@@ -39,7 +39,7 @@ namespace HKX2
             s.WriteByteCStyleArray(bw, m_data);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_bytesAllocated = xd.ReadUInt32(xe, nameof(m_bytesAllocated));
             m_pad0 = xd.ReadUInt32(xe, nameof(m_pad0));
@@ -48,7 +48,7 @@ namespace HKX2
             m_data = xd.ReadByteCStyleArray(xe, nameof(m_data), 496);
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_bytesAllocated), m_bytesAllocated);
             xs.WriteNumber(xe, nameof(m_pad0), m_pad0);

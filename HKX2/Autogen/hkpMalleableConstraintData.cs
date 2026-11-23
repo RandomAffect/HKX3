@@ -10,9 +10,9 @@ namespace HKX2
     // m_strength m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 56 flags: FLAGS_NONE enum: 
     public partial class hkpMalleableConstraintData : hkpConstraintData, IEquatable<hkpMalleableConstraintData?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpConstraintData? m_constraintData { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpBridgeAtoms m_atoms { set; get; } = new();
         public float m_strength { set; get; }
 
@@ -36,17 +36,17 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_constraintData = xd.ReadClassPointer<hkpConstraintData>(xe, nameof(m_constraintData));
             m_atoms = xd.ReadClass<hkpBridgeAtoms>(xe, nameof(m_atoms));
             m_strength = xd.ReadSingle(xe, nameof(m_strength));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_constraintData), m_constraintData);
             xs.WriteClass<hkpBridgeAtoms>(xe, nameof(m_atoms), m_atoms);
             xs.WriteFloat(xe, nameof(m_strength), m_strength);

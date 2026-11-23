@@ -54,7 +54,7 @@ namespace HKX2
             bw.Position += 5;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_visible = xd.ReadBoolean(xe, nameof(m_visible));
             m_hideInModeler = xd.ReadFlag<HideInModeler, sbyte>(xe, nameof(m_hideInModeler));
@@ -66,7 +66,7 @@ namespace HKX2
             m_advanced = xd.ReadBoolean(xe, nameof(m_advanced));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteBoolean(xe, nameof(m_visible), m_visible);
             xs.WriteEnum<HideInModeler, sbyte>(xe, nameof(m_hideInModeler), m_hideInModeler);

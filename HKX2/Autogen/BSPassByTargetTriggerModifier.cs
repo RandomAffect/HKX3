@@ -16,7 +16,7 @@ namespace HKX2
         public Vector4 m_targetPosition { set; get; }
         public float m_radius { set; get; }
         public Vector4 m_movementDirection { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_triggerEvent { set; get; } = new();
         private bool m_targetPassed { set; get; }
 
@@ -46,9 +46,9 @@ namespace HKX2
             bw.Position += 15;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_targetPosition = xd.ReadVector4(xe, nameof(m_targetPosition));
             m_radius = xd.ReadSingle(xe, nameof(m_radius));
             m_movementDirection = xd.ReadVector4(xe, nameof(m_movementDirection));
@@ -56,9 +56,9 @@ namespace HKX2
             m_targetPassed = xd.ReadBoolean(xe, nameof(m_targetPassed));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_targetPosition), m_targetPosition);
             xs.WriteFloat(xe, nameof(m_radius), m_radius);
             xs.WriteVector4(xe, nameof(m_movementDirection), m_movementDirection);

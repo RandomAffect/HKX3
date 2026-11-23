@@ -22,12 +22,12 @@ namespace HKX2
             bw.WriteUInt32(m_flags);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_flags = xd.ReadFlag<Flags, uint>(xe, nameof(m_flags));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFlag<Flags, uint>(xe, nameof(m_flags), m_flags);
         }

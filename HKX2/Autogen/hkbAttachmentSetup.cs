@@ -54,9 +54,9 @@ namespace HKX2
             bw.Position += 3;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_blendInTime = xd.ReadSingle(xe, nameof(m_blendInTime));
             m_moveAttacherFraction = xd.ReadSingle(xe, nameof(m_moveAttacherFraction));
             m_gain = xd.ReadSingle(xe, nameof(m_gain));
@@ -67,9 +67,9 @@ namespace HKX2
             m_attachmentType = xd.ReadFlag<AttachmentType, sbyte>(xe, nameof(m_attachmentType));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_blendInTime), m_blendInTime);
             xs.WriteFloat(xe, nameof(m_moveAttacherFraction), m_moveAttacherFraction);
             xs.WriteFloat(xe, nameof(m_gain), m_gain);

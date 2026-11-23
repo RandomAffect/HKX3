@@ -34,17 +34,17 @@ namespace HKX2
             s.WriteUInt32Array(bw, m_convexPieceSingleTriangles);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_convexPieceStream = xd.ReadUInt32Array(xe, nameof(m_convexPieceStream));
             m_convexPieceOffsets = xd.ReadUInt32Array(xe, nameof(m_convexPieceOffsets));
             m_convexPieceSingleTriangles = xd.ReadUInt32Array(xe, nameof(m_convexPieceSingleTriangles));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumberArray(xe, nameof(m_convexPieceStream), m_convexPieceStream);
             xs.WriteNumberArray(xe, nameof(m_convexPieceOffsets), m_convexPieceOffsets);
             xs.WriteNumberArray(xe, nameof(m_convexPieceSingleTriangles), m_convexPieceSingleTriangles);

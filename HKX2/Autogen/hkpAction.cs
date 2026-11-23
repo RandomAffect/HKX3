@@ -36,18 +36,18 @@ namespace HKX2
             s.WriteStringPointer(bw, m_name);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             xd.ReadEmptyPointer(xe, nameof(m_world));
             xd.ReadEmptyPointer(xe, nameof(m_island));
             m_userData = xd.ReadUInt64(xe, nameof(m_userData));
             m_name = xd.ReadString(xe, nameof(m_name));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteEmptyPointer(xe, nameof(m_world));
             xs.WriteEmptyPointer(xe, nameof(m_island));
             xs.WriteNumber(xe, nameof(m_userData), m_userData);

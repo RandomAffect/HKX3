@@ -37,7 +37,7 @@ namespace HKX2
             bw.Position += 13;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_keyframedPosition = xd.ReadVector4(xe, nameof(m_keyframedPosition));
             m_keyframedRotation = xd.ReadQuaternion(xe, nameof(m_keyframedRotation));
@@ -45,7 +45,7 @@ namespace HKX2
             m_isValid = xd.ReadBoolean(xe, nameof(m_isValid));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4(xe, nameof(m_keyframedPosition), m_keyframedPosition);
             xs.WriteQuaternion(xe, nameof(m_keyframedRotation), m_keyframedRotation);

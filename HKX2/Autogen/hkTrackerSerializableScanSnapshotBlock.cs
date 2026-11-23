@@ -46,7 +46,7 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_typeIndex = xd.ReadInt32(xe, nameof(m_typeIndex));
             m_start = xd.ReadUInt64(xe, nameof(m_start));
@@ -56,7 +56,7 @@ namespace HKX2
             m_numReferences = xd.ReadInt32(xe, nameof(m_numReferences));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_typeIndex), m_typeIndex);
             xs.WriteNumber(xe, nameof(m_start), m_start);

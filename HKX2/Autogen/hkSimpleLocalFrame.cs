@@ -16,11 +16,11 @@ namespace HKX2
     public partial class hkSimpleLocalFrame : hkLocalFrame, IEquatable<hkSimpleLocalFrame?>
     {
         public Matrix4x4 m_transform { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkLocalFrame> m_children { set; get; } = Array.Empty<hkLocalFrame>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkLocalFrame? m_parentFrame { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkLocalFrameGroup? m_group { set; get; }
         public string m_name { set; get; } = "";
 
@@ -48,9 +48,9 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_transform = xd.ReadTransform(xe, nameof(m_transform));
             m_children = xd.ReadClassPointerArray<hkLocalFrame>(xe, nameof(m_children));
             m_parentFrame = xd.ReadClassPointer<hkLocalFrame>(xe, nameof(m_parentFrame));
@@ -58,9 +58,9 @@ namespace HKX2
             m_name = xd.ReadString(xe, nameof(m_name));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteTransform(xe, nameof(m_transform), m_transform);
             xs.WriteClassPointerArray(xe, nameof(m_children), m_children);
             xs.WriteClassPointer(xe, nameof(m_parentFrame), m_parentFrame);

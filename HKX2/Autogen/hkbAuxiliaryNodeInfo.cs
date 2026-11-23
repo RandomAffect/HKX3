@@ -40,18 +40,18 @@ namespace HKX2
             s.WriteStringPointerArray(bw, m_selfTransitionNames);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_type = xd.ReadFlag<NodeType, byte>(xe, nameof(m_type));
             m_depth = xd.ReadByte(xe, nameof(m_depth));
             m_referenceBehaviorName = xd.ReadString(xe, nameof(m_referenceBehaviorName));
             m_selfTransitionNames = xd.ReadStringArray(xe, nameof(m_selfTransitionNames));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteEnum<NodeType, byte>(xe, nameof(m_type), m_type);
             xs.WriteNumber(xe, nameof(m_depth), m_depth);
             xs.WriteString(xe, nameof(m_referenceBehaviorName), m_referenceBehaviorName);

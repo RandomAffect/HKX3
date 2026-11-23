@@ -66,7 +66,7 @@ namespace HKX2
             bw.WriteByte(m_floatQuantizationType);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_rotationTolerance = xd.ReadSingle(xe, nameof(m_rotationTolerance));
             m_translationTolerance = xd.ReadSingle(xe, nameof(m_translationTolerance));
@@ -82,7 +82,7 @@ namespace HKX2
             m_floatQuantizationType = xd.ReadFlag<ScalarQuantization, byte>(xe, nameof(m_floatQuantizationType));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_rotationTolerance), m_rotationTolerance);
             xs.WriteFloat(xe, nameof(m_translationTolerance), m_translationTolerance);

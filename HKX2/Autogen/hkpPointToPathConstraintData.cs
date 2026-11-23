@@ -14,9 +14,9 @@ namespace HKX2
     // m_transform_OS_KS m_class:  Type.TYPE_TRANSFORM Type.TYPE_VOID arrSize: 2 offset: 64 flags: FLAGS_NONE enum: 
     public partial class hkpPointToPathConstraintData : hkpConstraintData, IEquatable<hkpPointToPathConstraintData?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpBridgeAtoms m_atoms { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpParametricCurve? m_path { set; get; }
         public float m_maxFrictionForce { set; get; }
         public sbyte m_angularConstrainedDOF { set; get; }
@@ -46,9 +46,9 @@ namespace HKX2
             s.WriteTransformCStyleArray(bw, m_transform_OS_KS);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_atoms = xd.ReadClass<hkpBridgeAtoms>(xe, nameof(m_atoms));
             m_path = xd.ReadClassPointer<hkpParametricCurve>(xe, nameof(m_path));
             m_maxFrictionForce = xd.ReadSingle(xe, nameof(m_maxFrictionForce));
@@ -56,9 +56,9 @@ namespace HKX2
             m_transform_OS_KS = xd.ReadTransformCStyleArray(xe, nameof(m_transform_OS_KS), 2);
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkpBridgeAtoms>(xe, nameof(m_atoms), m_atoms);
             xs.WriteClassPointer(xe, nameof(m_path), m_path);
             xs.WriteFloat(xe, nameof(m_maxFrictionForce), m_maxFrictionForce);

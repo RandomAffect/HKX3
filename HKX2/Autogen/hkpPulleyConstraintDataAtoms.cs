@@ -9,9 +9,9 @@ namespace HKX2
     // m_pulley m_class: hkpPulleyConstraintAtom Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkpPulleyConstraintDataAtoms : IHavokObject, IEquatable<hkpPulleyConstraintDataAtoms?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpSetLocalTranslationsConstraintAtom m_translations { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpPulleyConstraintAtom m_pulley { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0xb149e5a;
@@ -28,13 +28,13 @@ namespace HKX2
             m_pulley.Write(s, bw);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_translations = xd.ReadClass<hkpSetLocalTranslationsConstraintAtom>(xe, nameof(m_translations));
             m_pulley = xd.ReadClass<hkpPulleyConstraintAtom>(xe, nameof(m_pulley));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClass<hkpSetLocalTranslationsConstraintAtom>(xe, nameof(m_translations), m_translations);
             xs.WriteClass<hkpPulleyConstraintAtom>(xe, nameof(m_pulley), m_pulley);

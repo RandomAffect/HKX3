@@ -37,7 +37,7 @@ namespace HKX2
     public partial class hkbClipGenerator : hkbGenerator, IEquatable<hkbClipGenerator?>
     {
         public string m_animationName { set; get; } = "";
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbClipTriggerArray? m_triggers { set; get; }
         public float m_cropStartAmountLocalTime { set; get; }
         public float m_cropEndAmountLocalTime { set; get; }
@@ -48,14 +48,14 @@ namespace HKX2
         public short m_animationBindingIndex { set; get; }
         public sbyte m_mode { set; get; }
         public sbyte m_flags { set; get; }
-        public IList<object> m_animDatas { set; get; } = Array.Empty<object>();
+        private IList<object> m_animDatas { set; get; } = Array.Empty<object>();
         private object? m_animationControl { set; get; }
         private object? m_originalTriggers { set; get; }
         private object? m_mapperData { set; get; }
         private object? m_binding { set; get; }
         private object? m_mirroredAnimation { set; get; }
         private Matrix4x4 m_extractedMotion { set; get; }
-        public IList<object> m_echos { set; get; } = Array.Empty<object>();
+        private IList<object> m_echos { set; get; } = Array.Empty<object>();
         private float m_localTime { set; get; }
         private float m_time { set; get; }
         private float m_previousUserControlledTimeFraction { set; get; }
@@ -135,9 +135,9 @@ namespace HKX2
             bw.Position += 9;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_animationName = xd.ReadString(xe, nameof(m_animationName));
             m_triggers = xd.ReadClassPointer<hkbClipTriggerArray>(xe, nameof(m_triggers));
             m_cropStartAmountLocalTime = xd.ReadSingle(xe, nameof(m_cropStartAmountLocalTime));
@@ -167,9 +167,9 @@ namespace HKX2
             m_pingPongBackward = xd.ReadBoolean(xe, nameof(m_pingPongBackward));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteString(xe, nameof(m_animationName), m_animationName);
             xs.WriteClassPointer(xe, nameof(m_triggers), m_triggers);
             xs.WriteFloat(xe, nameof(m_cropStartAmountLocalTime), m_cropStartAmountLocalTime);

@@ -62,9 +62,9 @@ namespace HKX2
             bw.Position += 6;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_bIsActive0 = xd.ReadBoolean(xe, nameof(m_bIsActive0));
             m_bInvertActive0 = xd.ReadBoolean(xe, nameof(m_bInvertActive0));
             m_bIsActive1 = xd.ReadBoolean(xe, nameof(m_bIsActive1));
@@ -77,9 +77,9 @@ namespace HKX2
             m_bInvertActive4 = xd.ReadBoolean(xe, nameof(m_bInvertActive4));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_bIsActive0), m_bIsActive0);
             xs.WriteBoolean(xe, nameof(m_bInvertActive0), m_bInvertActive0);
             xs.WriteBoolean(xe, nameof(m_bIsActive1), m_bIsActive1);

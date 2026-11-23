@@ -14,15 +14,15 @@ namespace HKX2
     // m_skins m_class: hkaMeshBinding Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkaAnimationContainer : hkReferencedObject, IEquatable<hkaAnimationContainer?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkaSkeleton> m_skeletons { set; get; } = Array.Empty<hkaSkeleton>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkaAnimation> m_animations { set; get; } = Array.Empty<hkaAnimation>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkaAnimationBinding> m_bindings { set; get; } = Array.Empty<hkaAnimationBinding>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkaBoneAttachment> m_attachments { set; get; } = Array.Empty<hkaBoneAttachment>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkaMeshBinding> m_skins { set; get; } = Array.Empty<hkaMeshBinding>();
 
         public override uint Signature { set; get; } = 0x8dc20333;
@@ -47,9 +47,9 @@ namespace HKX2
             s.WriteClassPointerArray(bw, m_skins);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_skeletons = xd.ReadClassPointerArray<hkaSkeleton>(xe, nameof(m_skeletons));
             m_animations = xd.ReadClassPointerArray<hkaAnimation>(xe, nameof(m_animations));
             m_bindings = xd.ReadClassPointerArray<hkaAnimationBinding>(xe, nameof(m_bindings));
@@ -57,9 +57,9 @@ namespace HKX2
             m_skins = xd.ReadClassPointerArray<hkaMeshBinding>(xe, nameof(m_skins));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_skeletons), m_skeletons);
             xs.WriteClassPointerArray(xe, nameof(m_animations), m_animations);
             xs.WriteClassPointerArray(xe, nameof(m_bindings), m_bindings);

@@ -11,7 +11,7 @@ namespace HKX2
     // m_wasInAbutRangeLastFrame m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 21 flags: FLAGS_NONE enum: 
     public partial class hkbStateMachineDelayedTransitionInfo : IHavokObject, IEquatable<hkbStateMachineDelayedTransitionInfo?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbStateMachineProspectiveTransitionInfo m_delayedTransition { set; get; } = new();
         public float m_timeDelayed { set; get; }
         public bool m_isDelayedTransitionReturnToPreviousState { set; get; }
@@ -37,7 +37,7 @@ namespace HKX2
             bw.Position += 2;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_delayedTransition = xd.ReadClass<hkbStateMachineProspectiveTransitionInfo>(xe, nameof(m_delayedTransition));
             m_timeDelayed = xd.ReadSingle(xe, nameof(m_timeDelayed));
@@ -45,7 +45,7 @@ namespace HKX2
             m_wasInAbutRangeLastFrame = xd.ReadBoolean(xe, nameof(m_wasInAbutRangeLastFrame));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClass<hkbStateMachineProspectiveTransitionInfo>(xe, nameof(m_delayedTransition), m_delayedTransition);
             xs.WriteFloat(xe, nameof(m_timeDelayed), m_timeDelayed);

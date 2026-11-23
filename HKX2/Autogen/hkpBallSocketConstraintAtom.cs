@@ -42,9 +42,9 @@ namespace HKX2
             bw.WriteSingle(m_inertiaStabilizationFactor);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_solvingMethod = xd.ReadFlag<SolvingMethod, byte>(xe, nameof(m_solvingMethod));
             m_bodiesToNotify = xd.ReadByte(xe, nameof(m_bodiesToNotify));
             m_velocityStabilizationFactor = xd.ReadByte(xe, nameof(m_velocityStabilizationFactor));
@@ -52,9 +52,9 @@ namespace HKX2
             m_inertiaStabilizationFactor = xd.ReadSingle(xe, nameof(m_inertiaStabilizationFactor));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteEnum<SolvingMethod, byte>(xe, nameof(m_solvingMethod), m_solvingMethod);
             xs.WriteNumber(xe, nameof(m_bodiesToNotify), m_bodiesToNotify);
             xs.WriteNumber(xe, nameof(m_velocityStabilizationFactor), m_velocityStabilizationFactor);

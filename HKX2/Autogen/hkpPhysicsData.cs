@@ -11,9 +11,9 @@ namespace HKX2
     // m_systems m_class: hkpPhysicsSystem Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 
     public partial class hkpPhysicsData : hkReferencedObject, IEquatable<hkpPhysicsData?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpWorldCinfo? m_worldCinfo { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkpPhysicsSystem> m_systems { set; get; } = Array.Empty<hkpPhysicsSystem>();
 
         public override uint Signature { set; get; } = 0xc2a461e4;
@@ -32,16 +32,16 @@ namespace HKX2
             s.WriteClassPointerArray(bw, m_systems);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_worldCinfo = xd.ReadClassPointer<hkpWorldCinfo>(xe, nameof(m_worldCinfo));
             m_systems = xd.ReadClassPointerArray<hkpPhysicsSystem>(xe, nameof(m_systems));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_worldCinfo), m_worldCinfo);
             xs.WriteClassPointerArray(xe, nameof(m_systems), m_systems);
         }

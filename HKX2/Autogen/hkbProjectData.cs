@@ -12,7 +12,7 @@ namespace HKX2
     public partial class hkbProjectData : hkReferencedObject, IEquatable<hkbProjectData?>
     {
         public Vector4 m_worldUpWS { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbProjectStringData? m_stringData { set; get; }
         public sbyte m_defaultEventMode { set; get; }
 
@@ -36,17 +36,17 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_worldUpWS = xd.ReadVector4(xe, nameof(m_worldUpWS));
             m_stringData = xd.ReadClassPointer<hkbProjectStringData>(xe, nameof(m_stringData));
             m_defaultEventMode = xd.ReadFlag<EventMode, sbyte>(xe, nameof(m_defaultEventMode));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_worldUpWS), m_worldUpWS);
             xs.WriteClassPointer(xe, nameof(m_stringData), m_stringData);
             xs.WriteEnum<EventMode, sbyte>(xe, nameof(m_defaultEventMode), m_defaultEventMode);

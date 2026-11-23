@@ -11,7 +11,7 @@ namespace HKX2
     // m_variableIndex m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkbIntVariableSequencedData : hkbSequencedData, IEquatable<hkbIntVariableSequencedData?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbIntVariableSequencedDataSample> m_samples { set; get; } = Array.Empty<hkbIntVariableSequencedDataSample>();
         public int m_variableIndex { set; get; }
 
@@ -33,16 +33,16 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_samples = xd.ReadClassArray<hkbIntVariableSequencedDataSample>(xe, nameof(m_samples));
             m_variableIndex = xd.ReadInt32(xe, nameof(m_variableIndex));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_samples), m_samples);
             xs.WriteNumber(xe, nameof(m_variableIndex), m_variableIndex);
         }

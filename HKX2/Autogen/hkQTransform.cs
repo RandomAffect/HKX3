@@ -27,13 +27,13 @@ namespace HKX2
             bw.WriteVector4(m_translation);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_rotation = xd.ReadQuaternion(xe, nameof(m_rotation));
             m_translation = xd.ReadVector4(xe, nameof(m_translation));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteQuaternion(xe, nameof(m_rotation), m_rotation);
             xs.WriteVector4(xe, nameof(m_translation), m_translation);

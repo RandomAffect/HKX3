@@ -45,7 +45,7 @@ namespace HKX2
             s.WriteQSTransform(bw, m_endAFromBTransform);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_startBoneA = xd.ReadInt16(xe, nameof(m_startBoneA));
             m_endBoneA = xd.ReadInt16(xe, nameof(m_endBoneA));
@@ -55,7 +55,7 @@ namespace HKX2
             m_endAFromBTransform = xd.ReadQSTransform(xe, nameof(m_endAFromBTransform));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_startBoneA), m_startBoneA);
             xs.WriteNumber(xe, nameof(m_endBoneA), m_endBoneA);

@@ -9,7 +9,7 @@ namespace HKX2
     // m_infoIndex m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkpPoweredChainMapperTarget : IHavokObject, IEquatable<hkpPoweredChainMapperTarget?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpPoweredChainData? m_chain { set; get; }
         public int m_infoIndex { set; get; }
 
@@ -29,13 +29,13 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_chain = xd.ReadClassPointer<hkpPoweredChainData>(xe, nameof(m_chain));
             m_infoIndex = xd.ReadInt32(xe, nameof(m_infoIndex));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClassPointer(xe, nameof(m_chain), m_chain);
             xs.WriteNumber(xe, nameof(m_infoIndex), m_infoIndex);

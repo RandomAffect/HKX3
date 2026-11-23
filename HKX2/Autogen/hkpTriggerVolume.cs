@@ -13,11 +13,11 @@ namespace HKX2
     // m_sequenceNumber m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkpTriggerVolume : hkReferencedObject, IEquatable<hkpTriggerVolume?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkpRigidBody> m_overlappingBodies { set; get; } = Array.Empty<hkpRigidBody>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkpTriggerVolumeEventInfo> m_eventQueue { set; get; } = Array.Empty<hkpTriggerVolumeEventInfo>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpRigidBody? m_triggerBody { set; get; }
         public uint m_sequenceNumber { set; get; }
 
@@ -45,18 +45,18 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_overlappingBodies = xd.ReadClassPointerArray<hkpRigidBody>(xe, nameof(m_overlappingBodies));
             m_eventQueue = xd.ReadClassArray<hkpTriggerVolumeEventInfo>(xe, nameof(m_eventQueue));
             m_triggerBody = xd.ReadClassPointer<hkpRigidBody>(xe, nameof(m_triggerBody));
             m_sequenceNumber = xd.ReadUInt32(xe, nameof(m_sequenceNumber));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_overlappingBodies), m_overlappingBodies);
             xs.WriteClassArray(xe, nameof(m_eventQueue), m_eventQueue);
             xs.WriteClassPointer(xe, nameof(m_triggerBody), m_triggerBody);

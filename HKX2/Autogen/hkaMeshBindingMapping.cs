@@ -24,12 +24,12 @@ namespace HKX2
             s.WriteInt16Array(bw, m_mapping);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_mapping = xd.ReadInt16Array(xe, nameof(m_mapping));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumberArray(xe, nameof(m_mapping), m_mapping);
         }

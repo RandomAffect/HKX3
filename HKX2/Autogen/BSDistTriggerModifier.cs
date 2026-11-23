@@ -15,7 +15,7 @@ namespace HKX2
         public Vector4 m_targetPosition { set; get; }
         public float m_distance { set; get; }
         public float m_distanceTrigger { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_triggerEvent { set; get; } = new();
 
         public override uint Signature { set; get; } = 0xb34d2bbd;
@@ -40,18 +40,18 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_targetPosition = xd.ReadVector4(xe, nameof(m_targetPosition));
             m_distance = xd.ReadSingle(xe, nameof(m_distance));
             m_distanceTrigger = xd.ReadSingle(xe, nameof(m_distanceTrigger));
             m_triggerEvent = xd.ReadClass<hkbEventProperty>(xe, nameof(m_triggerEvent));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_targetPosition), m_targetPosition);
             xs.WriteFloat(xe, nameof(m_distance), m_distance);
             xs.WriteFloat(xe, nameof(m_distanceTrigger), m_distanceTrigger);

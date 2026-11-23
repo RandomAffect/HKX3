@@ -25,15 +25,15 @@ namespace HKX2
             s.WriteQuaternion(bw, m_rotationOut);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_rotationOut = xd.ReadQuaternion(xe, nameof(m_rotationOut));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteQuaternion(xe, nameof(m_rotationOut), m_rotationOut);
         }
 

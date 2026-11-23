@@ -44,9 +44,9 @@ namespace HKX2
             bw.WriteUInt32(m_length);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_indexType = xd.ReadFlag<IndexType, sbyte>(xe, nameof(m_indexType));
             m_indices16 = xd.ReadUInt16Array(xe, nameof(m_indices16));
             m_indices32 = xd.ReadUInt32Array(xe, nameof(m_indices32));
@@ -54,9 +54,9 @@ namespace HKX2
             m_length = xd.ReadUInt32(xe, nameof(m_length));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteEnum<IndexType, sbyte>(xe, nameof(m_indexType), m_indexType);
             xs.WriteNumberArray(xe, nameof(m_indices16), m_indices16);
             xs.WriteNumberArray(xe, nameof(m_indices32), m_indices32);

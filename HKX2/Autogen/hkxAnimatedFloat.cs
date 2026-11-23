@@ -32,16 +32,16 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_floats = xd.ReadSingleArray(xe, nameof(m_floats));
             m_hint = xd.ReadFlag<Hint, byte>(xe, nameof(m_hint));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloatArray(xe, nameof(m_floats), m_floats);
             xs.WriteEnum<Hint, byte>(xe, nameof(m_hint), m_hint);
         }

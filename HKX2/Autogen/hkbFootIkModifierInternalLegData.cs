@@ -29,13 +29,13 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_groundPosition = xd.ReadVector4(xe, nameof(m_groundPosition));
             xd.ReadEmptyPointer(xe, nameof(m_footIkSolver));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4(xe, nameof(m_groundPosition), m_groundPosition);
             xs.WriteEmptyPointer(xe, nameof(m_footIkSolver));

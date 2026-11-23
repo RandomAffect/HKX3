@@ -45,20 +45,20 @@ namespace HKX2
         public IList<byte> m_materials8 { set; get; } = Array.Empty<byte>();
         public IList<Matrix4x4> m_transforms { set; get; } = Array.Empty<Matrix4x4>();
         public IList<Vector4> m_bigVertices { set; get; } = Array.Empty<Vector4>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkpCompressedMeshShapeBigTriangle> m_bigTriangles { set; get; } = Array.Empty<hkpCompressedMeshShapeBigTriangle>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkpCompressedMeshShapeChunk> m_chunks { set; get; } = Array.Empty<hkpCompressedMeshShapeChunk>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkpCompressedMeshShapeConvexPiece> m_convexPieces { set; get; } = Array.Empty<hkpCompressedMeshShapeConvexPiece>();
         public float m_error { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkAabb m_bounds { set; get; } = new();
         public uint m_defaultCollisionFilterInfo { set; get; }
         private object? m_meshMaterials { set; get; }
         public ushort m_materialStriding { set; get; }
         public ushort m_numMaterials { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkpNamedMeshMaterial> m_namedMaterials { set; get; } = Array.Empty<hkpNamedMeshMaterial>();
         public Vector4 m_scaling { set; get; }
 
@@ -130,9 +130,9 @@ namespace HKX2
             bw.WriteVector4(m_scaling);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_bitsPerIndex = xd.ReadInt32(xe, nameof(m_bitsPerIndex));
             m_bitsPerWIndex = xd.ReadInt32(xe, nameof(m_bitsPerWIndex));
             m_wIndexMask = xd.ReadInt32(xe, nameof(m_wIndexMask));
@@ -158,9 +158,9 @@ namespace HKX2
             m_scaling = xd.ReadVector4(xe, nameof(m_scaling));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_bitsPerIndex), m_bitsPerIndex);
             xs.WriteNumber(xe, nameof(m_bitsPerWIndex), m_bitsPerWIndex);
             xs.WriteNumber(xe, nameof(m_wIndexMask), m_wIndexMask);

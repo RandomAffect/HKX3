@@ -10,7 +10,7 @@ using System.Xml.Linq;
 
 namespace HKX2
 {
-    public class XmlSerializer
+    public class XMLSerializer
     {
         private readonly Dictionary<IHavokObject, string> _objectIds = new(ReferenceEqualityComparer.Instance);
 
@@ -34,7 +34,7 @@ namespace HKX2
                     new XAttribute("name", _objectIds[value]),
                     new XAttribute("class", value.GetType().Name),
                     new XAttribute("signature", FormatSignature(value.Signature)));
-                value.WriteXml(this, node);
+                value.WriteXML(this, node);
                 dataSection.Add(node);
             }
 
@@ -85,7 +85,7 @@ namespace HKX2
         {
             var hkobject = new XElement("hkobject");
             WriteObject(xe, paramName, hkobject);
-            value.WriteXml(this, hkobject);
+            value.WriteXML(this, hkobject);
         }
 
         public void WriteClassArray<T>(XElement xe, string paramName, IList<T> values) where T : IHavokObject
@@ -96,7 +96,7 @@ namespace HKX2
             {
                 var hkobject = new XElement("hkobject");
                 hkparam.Add(hkobject);
-                item.WriteXml(this, hkobject);
+                item.WriteXML(this, hkobject);
             }
         }
 

@@ -51,9 +51,9 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_type = xd.ReadFlag<SystemType, byte>(xe, nameof(m_type));
             m_emitBoneIndex = xd.ReadInt16(xe, nameof(m_emitBoneIndex));
             m_offset = xd.ReadVector4(xe, nameof(m_offset));
@@ -62,9 +62,9 @@ namespace HKX2
             m_speed = xd.ReadSingle(xe, nameof(m_speed));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteEnum<SystemType, byte>(xe, nameof(m_type), m_type);
             xs.WriteNumber(xe, nameof(m_emitBoneIndex), m_emitBoneIndex);
             xs.WriteVector4(xe, nameof(m_offset), m_offset);

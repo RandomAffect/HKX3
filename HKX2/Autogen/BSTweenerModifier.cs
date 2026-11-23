@@ -65,9 +65,9 @@ namespace HKX2
             bw.Position += 12;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_tweenPosition = xd.ReadBoolean(xe, nameof(m_tweenPosition));
             m_tweenRotation = xd.ReadBoolean(xe, nameof(m_tweenRotation));
             m_useTweenDuration = xd.ReadBoolean(xe, nameof(m_useTweenDuration));
@@ -79,9 +79,9 @@ namespace HKX2
             m_time = xd.ReadSingle(xe, nameof(m_time));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_tweenPosition), m_tweenPosition);
             xs.WriteBoolean(xe, nameof(m_tweenRotation), m_tweenRotation);
             xs.WriteBoolean(xe, nameof(m_useTweenDuration), m_useTweenDuration);

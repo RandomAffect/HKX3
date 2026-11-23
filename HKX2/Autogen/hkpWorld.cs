@@ -97,15 +97,15 @@ namespace HKX2
     // m_contactPointGeneration m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 1056 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpWorld : hkReferencedObject, IEquatable<hkpWorld?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpSimulation? m_simulation { set; get; }
         public Vector4 m_gravity { set; get; }
         private object? m_fixedIsland { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpRigidBody? m_fixedRigidBody { set; get; }
-        public IList<object> m_activeSimulationIslands { set; get; } = Array.Empty<object>();
-        public IList<object> m_inactiveSimulationIslands { set; get; } = Array.Empty<object>();
-        public IList<object> m_dirtySimulationIslands { set; get; } = Array.Empty<object>();
+        private IList<object> m_activeSimulationIslands { set; get; } = Array.Empty<object>();
+        private IList<object> m_inactiveSimulationIslands { set; get; } = Array.Empty<object>();
+        private IList<object> m_dirtySimulationIslands { set; get; } = Array.Empty<object>();
         private object? m_maintenanceMgr { set; get; }
         private object? m_memoryWatchDog { set; get; }
         private bool m_assertOnRunningOutOfSolverMemory { set; get; }
@@ -130,7 +130,7 @@ namespace HKX2
         public bool m_criticalOperationsAllowed { set; get; }
         private object? m_pendingOperationQueues { set; get; }
         public int m_pendingOperationQueueCount { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkMultiThreadCheck m_multiThreadCheck { set; get; } = new();
         public bool m_processActionsInSingleThread { set; get; }
         public bool m_allowIntegrationOfIslandsWithoutConstraintsInASeparateJob { set; get; }
@@ -162,22 +162,22 @@ namespace HKX2
         public uint m_lastEntityUid { set; get; }
         public uint m_lastIslandUid { set; get; }
         public uint m_lastConstraintUid { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkpPhantom> m_phantoms { set; get; } = Array.Empty<hkpPhantom>();
-        public IList<object> m_actionListeners { set; get; } = Array.Empty<object>();
-        public IList<object> m_entityListeners { set; get; } = Array.Empty<object>();
-        public IList<object> m_phantomListeners { set; get; } = Array.Empty<object>();
-        public IList<object> m_constraintListeners { set; get; } = Array.Empty<object>();
-        public IList<object> m_worldDeletionListeners { set; get; } = Array.Empty<object>();
-        public IList<object> m_islandActivationListeners { set; get; } = Array.Empty<object>();
-        public IList<object> m_worldPostSimulationListeners { set; get; } = Array.Empty<object>();
-        public IList<object> m_worldPostIntegrateListeners { set; get; } = Array.Empty<object>();
-        public IList<object> m_worldPostCollideListeners { set; get; } = Array.Empty<object>();
-        public IList<object> m_islandPostIntegrateListeners { set; get; } = Array.Empty<object>();
-        public IList<object> m_islandPostCollideListeners { set; get; } = Array.Empty<object>();
-        public IList<object> m_contactListeners { set; get; } = Array.Empty<object>();
-        public IList<object> m_contactImpulseLimitBreachedListeners { set; get; } = Array.Empty<object>();
-        public IList<object> m_worldExtensions { set; get; } = Array.Empty<object>();
+        private IList<object> m_actionListeners { set; get; } = Array.Empty<object>();
+        private IList<object> m_entityListeners { set; get; } = Array.Empty<object>();
+        private IList<object> m_phantomListeners { set; get; } = Array.Empty<object>();
+        private IList<object> m_constraintListeners { set; get; } = Array.Empty<object>();
+        private IList<object> m_worldDeletionListeners { set; get; } = Array.Empty<object>();
+        private IList<object> m_islandActivationListeners { set; get; } = Array.Empty<object>();
+        private IList<object> m_worldPostSimulationListeners { set; get; } = Array.Empty<object>();
+        private IList<object> m_worldPostIntegrateListeners { set; get; } = Array.Empty<object>();
+        private IList<object> m_worldPostCollideListeners { set; get; } = Array.Empty<object>();
+        private IList<object> m_islandPostIntegrateListeners { set; get; } = Array.Empty<object>();
+        private IList<object> m_islandPostCollideListeners { set; get; } = Array.Empty<object>();
+        private IList<object> m_contactListeners { set; get; } = Array.Empty<object>();
+        private IList<object> m_contactImpulseLimitBreachedListeners { set; get; } = Array.Empty<object>();
+        private IList<object> m_worldExtensions { set; get; } = Array.Empty<object>();
         private object? m_violatedConstraintArray { set; get; }
         private object? m_broadPhaseBorder { set; get; }
         private object? m_destructionWorld { set; get; }
@@ -397,9 +397,9 @@ namespace HKX2
             bw.Position += 15;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_simulation = xd.ReadClassPointer<hkpSimulation>(xe, nameof(m_simulation));
             m_gravity = xd.ReadVector4(xe, nameof(m_gravity));
             xd.ReadEmptyPointer(xe, nameof(m_fixedIsland));
@@ -489,9 +489,9 @@ namespace HKX2
             m_contactPointGeneration = xd.ReadSByte(xe, nameof(m_contactPointGeneration));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_simulation), m_simulation);
             xs.WriteVector4(xe, nameof(m_gravity), m_gravity);
             xs.WriteEmptyPointer(xe, nameof(m_fixedIsland));

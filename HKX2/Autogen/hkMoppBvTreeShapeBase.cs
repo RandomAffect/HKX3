@@ -12,7 +12,7 @@ namespace HKX2
     // m_codeInfoCopy m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkMoppBvTreeShapeBase : hkpBvTreeShape, IEquatable<hkMoppBvTreeShapeBase?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpMoppCode? m_code { set; get; }
         private object? m_moppData { set; get; }
         private uint m_moppDataSize { set; get; }
@@ -40,18 +40,18 @@ namespace HKX2
             bw.WriteVector4(m_codeInfoCopy);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_code = xd.ReadClassPointer<hkpMoppCode>(xe, nameof(m_code));
             xd.ReadEmptyPointer(xe, nameof(m_moppData));
             m_moppDataSize = xd.ReadUInt32(xe, nameof(m_moppDataSize));
             m_codeInfoCopy = xd.ReadVector4(xe, nameof(m_codeInfoCopy));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_code), m_code);
             xs.WriteEmptyPointer(xe, nameof(m_moppData));
             xs.WriteNumber(xe, nameof(m_moppDataSize), m_moppDataSize);

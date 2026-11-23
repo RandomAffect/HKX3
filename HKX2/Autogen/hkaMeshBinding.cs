@@ -15,12 +15,12 @@ namespace HKX2
     // m_boneFromSkinMeshTransforms m_class:  Type.TYPE_ARRAY Type.TYPE_TRANSFORM arrSize: 0 offset: 56 flags: FLAGS_NONE enum: 
     public partial class hkaMeshBinding : hkReferencedObject, IEquatable<hkaMeshBinding?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkxMesh? m_mesh { set; get; }
         public string m_originalSkeletonName { set; get; } = "";
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkaSkeleton? m_skeleton { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkaMeshBindingMapping> m_mappings { set; get; } = Array.Empty<hkaMeshBindingMapping>();
         public IList<Matrix4x4> m_boneFromSkinMeshTransforms { set; get; } = Array.Empty<Matrix4x4>();
 
@@ -46,9 +46,9 @@ namespace HKX2
             s.WriteTransformArray(bw, m_boneFromSkinMeshTransforms);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_mesh = xd.ReadClassPointer<hkxMesh>(xe, nameof(m_mesh));
             m_originalSkeletonName = xd.ReadString(xe, nameof(m_originalSkeletonName));
             m_skeleton = xd.ReadClassPointer<hkaSkeleton>(xe, nameof(m_skeleton));
@@ -56,9 +56,9 @@ namespace HKX2
             m_boneFromSkinMeshTransforms = xd.ReadTransformArray(xe, nameof(m_boneFromSkinMeshTransforms));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_mesh), m_mesh);
             xs.WriteString(xe, nameof(m_originalSkeletonName), m_originalSkeletonName);
             xs.WriteClassPointer(xe, nameof(m_skeleton), m_skeleton);

@@ -9,9 +9,9 @@ namespace HKX2
     // m_childShape m_class: hkpSingleShapeContainer Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
     public partial class hkpBvShape : hkpShape, IEquatable<hkpBvShape?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpShape? m_boundingVolumeShape { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpSingleShapeContainer m_childShape { set; get; } = new();
 
         public override uint Signature { set; get; } = 0x286eb64c;
@@ -30,16 +30,16 @@ namespace HKX2
             m_childShape.Write(s, bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_boundingVolumeShape = xd.ReadClassPointer<hkpShape>(xe, nameof(m_boundingVolumeShape));
             m_childShape = xd.ReadClass<hkpSingleShapeContainer>(xe, nameof(m_childShape));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_boundingVolumeShape), m_boundingVolumeShape);
             xs.WriteClass<hkpSingleShapeContainer>(xe, nameof(m_childShape), m_childShape);
         }

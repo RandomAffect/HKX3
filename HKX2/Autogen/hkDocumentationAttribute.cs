@@ -22,12 +22,12 @@ namespace HKX2
             s.WriteCString(bw, m_docsSectionTag);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_docsSectionTag = xd.ReadString(xe, nameof(m_docsSectionTag));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_docsSectionTag), m_docsSectionTag);
         }

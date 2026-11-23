@@ -70,21 +70,21 @@ namespace HKX2
         public float m_contactRestingVelocity { set; get; }
         public sbyte m_broadPhaseBorderBehaviour { set; get; }
         public bool m_mtPostponeAndSortBroadPhaseBorderCallbacks { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkAabb m_broadPhaseWorldAabb { set; get; } = new();
         public bool m_useKdTree { set; get; }
         public bool m_useMultipleTree { set; get; }
         public sbyte m_treeUpdateType { set; get; }
         public bool m_autoUpdateKdTree { set; get; }
         public float m_collisionTolerance { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpCollisionFilter? m_collisionFilter { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpConvexListFilter? m_convexListFilter { set; get; }
         public float m_expectedMaxLinearVelocity { set; get; }
         public int m_sizeOfToiEventQueue { set; get; }
         public float m_expectedMinPsiDeltaTime { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkWorldMemoryAvailableWatchDog? m_memoryWatchDog { set; get; }
         public int m_broadPhaseNumMarkers { set; get; }
         public sbyte m_contactPointGeneration { set; get; }
@@ -271,9 +271,9 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_gravity = xd.ReadVector4(xe, nameof(m_gravity));
             m_broadPhaseQuerySize = xd.ReadInt32(xe, nameof(m_broadPhaseQuerySize));
             m_contactRestingVelocity = xd.ReadSingle(xe, nameof(m_contactRestingVelocity));
@@ -333,9 +333,9 @@ namespace HKX2
             m_fireCollisionCallbacks = xd.ReadBoolean(xe, nameof(m_fireCollisionCallbacks));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_gravity), m_gravity);
             xs.WriteNumber(xe, nameof(m_broadPhaseQuerySize), m_broadPhaseQuerySize);
             xs.WriteFloat(xe, nameof(m_contactRestingVelocity), m_contactRestingVelocity);

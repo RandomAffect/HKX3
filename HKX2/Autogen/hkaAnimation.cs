@@ -19,9 +19,9 @@ namespace HKX2
         public float m_duration { set; get; }
         public int m_numberOfTransformTracks { set; get; }
         public int m_numberOfFloatTracks { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkaAnimatedReferenceFrame? m_extractedMotion { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkaAnnotationTrack> m_annotationTracks { set; get; } = Array.Empty<hkaAnnotationTrack>();
 
         public override uint Signature { set; get; } = 0xa6fa7e88;
@@ -48,9 +48,9 @@ namespace HKX2
             s.WriteClassArray(bw, m_annotationTracks);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_type = xd.ReadFlag<AnimationType, int>(xe, nameof(m_type));
             m_duration = xd.ReadSingle(xe, nameof(m_duration));
             m_numberOfTransformTracks = xd.ReadInt32(xe, nameof(m_numberOfTransformTracks));
@@ -59,9 +59,9 @@ namespace HKX2
             m_annotationTracks = xd.ReadClassArray<hkaAnnotationTrack>(xe, nameof(m_annotationTracks));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteEnum<AnimationType, int>(xe, nameof(m_type), m_type);
             xs.WriteFloat(xe, nameof(m_duration), m_duration);
             xs.WriteNumber(xe, nameof(m_numberOfTransformTracks), m_numberOfTransformTracks);

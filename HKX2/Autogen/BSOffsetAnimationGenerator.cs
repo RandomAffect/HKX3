@@ -19,15 +19,15 @@ namespace HKX2
     // m_bOffsetValid m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 161 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BSOffsetAnimationGenerator : hkbGenerator, IEquatable<BSOffsetAnimationGenerator?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbGenerator? m_pDefaultGenerator { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbGenerator? m_pOffsetClipGenerator { set; get; }
         public float m_fOffsetVariable { set; get; }
         public float m_fOffsetRangeStart { set; get; }
         public float m_fOffsetRangeEnd { set; get; }
-        public IList<object> m_BoneOffsetA { set; get; } = Array.Empty<object>();
-        public IList<object> m_BoneIndexA { set; get; } = Array.Empty<object>();
+        private IList<object> m_BoneOffsetA { set; get; } = Array.Empty<object>();
+        private IList<object> m_BoneIndexA { set; get; } = Array.Empty<object>();
         private float m_fCurrentPercentage { set; get; }
         private uint m_iCurrentFrame { set; get; }
         private bool m_bZeroOffset { set; get; }
@@ -75,9 +75,9 @@ namespace HKX2
             bw.Position += 14;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_pDefaultGenerator = xd.ReadClassPointer<hkbGenerator>(xe, nameof(m_pDefaultGenerator));
             m_pOffsetClipGenerator = xd.ReadClassPointer<hkbGenerator>(xe, nameof(m_pOffsetClipGenerator));
             m_fOffsetVariable = xd.ReadSingle(xe, nameof(m_fOffsetVariable));
@@ -91,9 +91,9 @@ namespace HKX2
             m_bOffsetValid = xd.ReadBoolean(xe, nameof(m_bOffsetValid));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_pDefaultGenerator), m_pDefaultGenerator);
             xs.WriteClassPointer(xe, nameof(m_pOffsetClipGenerator), m_pOffsetClipGenerator);
             xs.WriteFloat(xe, nameof(m_fOffsetVariable), m_fOffsetVariable);

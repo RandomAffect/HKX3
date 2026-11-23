@@ -23,7 +23,7 @@ namespace HKX2
     // m_stage m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 141 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbGeneratorTransitionEffect : hkbTransitionEffect, IEquatable<hkbGeneratorTransitionEffect?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbGenerator? m_transitionGenerator { set; get; }
         public float m_blendInDuration { set; get; }
         public float m_blendOutDuration { set; get; }
@@ -89,9 +89,9 @@ namespace HKX2
             bw.Position += 2;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_transitionGenerator = xd.ReadClassPointer<hkbGenerator>(xe, nameof(m_transitionGenerator));
             m_blendInDuration = xd.ReadSingle(xe, nameof(m_blendInDuration));
             m_blendOutDuration = xd.ReadSingle(xe, nameof(m_blendOutDuration));
@@ -110,9 +110,9 @@ namespace HKX2
             m_stage = xd.ReadSByte(xe, nameof(m_stage));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_transitionGenerator), m_transitionGenerator);
             xs.WriteFloat(xe, nameof(m_blendInDuration), m_blendInDuration);
             xs.WriteFloat(xe, nameof(m_blendOutDuration), m_blendOutDuration);

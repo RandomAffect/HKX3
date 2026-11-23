@@ -22,12 +22,12 @@ namespace HKX2
             bw.WriteBytes(unk0);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             unk0 = xd.ReadHexBytes(xe, nameof(unk0), 1);
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteHexBytes(xe, nameof(unk0), unk0);
         }

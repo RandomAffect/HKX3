@@ -28,16 +28,16 @@ namespace HKX2
             s.WriteVoidPointer(bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_behaviorName = xd.ReadString(xe, nameof(m_behaviorName));
             xd.ReadEmptyPointer(xe, nameof(m_behavior));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteString(xe, nameof(m_behaviorName), m_behaviorName);
             xs.WriteEmptyPointer(xe, nameof(m_behavior));
         }

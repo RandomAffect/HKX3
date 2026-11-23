@@ -11,9 +11,9 @@ namespace HKX2
     // m_orderDirty m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 288 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpAabbPhantom : hkpPhantom, IEquatable<hkpAabbPhantom?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkAabb m_aabb { set; get; } = new();
-        public IList<object> m_overlappingCollidables { set; get; } = Array.Empty<object>();
+        private IList<object> m_overlappingCollidables { set; get; } = Array.Empty<object>();
         private bool m_orderDirty { set; get; }
 
         public override uint Signature { set; get; } = 0x2c5189dd;
@@ -36,17 +36,17 @@ namespace HKX2
             bw.Position += 15;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_aabb = xd.ReadClass<hkAabb>(xe, nameof(m_aabb));
             xd.ReadEmptyArray(xe, nameof(m_overlappingCollidables));
             m_orderDirty = xd.ReadBoolean(xe, nameof(m_orderDirty));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkAabb>(xe, nameof(m_aabb), m_aabb);
             xs.WriteEmptyArray(xe, nameof(m_overlappingCollidables));
             xs.WriteBoolean(xe, nameof(m_orderDirty), m_orderDirty);

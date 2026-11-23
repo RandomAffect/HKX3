@@ -10,7 +10,7 @@ namespace HKX2
     public partial class hkxAttribute : IHavokObject, IEquatable<hkxAttribute?>
     {
         public string m_name { set; get; } = "";
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkReferencedObject? m_value { set; get; }
 
         public virtual uint Signature { set; get; } = 0x7375cae3;
@@ -27,13 +27,13 @@ namespace HKX2
             s.WriteClassPointer(bw, m_value);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_name = xd.ReadString(xe, nameof(m_name));
             m_value = xd.ReadClassPointer<hkReferencedObject>(xe, nameof(m_value));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteClassPointer(xe, nameof(m_value), m_value);

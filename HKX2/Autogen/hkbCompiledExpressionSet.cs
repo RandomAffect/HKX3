@@ -12,7 +12,7 @@ namespace HKX2
     // m_numExpressions m_class:  Type.TYPE_INT8 Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkbCompiledExpressionSet : hkReferencedObject, IEquatable<hkbCompiledExpressionSet?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbCompiledExpressionSetToken> m_rpn { set; get; } = Array.Empty<hkbCompiledExpressionSetToken>();
         public IList<int> m_expressionToRpnIndex { set; get; } = Array.Empty<int>();
         public sbyte m_numExpressions { set; get; }
@@ -37,17 +37,17 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_rpn = xd.ReadClassArray<hkbCompiledExpressionSetToken>(xe, nameof(m_rpn));
             m_expressionToRpnIndex = xd.ReadInt32Array(xe, nameof(m_expressionToRpnIndex));
             m_numExpressions = xd.ReadSByte(xe, nameof(m_numExpressions));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_rpn), m_rpn);
             xs.WriteNumberArray(xe, nameof(m_expressionToRpnIndex), m_expressionToRpnIndex);
             xs.WriteNumber(xe, nameof(m_numExpressions), m_numExpressions);

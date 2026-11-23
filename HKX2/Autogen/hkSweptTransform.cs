@@ -39,7 +39,7 @@ namespace HKX2
             bw.WriteVector4(m_centerOfMassLocal);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_centerOfMass0 = xd.ReadVector4(xe, nameof(m_centerOfMass0));
             m_centerOfMass1 = xd.ReadVector4(xe, nameof(m_centerOfMass1));
@@ -48,7 +48,7 @@ namespace HKX2
             m_centerOfMassLocal = xd.ReadVector4(xe, nameof(m_centerOfMassLocal));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4(xe, nameof(m_centerOfMass0), m_centerOfMass0);
             xs.WriteVector4(xe, nameof(m_centerOfMass1), m_centerOfMass1);

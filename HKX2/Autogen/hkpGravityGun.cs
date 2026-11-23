@@ -17,7 +17,7 @@ namespace HKX2
     // m_capturedObjectsOffset m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
     public partial class hkpGravityGun : hkpFirstPersonGun, IEquatable<hkpGravityGun?>
     {
-        public IList<object> m_grabbedBodies { set; get; } = Array.Empty<object>();
+        private IList<object> m_grabbedBodies { set; get; } = Array.Empty<object>();
         public int m_maxNumObjectsPicked { set; get; }
         public float m_maxMassOfObjectPicked { set; get; }
         public float m_maxDistOfObjectPicked { set; get; }
@@ -56,9 +56,9 @@ namespace HKX2
             bw.WriteVector4(m_capturedObjectsOffset);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             xd.ReadEmptyArray(xe, nameof(m_grabbedBodies));
             m_maxNumObjectsPicked = xd.ReadInt32(xe, nameof(m_maxNumObjectsPicked));
             m_maxMassOfObjectPicked = xd.ReadSingle(xe, nameof(m_maxMassOfObjectPicked));
@@ -69,9 +69,9 @@ namespace HKX2
             m_capturedObjectsOffset = xd.ReadVector4(xe, nameof(m_capturedObjectsOffset));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteEmptyArray(xe, nameof(m_grabbedBodies));
             xs.WriteNumber(xe, nameof(m_maxNumObjectsPicked), m_maxNumObjectsPicked);
             xs.WriteFloat(xe, nameof(m_maxMassOfObjectPicked), m_maxMassOfObjectPicked);

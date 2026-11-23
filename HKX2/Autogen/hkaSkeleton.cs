@@ -19,12 +19,12 @@ namespace HKX2
     {
         public string m_name { set; get; } = "";
         public IList<short> m_parentIndices { set; get; } = Array.Empty<short>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkaBone> m_bones { set; get; } = Array.Empty<hkaBone>();
         public IList<Matrix4x4> m_referencePose { set; get; } = Array.Empty<Matrix4x4>();
         public IList<float> m_referenceFloats { set; get; } = Array.Empty<float>();
         public IList<string> m_floatSlots { set; get; } = Array.Empty<string>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkaSkeletonLocalFrameOnBone> m_localFrames { set; get; } = Array.Empty<hkaSkeletonLocalFrameOnBone>();
 
         public override uint Signature { set; get; } = 0x366e8220;
@@ -53,9 +53,9 @@ namespace HKX2
             s.WriteClassArray(bw, m_localFrames);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_name = xd.ReadString(xe, nameof(m_name));
             m_parentIndices = xd.ReadInt16Array(xe, nameof(m_parentIndices));
             m_bones = xd.ReadClassArray<hkaBone>(xe, nameof(m_bones));
@@ -65,9 +65,9 @@ namespace HKX2
             m_localFrames = xd.ReadClassArray<hkaSkeletonLocalFrameOnBone>(xe, nameof(m_localFrames));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteNumberArray(xe, nameof(m_parentIndices), m_parentIndices);
             xs.WriteClassArray(xe, nameof(m_bones), m_bones);

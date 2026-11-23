@@ -536,7 +536,7 @@ namespace HKX2
         /// \brief Validates relationships between the three sections of a supported packfile.
         internal static void ValidatePackFileSections(HKXHeader header, long sectionHeadersEnd, HKXClassNames classNames,
             HKXSection classSection, HKXSection typeSection, HKXSection dataSection,
-            Action<long, HkxIssueKind, string> report, Action<long, uint>? repairUInt32 = null)
+            Action<long, HKXIssueKind, string> report, Action<long, uint>? repairUInt32 = null)
         {
             classSection.ValidateTag("__classnames__");
             typeSection.ValidateTag("__types__");
@@ -598,7 +598,7 @@ namespace HKX2
             bool wrongSection = header.ContentsClassNameSectionIndex != root.DstSectionIndex;
             bool wrongOffset = header.ContentsClassNameSectionOffset != root.Dst;
             if (wrongSection || wrongOffset)
-                report(wrongSection ? 0x20 : 0x24, HkxIssueKind.Structure,
+                report(wrongSection ? 0x20 : 0x24, HKXIssueKind.Structure,
                     $"The HKX header's root class name reference differs from the root object's virtual fixup to section {root.DstSectionIndex}+0x{root.Dst:X}.");
             if (wrongSection)
                 repairUInt32?.Invoke(0x20, root.DstSectionIndex);

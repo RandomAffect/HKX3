@@ -17,7 +17,7 @@ namespace HKX2
     // m_doSubtractiveBlend m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 61 flags: FLAGS_NONE enum: 
     public partial class hkbBlenderGeneratorInternalState : hkReferencedObject, IEquatable<hkbBlenderGeneratorInternalState?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbBlenderGeneratorChildInternalState> m_childrenInternalStates { set; get; } = Array.Empty<hkbBlenderGeneratorChildInternalState>();
         public IList<short> m_sortedChildren { set; get; } = Array.Empty<short>();
         public float m_endIntervalWeight { set; get; }
@@ -57,9 +57,9 @@ namespace HKX2
             bw.Position += 2;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_childrenInternalStates = xd.ReadClassArray<hkbBlenderGeneratorChildInternalState>(xe, nameof(m_childrenInternalStates));
             m_sortedChildren = xd.ReadInt16Array(xe, nameof(m_sortedChildren));
             m_endIntervalWeight = xd.ReadSingle(xe, nameof(m_endIntervalWeight));
@@ -70,9 +70,9 @@ namespace HKX2
             m_doSubtractiveBlend = xd.ReadBoolean(xe, nameof(m_doSubtractiveBlend));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_childrenInternalStates), m_childrenInternalStates);
             xs.WriteNumberArray(xe, nameof(m_sortedChildren), m_sortedChildren);
             xs.WriteFloat(xe, nameof(m_endIntervalWeight), m_endIntervalWeight);

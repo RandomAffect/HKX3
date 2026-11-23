@@ -14,7 +14,7 @@ namespace HKX2
     public partial class hkbFootIkControlsModifierLeg : IHavokObject, IEquatable<hkbFootIkControlsModifierLeg?>
     {
         public Vector4 m_groundPosition { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_ungroundedEvent { set; get; } = new();
         public float m_verticalError { set; get; }
         public bool m_hitSomething { set; get; }
@@ -42,7 +42,7 @@ namespace HKX2
             bw.Position += 10;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_groundPosition = xd.ReadVector4(xe, nameof(m_groundPosition));
             m_ungroundedEvent = xd.ReadClass<hkbEventProperty>(xe, nameof(m_ungroundedEvent));
@@ -51,7 +51,7 @@ namespace HKX2
             m_isPlantedMS = xd.ReadBoolean(xe, nameof(m_isPlantedMS));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4(xe, nameof(m_groundPosition), m_groundPosition);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_ungroundedEvent), m_ungroundedEvent);

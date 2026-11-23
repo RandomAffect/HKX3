@@ -32,17 +32,17 @@ namespace HKX2
             s.WriteStringPointer(bw, m_string);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_int = xd.ReadInt32(xe, nameof(m_int));
             m_real = xd.ReadSingle(xe, nameof(m_real));
             m_string = xd.ReadString(xe, nameof(m_string));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_int), m_int);
             xs.WriteFloat(xe, nameof(m_real), m_real);
             xs.WriteString(xe, nameof(m_string), m_string);

@@ -51,9 +51,9 @@ namespace HKX2
             bw.Position += 15;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_rotationOut = xd.ReadQuaternion(xe, nameof(m_rotationOut));
             m_targetPosition = xd.ReadVector4(xe, nameof(m_targetPosition));
             m_currentPosition = xd.ReadVector4(xe, nameof(m_currentPosition));
@@ -63,9 +63,9 @@ namespace HKX2
             m_resultIsDelta = xd.ReadBoolean(xe, nameof(m_resultIsDelta));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteQuaternion(xe, nameof(m_rotationOut), m_rotationOut);
             xs.WriteVector4(xe, nameof(m_targetPosition), m_targetPosition);
             xs.WriteVector4(xe, nameof(m_currentPosition), m_currentPosition);

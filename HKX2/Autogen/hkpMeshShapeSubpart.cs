@@ -84,7 +84,7 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             xd.ReadEmptyPointer(xe, nameof(m_vertexBase));
             m_vertexStriding = xd.ReadInt32(xe, nameof(m_vertexStriding));
@@ -103,7 +103,7 @@ namespace HKX2
             m_triangleOffset = xd.ReadInt32(xe, nameof(m_triangleOffset));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteEmptyPointer(xe, nameof(m_vertexBase));
             xs.WriteNumber(xe, nameof(m_vertexStriding), m_vertexStriding);

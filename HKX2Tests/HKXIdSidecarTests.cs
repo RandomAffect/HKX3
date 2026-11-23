@@ -1,3 +1,4 @@
+using HKX2.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Buffers.Binary;
 using System.Text;
@@ -8,10 +9,10 @@ using System.Xml.Linq;
 namespace HKX2.Tests
 {
     [TestClass]
-    public class HkxIdSidecarTests
+    public class HKXIdSidecarTests
     {
         [TestMethod]
-        public void UpdateHkxIdSidecarKeepsUnchangedObjectsAfterTheirOffsetsMove()
+        public void UpdateHKXIdSidecarKeepsUnchangedObjectsAfterTheirOffsetsMove()
         {
             string directory = Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(directory);
@@ -20,15 +21,15 @@ namespace HKX2.Tests
                 string hkxPath = Path.Combine(directory, "revision.hkx");
                 string sidecarPath = hkxPath + ".ids.json";
                 var header = HKXHeader.SkyrimSE();
-                File.WriteAllBytes(hkxPath, Util.WriteHKX(CreateRoot("removed", "keep first", "keep second", "old data"), header));
-                Util.UpdateHkxIdSidecar(hkxPath);
+                File.WriteAllBytes(hkxPath, PackFileFixture.WriteHKX(CreateRoot("removed", "keep first", "keep second", "old data"), header));
+                Util.UpdateHKXIdSidecar(hkxPath);
 
-                var before = WriteXml(Util.ReadHKX(hkxPath));
+                var before = WriteXML(Util.ReadHKX(hkxPath));
                 var oldIds = FrameIds(before);
                 var oldOffsets = SidecarOffsets(sidecarPath);
 
-                File.WriteAllBytes(hkxPath, Util.WriteHKX(CreateRoot("keep second", "keep first", "added", "new data"), header));
-                Util.UpdateHkxIdSidecar(hkxPath);
+                File.WriteAllBytes(hkxPath, PackFileFixture.WriteHKX(CreateRoot("keep second", "keep first", "added", "new data"), header));
+                Util.UpdateHKXIdSidecar(hkxPath);
 
                 var after = ReadRevision(hkxPath, sidecarPath);
                 var currentIds = FrameIds(after);
@@ -52,7 +53,7 @@ namespace HKX2.Tests
         }
 
         [TestMethod]
-        public void UpdateHkxIdSidecarKeepsAStandaloneObjectThatIsStillInTheBinary()
+        public void UpdateHKXIdSidecarKeepsAStandaloneObjectThatIsStillInTheBinary()
         {
             string directory = Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(directory);
@@ -60,9 +61,9 @@ namespace HKX2.Tests
             {
                 string hkxPath = Path.Combine(directory, "orphan.hkx");
                 string sidecarPath = hkxPath + ".ids.json";
-                byte[] bytes = Util.WriteHKX(CreateRoot("detached"), HKXHeader.SkyrimSE());
+                byte[] bytes = PackFileFixture.WriteHKX(CreateRoot("detached"), HKXHeader.SkyrimSE());
                 File.WriteAllBytes(hkxPath, bytes);
-                Util.UpdateHkxIdSidecar(hkxPath);
+                Util.UpdateHKXIdSidecar(hkxPath);
                 string detachedId = FrameIds(ReadRevision(hkxPath, sidecarPath))["detached"];
                 uint detachedOffset = SidecarOffsets(sidecarPath)[detachedId];
 
@@ -75,7 +76,7 @@ namespace HKX2.Tests
                 // Remove the reference by padding the global fixup table. The two definitions stay in place.
                 bytes.AsSpan(dataStart + globalFixups, virtualFixups - globalFixups).Fill(0xFF);
                 File.WriteAllBytes(hkxPath, bytes);
-                Util.UpdateHkxIdSidecar(hkxPath);
+                Util.UpdateHKXIdSidecar(hkxPath);
 
                 var offsets = SidecarOffsets(sidecarPath);
                 Assert.AreEqual(2, offsets.Count);
@@ -90,7 +91,7 @@ namespace HKX2.Tests
         }
 
         [TestMethod]
-        public void UpdateHkxIdSidecarKeepsExactDuplicatesAndLeavesSidecarIntactOnAmbiguity()
+        public void UpdateHKXIdSidecarKeepsExactDuplicatesAndLeavesSidecarIntactOnAmbiguity()
         {
             string directory = Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(directory);
@@ -99,19 +100,19 @@ namespace HKX2.Tests
                 string hkxPath = Path.Combine(directory, "duplicates.hkx");
                 string sidecarPath = Path.Combine(directory, "objects.json");
                 var header = HKXHeader.SkyrimSE();
-                File.WriteAllBytes(hkxPath, Util.WriteHKX(CreateRoot("identical", "identical"), header));
-                Util.UpdateHkxIdSidecar(hkxPath, sidecarPath);
+                File.WriteAllBytes(hkxPath, PackFileFixture.WriteHKX(CreateRoot("identical", "identical"), header));
+                Util.UpdateHKXIdSidecar(hkxPath, sidecarPath);
 
                 var ids = Definitions(ReadRevision(hkxPath, sidecarPath)).Select(ObjectId).ToArray();
                 Assert.AreEqual(3, ids.Length);
                 Assert.AreEqual(3, ids.Distinct().Count());
-                Util.UpdateHkxIdSidecar(hkxPath, sidecarPath);
+                Util.UpdateHKXIdSidecar(hkxPath, sidecarPath);
                 CollectionAssert.AreEqual(ids, Definitions(ReadRevision(hkxPath, sidecarPath)).Select(ObjectId).ToArray());
                 byte[] savedSidecar = File.ReadAllBytes(sidecarPath);
 
-                File.WriteAllBytes(hkxPath, Util.WriteHKX(CreateRoot("identical"), header));
+                File.WriteAllBytes(hkxPath, PackFileFixture.WriteHKX(CreateRoot("identical"), header));
 
-                Assert.ThrowsException<InvalidDataException>(() => Util.UpdateHkxIdSidecar(hkxPath, sidecarPath));
+                Assert.ThrowsException<InvalidDataException>(() => Util.UpdateHKXIdSidecar(hkxPath, sidecarPath));
                 CollectionAssert.AreEqual(savedSidecar, File.ReadAllBytes(sidecarPath));
             }
             finally
@@ -121,7 +122,7 @@ namespace HKX2.Tests
         }
 
         [TestMethod]
-        public void UpdateHkxIdSidecarKeepsAnExistingIdWhenASecondOffsetGainsIdenticalData()
+        public void UpdateHKXIdSidecarKeepsAnExistingIdWhenASecondOffsetGainsIdenticalData()
         {
             string directory = Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(directory);
@@ -131,14 +132,14 @@ namespace HKX2.Tests
                 string sidecarPath = hkxPath + ".ids.json";
                 var header = HKXHeader.SkyrimSE();
                 var root = CreateRoot("identical", "different");
-                File.WriteAllBytes(hkxPath, Util.WriteHKX(root, header));
-                Util.UpdateHkxIdSidecar(hkxPath);
+                File.WriteAllBytes(hkxPath, PackFileFixture.WriteHKX(root, header));
+                Util.UpdateHKXIdSidecar(hkxPath);
 
                 var oldIds = FrameIds(ReadRevision(hkxPath, sidecarPath));
                 var oldOffsets = SidecarOffsets(sidecarPath);
                 ((hkSimpleLocalFrame)root.m_namedVariants[1]!.m_variant!).m_name = "identical";
-                File.WriteAllBytes(hkxPath, Util.WriteHKX(root, header));
-                Util.UpdateHkxIdSidecar(hkxPath);
+                File.WriteAllBytes(hkxPath, PackFileFixture.WriteHKX(root, header));
+                Util.UpdateHKXIdSidecar(hkxPath);
 
                 var currentOffsets = SidecarOffsets(sidecarPath);
                 CollectionAssert.AreEquivalent(oldOffsets.Values.ToArray(), currentOffsets.Values.ToArray());
@@ -153,7 +154,7 @@ namespace HKX2.Tests
         }
 
         [TestMethod]
-        public void UpdateHkxIdSidecarRejectsDuplicateUrisWithoutReplacingTheFile()
+        public void UpdateHKXIdSidecarRejectsDuplicateUrisWithoutReplacingTheFile()
         {
             string directory = Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(directory);
@@ -161,15 +162,15 @@ namespace HKX2.Tests
             {
                 string hkxPath = Path.Combine(directory, "repeated-id.hkx");
                 string sidecarPath = hkxPath + ".ids.json";
-                File.WriteAllBytes(hkxPath, Util.WriteHKX(CreateRoot("child"), HKXHeader.SkyrimSE()));
-                Util.UpdateHkxIdSidecar(hkxPath);
+                File.WriteAllBytes(hkxPath, PackFileFixture.WriteHKX(CreateRoot("child"), HKXHeader.SkyrimSE()));
+                Util.UpdateHKXIdSidecar(hkxPath);
                 var sidecar = JsonNode.Parse(File.ReadAllText(sidecarPath))!;
                 var objects = sidecar["objects"]!.AsArray();
                 objects[1]!["id"] = objects[0]!["id"]!.GetValue<string>();
                 string duplicatedSidecar = sidecar.ToJsonString();
                 File.WriteAllText(sidecarPath, duplicatedSidecar);
 
-                Assert.ThrowsException<InvalidDataException>(() => Util.UpdateHkxIdSidecar(hkxPath));
+                Assert.ThrowsException<InvalidDataException>(() => Util.UpdateHKXIdSidecar(hkxPath));
                 Assert.AreEqual(duplicatedSidecar, File.ReadAllText(sidecarPath));
             }
             finally
@@ -179,7 +180,7 @@ namespace HKX2.Tests
         }
 
         [TestMethod]
-        public void WriteHkxWithSidecarPreservesIdsOfReorderedIdenticalXmlObjects()
+        public void WriteHKXWithSidecarPreservesIdsOfReorderedIdenticalXMLObjects()
         {
             const string rootId = "urn:uuid:1feca9d4-abde-4d2b-ae38-a2e52cb17bdd";
             const string firstId = "urn:uuid:7957877d-de0e-4d59-b319-cef0afb07415";
@@ -202,7 +203,7 @@ namespace HKX2.Tests
                 </hkpackfile>
                 """;
             using var xml = new MemoryStream(Encoding.UTF8.GetBytes(input));
-            var packFile = Util.ReadXmlPackFile(xml, HKXHeader.SkyrimSE());
+            var packFile = Util.ReadXML(xml, HKXHeader.SkyrimSE());
             var root = (hkSimpleLocalFrame)packFile.Root;
             var first = root.m_children[0];
             var second = root.m_children[1];
@@ -222,7 +223,7 @@ namespace HKX2.Tests
             Assert.AreSame(reloadedRoot, ((hkSimpleLocalFrame)reloadedRoot.m_children[0]).m_parentFrame);
             Assert.AreSame(reloadedRoot, ((hkSimpleLocalFrame)reloadedRoot.m_children[1]).m_parentFrame);
 
-            var document = WriteXml(reloaded);
+            var document = WriteXML(reloaded);
             var definitions = Definitions(document);
             Assert.AreEqual(rootId, (string?)document.Root!.Attribute("toplevelobject"));
             CollectionAssert.AreEquivalent(new[] { rootId, firstId, secondId }, definitions.Select(ObjectId).ToArray());
@@ -245,13 +246,13 @@ namespace HKX2.Tests
         {
             using var hkx = File.OpenRead(hkxPath);
             using var sidecar = File.OpenRead(sidecarPath);
-            return WriteXml(Util.ReadHKX(hkx, sidecar));
+            return WriteXML(Util.ReadHKX(hkx, sidecar));
         }
 
-        private static XDocument WriteXml(PackFile packFile)
+        private static XDocument WriteXML(PackFile packFile)
         {
             using var xml = new MemoryStream();
-            Util.WriteXml(packFile, xml);
+            Util.WriteXML(packFile, xml);
             xml.Position = 0;
             return XDocument.Load(xml);
         }

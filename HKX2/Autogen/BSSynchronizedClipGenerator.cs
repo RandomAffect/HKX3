@@ -27,7 +27,7 @@ namespace HKX2
     // m_bAllCharactersAtMarks m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 300 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BSSynchronizedClipGenerator : hkbGenerator, IEquatable<BSSynchronizedClipGenerator?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbGenerator? m_pClipGenerator { set; get; }
         public string m_SyncAnimPrefix { set; get; } = "";
         public bool m_bSyncClipIgnoreMarkPlacement { set; get; }
@@ -110,9 +110,9 @@ namespace HKX2
             bw.Position += 3;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_pClipGenerator = xd.ReadClassPointer<hkbGenerator>(xe, nameof(m_pClipGenerator));
             m_SyncAnimPrefix = xd.ReadString(xe, nameof(m_SyncAnimPrefix));
             m_bSyncClipIgnoreMarkPlacement = xd.ReadBoolean(xe, nameof(m_bSyncClipIgnoreMarkPlacement));
@@ -134,9 +134,9 @@ namespace HKX2
             m_bAllCharactersAtMarks = xd.ReadBoolean(xe, nameof(m_bAllCharactersAtMarks));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_pClipGenerator), m_pClipGenerator);
             xs.WriteString(xe, nameof(m_SyncAnimPrefix), m_SyncAnimPrefix);
             xs.WriteBoolean(xe, nameof(m_bSyncClipIgnoreMarkPlacement), m_bSyncClipIgnoreMarkPlacement);

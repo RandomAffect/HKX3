@@ -14,9 +14,9 @@ namespace HKX2
     // m_revertBackVelocityOnBreak m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 65 flags: FLAGS_NONE enum: 
     public partial class hkpBreakableConstraintData : hkpConstraintData, IEquatable<hkpBreakableConstraintData?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpBridgeAtoms m_atoms { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpConstraintData? m_constraintData { set; get; }
         public ushort m_childRuntimeSize { set; get; }
         public ushort m_childNumSolverResults { set; get; }
@@ -52,9 +52,9 @@ namespace HKX2
             bw.Position += 6;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_atoms = xd.ReadClass<hkpBridgeAtoms>(xe, nameof(m_atoms));
             m_constraintData = xd.ReadClassPointer<hkpConstraintData>(xe, nameof(m_constraintData));
             m_childRuntimeSize = xd.ReadUInt16(xe, nameof(m_childRuntimeSize));
@@ -64,9 +64,9 @@ namespace HKX2
             m_revertBackVelocityOnBreak = xd.ReadBoolean(xe, nameof(m_revertBackVelocityOnBreak));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkpBridgeAtoms>(xe, nameof(m_atoms), m_atoms);
             xs.WriteClassPointer(xe, nameof(m_constraintData), m_constraintData);
             xs.WriteNumber(xe, nameof(m_childRuntimeSize), m_childRuntimeSize);

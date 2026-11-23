@@ -51,9 +51,9 @@ namespace HKX2
             bw.WriteVector4(m_extrusion);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_weldingInfo = xd.ReadUInt16(xe, nameof(m_weldingInfo));
             m_weldingType = xd.ReadFlag<WeldingType, byte>(xe, nameof(m_weldingType));
             m_isExtruded = xd.ReadByte(xe, nameof(m_isExtruded));
@@ -63,9 +63,9 @@ namespace HKX2
             m_extrusion = xd.ReadVector4(xe, nameof(m_extrusion));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_weldingInfo), m_weldingInfo);
             xs.WriteEnum<WeldingType, byte>(xe, nameof(m_weldingType), m_weldingType);
             xs.WriteNumber(xe, nameof(m_isExtruded), m_isExtruded);

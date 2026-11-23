@@ -46,9 +46,9 @@ namespace HKX2
             s.WriteUInt16Array(bw, m_materialIndices16);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_vertices = xd.ReadSingleArray(xe, nameof(m_vertices));
             m_indices16 = xd.ReadUInt16Array(xe, nameof(m_indices16));
             m_indices32 = xd.ReadUInt32Array(xe, nameof(m_indices32));
@@ -57,9 +57,9 @@ namespace HKX2
             m_materialIndices16 = xd.ReadUInt16Array(xe, nameof(m_materialIndices16));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloatArray(xe, nameof(m_vertices), m_vertices);
             xs.WriteNumberArray(xe, nameof(m_indices16), m_indices16);
             xs.WriteNumberArray(xe, nameof(m_indices32), m_indices32);

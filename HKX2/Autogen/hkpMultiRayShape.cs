@@ -11,7 +11,7 @@ namespace HKX2
     // m_rayPenetrationDistance m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkpMultiRayShape : hkpShape, IEquatable<hkpMultiRayShape?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkpMultiRayShapeRay> m_rays { set; get; } = Array.Empty<hkpMultiRayShapeRay>();
         public float m_rayPenetrationDistance { set; get; }
 
@@ -33,16 +33,16 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_rays = xd.ReadClassArray<hkpMultiRayShapeRay>(xe, nameof(m_rays));
             m_rayPenetrationDistance = xd.ReadSingle(xe, nameof(m_rayPenetrationDistance));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_rays), m_rays);
             xs.WriteFloat(xe, nameof(m_rayPenetrationDistance), m_rayPenetrationDistance);
         }

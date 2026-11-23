@@ -19,7 +19,7 @@ namespace HKX2
     {
         public Vector4 m_scaling { set; get; }
         public int m_numBitsForSubpartIndex { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkpMeshShapeSubpart> m_subparts { set; get; } = Array.Empty<hkpMeshShapeSubpart>();
         public IList<ushort> m_weldingInfo { set; get; } = Array.Empty<ushort>();
         public byte m_weldingType { set; get; }
@@ -58,9 +58,9 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_scaling = xd.ReadVector4(xe, nameof(m_scaling));
             m_numBitsForSubpartIndex = xd.ReadInt32(xe, nameof(m_numBitsForSubpartIndex));
             m_subparts = xd.ReadClassArray<hkpMeshShapeSubpart>(xe, nameof(m_subparts));
@@ -70,9 +70,9 @@ namespace HKX2
             m_pad = xd.ReadInt32CStyleArray(xe, nameof(m_pad), 3);
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_scaling), m_scaling);
             xs.WriteNumber(xe, nameof(m_numBitsForSubpartIndex), m_numBitsForSubpartIndex);
             xs.WriteClassArray(xe, nameof(m_subparts), m_subparts);

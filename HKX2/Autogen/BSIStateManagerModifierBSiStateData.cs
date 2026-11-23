@@ -10,7 +10,7 @@ namespace HKX2
     // m_iStateToSetAs m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 12 flags: FLAGS_NONE enum: 
     public partial class BSIStateManagerModifierBSiStateData : IHavokObject, IEquatable<BSIStateManagerModifierBSiStateData?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbGenerator? m_pStateMachine { set; get; }
         public int m_StateID { set; get; }
         public int m_iStateToSetAs { set; get; }
@@ -31,14 +31,14 @@ namespace HKX2
             bw.WriteInt32(m_iStateToSetAs);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_pStateMachine = xd.ReadClassPointer<hkbGenerator>(xe, nameof(m_pStateMachine));
             m_StateID = xd.ReadInt32(xe, nameof(m_StateID));
             m_iStateToSetAs = xd.ReadInt32(xe, nameof(m_iStateToSetAs));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClassPointer(xe, nameof(m_pStateMachine), m_pStateMachine);
             xs.WriteNumber(xe, nameof(m_StateID), m_StateID);

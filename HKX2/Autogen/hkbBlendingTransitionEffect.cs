@@ -27,7 +27,7 @@ namespace HKX2
         public sbyte m_blendCurve { set; get; }
         private object? m_fromGenerator { set; get; }
         private object? m_toGenerator { set; get; }
-        public IList<object> m_characterPoseAtBeginningOfTransition { set; get; } = Array.Empty<object>();
+        private IList<object> m_characterPoseAtBeginningOfTransition { set; get; } = Array.Empty<object>();
         private float m_timeRemaining { set; get; }
         private float m_timeInTransition { set; get; }
         private bool m_applySelfTransition { set; get; }
@@ -73,9 +73,9 @@ namespace HKX2
             bw.Position += 6;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_duration = xd.ReadSingle(xe, nameof(m_duration));
             m_toGeneratorStartTimeFraction = xd.ReadSingle(xe, nameof(m_toGeneratorStartTimeFraction));
             m_flags = xd.ReadFlag<FlagBits, ushort>(xe, nameof(m_flags));
@@ -90,9 +90,9 @@ namespace HKX2
             m_initializeCharacterPose = xd.ReadBoolean(xe, nameof(m_initializeCharacterPose));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_duration), m_duration);
             xs.WriteFloat(xe, nameof(m_toGeneratorStartTimeFraction), m_toGeneratorStartTimeFraction);
             xs.WriteFlag<FlagBits, ushort>(xe, nameof(m_flags), m_flags);

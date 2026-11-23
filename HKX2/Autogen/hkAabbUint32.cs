@@ -43,7 +43,7 @@ namespace HKX2
             bw.WriteByte(m_shapeKeyByte);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_min = xd.ReadUInt32CStyleArray(xe, nameof(m_min), 3);
             m_expansionMin = xd.ReadByteCStyleArray(xe, nameof(m_expansionMin), 3);
@@ -53,7 +53,7 @@ namespace HKX2
             m_shapeKeyByte = xd.ReadByte(xe, nameof(m_shapeKeyByte));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumberArray(xe, nameof(m_min), m_min);
             xs.WriteNumberArray(xe, nameof(m_expansionMin), m_expansionMin);

@@ -36,16 +36,16 @@ namespace HKX2
             if (s._header.PointerSize == 8) bw.Pad(8);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_memSizeAndFlags = xd.ReadUInt16(xe, nameof(m_memSizeAndFlags));
             m_referenceCount = xd.ReadInt16(xe, nameof(m_referenceCount));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_memSizeAndFlags), m_memSizeAndFlags);
             xs.WriteNumber(xe, nameof(m_referenceCount), m_referenceCount);
         }

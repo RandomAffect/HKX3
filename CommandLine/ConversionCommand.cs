@@ -25,7 +25,7 @@ internal static class ConversionCommand
     }
 
     /// \brief Checks one input file and prints counts, optionally preceded by individual findings.
-    internal static int RunCheck(string[] args, string command, Func<Stream, Action<HkxIssueKind, string>, bool> check)
+    internal static int RunCheck(string[] args, string command, Func<Stream, Action<HKXIssueKind, string>, bool> check)
     {
         string usage = $"Usage: {command} [--diagnostic] [--] FILE";
         if (args is ["-h"] or ["--help"])
@@ -46,7 +46,7 @@ internal static class ConversionCommand
         try
         {
             using var stream = File.OpenRead(input);
-            var counts = new int[Enum.GetValues<HkxIssueKind>().Length];
+            var counts = new int[Enum.GetValues<HKXIssueKind>().Length];
             int total = 0;
             bool complete = check(stream, (kind, detail) =>
             {
@@ -57,11 +57,11 @@ internal static class ConversionCommand
             });
 
             Console.WriteLine($"{input}: {total} problem(s){(complete ? "" : " (check incomplete)")}.");
-            Console.WriteLine($"  NaNs: {counts[(int)HkxIssueKind.NaN]}");
-            Console.WriteLine($"  Infinities: {counts[(int)HkxIssueKind.Infinity]}");
-            Console.WriteLine($"  Transform problems: {counts[(int)HkxIssueKind.Transform]}");
-            Console.WriteLine($"  String problems: {counts[(int)HkxIssueKind.String]}");
-            Console.WriteLine($"  Structural problems: {counts[(int)HkxIssueKind.Structure]}");
+            Console.WriteLine($"  NaNs: {counts[(int)HKXIssueKind.NaN]}");
+            Console.WriteLine($"  Infinities: {counts[(int)HKXIssueKind.Infinity]}");
+            Console.WriteLine($"  Transform problems: {counts[(int)HKXIssueKind.Transform]}");
+            Console.WriteLine($"  String problems: {counts[(int)HKXIssueKind.String]}");
+            Console.WriteLine($"  Structural problems: {counts[(int)HKXIssueKind.Structure]}");
             return total == 0 ? 0 : 1;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
@@ -233,7 +233,7 @@ internal static class ConversionCommand
     }
 
     /// \brief Publishes both staged files, restoring the previous sidecar if the HKX rename fails.
-    private static void PublishPair(string stagedHkx, string hkx, string stagedSidecar, string sidecar)
+    private static void PublishPair(string stagedHKX, string hkx, string stagedSidecar, string sidecar)
     {
         // Both writers stage independently, but only one may replace or roll back this pair.
         using var publicationLock = new FileStream(sidecar + ".lock", FileMode.CreateNew, FileAccess.Write, FileShare.None,
@@ -246,7 +246,7 @@ internal static class ConversionCommand
         {
             File.Move(stagedSidecar, sidecar);
             publishedSidecar = true;
-            File.Move(stagedHkx, hkx, overwrite: true);
+            File.Move(stagedHKX, hkx, overwrite: true);
         }
         catch (Exception error)
         {

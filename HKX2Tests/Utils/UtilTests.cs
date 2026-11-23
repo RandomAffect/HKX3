@@ -7,7 +7,7 @@ namespace HKX2Tests.Utils
     public class UtilTests
     {
         [TestMethod]
-        public void WriteXmlPathCreatesAndReplacesOnlyOnSuccess()
+        public void WriteXMLPathCreatesAndReplacesOnlyOnSuccess()
         {
             var directory = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
             try
@@ -17,16 +17,16 @@ namespace HKX2Tests.Utils
                 var header = HKXHeader.SkyrimSE();
                 var pack = new PackFile(header, root, new Dictionary<uint, IHavokObject>());
 
-                Util.WriteXml(pack, path);
-                Assert.AreEqual("original", ((hkSimpleLocalFrame)Util.ReadXmlPackFile(path, header).Root).m_name);
+                Util.WriteXML(pack, path);
+                Assert.AreEqual("original", ((hkSimpleLocalFrame)Util.ReadXML(path, header).Root).m_name);
 
                 root.m_name = "updated";
-                Util.WriteXml(pack, path);
-                Assert.AreEqual("updated", ((hkSimpleLocalFrame)Util.ReadXmlPackFile(path, header).Root).m_name);
+                Util.WriteXML(pack, path);
+                Assert.AreEqual("updated", ((hkSimpleLocalFrame)Util.ReadXML(path, header).Root).m_name);
                 byte[] published = File.ReadAllBytes(path);
 
                 root.m_name = "\0";
-                Assert.ThrowsException<ArgumentException>(() => Util.WriteXml(pack, path));
+                Assert.ThrowsException<ArgumentException>(() => Util.WriteXML(pack, path));
                 CollectionAssert.AreEqual(published, File.ReadAllBytes(path));
                 CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(directory.FullName));
             }

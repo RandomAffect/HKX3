@@ -18,14 +18,14 @@ namespace HKX2
     public partial class hkClass : IHavokObject, IEquatable<hkClass?>
     {
         public string m_name { set; get; } = "";
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkClass? m_parent { set; get; }
         public int m_objectSize { set; get; }
         public int m_numImplementedInterfaces { set; get; }
         public object? m_declaredEnums { set; get; }
         public object? m_declaredMembers { set; get; }
         private object? m_defaults { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         private hkCustomAttributes? m_attributes { set; get; }
         public uint m_flags { set; get; }
         public int m_describedVersion { set; get; }
@@ -60,7 +60,7 @@ namespace HKX2
             bw.WriteInt32(m_describedVersion);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_name = xd.ReadString(xe, nameof(m_name));
             m_parent = xd.ReadClassPointer<hkClass>(xe, nameof(m_parent));
@@ -74,7 +74,7 @@ namespace HKX2
             m_describedVersion = xd.ReadInt32(xe, nameof(m_describedVersion));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteClassPointer(xe, nameof(m_parent), m_parent);

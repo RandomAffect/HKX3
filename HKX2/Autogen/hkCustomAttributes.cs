@@ -22,12 +22,12 @@ namespace HKX2
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
         }

@@ -26,13 +26,13 @@ namespace HKX2
             s.WriteStringPointer(bw, m_externalId);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_memberName = xd.ReadString(xe, nameof(m_memberName));
             m_externalId = xd.ReadString(xe, nameof(m_externalId));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_memberName), m_memberName);
             xs.WriteString(xe, nameof(m_externalId), m_externalId);

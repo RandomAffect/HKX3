@@ -27,13 +27,13 @@ namespace HKX2
             bw.WriteVector4(m_end);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_start = xd.ReadVector4(xe, nameof(m_start));
             m_end = xd.ReadVector4(xe, nameof(m_end));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4(xe, nameof(m_start), m_start);
             xs.WriteVector4(xe, nameof(m_end), m_end);

@@ -34,7 +34,7 @@ namespace HKX2
             bw.WriteInt32(m_material);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_a = xd.ReadInt32(xe, nameof(m_a));
             m_b = xd.ReadInt32(xe, nameof(m_b));
@@ -42,7 +42,7 @@ namespace HKX2
             m_material = xd.ReadInt32(xe, nameof(m_material));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_a), m_a);
             xs.WriteNumber(xe, nameof(m_b), m_b);

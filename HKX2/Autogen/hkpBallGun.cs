@@ -53,9 +53,9 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_bulletRadius = xd.ReadSingle(xe, nameof(m_bulletRadius));
             m_bulletVelocity = xd.ReadSingle(xe, nameof(m_bulletVelocity));
             m_bulletMass = xd.ReadSingle(xe, nameof(m_bulletMass));
@@ -65,9 +65,9 @@ namespace HKX2
             xd.ReadEmptyPointer(xe, nameof(m_addedBodies));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_bulletRadius), m_bulletRadius);
             xs.WriteFloat(xe, nameof(m_bulletVelocity), m_bulletVelocity);
             xs.WriteFloat(xe, nameof(m_bulletMass), m_bulletMass);

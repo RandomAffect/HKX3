@@ -24,14 +24,14 @@ namespace HKX2
         public byte m_type { set; get; }
         public byte m_deactivationIntegrateCounter { set; get; }
         public ushort[] m_deactivationNumInactiveFrames = new ushort[2];
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkMotionState m_motionState { set; get; } = new();
         public Vector4 m_inertiaAndMassInv { set; get; }
         public Vector4 m_linearVelocity { set; get; }
         public Vector4 m_angularVelocity { set; get; }
         public Vector4[] m_deactivationRefPosition = new Vector4[2];
         public uint[] m_deactivationRefOrientation = new uint[2];
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpMaxSizeMotion? m_savedMotion { set; get; }
         public ushort m_savedQualityTypeIndex { set; get; }
         public Half m_gravityFactor { set; get; }
@@ -76,9 +76,9 @@ namespace HKX2
             bw.Position += 12;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_type = xd.ReadFlag<MotionType, byte>(xe, nameof(m_type));
             m_deactivationIntegrateCounter = xd.ReadByte(xe, nameof(m_deactivationIntegrateCounter));
             m_deactivationNumInactiveFrames = xd.ReadUInt16CStyleArray(xe, nameof(m_deactivationNumInactiveFrames), 2);
@@ -93,9 +93,9 @@ namespace HKX2
             m_gravityFactor = xd.ReadHalf(xe, nameof(m_gravityFactor));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteEnum<MotionType, byte>(xe, nameof(m_type), m_type);
             xs.WriteNumber(xe, nameof(m_deactivationIntegrateCounter), m_deactivationIntegrateCounter);
             xs.WriteNumberArray(xe, nameof(m_deactivationNumInactiveFrames), m_deactivationNumInactiveFrames);

@@ -97,8 +97,8 @@ namespace HKX2.Tests
             var root = new hkSimpleLocalFrame { m_children = children };
             var objectsByOffset = new Dictionary<uint, IHavokObject> { [0] = root, [128] = first, [256] = second };
             var packFile = new PackFile(HKXHeader.SkyrimSE(), root, objectsByOffset);
-            using var originalHkx = new MemoryStream();
-            Util.WriteHKX(packFile, originalHkx);
+            using var originalHKX = new MemoryStream();
+            Util.WriteHKX(packFile, originalHKX);
             var originalOrder = packFile.SortedObjects;
 
             root.m_children = new[] { second };
@@ -107,9 +107,9 @@ namespace HKX2.Tests
             CollectionAssert.AreEqual(new[] { root, first, second }, originalOrder.ToArray());
             root.m_children = children;
 
-            using var reattachedHkx = new MemoryStream();
-            Util.WriteHKX(packFile, reattachedHkx);
-            CollectionAssert.AreEqual(originalHkx.ToArray(), reattachedHkx.ToArray());
+            using var reattachedHKX = new MemoryStream();
+            Util.WriteHKX(packFile, reattachedHKX);
+            CollectionAssert.AreEqual(originalHKX.ToArray(), reattachedHKX.ToArray());
         }
     }
 }

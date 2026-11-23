@@ -36,7 +36,7 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             xd.ReadEmptyPointer(xe, nameof(m_util));
             m_capacity = xd.ReadUInt16(xe, nameof(m_capacity));
@@ -44,7 +44,7 @@ namespace HKX2
             m_userFilter = xd.ReadByte(xe, nameof(m_userFilter));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteEmptyPointer(xe, nameof(m_util));
             xs.WriteNumber(xe, nameof(m_capacity), m_capacity);

@@ -21,7 +21,7 @@ namespace HKX2
     public partial class hkbClipGeneratorInternalState : hkReferencedObject, IEquatable<hkbClipGeneratorInternalState?>
     {
         public Matrix4x4 m_extractedMotion { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbClipGeneratorEcho> m_echos { set; get; } = Array.Empty<hkbClipGeneratorEcho>();
         public float m_localTime { set; get; }
         public float m_time { set; get; }
@@ -66,9 +66,9 @@ namespace HKX2
             bw.Position += 9;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_extractedMotion = xd.ReadQSTransform(xe, nameof(m_extractedMotion));
             m_echos = xd.ReadClassArray<hkbClipGeneratorEcho>(xe, nameof(m_echos));
             m_localTime = xd.ReadSingle(xe, nameof(m_localTime));
@@ -81,9 +81,9 @@ namespace HKX2
             m_pingPongBackward = xd.ReadBoolean(xe, nameof(m_pingPongBackward));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteQSTransform(xe, nameof(m_extractedMotion), m_extractedMotion);
             xs.WriteClassArray(xe, nameof(m_echos), m_echos);
             xs.WriteFloat(xe, nameof(m_localTime), m_localTime);

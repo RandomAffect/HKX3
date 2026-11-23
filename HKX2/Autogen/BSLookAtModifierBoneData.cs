@@ -51,7 +51,7 @@ namespace HKX2
             bw.WriteVector4(m_currentFwdAxisLS);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_index = xd.ReadInt16(xe, nameof(m_index));
             m_fwdAxisLS = xd.ReadVector4(xe, nameof(m_fwdAxisLS));
@@ -62,7 +62,7 @@ namespace HKX2
             m_currentFwdAxisLS = xd.ReadVector4(xe, nameof(m_currentFwdAxisLS));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_index), m_index);
             xs.WriteVector4(xe, nameof(m_fwdAxisLS), m_fwdAxisLS);

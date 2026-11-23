@@ -64,7 +64,7 @@ namespace HKX2
             bw.Position += 3;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_memberPath = xd.ReadString(xe, nameof(m_memberPath));
             xd.ReadEmptyPointer(xe, nameof(m_memberClass));
@@ -79,7 +79,7 @@ namespace HKX2
             m_flags = xd.ReadSByte(xe, nameof(m_flags));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_memberPath), m_memberPath);
             xs.WriteEmptyPointer(xe, nameof(m_memberClass));

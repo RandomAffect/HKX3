@@ -66,7 +66,7 @@ namespace HKX2
             bw.WriteSingle(m_snapMaxAngularDistance);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_hierarchyGain = xd.ReadSingle(xe, nameof(m_hierarchyGain));
             m_velocityDamping = xd.ReadSingle(xe, nameof(m_velocityDamping));
@@ -82,7 +82,7 @@ namespace HKX2
             m_snapMaxAngularDistance = xd.ReadSingle(xe, nameof(m_snapMaxAngularDistance));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_hierarchyGain), m_hierarchyGain);
             xs.WriteFloat(xe, nameof(m_velocityDamping), m_velocityDamping);

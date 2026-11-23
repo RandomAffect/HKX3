@@ -79,7 +79,7 @@ namespace HKX2
             bw.Position += 11;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_dynamicFriction = xd.ReadSingle(xe, nameof(m_dynamicFriction));
             m_staticFriction = xd.ReadSingle(xe, nameof(m_staticFriction));
@@ -97,7 +97,7 @@ namespace HKX2
             m_refreshManifoldInCheckSupport = xd.ReadBoolean(xe, nameof(m_refreshManifoldInCheckSupport));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_dynamicFriction), m_dynamicFriction);
             xs.WriteFloat(xe, nameof(m_staticFriction), m_staticFriction);

@@ -30,16 +30,16 @@ namespace HKX2
             s.WriteSingleArray(bw, m_times);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_strings = xd.ReadStringArray(xe, nameof(m_strings));
             m_times = xd.ReadSingleArray(xe, nameof(m_times));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteStringArray(xe, nameof(m_strings), m_strings);
             xs.WriteFloatArray(xe, nameof(m_times), m_times);
         }

@@ -24,23 +24,23 @@ namespace HKX2
     // m_numFloatSlots m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 174 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbCharacterData : hkReferencedObject, IEquatable<hkbCharacterData?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbCharacterDataCharacterControllerInfo m_characterControllerInfo { set; get; } = new();
         public Vector4 m_modelUpMS { set; get; }
         public Vector4 m_modelForwardMS { set; get; }
         public Vector4 m_modelRightMS { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbVariableInfo> m_characterPropertyInfos { set; get; } = Array.Empty<hkbVariableInfo>();
         public IList<int> m_numBonesPerLod { set; get; } = Array.Empty<int>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbVariableValueSet? m_characterPropertyValues { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbFootIkDriverInfo? m_footIkDriverInfo { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbHandIkDriverInfo? m_handIkDriverInfo { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbCharacterStringData? m_stringData { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbMirroredSkeletonInfo? m_mirroredSkeletonInfo { set; get; }
         public float m_scale { set; get; }
         private short m_numHands { set; get; }
@@ -88,9 +88,9 @@ namespace HKX2
             bw.WriteInt16(m_numFloatSlots);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_characterControllerInfo = xd.ReadClass<hkbCharacterDataCharacterControllerInfo>(xe, nameof(m_characterControllerInfo));
             m_modelUpMS = xd.ReadVector4(xe, nameof(m_modelUpMS));
             m_modelForwardMS = xd.ReadVector4(xe, nameof(m_modelForwardMS));
@@ -107,9 +107,9 @@ namespace HKX2
             m_numFloatSlots = xd.ReadInt16(xe, nameof(m_numFloatSlots));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkbCharacterDataCharacterControllerInfo>(xe, nameof(m_characterControllerInfo), m_characterControllerInfo);
             xs.WriteVector4(xe, nameof(m_modelUpMS), m_modelUpMS);
             xs.WriteVector4(xe, nameof(m_modelForwardMS), m_modelForwardMS);

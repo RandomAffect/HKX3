@@ -21,7 +21,7 @@ namespace HKX2
         public string m_instanceName { set; get; } = "";
         public string m_templateName { set; get; } = "";
         public string m_fullPathToProject { set; get; } = "";
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkaSkeleton? m_skeleton { set; get; }
         public Matrix4x4 m_worldFromModel { set; get; }
         public IList<Matrix4x4> m_poseModelSpace { set; get; } = Array.Empty<Matrix4x4>();
@@ -54,9 +54,9 @@ namespace HKX2
             s.WriteQSTransformArray(bw, m_poseModelSpace);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_characterId = xd.ReadUInt64(xe, nameof(m_characterId));
             m_instanceName = xd.ReadString(xe, nameof(m_instanceName));
             m_templateName = xd.ReadString(xe, nameof(m_templateName));
@@ -66,9 +66,9 @@ namespace HKX2
             m_poseModelSpace = xd.ReadQSTransformArray(xe, nameof(m_poseModelSpace));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_characterId), m_characterId);
             xs.WriteString(xe, nameof(m_instanceName), m_instanceName);
             xs.WriteString(xe, nameof(m_templateName), m_templateName);

@@ -12,7 +12,7 @@ namespace HKX2
     public partial class hkRootLevelContainer : IHavokObject, IEquatable<hkRootLevelContainer?>
     {
 
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkRootLevelContainerNamedVariant?> m_namedVariants { get; set; } = Array.Empty<hkRootLevelContainerNamedVariant?>();
 
         public uint Signature { set; get; } = 0x2772c11e;
@@ -27,12 +27,12 @@ namespace HKX2
             s.WriteClassArray(bw, m_namedVariants);
         }
 
-        public void ReadXml(XmlDeserializer xd, XElement xe)
+        public void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_namedVariants = xd.ReadClassArray<hkRootLevelContainerNamedVariant>(xe, nameof(m_namedVariants));
         }
 
-        public void WriteXml(XmlSerializer xs, XElement xe)
+        public void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClassArray(xe, nameof(m_namedVariants), m_namedVariants);
         }

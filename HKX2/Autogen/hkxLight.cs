@@ -45,9 +45,9 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_type = xd.ReadFlag<LightType, sbyte>(xe, nameof(m_type));
             m_position = xd.ReadVector4(xe, nameof(m_position));
             m_direction = xd.ReadVector4(xe, nameof(m_direction));
@@ -55,9 +55,9 @@ namespace HKX2
             m_angle = xd.ReadSingle(xe, nameof(m_angle));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteEnum<LightType, sbyte>(xe, nameof(m_type), m_type);
             xs.WriteVector4(xe, nameof(m_position), m_position);
             xs.WriteVector4(xe, nameof(m_direction), m_direction);

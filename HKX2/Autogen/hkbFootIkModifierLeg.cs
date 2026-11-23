@@ -31,7 +31,7 @@ namespace HKX2
         private Quaternion m_prevAnkleRotLS { set; get; }
         public Vector4 m_kneeAxisLS { set; get; }
         public Vector4 m_footEndLS { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_ungroundedEvent { set; get; } = new();
         public float m_footPlantedAnkleHeightMS { set; get; }
         public float m_footRaisedAnkleHeightMS { set; get; }
@@ -98,7 +98,7 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_originalAnkleTransformMS = xd.ReadQSTransform(xe, nameof(m_originalAnkleTransformMS));
             m_prevAnkleRotLS = xd.ReadQuaternion(xe, nameof(m_prevAnkleRotLS));
@@ -121,7 +121,7 @@ namespace HKX2
             m_isOriginalAnkleTransformMSSet = xd.ReadBoolean(xe, nameof(m_isOriginalAnkleTransformMSSet));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteQSTransform(xe, nameof(m_originalAnkleTransformMS), m_originalAnkleTransformMS);
             xs.WriteQuaternion(xe, nameof(m_prevAnkleRotLS), m_prevAnkleRotLS);

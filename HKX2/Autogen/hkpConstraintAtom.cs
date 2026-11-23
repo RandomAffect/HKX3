@@ -22,12 +22,12 @@ namespace HKX2
             bw.WriteUInt16(m_type);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_type = xd.ReadFlag<AtomType, ushort>(xe, nameof(m_type));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteEnum<AtomType, ushort>(xe, nameof(m_type), m_type);
         }

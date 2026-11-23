@@ -16,7 +16,7 @@ namespace HKX2
     // m_enabledChildren m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 8 offset: 112 flags: FLAGS_NONE enum: 
     public partial class hkpListShape : hkpShapeCollection, IEquatable<hkpListShape?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkpListShapeChildInfo> m_childInfo { set; get; } = Array.Empty<hkpListShapeChildInfo>();
         public ushort m_flags { set; get; }
         public ushort m_numDisabledChildren { set; get; }
@@ -50,9 +50,9 @@ namespace HKX2
             s.WriteUInt32CStyleArray(bw, m_enabledChildren);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_childInfo = xd.ReadClassArray<hkpListShapeChildInfo>(xe, nameof(m_childInfo));
             m_flags = xd.ReadUInt16(xe, nameof(m_flags));
             m_numDisabledChildren = xd.ReadUInt16(xe, nameof(m_numDisabledChildren));
@@ -61,9 +61,9 @@ namespace HKX2
             m_enabledChildren = xd.ReadUInt32CStyleArray(xe, nameof(m_enabledChildren), 8);
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_childInfo), m_childInfo);
             xs.WriteNumber(xe, nameof(m_flags), m_flags);
             xs.WriteNumber(xe, nameof(m_numDisabledChildren), m_numDisabledChildren);

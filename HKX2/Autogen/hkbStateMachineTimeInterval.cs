@@ -34,7 +34,7 @@ namespace HKX2
             bw.WriteSingle(m_exitTime);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_enterEventId = xd.ReadInt32(xe, nameof(m_enterEventId));
             m_exitEventId = xd.ReadInt32(xe, nameof(m_exitEventId));
@@ -42,7 +42,7 @@ namespace HKX2
             m_exitTime = xd.ReadSingle(xe, nameof(m_exitTime));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_enterEventId), m_enterEventId);
             xs.WriteNumber(xe, nameof(m_exitEventId), m_exitEventId);

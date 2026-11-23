@@ -34,7 +34,7 @@ namespace HKX2
             bw.WriteInt32(m_numSolverElemTemps);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_maxSizeOfSchema = xd.ReadInt32(xe, nameof(m_maxSizeOfSchema));
             m_sizeOfSchemas = xd.ReadInt32(xe, nameof(m_sizeOfSchemas));
@@ -42,7 +42,7 @@ namespace HKX2
             m_numSolverElemTemps = xd.ReadInt32(xe, nameof(m_numSolverElemTemps));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_maxSizeOfSchema), m_maxSizeOfSchema);
             xs.WriteNumber(xe, nameof(m_sizeOfSchemas), m_sizeOfSchemas);

@@ -11,7 +11,7 @@ using System.Xml.Linq;
 
 namespace HKX2
 {
-    public class XmlDeserializer
+    public class XMLDeserializer
     {
         public XDocument _xdoc;
         // store deserialized
@@ -152,7 +152,7 @@ namespace HKX2
             var hksection = packfile?.Elements("hksection").FirstOrDefault(section => (string?)section.Attribute("name") == "__data__")
                 ?? packfile?.Element("hksection");
             if (hksection is null)
-                throw new Exception("Xml missing hkpackfile and hksection tag");
+                throw new Exception("XML missing hkpackfile and hksection tag");
 
             // collect nodes
             foreach (var item in hksection.Elements("hkobject"))
@@ -180,7 +180,7 @@ namespace HKX2
 
             var instance = (T)ConstructVirtualClass<T>(definition);
             _objectsNameMap.Add(refName, instance);
-            instance.ReadXml(this, definition);
+            instance.ReadXML(this, definition);
             return instance;
         }
 
@@ -244,11 +244,11 @@ namespace HKX2
                 var marker = comment.Value.AsSpan().Trim();
                 if (marker.Length > fieldName.Length && marker.StartsWith(fieldName, StringComparison.Ordinal)
                     && char.IsWhiteSpace(marker[fieldName.Length])
-                    && marker[fieldName.Length..].Trim().SequenceEqual(XmlSerializer.SerializeIgnoredFlag))
+                    && marker[fieldName.Length..].Trim().SequenceEqual(XMLSerializer.SerializeIgnoredFlag))
                     return;
             }
 
-            throw new InvalidDataException($"Ignored XML field '{fieldName}' requires a {XmlSerializer.SerializeIgnoredFlag} marker. Line {((IXmlLineInfo)parameter).LineNumber}.");
+            throw new InvalidDataException($"Ignored XML field '{fieldName}' requires a {XMLSerializer.SerializeIgnoredFlag} marker. Line {((IXmlLineInfo)parameter).LineNumber}.");
         }
 
         public T ReadClass<T>(XElement element, string name) where T : IHavokObject, new()
@@ -258,7 +258,7 @@ namespace HKX2
             var ret = new T();
             if (ele != null)
             {
-                ret.ReadXml(this, ele);
+                ret.ReadXML(this, ele);
             }
 
             return ret;
@@ -280,7 +280,7 @@ namespace HKX2
             foreach (var e in eles.Elements("hkobject"))
             {
                 var cls = new T();
-                cls.ReadXml(this, e);
+                cls.ReadXML(this, e);
                 result.Add(cls);
             }
             return result;
@@ -300,7 +300,7 @@ namespace HKX2
             foreach (var (value, i) in eles.Elements("hkobject").Select((v, i) => (v, i)))
             {
                 var cls = new T();
-                cls.ReadXml(this, value);
+                cls.ReadXML(this, value);
                 arr[i] = cls;
             }
             return arr;
@@ -369,11 +369,11 @@ namespace HKX2
         private static string? ReadStringValue(XElement element, bool allowLegacyMarker)
         {
             string text = element.Value;
-            return (string?)element.Attribute(XmlSerializer.NullStringAttribute) switch
+            return (string?)element.Attribute(XMLSerializer.NullStringAttribute) switch
             {
                 "true" when text.Length == 0 && !element.HasElements => null,
                 "false" => text,
-                null when allowLegacyMarker && text == XmlSerializer.LegacyNullString => null,
+                null when allowLegacyMarker && text == XMLSerializer.LegacyNullString => null,
                 null => text,
                 _ => throw new FormatException($"Invalid null string marker or content at line {((IXmlLineInfo)element).LineNumber}.")
             };
@@ -599,7 +599,7 @@ namespace HKX2
         private static T ReadMatrixWComponents<T>(XElement parameter, T matrices, bool hasRotationW,
             bool includeTranslationW = false) where T : IList<Matrix4x4>
         {
-            if (parameter.Attribute(XmlSerializer.MatrixWComponentsAttribute) is not { } attribute)
+            if (parameter.Attribute(XMLSerializer.MatrixWComponentsAttribute) is not { } attribute)
                 return matrices;
 
             var components = Normalize(attribute.Value).Select(ParseSingle).ToArray();

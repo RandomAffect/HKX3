@@ -60,9 +60,9 @@ namespace HKX2
             s.WriteStringPointer(bw, m_nodeName);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_invert = xd.ReadBoolean(xe, nameof(m_invert));
             m_transformPositionX = xd.ReadBoolean(xe, nameof(m_transformPositionX));
             m_transformPositionY = xd.ReadBoolean(xe, nameof(m_transformPositionY));
@@ -74,9 +74,9 @@ namespace HKX2
             m_nodeName = xd.ReadString(xe, nameof(m_nodeName));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_invert), m_invert);
             xs.WriteBoolean(xe, nameof(m_transformPositionX), m_transformPositionX);
             xs.WriteBoolean(xe, nameof(m_transformPositionY), m_transformPositionY);

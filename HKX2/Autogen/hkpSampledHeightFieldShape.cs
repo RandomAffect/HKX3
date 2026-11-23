@@ -59,9 +59,9 @@ namespace HKX2
             bw.WriteVector4(m_extents);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_xRes = xd.ReadInt32(xe, nameof(m_xRes));
             m_zRes = xd.ReadInt32(xe, nameof(m_zRes));
             m_heightCenter = xd.ReadSingle(xe, nameof(m_heightCenter));
@@ -73,9 +73,9 @@ namespace HKX2
             m_extents = xd.ReadVector4(xe, nameof(m_extents));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_xRes), m_xRes);
             xs.WriteNumber(xe, nameof(m_zRes), m_zRes);
             xs.WriteFloat(xe, nameof(m_heightCenter), m_heightCenter);

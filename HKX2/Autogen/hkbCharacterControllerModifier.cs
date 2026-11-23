@@ -19,7 +19,7 @@ namespace HKX2
     // m_isInitialVelocityAdded m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 164 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbCharacterControllerModifier : hkbModifier, IEquatable<hkbCharacterControllerModifier?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbCharacterControllerControlData m_controlData { set; get; } = new();
         public Vector4 m_initialVelocity { set; get; }
         public sbyte m_initialVelocityCoordinates { set; get; }
@@ -70,9 +70,9 @@ namespace HKX2
             bw.Position += 11;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_controlData = xd.ReadClass<hkbCharacterControllerControlData>(xe, nameof(m_controlData));
             m_initialVelocity = xd.ReadVector4(xe, nameof(m_initialVelocity));
             m_initialVelocityCoordinates = xd.ReadFlag<InitialVelocityCoordinates, sbyte>(xe, nameof(m_initialVelocityCoordinates));
@@ -86,9 +86,9 @@ namespace HKX2
             m_isInitialVelocityAdded = xd.ReadBoolean(xe, nameof(m_isInitialVelocityAdded));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkbCharacterControllerControlData>(xe, nameof(m_controlData), m_controlData);
             xs.WriteVector4(xe, nameof(m_initialVelocity), m_initialVelocity);
             xs.WriteEnum<InitialVelocityCoordinates, sbyte>(xe, nameof(m_initialVelocityCoordinates), m_initialVelocityCoordinates);

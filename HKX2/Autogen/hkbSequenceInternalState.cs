@@ -48,9 +48,9 @@ namespace HKX2
             bw.Position += 3;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_nextSampleEvents = xd.ReadInt32Array(xe, nameof(m_nextSampleEvents));
             m_nextSampleReals = xd.ReadInt32Array(xe, nameof(m_nextSampleReals));
             m_nextSampleBools = xd.ReadInt32Array(xe, nameof(m_nextSampleBools));
@@ -59,9 +59,9 @@ namespace HKX2
             m_isEnabled = xd.ReadBoolean(xe, nameof(m_isEnabled));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumberArray(xe, nameof(m_nextSampleEvents), m_nextSampleEvents);
             xs.WriteNumberArray(xe, nameof(m_nextSampleReals), m_nextSampleReals);
             xs.WriteNumberArray(xe, nameof(m_nextSampleBools), m_nextSampleBools);

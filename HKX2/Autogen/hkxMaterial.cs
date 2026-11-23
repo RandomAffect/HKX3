@@ -20,17 +20,17 @@ namespace HKX2
     public partial class hkxMaterial : hkxAttributeHolder, IEquatable<hkxMaterial?>
     {
         public string m_name { set; get; } = "";
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkxMaterialTextureStage> m_stages { set; get; } = Array.Empty<hkxMaterialTextureStage>();
         public Vector4 m_diffuseColor { set; get; }
         public Vector4 m_ambientColor { set; get; }
         public Vector4 m_specularColor { set; get; }
         public Vector4 m_emissiveColor { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkxMaterial> m_subMaterials { set; get; } = Array.Empty<hkxMaterial>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkReferencedObject? m_extraData { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkxMaterialProperty> m_properties { set; get; } = Array.Empty<hkxMaterialProperty>();
 
         public override uint Signature { set; get; } = 0x2954537a;
@@ -67,9 +67,9 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_name = xd.ReadString(xe, nameof(m_name));
             m_stages = xd.ReadClassArray<hkxMaterialTextureStage>(xe, nameof(m_stages));
             m_diffuseColor = xd.ReadVector4(xe, nameof(m_diffuseColor));
@@ -81,9 +81,9 @@ namespace HKX2
             m_properties = xd.ReadClassArray<hkxMaterialProperty>(xe, nameof(m_properties));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteClassArray(xe, nameof(m_stages), m_stages);
             xs.WriteVector4(xe, nameof(m_diffuseColor), m_diffuseColor);

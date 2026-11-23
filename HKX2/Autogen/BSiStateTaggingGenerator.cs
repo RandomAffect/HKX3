@@ -10,7 +10,7 @@ namespace HKX2
     // m_iPriority m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 92 flags: FLAGS_NONE enum: 
     public partial class BSiStateTaggingGenerator : hkbGenerator, IEquatable<BSiStateTaggingGenerator?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbGenerator? m_pDefaultGenerator { set; get; }
         public int m_iStateToSetAs { set; get; }
         public int m_iPriority { set; get; }
@@ -35,17 +35,17 @@ namespace HKX2
             bw.WriteInt32(m_iPriority);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_pDefaultGenerator = xd.ReadClassPointer<hkbGenerator>(xe, nameof(m_pDefaultGenerator));
             m_iStateToSetAs = xd.ReadInt32(xe, nameof(m_iStateToSetAs));
             m_iPriority = xd.ReadInt32(xe, nameof(m_iPriority));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_pDefaultGenerator), m_pDefaultGenerator);
             xs.WriteNumber(xe, nameof(m_iStateToSetAs), m_iStateToSetAs);
             xs.WriteNumber(xe, nameof(m_iPriority), m_iPriority);

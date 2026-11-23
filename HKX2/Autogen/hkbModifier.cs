@@ -30,16 +30,16 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_enable = xd.ReadBoolean(xe, nameof(m_enable));
             m_padModifier = xd.ReadBooleanCStyleArray(xe, nameof(m_padModifier), 3);
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_enable), m_enable);
             xs.WriteBooleanArray(xe, nameof(m_padModifier), m_padModifier);
         }

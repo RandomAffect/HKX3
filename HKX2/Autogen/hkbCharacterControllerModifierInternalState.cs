@@ -39,18 +39,18 @@ namespace HKX2
             bw.Position += 10;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_gravity = xd.ReadVector4(xe, nameof(m_gravity));
             m_timestep = xd.ReadSingle(xe, nameof(m_timestep));
             m_isInitialVelocityAdded = xd.ReadBoolean(xe, nameof(m_isInitialVelocityAdded));
             m_isTouchingGround = xd.ReadBoolean(xe, nameof(m_isTouchingGround));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_gravity), m_gravity);
             xs.WriteFloat(xe, nameof(m_timestep), m_timestep);
             xs.WriteBoolean(xe, nameof(m_isInitialVelocityAdded), m_isInitialVelocityAdded);

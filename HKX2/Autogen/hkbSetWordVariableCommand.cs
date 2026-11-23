@@ -17,7 +17,7 @@ namespace HKX2
         public Vector4 m_quadValue { set; get; }
         public ulong m_characterId { set; get; }
         public int m_variableId { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbVariableValue m_value { set; get; } = new();
         public byte m_type { set; get; }
         public bool m_global { set; get; }
@@ -48,9 +48,9 @@ namespace HKX2
             bw.Position += 14;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_quadValue = xd.ReadVector4(xe, nameof(m_quadValue));
             m_characterId = xd.ReadUInt64(xe, nameof(m_characterId));
             m_variableId = xd.ReadInt32(xe, nameof(m_variableId));
@@ -59,9 +59,9 @@ namespace HKX2
             m_global = xd.ReadBoolean(xe, nameof(m_global));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_quadValue), m_quadValue);
             xs.WriteNumber(xe, nameof(m_characterId), m_characterId);
             xs.WriteNumber(xe, nameof(m_variableId), m_variableId);

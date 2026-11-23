@@ -32,10 +32,10 @@ namespace HKX2
         public short m_indexOfSyncMasterChild { set; get; }
         public short m_flags { set; get; }
         public bool m_subtractLastChild { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkbBlenderGeneratorChild> m_children { set; get; } = Array.Empty<hkbBlenderGeneratorChild>();
-        public IList<object> m_childrenInternalStates { set; get; } = Array.Empty<object>();
-        public IList<object> m_sortedChildren { set; get; } = Array.Empty<object>();
+        private IList<object> m_childrenInternalStates { set; get; } = Array.Empty<object>();
+        private IList<object> m_sortedChildren { set; get; } = Array.Empty<object>();
         private float m_endIntervalWeight { set; get; }
         private int m_numActiveChildren { set; get; }
         private short m_beginIntervalIndex { set; get; }
@@ -91,9 +91,9 @@ namespace HKX2
             bw.Position += 2;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_referencePoseWeightThreshold = xd.ReadSingle(xe, nameof(m_referencePoseWeightThreshold));
             m_blendParameter = xd.ReadSingle(xe, nameof(m_blendParameter));
             m_minCyclicBlendParameter = xd.ReadSingle(xe, nameof(m_minCyclicBlendParameter));
@@ -112,9 +112,9 @@ namespace HKX2
             m_doSubtractiveBlend = xd.ReadBoolean(xe, nameof(m_doSubtractiveBlend));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_referencePoseWeightThreshold), m_referencePoseWeightThreshold);
             xs.WriteFloat(xe, nameof(m_blendParameter), m_blendParameter);
             xs.WriteFloat(xe, nameof(m_minCyclicBlendParameter), m_minCyclicBlendParameter);

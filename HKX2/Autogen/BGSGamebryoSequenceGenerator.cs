@@ -18,7 +18,7 @@ namespace HKX2
         public string m_pSequence { set; get; } = "";
         public sbyte m_eBlendModeFunction { set; get; }
         public float m_fPercent { set; get; }
-        public IList<object> m_events { set; get; } = Array.Empty<object>();
+        private IList<object> m_events { set; get; } = Array.Empty<object>();
         private float m_fTime { set; get; }
         private bool m_bDelayedActivate { set; get; }
         private bool m_bLooping { set; get; }
@@ -53,9 +53,9 @@ namespace HKX2
             bw.Position += 2;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_pSequence = xd.ReadString(xe, nameof(m_pSequence));
             m_eBlendModeFunction = xd.ReadFlag<BlendModeFunction, sbyte>(xe, nameof(m_eBlendModeFunction));
             m_fPercent = xd.ReadSingle(xe, nameof(m_fPercent));
@@ -65,9 +65,9 @@ namespace HKX2
             m_bLooping = xd.ReadBoolean(xe, nameof(m_bLooping));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteString(xe, nameof(m_pSequence), m_pSequence);
             xs.WriteEnum<BlendModeFunction, sbyte>(xe, nameof(m_eBlendModeFunction), m_eBlendModeFunction);
             xs.WriteFloat(xe, nameof(m_fPercent), m_fPercent);

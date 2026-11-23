@@ -25,15 +25,15 @@ namespace HKX2
             s.WriteTransform(bw, m_transform);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_transform = xd.ReadTransform(xe, nameof(m_transform));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteTransform(xe, nameof(m_transform), m_transform);
         }
 

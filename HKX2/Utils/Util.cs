@@ -42,7 +42,7 @@ namespace HKX2
         /// The input stream stays open.
         /// \returns True if the check finished scanning the supported data, including when it found problems.
         /// Returns false with a structural finding if the reader cannot continue.
-        public static bool CheckHKX(Stream input, Action<HkxIssueKind, string> report)
+        public static bool CheckHKX(Stream input, Action<HKXIssueKind, string> report)
         {
             ArgumentNullException.ThrowIfNull(input);
             ArgumentNullException.ThrowIfNull(report);
@@ -57,7 +57,7 @@ namespace HKX2
             catch (Exception error) when (error is InvalidDataException or EndOfStreamException or NotSupportedException
                 or NotImplementedException)
             {
-                report(HkxIssueKind.Structure, error.Message);
+                report(HKXIssueKind.Structure, error.Message);
                 return false;
             }
         }
@@ -68,13 +68,13 @@ namespace HKX2
             if (sidecar is null)
                 return ReadHKX(stream);
 
-            var (pack, hash) = HkxIdSidecar.ReadSnapshot(stream);
-            HkxIdSidecar.Apply(pack, hash, sidecar);
+            var (pack, hash) = HKXIdSidecar.ReadSnapshot(stream);
+            HKXIdSidecar.Apply(pack, hash, sidecar);
             return pack;
         }
 
         /// \brief Reconciles standalone IDs and atomically replaces the sidecar, defaulting to the HKX path plus .ids.json.
-        public static PackFile UpdateHkxIdSidecar(string hkxPath, string? sidecarPath = null)
+        public static PackFile UpdateHKXIdSidecar(string hkxPath, string? sidecarPath = null)
         {
             sidecarPath = Path.GetFullPath(sidecarPath ?? hkxPath + ".ids.json");
             var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
@@ -82,12 +82,12 @@ namespace HKX2
                 throw new ArgumentException("The sidecar and HKX must use different paths.", nameof(sidecarPath));
 
             using var hkx = File.OpenRead(hkxPath);
-            var (pack, hash) = HkxIdSidecar.ReadSnapshot(hkx);
+            var (pack, hash) = HKXIdSidecar.ReadSnapshot(hkx);
             using (var previous = OpenOptionalSidecar(sidecarPath))
                 if (previous is not null)
-                    HkxIdSidecar.Apply(pack, hash, previous);
+                    HKXIdSidecar.Apply(pack, hash, previous);
 
-            WriteFileAtomically(sidecarPath, output => HkxIdSidecar.Write(pack, hash, output));
+            WriteFileAtomically(sidecarPath, output => HKXIdSidecar.Write(pack, hash, output));
             return pack;
         }
 
@@ -123,27 +123,6 @@ namespace HKX2
             }
         }
 
-        public static void WriteHKX(IHavokObject root, HKXHeader header, Stream stream)
-        {
-            var s = new PackFileSerializer();
-            var bw = new BinaryWriterEx(stream);
-
-            s.Serialize(root, bw, header);
-        }
-
-        public static void WriteHKX(IHavokObject root, HKXHeader header, string filePath)
-        {
-            using FileStream stream = File.OpenRead(filePath);
-            WriteHKX(root, header, stream);
-        }
-
-        public static byte[] WriteHKX(IHavokObject root, HKXHeader header)
-        {
-            var ms = new MemoryStream();
-            WriteHKX(root, header, ms);
-            return ms.ToArray();
-        }
-
         /// \brief Writes standalone definitions in the order provided by the packfile.
         public static void WriteHKX(PackFile packFile, Stream stream)
         {
@@ -160,7 +139,7 @@ namespace HKX2
             var serializer = new PackFileSerializer();
             serializer.Serialize(packFile, new BinaryWriterEx(binary));
             binary.Position = 0;
-            var (snapshot, hash) = HkxIdSidecar.ReadSnapshot(binary);
+            var (snapshot, hash) = HKXIdSidecar.ReadSnapshot(binary);
             var writtenObjects = serializer.ObjectOffsets.ToDictionary(entry => entry.Value, entry => entry.Key);
             var definitions = snapshot.BinaryDefinitions!;
             if (definitions.Count != writtenObjects.Count)
@@ -169,58 +148,46 @@ namespace HKX2
                 snapshot.SetObjectId(value, packFile.GetObjectId(writtenObjects[offset]));
 
             using var sidecarData = new MemoryStream();
-            HkxIdSidecar.Write(snapshot, hash, sidecarData);
+            HKXIdSidecar.Write(snapshot, hash, sidecarData);
             binary.Position = 0;
             binary.CopyTo(stream);
             sidecarData.Position = 0;
             sidecarData.CopyTo(sidecar);
         }
 
-        public static IHavokObject ReadXml(Stream stream, HKXHeader header)
-        {
-            var xd = new XmlDeserializer();
-            return xd.Deserialize(stream, header);
-        }
-
-        public static IHavokObject ReadXml(string filePath, HKXHeader header)
-        {
-            using FileStream stream = File.OpenRead(filePath);
-            return ReadXml(stream, header);
-        }
-
         /// \brief Reads XML object definitions and retains their order and XML header values in a packfile.
-        public static PackFile ReadXmlPackFile(Stream stream, HKXHeader header)
+        public static PackFile ReadXML(Stream stream, HKXHeader header)
         {
-            return new XmlDeserializer().DeserializePackFile(stream, header);
+            return new XMLDeserializer().DeserializePackFile(stream, header);
         }
 
-        public static PackFile ReadXmlPackFile(string filePath, HKXHeader header)
+        public static PackFile ReadXML(string filePath, HKXHeader header)
         {
             using FileStream stream = File.OpenRead(filePath);
-            return ReadXmlPackFile(stream, header);
+            return ReadXML(stream, header);
         }
 
         /// \brief Rewrites legacy object names and linked references as persistent URIs in an XML copy.
-        public static void NormalizeXmlObjectIds(Stream input, Stream output)
+        public static void NormalizeXMLObjectIds(Stream input, Stream output)
         {
             if (ReferenceEquals(input, output))
                 throw new ArgumentException("The input and output XML must use different streams.", nameof(output));
 
-            var document = new XmlDeserializer().NormalizeObjectIds(input);
+            var document = new XMLDeserializer().NormalizeObjectIds(input);
             using var writer = XmlWriter.Create(output, new XmlWriterSettings { NewLineHandling = NewLineHandling.Entitize });
             document.Save(writer);
         }
 
-        public static void WriteXml(PackFile packFile, Stream stream)
+        public static void WriteXML(PackFile packFile, Stream stream)
         {
-            var s = new XmlSerializer();
+            var s = new XMLSerializer();
             s.Serialize(packFile, stream);
         }
 
         /// \brief Writes XML to a file, replacing an existing output only after serialization succeeds.
-        public static void WriteXml(PackFile packFile, string filePath)
+        public static void WriteXML(PackFile packFile, string filePath)
         {
-            WriteFileAtomically(Path.GetFullPath(filePath), stream => WriteXml(packFile, stream));
+            WriteFileAtomically(Path.GetFullPath(filePath), stream => WriteXML(packFile, stream));
         }
 
         public static bool ScrambledEquals<T>(this IEnumerable<T?>? list1, IEnumerable<T?>? list2)

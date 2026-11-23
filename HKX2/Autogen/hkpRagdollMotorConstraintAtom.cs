@@ -18,7 +18,7 @@ namespace HKX2
         public short m_initializedOffset { set; get; }
         public short m_previousTargetAnglesOffset { set; get; }
         public Matrix4x4 m_target_bRca { set; get; }
-        [HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpConstraintMotor?[] m_motors = new hkpConstraintMotor?[3];
 
         public override uint Signature { set; get; } = 0x71013826;
@@ -49,9 +49,9 @@ namespace HKX2
             bw.Position += 8;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_isEnabled = xd.ReadBoolean(xe, nameof(m_isEnabled));
             m_initializedOffset = xd.ReadInt16(xe, nameof(m_initializedOffset));
             m_previousTargetAnglesOffset = xd.ReadInt16(xe, nameof(m_previousTargetAnglesOffset));
@@ -59,9 +59,9 @@ namespace HKX2
             m_motors = xd.ReadClassPointerCStyleArray<hkpConstraintMotor>(xe, nameof(m_motors), 3);
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_isEnabled), m_isEnabled);
             xs.WriteNumber(xe, nameof(m_initializedOffset), m_initializedOffset);
             xs.WriteNumber(xe, nameof(m_previousTargetAnglesOffset), m_previousTargetAnglesOffset);

@@ -31,16 +31,16 @@ namespace HKX2
             bw.WriteVector4(m_vertexB);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_vertexA = xd.ReadVector4(xe, nameof(m_vertexA));
             m_vertexB = xd.ReadVector4(xe, nameof(m_vertexB));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_vertexA), m_vertexA);
             xs.WriteVector4(xe, nameof(m_vertexB), m_vertexB);
         }

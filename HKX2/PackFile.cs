@@ -114,10 +114,10 @@ public class PackFile
             var replacesBaseFields = false;
             foreach (var field in current.GetFields(fields))
             {
-                var member = field.GetCustomAttribute<HkxBinaryMemberAttribute>();
-                if (member is null || member.Kind == HkxBinaryMemberKind.Ignored) continue;
+                var member = field.GetCustomAttribute<HKXBinaryMemberAttribute>();
+                if (member is null || member.Kind == HKXBinaryMemberKind.Ignored) continue;
 
-                members.Add((field, member.Kind == HkxBinaryMemberKind.Pointer));
+                members.Add((field, member.Kind == HKXBinaryMemberKind.Pointer));
                 replacesBaseFields |= member.ReplacesBaseFields;
             }
             if (replacesBaseFields) break;

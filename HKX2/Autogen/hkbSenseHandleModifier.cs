@@ -29,14 +29,14 @@ namespace HKX2
     // m_rangeIndexForEventToSendNextUpdate m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 220 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbSenseHandleModifier : hkbModifier, IEquatable<hkbSenseHandleModifier?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbHandle m_handle { set; get; } = new();
         public Vector4 m_sensorLocalOffset { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbSenseHandleModifierRange> m_ranges { set; get; } = Array.Empty<hkbSenseHandleModifierRange>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbHandle? m_handleOut { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbHandle? m_handleIn { set; get; }
         public string m_localFrameName { set; get; } = "";
         public string m_sensorLocalFrameName { set; get; } = "";
@@ -103,9 +103,9 @@ namespace HKX2
             bw.WriteInt32(m_rangeIndexForEventToSendNextUpdate);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_handle = xd.ReadClass<hkbHandle>(xe, nameof(m_handle));
             m_sensorLocalOffset = xd.ReadVector4(xe, nameof(m_sensorLocalOffset));
             m_ranges = xd.ReadClassArray<hkbSenseHandleModifierRange>(xe, nameof(m_ranges));
@@ -127,9 +127,9 @@ namespace HKX2
             m_rangeIndexForEventToSendNextUpdate = xd.ReadInt32(xe, nameof(m_rangeIndexForEventToSendNextUpdate));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass(xe, nameof(m_handle), m_handle);
             xs.WriteVector4(xe, nameof(m_sensorLocalOffset), m_sensorLocalOffset);
             xs.WriteClassArray(xe, nameof(m_ranges), m_ranges);

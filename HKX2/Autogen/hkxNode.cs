@@ -18,12 +18,12 @@ namespace HKX2
     public partial class hkxNode : hkxAttributeHolder, IEquatable<hkxNode?>
     {
         public string m_name { set; get; } = "";
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkReferencedObject? m_object { set; get; }
         public IList<Matrix4x4> m_keyFrames { set; get; } = Array.Empty<Matrix4x4>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkxNode> m_children { set; get; } = Array.Empty<hkxNode>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkxNodeAnnotationData> m_annotations { set; get; } = Array.Empty<hkxNodeAnnotationData>();
         public string m_userProperties { set; get; } = "";
         public bool m_selected { set; get; }
@@ -56,9 +56,9 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_name = xd.ReadString(xe, nameof(m_name));
             m_object = xd.ReadClassPointer<hkReferencedObject>(xe, nameof(m_object));
             m_keyFrames = xd.ReadMatrix4Array(xe, nameof(m_keyFrames));
@@ -68,9 +68,9 @@ namespace HKX2
             m_selected = xd.ReadBoolean(xe, nameof(m_selected));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteClassPointer(xe, nameof(m_object), m_object);
             xs.WriteMatrix4Array(xe, nameof(m_keyFrames), m_keyFrames);

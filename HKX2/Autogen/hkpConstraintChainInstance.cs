@@ -11,9 +11,9 @@ namespace HKX2
     // m_action m_class: hkpConstraintChainInstanceAction Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 128 flags: FLAGS_NONE enum: 
     public partial class hkpConstraintChainInstance : hkpConstraintInstance, IEquatable<hkpConstraintChainInstance?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkpEntity> m_chainedEntities { set; get; } = Array.Empty<hkpEntity>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpConstraintChainInstanceAction? m_action { set; get; }
 
         public override uint Signature { set; get; } = 0x7a490753;
@@ -32,16 +32,16 @@ namespace HKX2
             s.WriteClassPointer(bw, m_action);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_chainedEntities = xd.ReadClassPointerArray<hkpEntity>(xe, nameof(m_chainedEntities));
             m_action = xd.ReadClassPointer<hkpConstraintChainInstanceAction>(xe, nameof(m_action));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_chainedEntities), m_chainedEntities);
             xs.WriteClassPointer(xe, nameof(m_action), m_action);
         }

@@ -18,15 +18,15 @@ namespace HKX2
     // m_enable m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
     public partial class hkbStateMachineStateInfo : hkbBindable, IEquatable<hkbStateMachineStateInfo?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public IList<hkbStateListener> m_listeners { set; get; } = Array.Empty<hkbStateListener>();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbStateMachineEventPropertyArray? m_enterNotifyEvents { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbStateMachineEventPropertyArray? m_exitNotifyEvents { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbStateMachineTransitionInfoArray? m_transitions { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbGenerator? m_generator { set; get; }
         public string m_name { set; get; } = "";
         public int m_stateId { set; get; }
@@ -65,9 +65,9 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_listeners = xd.ReadClassPointerArray<hkbStateListener>(xe, nameof(m_listeners));
             m_enterNotifyEvents = xd.ReadClassPointer<hkbStateMachineEventPropertyArray>(xe, nameof(m_enterNotifyEvents));
             m_exitNotifyEvents = xd.ReadClassPointer<hkbStateMachineEventPropertyArray>(xe, nameof(m_exitNotifyEvents));
@@ -79,9 +79,9 @@ namespace HKX2
             m_enable = xd.ReadBoolean(xe, nameof(m_enable));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_listeners), m_listeners);
             xs.WriteClassPointer(xe, nameof(m_enterNotifyEvents), m_enterNotifyEvents);
             xs.WriteClassPointer(xe, nameof(m_exitNotifyEvents), m_exitNotifyEvents);

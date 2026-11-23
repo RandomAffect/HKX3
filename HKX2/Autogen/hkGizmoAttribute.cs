@@ -34,14 +34,14 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_visible = xd.ReadBoolean(xe, nameof(m_visible));
             m_label = xd.ReadString(xe, nameof(m_label));
             m_type = xd.ReadFlag<GizmoType, sbyte>(xe, nameof(m_type));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteBoolean(xe, nameof(m_visible), m_visible);
             xs.WriteString(xe, nameof(m_label), m_label);

@@ -34,11 +34,11 @@ namespace HKX2.Tests
             var ignored = new hkpConstraintInstance();
             var frame = new hkSimpleLocalFrame();
             frame.m_parentFrame = frame;
-            var body = new hkpRigidBody
-            {
-                m_constraintsSlave = new[] { ignored },
-                m_localFrame = frame
-            };
+            var body = new hkpRigidBody { m_localFrame = frame };
+            var ignoredProperty = typeof(hkpEntity).GetProperty("m_constraintsSlave",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(ignoredProperty);
+            ignoredProperty.SetValue(body, new[] { ignored });
             var root = new hkpConstraintInstance { m_entities = new hkpEntity?[] { body, null } };
             var originalDefinitions = new Dictionary<uint, IHavokObject> { [0] = root, [16] = ignored };
             var packFile = new PackFile(HKXHeader.SkyrimSE(), root, originalDefinitions);
@@ -55,9 +55,9 @@ namespace HKX2.Tests
             hkSimpleLocalFrame dummy = hkDummyBuilder.CreateDummy(handle, typeof(hkSimpleLocalFrame));
             dummy.m_children = new[] { ignoredFrame };
 
-            var conflict = dummy.GetType().GetField("m_ConflictValue")?.GetCustomAttribute<HkxBinaryMemberAttribute>();
+            var conflict = dummy.GetType().GetField("m_ConflictValue")?.GetCustomAttribute<HKXBinaryMemberAttribute>();
             Assert.IsNotNull(conflict);
-            Assert.AreEqual(HkxBinaryMemberKind.Inline, conflict!.Kind);
+            Assert.AreEqual(HKXBinaryMemberKind.Inline, conflict!.Kind);
             Assert.IsTrue(conflict.ReplacesBaseFields);
 
             var packFile = new PackFile(HKXHeader.SkyrimSE(), dummy, new Dictionary<uint, IHavokObject>());

@@ -13,7 +13,7 @@ namespace HKX2
     {
         public string m_name { set; get; } = "";
         public object? m_items { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         private hkCustomAttributes? m_attributes { set; get; }
         public uint m_flags { set; get; }
 
@@ -37,7 +37,7 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_name = xd.ReadString(xe, nameof(m_name));
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
@@ -45,7 +45,7 @@ namespace HKX2
             m_flags = xd.ReadFlag<FlagValues, uint>(xe, nameof(m_flags));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_name), m_name);
             throw new NotImplementedException("TPYE_SIMPLEARRAY");

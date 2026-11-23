@@ -32,14 +32,14 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_start = xd.ReadUInt64(xe, nameof(m_start));
             m_size = xd.ReadUInt64(xe, nameof(m_size));
             m_traceId = xd.ReadInt32(xe, nameof(m_traceId));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_start), m_start);
             xs.WriteNumber(xe, nameof(m_size), m_size);

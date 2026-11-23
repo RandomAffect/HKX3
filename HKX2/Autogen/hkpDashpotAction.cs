@@ -40,18 +40,18 @@ namespace HKX2
             bw.WriteVector4(m_impulse);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_point = xd.ReadVector4CStyleArray(xe, nameof(m_point), 2);
             m_strength = xd.ReadSingle(xe, nameof(m_strength));
             m_damping = xd.ReadSingle(xe, nameof(m_damping));
             m_impulse = xd.ReadVector4(xe, nameof(m_impulse));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4Array(xe, nameof(m_point), m_point);
             xs.WriteFloat(xe, nameof(m_strength), m_strength);
             xs.WriteFloat(xe, nameof(m_damping), m_damping);

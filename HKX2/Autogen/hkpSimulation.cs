@@ -17,7 +17,7 @@ namespace HKX2
     public partial class hkpSimulation : hkReferencedObject, IEquatable<hkpSimulation?>
     {
         public uint m_determinismCheckFrameCounter { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpWorld? m_world { set; get; }
         public byte m_lastProcessingStep { set; get; }
         public float m_currentTime { set; get; }
@@ -63,9 +63,9 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_determinismCheckFrameCounter = xd.ReadUInt32(xe, nameof(m_determinismCheckFrameCounter));
             m_world = xd.ReadClassPointer<hkpWorld>(xe, nameof(m_world));
             m_lastProcessingStep = xd.ReadFlag<LastProcessingStep, byte>(xe, nameof(m_lastProcessingStep));
@@ -77,9 +77,9 @@ namespace HKX2
             m_previousStepResult = xd.ReadUInt32(xe, nameof(m_previousStepResult));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_determinismCheckFrameCounter), m_determinismCheckFrameCounter);
             xs.WriteClassPointer(xe, nameof(m_world), m_world);
             xs.WriteEnum<LastProcessingStep, byte>(xe, nameof(m_lastProcessingStep), m_lastProcessingStep);

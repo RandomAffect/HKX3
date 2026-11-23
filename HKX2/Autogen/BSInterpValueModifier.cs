@@ -42,9 +42,9 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_source = xd.ReadSingle(xe, nameof(m_source));
             m_target = xd.ReadSingle(xe, nameof(m_target));
             m_result = xd.ReadSingle(xe, nameof(m_result));
@@ -52,9 +52,9 @@ namespace HKX2
             m_timeStep = xd.ReadSingle(xe, nameof(m_timeStep));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_source), m_source);
             xs.WriteFloat(xe, nameof(m_target), m_target);
             xs.WriteFloat(xe, nameof(m_result), m_result);

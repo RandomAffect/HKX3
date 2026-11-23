@@ -23,7 +23,7 @@ namespace HKX2
         public Vector4 m_targetPosition { set; get; }
         public Quaternion m_targetRotation { set; get; }
         public Vector4 m_targetNormal { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbHandle? m_targetHandle { set; get; }
         public float m_transformOnFraction { set; get; }
         public float m_normalOnFraction { set; get; }
@@ -70,7 +70,7 @@ namespace HKX2
             bw.Position += 14;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_targetPosition = xd.ReadVector4(xe, nameof(m_targetPosition));
             m_targetRotation = xd.ReadQuaternion(xe, nameof(m_targetRotation));
@@ -86,7 +86,7 @@ namespace HKX2
             m_fixUp = xd.ReadBoolean(xe, nameof(m_fixUp));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4(xe, nameof(m_targetPosition), m_targetPosition);
             xs.WriteQuaternion(xe, nameof(m_targetRotation), m_targetRotation);

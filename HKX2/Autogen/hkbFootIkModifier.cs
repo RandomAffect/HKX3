@@ -32,9 +32,9 @@ namespace HKX2
     // m_timeStep m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 240 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbFootIkModifier : hkbModifier, IEquatable<hkbFootIkModifier?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbFootIkGains m_gains { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbFootIkModifierLeg> m_legs { set; get; } = Array.Empty<hkbFootIkModifierLeg>();
         public float m_raycastDistanceUp { set; get; }
         public float m_raycastDistanceDown { set; get; }
@@ -51,7 +51,7 @@ namespace HKX2
         public bool m_lockFeetWhenPlanted { set; get; }
         public bool m_useCharacterUpVector { set; get; }
         public sbyte m_alignMode { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbFootIkModifierInternalLegData> m_internalLegData { set; get; } = Array.Empty<hkbFootIkModifierInternalLegData>();
         private float m_prevIsFootIkEnabled { set; get; }
         private bool m_isSetUp { set; get; }
@@ -118,9 +118,9 @@ namespace HKX2
             bw.Position += 12;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_gains = xd.ReadClass<hkbFootIkGains>(xe, nameof(m_gains));
             m_legs = xd.ReadClassArray<hkbFootIkModifierLeg>(xe, nameof(m_legs));
             m_raycastDistanceUp = xd.ReadSingle(xe, nameof(m_raycastDistanceUp));
@@ -145,9 +145,9 @@ namespace HKX2
             m_timeStep = xd.ReadSingle(xe, nameof(m_timeStep));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkbFootIkGains>(xe, nameof(m_gains), m_gains);
             xs.WriteClassArray(xe, nameof(m_legs), m_legs);
             xs.WriteFloat(xe, nameof(m_raycastDistanceUp), m_raycastDistanceUp);

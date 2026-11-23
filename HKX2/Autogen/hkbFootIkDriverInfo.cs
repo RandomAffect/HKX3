@@ -21,7 +21,7 @@ namespace HKX2
     // m_isQuadrupedNarrow m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 66 flags: FLAGS_NONE enum: 
     public partial class hkbFootIkDriverInfo : hkReferencedObject, IEquatable<hkbFootIkDriverInfo?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbFootIkDriverInfoLeg> m_legs { set; get; } = Array.Empty<hkbFootIkDriverInfoLeg>();
         public float m_raycastDistanceUp { set; get; }
         public float m_raycastDistanceDown { set; get; }
@@ -73,9 +73,9 @@ namespace HKX2
             bw.Position += 5;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_legs = xd.ReadClassArray<hkbFootIkDriverInfoLeg>(xe, nameof(m_legs));
             m_raycastDistanceUp = xd.ReadSingle(xe, nameof(m_raycastDistanceUp));
             m_raycastDistanceDown = xd.ReadSingle(xe, nameof(m_raycastDistanceDown));
@@ -90,9 +90,9 @@ namespace HKX2
             m_isQuadrupedNarrow = xd.ReadBoolean(xe, nameof(m_isQuadrupedNarrow));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_legs), m_legs);
             xs.WriteFloat(xe, nameof(m_raycastDistanceUp), m_raycastDistanceUp);
             xs.WriteFloat(xe, nameof(m_raycastDistanceDown), m_raycastDistanceDown);

@@ -38,18 +38,18 @@ namespace HKX2
             bw.Position += 3;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_delaySeconds = xd.ReadSingle(xe, nameof(m_delaySeconds));
             m_durationSeconds = xd.ReadSingle(xe, nameof(m_durationSeconds));
             m_secondsElapsed = xd.ReadSingle(xe, nameof(m_secondsElapsed));
             m_isActive = xd.ReadBoolean(xe, nameof(m_isActive));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_delaySeconds), m_delaySeconds);
             xs.WriteFloat(xe, nameof(m_durationSeconds), m_durationSeconds);
             xs.WriteFloat(xe, nameof(m_secondsElapsed), m_secondsElapsed);

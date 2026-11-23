@@ -9,9 +9,9 @@ namespace HKX2
     // m_entityListeners m_class: hkpEntitySmallArraySerializeOverrideType Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 16 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpEntityExtendedListeners : IHavokObject, IEquatable<hkpEntityExtendedListeners?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpEntitySmallArraySerializeOverrideType m_activationListeners { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpEntitySmallArraySerializeOverrideType m_entityListeners { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0xf557023c;
@@ -28,13 +28,13 @@ namespace HKX2
             m_entityListeners.Write(s, bw);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_activationListeners = xd.ReadClass<hkpEntitySmallArraySerializeOverrideType>(xe, nameof(m_activationListeners));
             m_entityListeners = xd.ReadClass<hkpEntitySmallArraySerializeOverrideType>(xe, nameof(m_entityListeners));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClass(xe, nameof(m_activationListeners), m_activationListeners);
             xs.WriteClass(xe, nameof(m_entityListeners), m_entityListeners);

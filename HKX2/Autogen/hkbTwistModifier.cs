@@ -25,8 +25,8 @@ namespace HKX2
         public sbyte m_setAngleMethod { set; get; }
         public sbyte m_rotationAxisCoordinates { set; get; }
         public bool m_isAdditive { set; get; }
-        public IList<object> m_boneChainIndices { set; get; } = Array.Empty<object>();
-        public IList<object> m_parentBoneIndices { set; get; } = Array.Empty<object>();
+        private IList<object> m_boneChainIndices { set; get; } = Array.Empty<object>();
+        private IList<object> m_parentBoneIndices { set; get; } = Array.Empty<object>();
 
         public override uint Signature { set; get; } = 0xb6b76b32;
 
@@ -60,9 +60,9 @@ namespace HKX2
             s.WriteVoidArray(bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_axisOfRotation = xd.ReadVector4(xe, nameof(m_axisOfRotation));
             m_twistAngle = xd.ReadSingle(xe, nameof(m_twistAngle));
             m_startBoneIndex = xd.ReadInt16(xe, nameof(m_startBoneIndex));
@@ -74,9 +74,9 @@ namespace HKX2
             xd.ReadEmptyArray(xe, nameof(m_parentBoneIndices));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_axisOfRotation), m_axisOfRotation);
             xs.WriteFloat(xe, nameof(m_twistAngle), m_twistAngle);
             xs.WriteNumber(xe, nameof(m_startBoneIndex), m_startBoneIndex);

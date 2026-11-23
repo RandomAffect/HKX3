@@ -12,7 +12,7 @@ namespace HKX2
     public partial class hkaAnnotationTrack : IHavokObject, IEquatable<hkaAnnotationTrack?>
     {
         public string m_trackName { set; get; } = "";
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkaAnnotationTrackAnnotation> m_annotations { set; get; } = Array.Empty<hkaAnnotationTrackAnnotation>();
 
         public virtual uint Signature { set; get; } = 0xd4114fdd;
@@ -29,13 +29,13 @@ namespace HKX2
             s.WriteClassArray(bw, m_annotations);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_trackName = xd.ReadString(xe, nameof(m_trackName));
             m_annotations = xd.ReadClassArray<hkaAnnotationTrackAnnotation>(xe, nameof(m_annotations));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_trackName), m_trackName);
             xs.WriteClassArray(xe, nameof(m_annotations), m_annotations);

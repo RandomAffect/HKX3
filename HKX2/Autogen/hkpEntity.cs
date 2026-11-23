@@ -30,7 +30,7 @@ namespace HKX2
     // m_npData m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 704 flags: FLAGS_NONE enum: 
     public partial class hkpEntity : hkpWorldObject, IEquatable<hkpEntity?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpMaterial m_material { set; get; } = new();
         private object? m_limitContactImpulseUtilAndFlag { set; get; }
         public float m_damageMultiplier { set; get; }
@@ -38,27 +38,27 @@ namespace HKX2
         private uint m_solverData { set; get; }
         public ushort m_storageIndex { set; get; }
         public ushort m_contactPointCallbackDelay { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpEntitySmallArraySerializeOverrideType m_constraintsMaster { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Ignored)]
-        public IList<hkpConstraintInstance> m_constraintsSlave { set; get; } = new List<hkpConstraintInstance>();
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Ignored)]
+        private IList<hkpConstraintInstance> m_constraintsSlave { set; get; } = new List<hkpConstraintInstance>();
         public IList<byte> m_constraintRuntime { set; get; } = Array.Empty<byte>();
         private object? m_simulationIsland { set; get; }
         public sbyte m_autoRemoveLevel { set; get; }
         public byte m_numShapeKeysInContactPointProperties { set; get; }
         public byte m_responseModifierFlags { set; get; }
         public uint m_uid { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpEntitySpuCollisionCallback m_spuCollisionCallback { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpMaxSizeMotion m_motion { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpEntitySmallArraySerializeOverrideType m_contactListeners { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpEntitySmallArraySerializeOverrideType m_actions { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkLocalFrame? m_localFrame { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         private hkpEntityExtendedListeners? m_extendedListeners { set; get; }
         public uint m_npData { set; get; }
 
@@ -126,9 +126,9 @@ namespace HKX2
             bw.Position += 12;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_material = xd.ReadClass<hkpMaterial>(xe, nameof(m_material));
             xd.ReadEmptyPointer(xe, nameof(m_limitContactImpulseUtilAndFlag));
             m_damageMultiplier = xd.ReadSingle(xe, nameof(m_damageMultiplier));
@@ -153,9 +153,9 @@ namespace HKX2
             m_npData = xd.ReadUInt32(xe, nameof(m_npData));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkpMaterial>(xe, nameof(m_material), m_material);
             xs.WriteEmptyPointer(xe, nameof(m_limitContactImpulseUtilAndFlag));
             xs.WriteFloat(xe, nameof(m_damageMultiplier), m_damageMultiplier);

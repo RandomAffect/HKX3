@@ -12,12 +12,12 @@ namespace HKX2
     // m_ragdollRigidBodies m_class:  Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 120 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BSRagdollContactListenerModifier : hkbModifier, IEquatable<BSRagdollContactListenerModifier?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_contactEvent { set; get; } = new();
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkbBoneIndexArray? m_bones { set; get; }
         private bool m_throwEvent { set; get; }
-        public IList<object> m_ragdollRigidBodies { set; get; } = Array.Empty<object>();
+        private IList<object> m_ragdollRigidBodies { set; get; } = Array.Empty<object>();
 
         public override uint Signature { set; get; } = 0x8003d8ce;
 
@@ -43,18 +43,18 @@ namespace HKX2
             s.WriteVoidArray(bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_contactEvent = xd.ReadClass<hkbEventProperty>(xe, nameof(m_contactEvent));
             m_bones = xd.ReadClassPointer<hkbBoneIndexArray>(xe, nameof(m_bones));
             m_throwEvent = xd.ReadBoolean(xe, nameof(m_throwEvent));
             xd.ReadEmptyArray(xe, nameof(m_ragdollRigidBodies));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_contactEvent), m_contactEvent);
             xs.WriteClassPointer(xe, nameof(m_bones), m_bones);
             xs.WriteBoolean(xe, nameof(m_throwEvent), m_throwEvent);

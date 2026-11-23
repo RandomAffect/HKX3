@@ -11,7 +11,7 @@ namespace HKX2
     public partial class hkpTriggerVolumeEventInfo : IHavokObject, IEquatable<hkpTriggerVolumeEventInfo?>
     {
         public ulong m_sortValue { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpRigidBody? m_body { set; get; }
         public int m_operation { set; get; }
 
@@ -33,14 +33,14 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_sortValue = xd.ReadUInt64(xe, nameof(m_sortValue));
             m_body = xd.ReadClassPointer<hkpRigidBody>(xe, nameof(m_body));
             m_operation = xd.ReadFlag<Operation, int>(xe, nameof(m_operation));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_sortValue), m_sortValue);
             xs.WriteClassPointer(xe, nameof(m_body), m_body);

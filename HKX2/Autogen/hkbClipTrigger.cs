@@ -13,7 +13,7 @@ namespace HKX2
     public partial class hkbClipTrigger : IHavokObject, IEquatable<hkbClipTrigger?>
     {
         public float m_localTime { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbEventProperty m_event { set; get; } = new();
         public bool m_relativeToEndOfClip { set; get; }
         public bool m_acyclic { set; get; }
@@ -43,7 +43,7 @@ namespace HKX2
             bw.Position += 5;
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_localTime = xd.ReadSingle(xe, nameof(m_localTime));
             m_event = xd.ReadClass<hkbEventProperty>(xe, nameof(m_event));
@@ -52,7 +52,7 @@ namespace HKX2
             m_isAnnotation = xd.ReadBoolean(xe, nameof(m_isAnnotation));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_localTime), m_localTime);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_event), m_event);

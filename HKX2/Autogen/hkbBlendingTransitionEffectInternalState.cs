@@ -45,9 +45,9 @@ namespace HKX2
             bw.Position += 6;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_characterPoseAtBeginningOfTransition = xd.ReadQSTransformArray(xe, nameof(m_characterPoseAtBeginningOfTransition));
             m_timeRemaining = xd.ReadSingle(xe, nameof(m_timeRemaining));
             m_timeInTransition = xd.ReadSingle(xe, nameof(m_timeInTransition));
@@ -55,9 +55,9 @@ namespace HKX2
             m_initializeCharacterPose = xd.ReadBoolean(xe, nameof(m_initializeCharacterPose));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteQSTransformArray(xe, nameof(m_characterPoseAtBeginningOfTransition), m_characterPoseAtBeginningOfTransition);
             xs.WriteFloat(xe, nameof(m_timeRemaining), m_timeRemaining);
             xs.WriteFloat(xe, nameof(m_timeInTransition), m_timeInTransition);

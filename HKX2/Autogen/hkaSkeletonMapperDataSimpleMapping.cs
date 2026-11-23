@@ -33,14 +33,14 @@ namespace HKX2
             s.WriteQSTransform(bw, m_aFromBTransform);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_boneA = xd.ReadInt16(xe, nameof(m_boneA));
             m_boneB = xd.ReadInt16(xe, nameof(m_boneB));
             m_aFromBTransform = xd.ReadQSTransform(xe, nameof(m_aFromBTransform));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_boneA), m_boneA);
             xs.WriteNumber(xe, nameof(m_boneB), m_boneB);

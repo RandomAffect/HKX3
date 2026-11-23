@@ -37,7 +37,7 @@ namespace HKX2
     // m_previousFrameFollowWorldFromModel m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 280 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbProxyModifier : hkbModifier, IEquatable<hkbProxyModifier?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkbProxyModifierProxyInfo m_proxyInfo { set; get; } = new();
         public Vector4 m_linearVelocity { set; get; }
         public float m_horizontalGain { set; get; }
@@ -140,9 +140,9 @@ namespace HKX2
             bw.Position += 7;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_proxyInfo = xd.ReadClass<hkbProxyModifierProxyInfo>(xe, nameof(m_proxyInfo));
             m_linearVelocity = xd.ReadVector4(xe, nameof(m_linearVelocity));
             m_horizontalGain = xd.ReadSingle(xe, nameof(m_horizontalGain));
@@ -174,9 +174,9 @@ namespace HKX2
             m_previousFrameFollowWorldFromModel = xd.ReadBoolean(xe, nameof(m_previousFrameFollowWorldFromModel));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClass<hkbProxyModifierProxyInfo>(xe, nameof(m_proxyInfo), m_proxyInfo);
             xs.WriteVector4(xe, nameof(m_linearVelocity), m_linearVelocity);
             xs.WriteFloat(xe, nameof(m_horizontalGain), m_horizontalGain);

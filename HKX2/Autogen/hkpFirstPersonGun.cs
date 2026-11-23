@@ -15,7 +15,7 @@ namespace HKX2
         private byte m_type { set; get; }
         public string m_name { set; get; } = "";
         public byte m_keyboardKey { set; get; }
-        public IList<object> m_listeners { set; get; } = Array.Empty<object>();
+        private IList<object> m_listeners { set; get; } = Array.Empty<object>();
 
         public override uint Signature { set; get; } = 0x852ab70b;
 
@@ -41,18 +41,18 @@ namespace HKX2
             s.WriteVoidArray(bw);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_type = xd.ReadByte(xe, nameof(m_type));
             m_name = xd.ReadString(xe, nameof(m_name));
             m_keyboardKey = xd.ReadFlag<KeyboardKey, byte>(xe, nameof(m_keyboardKey));
             xd.ReadEmptyArray(xe, nameof(m_listeners));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_type), m_type);
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteEnum<KeyboardKey, byte>(xe, nameof(m_keyboardKey), m_keyboardKey);

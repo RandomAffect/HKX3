@@ -74,9 +74,9 @@ namespace HKX2
             s.WriteStringPointer(bw, m_behaviorFilename);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_deformableSkinNames = xd.ReadStringArray(xe, nameof(m_deformableSkinNames));
             m_rigidSkinNames = xd.ReadStringArray(xe, nameof(m_rigidSkinNames));
             m_animationNames = xd.ReadStringArray(xe, nameof(m_animationNames));
@@ -92,9 +92,9 @@ namespace HKX2
             m_behaviorFilename = xd.ReadString(xe, nameof(m_behaviorFilename));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteStringArray(xe, nameof(m_deformableSkinNames), m_deformableSkinNames);
             xs.WriteStringArray(xe, nameof(m_rigidSkinNames), m_rigidSkinNames);
             xs.WriteStringArray(xe, nameof(m_animationNames), m_animationNames);

@@ -10,7 +10,7 @@ namespace HKX2
     // m_eventData m_class: hkbEventRangeData Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbEventRangeDataArray : hkReferencedObject, IEquatable<hkbEventRangeDataArray?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public IList<hkbEventRangeData> m_eventData { set; get; } = Array.Empty<hkbEventRangeData>();
 
         public override uint Signature { set; get; } = 0x330a56ee;
@@ -27,15 +27,15 @@ namespace HKX2
             s.WriteClassArray(bw, m_eventData);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_eventData = xd.ReadClassArray<hkbEventRangeData>(xe, nameof(m_eventData));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_eventData), m_eventData);
         }
 

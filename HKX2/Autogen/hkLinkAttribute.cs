@@ -22,12 +22,12 @@ namespace HKX2
             bw.WriteSByte(m_type);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_type = xd.ReadFlag<Link, sbyte>(xe, nameof(m_type));
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteEnum<Link, sbyte>(xe, nameof(m_type), m_type);
         }

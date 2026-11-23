@@ -21,16 +21,16 @@ namespace HKX2
     public partial class hkpConstraintInstance : hkReferencedObject, IEquatable<hkpConstraintInstance?>
     {
         private object? m_owner { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpConstraintData? m_data { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpModifierConstraintAtom? m_constraintModifiers { set; get; }
-        [HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpEntity?[] m_entities = new hkpEntity?[2];
         public byte m_priority { set; get; }
         public bool m_wantRuntime { set; get; }
         public byte m_destructionRemapInfo { set; get; }
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         public hkpConstraintInstanceSmallArraySerializeOverrideType m_listeners { set; get; } = new();
         public string m_name { set; get; } = "";
         public ulong m_userData { set; get; }
@@ -77,9 +77,9 @@ namespace HKX2
             bw.Position += 4;
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             xd.ReadEmptyPointer(xe, nameof(m_owner));
             m_data = xd.ReadClassPointer<hkpConstraintData>(xe, nameof(m_data));
             m_constraintModifiers = xd.ReadClassPointer<hkpModifierConstraintAtom>(xe, nameof(m_constraintModifiers));
@@ -94,9 +94,9 @@ namespace HKX2
             m_uid = xd.ReadUInt32(xe, nameof(m_uid));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteEmptyPointer(xe, nameof(m_owner));
             xs.WriteClassPointer(xe, nameof(m_data), m_data);
             xs.WriteClassPointer(xe, nameof(m_constraintModifiers), m_constraintModifiers);

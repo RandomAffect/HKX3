@@ -16,7 +16,7 @@ namespace HKX2
     // m_transform m_class:  Type.TYPE_TRANSFORM Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     public partial class hkpShapeInfo : hkReferencedObject, IEquatable<hkpShapeInfo?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpShape? m_shape { set; get; }
         public bool m_isHierarchicalCompound { set; get; }
         public bool m_hkdShapesCollected { set; get; }
@@ -50,9 +50,9 @@ namespace HKX2
             s.WriteTransform(bw, m_transform);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_shape = xd.ReadClassPointer<hkpShape>(xe, nameof(m_shape));
             m_isHierarchicalCompound = xd.ReadBoolean(xe, nameof(m_isHierarchicalCompound));
             m_hkdShapesCollected = xd.ReadBoolean(xe, nameof(m_hkdShapesCollected));
@@ -61,9 +61,9 @@ namespace HKX2
             m_transform = xd.ReadTransform(xe, nameof(m_transform));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_shape), m_shape);
             xs.WriteBoolean(xe, nameof(m_isHierarchicalCompound), m_isHierarchicalCompound);
             xs.WriteBoolean(xe, nameof(m_hkdShapesCollected), m_hkdShapesCollected);

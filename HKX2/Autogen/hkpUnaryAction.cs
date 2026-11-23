@@ -8,7 +8,7 @@ namespace HKX2
     // m_entity m_class: hkpEntity Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkpUnaryAction : hkpAction, IEquatable<hkpUnaryAction?>
     {
-        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         public hkpEntity? m_entity { set; get; }
 
         public override uint Signature { set; get; } = 0x895532c0;
@@ -25,15 +25,15 @@ namespace HKX2
             s.WriteClassPointer(bw, m_entity);
         }
 
-        public override void ReadXml(XmlDeserializer xd, XElement xe)
+        public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            base.ReadXml(xd, xe);
+            base.ReadXML(xd, xe);
             m_entity = xd.ReadClassPointer<hkpEntity>(xe, nameof(m_entity));
         }
 
-        public override void WriteXml(XmlSerializer xs, XElement xe)
+        public override void WriteXML(XMLSerializer xs, XElement xe)
         {
-            base.WriteXml(xs, xe);
+            base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_entity), m_entity);
         }
 

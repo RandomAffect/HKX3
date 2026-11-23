@@ -23,12 +23,12 @@ namespace HKX2
             s.WriteHalfCStyleArray(bw, m_quad);
         }
 
-        public virtual void ReadXml(XmlDeserializer xd, XElement xe)
+        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_quad = xd.ReadHalfCStyleArray(xe, nameof(m_quad), 8);
         }
 
-        public virtual void WriteXml(XmlSerializer xs, XElement xe)
+        public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloatArray(xe, nameof(m_quad), m_quad);
         }
