@@ -12,8 +12,7 @@ namespace HKX2
 {
     public class XmlSerializer
     {
-        private readonly Dictionary<IHavokObject, (int Index, string Id)> _objects = new(ReferenceEqualityComparer.Instance);
-        private readonly List<XElement?> _definitions = new();
+        private readonly Dictionary<IHavokObject, string> _objectIds = new(ReferenceEqualityComparer.Instance);
 
         private static string FormatSignature(uint signature)
         {
@@ -22,23 +21,31 @@ namespace HKX2
 
         public void Serialize(PackFile packFile, Stream stream)
         {
-            _objects.Clear();
-            _definitions.Clear();
-            foreach (var value in packFile.SortedObjects)
-                if (_objects.TryAdd(value, (_definitions.Count, packFile.GetObjectId(value))))
-                    _definitions.Add(null);
+            var definitions = packFile.SortedObjects;
+            _objectIds.Clear();
+            foreach (var value in definitions)
+                _objectIds.Add(value, packFile.GetObjectId(value));
 
             string rootId = WriteReference(packFile.Root);
             var dataSection = new XElement("hksection", new XAttribute("name", "__data__"));
-            foreach (var definition in _definitions)
-                if (definition is not null)
-                    dataSection.Add(definition);
+            foreach (var value in definitions)
+            {
+                var node = new XElement("hkobject",
+                    new XAttribute("name", _objectIds[value]),
+                    new XAttribute("class", value.GetType().Name),
+                    new XAttribute("signature", FormatSignature(value.Signature)));
+                value.WriteXml(this, node);
+                dataSection.Add(node);
+            }
 
             var document = new XDocument(
                 new XDeclaration("1.0", "ascii", null),
                 new XElement("hkpackfile",
                     new XAttribute("classversion", packFile.Header.FileVersion),
                     new XAttribute("contentsversion", packFile.Header.ContentsVersionString),
+                    new XAttribute("usertag", packFile.Header.UserTag),
+                    new XAttribute("flags", packFile.Header.Flags),
+                    new XAttribute("maxpredicate", packFile.Header.MaxPredicate),
                     new XAttribute("toplevelobject", rootId),
                     dataSection));
             using var writer = XmlWriter.Create(stream, new XmlWriterSettings
@@ -50,25 +57,14 @@ namespace HKX2
             document.Save(writer);
         }
 
-        /// \brief Writes a named definition on first use and returns the reserved ID.
+        /// \brief Resolves an XML pointer using the IDs assigned before writing the definitions.
         private string WriteReference(IHavokObject? value)
         {
             if (value is null)
                 return "null";
 
-            if (!_objects.TryGetValue(value, out var definition))
+            if (!_objectIds.TryGetValue(value, out var id))
                 throw new InvalidDataException($"XML pointer to '{value.GetType().Name}' requires a standalone HKX definition.");
-
-            var (index, id) = definition;
-            if (_definitions[index] is null)
-            {
-                var node = new XElement("hkobject",
-                    new XAttribute("name", id),
-                    new XAttribute("class", value.GetType().Name),
-                    new XAttribute("signature", FormatSignature(value.Signature)));
-                _definitions[index] = node;
-                value.WriteXml(this, node);
-            }
 
             return id;
         }
@@ -264,14 +260,15 @@ namespace HKX2
 
         public XElement WriteMatrix3(XElement xe, string paramName, Matrix4x4 value)
         {
-            return WriteMatrixWComponents(WriteParam(xe, paramName, FormatMatrix3(value)), new[] { value }, false);
+            return WriteMatrixWComponents(WriteParam(xe, paramName, FormatMatrix3(value)), value, includeMiddleW: true);
         }
 
         public XElement WriteMatrix3Array(XElement xe, string paramName, IList<Matrix4x4> value)
         {
             var formated = value.Select(FormatMatrix3)
                                 .Select(x => string.Join(" ", x));
-            return WriteMatrixWComponents(WriteParam(xe, paramName, formated, new XAttribute("numelements", value.Count)), value, false);
+            return WriteMatrixWComponents(WriteParam(xe, paramName, formated, new XAttribute("numelements", value.Count)),
+                value, includeMiddleW: true);
         }
 
         public XElement WriteRotation(XElement xe, string paramName, Matrix4x4 value)
@@ -286,32 +283,71 @@ namespace HKX2
 
         public XElement WriteQSTransform(XElement xe, string paramName, Matrix4x4 value)
         {
-            return WriteMatrixWComponents(WriteParam(xe, paramName, FormatQSTransform(value)), new[] { value }, true);
+            return WriteMatrixWComponents(WriteParam(xe, paramName, FormatQSTransform(value)), value, includeMiddleW: false);
         }
 
         public XElement WriteQSTransformArray(XElement xe, string paramName, IList<Matrix4x4> value)
         {
             var formated = value.Select(FormatQSTransform)
                                 .Select(x => string.Join(" ", x));
-            return WriteMatrixWComponents(WriteParam(xe, paramName, formated, new XAttribute("numelements", value.Count)), value, true);
+            return WriteMatrixWComponents(WriteParam(xe, paramName, formated, new XAttribute("numelements", value.Count)),
+                value, includeMiddleW: false);
         }
 
         internal const string MatrixWComponentsAttribute = "wcomponents";
 
         /// \brief Keeps binary W components that have no position in Havok's XML tuples.
         /// \details TYPE_TRANSFORM includes translation W, whose default is 1.
-        private static XElement WriteMatrixWComponents(XElement parameter, IEnumerable<Matrix4x4> matrices,
-            bool hasRotationW, bool includeTranslationW = false)
+        private static XElement WriteMatrixWComponents(XElement parameter, Matrix4x4 matrix,
+            bool includeMiddleW, bool includeTranslationW = false)
         {
-            var components = matrices.SelectMany(matrix => includeTranslationW
-                ? new[] { matrix.M14, matrix.M24, matrix.M34, matrix.M44 }
-                : hasRotationW
-                    ? new[] { matrix.M14, matrix.M34 }
-                    : new[] { matrix.M14, matrix.M24, matrix.M34 }).ToArray();
-            if (components.Where((component, index) => BitConverter.SingleToInt32Bits(component) !=
-                (includeTranslationW && index % 4 == 3 ? 0x3F80_0000 : 0)).Any())
-                parameter.Add(new XAttribute(MatrixWComponentsAttribute, string.Join(" ", components.Select(FormatFloat))));
+            if (HasDefaultWComponents(matrix, includeMiddleW, includeTranslationW))
+                return parameter;
+
+            var components = new StringBuilder();
+            AppendMatrixWComponents(components, matrix, includeMiddleW, includeTranslationW);
+            parameter.Add(new XAttribute(MatrixWComponentsAttribute, components.ToString()));
             return parameter;
+        }
+
+        /// \brief Writes W components for every matrix if one matrix needs the optional attribute.
+        private static XElement WriteMatrixWComponents(XElement parameter, IList<Matrix4x4> matrices,
+            bool includeMiddleW, bool includeTranslationW = false)
+        {
+            for (int i = 0; i < matrices.Count; i++)
+            {
+                if (HasDefaultWComponents(matrices[i], includeMiddleW, includeTranslationW))
+                    continue;
+
+                var components = new StringBuilder();
+                foreach (var matrix in matrices)
+                    AppendMatrixWComponents(components, matrix, includeMiddleW, includeTranslationW);
+                parameter.Add(new XAttribute(MatrixWComponentsAttribute, components.ToString()));
+                break;
+            }
+            return parameter;
+        }
+
+        /// \brief Checks exact default bit patterns so negative zero stays explicit in XML.
+        private static bool HasDefaultWComponents(Matrix4x4 matrix, bool includeMiddleW, bool includeTranslationW)
+        {
+            return BitConverter.SingleToInt32Bits(matrix.M14) == 0
+                && (!includeMiddleW || BitConverter.SingleToInt32Bits(matrix.M24) == 0)
+                && BitConverter.SingleToInt32Bits(matrix.M34) == 0
+                && (!includeTranslationW || BitConverter.SingleToInt32Bits(matrix.M44) == 0x3F80_0000);
+        }
+
+        private static void AppendMatrixWComponents(StringBuilder components, Matrix4x4 matrix,
+            bool includeMiddleW, bool includeTranslationW)
+        {
+            if (components.Length != 0)
+                components.Append(' ');
+            components.Append(FormatFloat(matrix.M14)).Append(' ');
+            if (includeMiddleW)
+                components.Append(FormatFloat(matrix.M24)).Append(' ');
+            components.Append(FormatFloat(matrix.M34));
+            if (includeTranslationW)
+                components.Append(' ').Append(FormatFloat(matrix.M44));
         }
 
         public XElement WriteMatrix4(XElement xe, string paramName, Matrix4x4 value)
@@ -330,16 +366,16 @@ namespace HKX2
 
         public XElement WriteTransform(XElement xe, string paramName, Matrix4x4 value)
         {
-            return WriteMatrixWComponents(WriteParam(xe, paramName, FormatTransform(value)), new[] { value },
-                hasRotationW: false, includeTranslationW: true);
+            return WriteMatrixWComponents(WriteParam(xe, paramName, FormatTransform(value)), value,
+                includeMiddleW: true, includeTranslationW: true);
         }
 
         public XElement WriteTransformArray(XElement xe, string paramName, IList<Matrix4x4> value)
         {
             var formated = value.Select(FormatTransform)
                                 .Select(x => string.Join(" ", x));
-            return WriteMatrixWComponents(WriteParam(xe, paramName, formated, new XAttribute("numelements", value.Count)), value,
-                hasRotationW: false, includeTranslationW: true);
+            return WriteMatrixWComponents(WriteParam(xe, paramName, formated, new XAttribute("numelements", value.Count)),
+                value, includeMiddleW: true, includeTranslationW: true);
         }
 
         internal const string NullStringAttribute = "null";

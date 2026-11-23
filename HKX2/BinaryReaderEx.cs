@@ -40,6 +40,12 @@ namespace HKX2
 
         public Stream Stream { get; }
 
+        /// \brief Reports a value issue at an offset relative to this reader's stream during validation.
+        internal Action<long, HkxIssueKind, string>? ValidationIssue { get; set; }
+
+        /// \brief Proposes a replacement for a known-width value in an object data section.
+        internal Action<long, int, ulong>? ProposeRepair { get; set; }
+
         public long Position
         {
             get => Stream.Position;
@@ -126,6 +132,13 @@ namespace HKX2
         public bool ReadBoolean()
         {
             var b = ReadByte();
+            if (b > 1 && ValidationIssue is { } report)
+            {
+                long offset = Position - 1;
+                report(offset, HkxIssueKind.Structure, $"Noncanonical hkBool byte 0x{b:X2}; expected 0 or 1.");
+                ProposeRepair?.Invoke(offset, sizeof(byte), 1);
+                return true;
+            }
 
             return b switch
             {
@@ -270,9 +283,16 @@ namespace HKX2
 
         public Half ReadHalf()
         {
-            if (BigEndian)
-                return BitConverter.ToHalf(ReadReversedBytes(2), 0);
-            return br.ReadHalf();
+            var value = BigEndian ? BitConverter.ToHalf(ReadReversedBytes(2), 0) : br.ReadHalf();
+            if (ValidationIssue is { } report)
+            {
+                ushort bits = BitConverter.HalfToUInt16Bits(value);
+                // Havok hkHalf stores the high 16 bits of an IEEE single.
+                float nativeValue = BitConverter.UInt32BitsToSingle((uint)bits << 16);
+                if (!float.IsFinite(nativeValue))
+                    ReportNonFinite(report, Position - sizeof(ushort), sizeof(ushort), nativeValue, "hkHalf", $"{bits:X4}");
+            }
+            return value;
         }
 
         public Half AssertHalf(params Half[] options)
@@ -286,7 +306,10 @@ namespace HKX2
 
         public float ReadSingle()
         {
-            return BigEndian ? BitConverter.ToSingle(ReadReversedBytes(4), 0) : br.ReadSingle();
+            float value = BigEndian ? BitConverter.ToSingle(ReadReversedBytes(4), 0) : br.ReadSingle();
+            if (ValidationIssue is { } report && !float.IsFinite(value))
+                ReportNonFinite(report, Position - sizeof(float), sizeof(float), value, "float32", $"{BitConverter.SingleToUInt32Bits(value):X8}");
+            return value;
         }
 
         public float AssertSingle(params float[] options)
@@ -300,9 +323,10 @@ namespace HKX2
 
         public double ReadDouble()
         {
-            if (BigEndian)
-                return BitConverter.ToDouble(ReadReversedBytes(8), 0);
-            return br.ReadDouble();
+            double value = BigEndian ? BitConverter.ToDouble(ReadReversedBytes(8), 0) : br.ReadDouble();
+            if (ValidationIssue is { } report && !double.IsFinite(value))
+                ReportNonFinite(report, Position - sizeof(double), sizeof(double), value, "float64", $"{BitConverter.DoubleToUInt64Bits(value):X16}");
+            return value;
         }
 
         public double AssertDouble(params double[] options)
@@ -312,36 +336,81 @@ namespace HKX2
 
         #endregion
 
-        #region String
-
-        private string ReadChars(Encoding encoding, int length)
+        private void ReportNonFinite(Action<long, HkxIssueKind, string> report, long offset, int width, double value,
+            string type, string bits)
         {
-            var bytes = ReadBytes(length);
-            return encoding.GetString(bytes);
+            bool nan = double.IsNaN(value);
+            bool negative = double.IsNegativeInfinity(value);
+            string description = nan ? "NaN" : negative ? "-Infinity" : "+Infinity";
+            var kind = nan ? HkxIssueKind.NaN : HkxIssueKind.Infinity;
+            report(offset, kind, $"Non-finite {type} value {description} (bits 0x{bits}).");
+
+            if (ProposeRepair is { } repair)
+            {
+                ulong replacement = 0;
+                if (!nan)
+                {
+                    replacement = width switch
+                    {
+                        sizeof(ushort) => 0x7F7F,
+                        sizeof(float) => 0x7F7F_FFFF,
+                        sizeof(double) => 0x7FEF_FFFF_FFFF_FFFF,
+                        _ => throw new ArgumentOutOfRangeException(nameof(width))
+                    };
+                    if (negative)
+                        replacement |= 1UL << (width * 8 - 1);
+                }
+
+                repair(offset, width, replacement);
+            }
         }
 
-        private string ReadCharsTerminated(Encoding encoding)
+        #region String
+
+        private void CheckAsciiByte(Action<long, HkxIssueKind, string> report, long offset, byte value)
+        {
+            if (value > 0x7F)
+                report(offset, HkxIssueKind.String, $"Non-ASCII byte 0x{value:X2} is unrepresentable in an HKX ASCII string.");
+            else if (value < 0x20 && value is not (0x09 or 0x0A or 0x0D))
+                report(offset, HkxIssueKind.String, $"ASCII control byte 0x{value:X2} is unrepresentable in an XML 1.0 string.");
+            else
+                return;
+
+            ProposeRepair?.Invoke(offset, sizeof(byte), (byte)'?');
+        }
+
+        /// \brief Reads a NUL-terminated ASCII string and rejects bytes outside ASCII during ordinary reads.
+        public string ReadASCII()
         {
             var bytes = new List<byte>();
+            var report = ValidationIssue;
 
             var b = ReadByte();
             while (b != 0)
             {
+                if (report is not null)
+                    CheckAsciiByte(report, Position - 1, b);
+                else if (b > 0x7F)
+                    throw new InvalidDataException($"Non-ASCII byte 0x{b:X2} in a NUL-terminated string at offset 0x{Position - 1:X}.");
+
                 bytes.Add(b);
                 b = ReadByte();
             }
 
-            return encoding.GetString(bytes.ToArray());
-        }
-
-        public string ReadASCII()
-        {
-            return ReadCharsTerminated(Encoding.ASCII);
+            return Encoding.ASCII.GetString(bytes.ToArray());
         }
 
         public string ReadASCII(int length)
         {
-            return ReadChars(Encoding.ASCII, length);
+            var bytes = ReadBytes(length);
+            if (ValidationIssue is { } report)
+            {
+                long offset = Position - length;
+                var text = bytes.AsSpan().TrimEnd((byte)0);
+                for (int i = 0; i < text.Length; i++)
+                    CheckAsciiByte(report, offset + i, text[i]);
+            }
+            return Encoding.ASCII.GetString(bytes);
         }
 
         public string ReadFixStr(int size)
@@ -352,6 +421,12 @@ namespace HKX2
                 if (bytes[terminator] == 0)
                     break;
 
+            if (ValidationIssue is { } report)
+            {
+                long offset = Position - size;
+                for (int i = 0; i < terminator; i++)
+                    CheckAsciiByte(report, offset + i, bytes[i]);
+            }
             return Encoding.ASCII.GetString(bytes, 0, terminator);
         }
 

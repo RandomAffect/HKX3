@@ -1,0 +1,312 @@
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Buffers.Binary;
+using System.Diagnostics;
+using System.Numerics;
+using System.Xml.Linq;
+
+namespace HKX2.Tests;
+
+[TestClass]
+public class ConversionCommandTests
+{
+    private const string SampleXml = """
+        <hkpackfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="17" toplevelobject="urn:hkx:root">
+          <hksection name="__data__">
+            <hkobject name="urn:hkx:root" class="hkRootLevelContainer"/>
+          </hksection>
+        </hkpackfile>
+        """;
+
+    [TestMethod]
+    public Task ConvertersRoundTripIdsAndUserTag() => WithScratchDirectory(async directory =>
+    {
+        string xml = Path.Combine(directory, "-skeleton.xml");
+        string hkx = Path.ChangeExtension(xml, ".hkx");
+        File.WriteAllText(xml, SampleXml);
+
+        var toHkx = await Run("xml-to-hkx", directory, "--sidecar", "--", "-skeleton.xml");
+        Assert.AreEqual(0, toHkx.Code, toHkx.Error);
+        Assert.AreEqual(hkx, toHkx.Output.TrimEnd());
+        Assert.IsTrue(File.Exists(hkx + ".ids.json"));
+        var firstHkx = File.ReadAllBytes(hkx);
+        Assert.AreEqual(17, Util.ReadHKX(firstHkx).Header.UserTag);
+
+        var toXml = await Run("hkx-to-xml", directory, "-s", "--", "-skeleton.hkx");
+        Assert.AreEqual(0, toXml.Code, toXml.Error);
+        Assert.AreEqual(xml, toXml.Output.TrimEnd());
+        var packfile = XDocument.Load(xml).Root!;
+        Assert.AreEqual("urn:hkx:root", (string?)packfile.Attribute("toplevelobject"));
+        Assert.AreEqual("urn:hkx:root", (string?)packfile.Descendants("hkobject").Single().Attribute("name"));
+        Assert.AreEqual(17, (int?)packfile.Attribute("usertag"));
+
+        toHkx = await Run("xml-to-hkx", directory, "--sidecar", "--", "-skeleton.xml");
+        Assert.AreEqual(0, toHkx.Code, toHkx.Error);
+        CollectionAssert.AreEqual(firstHkx, File.ReadAllBytes(hkx));
+    });
+
+    [TestMethod]
+    public Task ConverterRejectsAnInputLinkToItsDestination() => WithScratchDirectory(async directory =>
+    {
+        string input = Path.Combine(directory, "skeleton.hkx");
+        string output = Path.ChangeExtension(input, ".xml");
+        string alias = Path.Combine(directory, "alias");
+        string target = Path.Combine(alias, Path.GetFileName(output));
+        byte[] expected = Util.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE());
+        File.WriteAllBytes(output, expected);
+
+        try
+        {
+            Directory.CreateSymbolicLink(alias, directory);
+            File.CreateSymbolicLink(input, target);
+        }
+        catch (IOException error) when (OperatingSystem.IsWindows() && (error.HResult & 0xFFFF) == 1314)
+        {
+            Assert.Inconclusive("Creating symbolic links requires privileges on this Windows setup.");
+        }
+
+        var result = await Run("hkx-to-xml", directory, input);
+
+        Assert.AreEqual(2, result.Code, result.Error);
+        Assert.AreEqual(string.Empty, result.Output);
+        Assert.AreEqual(target, new FileInfo(input).LinkTarget);
+        CollectionAssert.AreEqual(expected, File.ReadAllBytes(output));
+    });
+
+    [DataTestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public Task FailedConversionKeepsExistingOutput(bool sidecarIsDirectory) => WithScratchDirectory(async directory =>
+    {
+        string xml = Path.Combine(directory, "skeleton.xml");
+        string hkx = Path.ChangeExtension(xml, ".hkx");
+        string sidecar = hkx + ".ids.json";
+        string blocked = sidecarIsDirectory ? sidecar : hkx;
+        string existing = sidecarIsDirectory ? hkx : sidecar;
+        File.WriteAllText(xml, SampleXml);
+        Directory.CreateDirectory(blocked);
+        File.WriteAllText(existing, "existing output");
+
+        var result = await Run("xml-to-hkx", directory, "--sidecar", xml);
+
+        Assert.AreEqual(1, result.Code, result.Error);
+        Assert.AreEqual(string.Empty, result.Output);
+        Assert.AreEqual("existing output", File.ReadAllText(existing));
+        Assert.IsTrue(Directory.Exists(blocked));
+        Assert.AreEqual(3, Directory.GetFileSystemEntries(directory).Length);
+    });
+
+    [TestMethod]
+    public Task CheckerReportsCountsAndDetailedLocationsOnStdout() => WithScratchDirectory(async directory =>
+    {
+        var transform = Matrix4x4.Identity;
+        transform.M14 = 2;
+        transform.M41 = float.NaN;
+        transform.M42 = float.NegativeInfinity;
+        transform.M43 = float.PositiveInfinity;
+        var frame = new hkSimpleLocalFrame { m_transform = transform, m_name = "sample-name" };
+        byte[] bytes = Util.WriteHKX(frame, HKXHeader.SkyrimSE());
+        int nameOffset = bytes.AsSpan().IndexOf("sample-name"u8);
+        Assert.IsTrue(nameOffset >= 0);
+        bytes[nameOffset] = 0xE9;
+        bytes[nameOffset + 1] = 0x01;
+        string path = Path.Combine(directory, "sample.hkx");
+        File.WriteAllBytes(path, bytes);
+
+        var summary = await Run("check-hkx", directory, path);
+        Assert.AreEqual(1, summary.Code, summary.Error);
+        Assert.AreEqual(string.Empty, summary.Error);
+        StringAssert.Contains(summary.Output, "6 problem(s)");
+        StringAssert.Contains(summary.Output, "NaNs: 1");
+        StringAssert.Contains(summary.Output, "Infinities: 2");
+        StringAssert.Contains(summary.Output, "Transform problems: 1");
+        StringAssert.Contains(summary.Output, "String problems: 2");
+        Assert.IsFalse(summary.Output.Contains("File offset"));
+
+        var diagnostic = await Run("check-hkx", directory, "--diagnostic", path);
+        Assert.AreEqual(1, diagnostic.Code, diagnostic.Error);
+        Assert.AreEqual(string.Empty, diagnostic.Error);
+        StringAssert.Contains(diagnostic.Output, summary.Output);
+        StringAssert.Contains(diagnostic.Output, $"File offset 0x{nameOffset:X}");
+        StringAssert.Contains(diagnostic.Output, nameof(hkSimpleLocalFrame));
+        StringAssert.Contains(diagnostic.Output, "M14");
+        StringAssert.Contains(diagnostic.Output, "-Infinity");
+        StringAssert.Contains(diagnostic.Output, "XML 1.0");
+        CollectionAssert.AreEqual(bytes, File.ReadAllBytes(path));
+
+        var defaultSanitize = await Run("sanitize-hkx", directory, path);
+        Assert.AreEqual(1, defaultSanitize.Code);
+        StringAssert.Contains(defaultSanitize.Error, "--auto-correct");
+        CollectionAssert.AreEqual(bytes, File.ReadAllBytes(path));
+
+        var autoCorrect = await Run("sanitize-hkx", directory, "--auto-correct", path);
+        Assert.AreEqual(0, autoCorrect.Code, autoCorrect.Error);
+        var repaired = (hkSimpleLocalFrame)Util.ReadHKX(path).Root;
+        Assert.AreEqual("??mple-name", repaired.m_name);
+        Assert.AreEqual(0f, repaired.m_transform.M14);
+        Assert.AreEqual(0u, BitConverter.SingleToUInt32Bits(repaired.m_transform.M41));
+        Assert.AreEqual(float.MinValue, repaired.m_transform.M42);
+        Assert.AreEqual(float.MaxValue, repaired.m_transform.M43);
+
+        var recheck = await Run("check-hkx", directory, path);
+        Assert.AreEqual(0, recheck.Code, recheck.Error);
+        StringAssert.Contains(recheck.Output, "0 problem(s)");
+    });
+
+    [TestMethod]
+    public Task CheckerUsesTheHavokHalfEncoding() => WithScratchDirectory(async directory =>
+    {
+        string path = Path.Combine(directory, "-material.hkx");
+        var material = new hkpMaterial { m_rollingFrictionMultiplier = BitConverter.UInt16BitsToHalf(0x7F80) };
+        File.WriteAllBytes(path, Util.WriteHKX(material, HKXHeader.SkyrimSE()));
+        var nativeInfinity = await Run("check-hkx", directory, "-d", "--", "-material.hkx");
+        Assert.AreEqual(1, nativeInfinity.Code, nativeInfinity.Error);
+        StringAssert.Contains(nativeInfinity.Output, "hkHalf value +Infinity (bits 0x7F80)");
+
+        var corrected = await Run("sanitize-hkx", directory, "-a", "--", "-material.hkx");
+        Assert.AreEqual(0, corrected.Code, corrected.Error);
+        var repaired = (hkpMaterial)Util.ReadHKX(path).Root;
+        Assert.AreEqual((ushort)0x7F7F, BitConverter.HalfToUInt16Bits(repaired.m_rollingFrictionMultiplier));
+
+        material.m_rollingFrictionMultiplier = BitConverter.UInt16BitsToHalf(0x7C00);
+        File.WriteAllBytes(path, Util.WriteHKX(material, HKXHeader.SkyrimSE()));
+        var nativeFinite = await Run("check-hkx", directory, "--", "-material.hkx");
+        Assert.AreEqual(0, nativeFinite.Code, nativeFinite.Error);
+        StringAssert.Contains(nativeFinite.Output, "0 problem(s)");
+    });
+
+    [TestMethod]
+    public Task CheckerReportsStructuralProblemsAndIncompleteChecks() => WithScratchDirectory(async directory =>
+    {
+        string path = Path.Combine(directory, "structure.hkx");
+        byte[] expected = Util.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE());
+        byte[] bytes = (byte[])expected.Clone();
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(0x20), 1);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(0x24), 0);
+        File.WriteAllBytes(path, bytes);
+        var mismatch = await Run("check-hkx", directory, "-d", path);
+        Assert.AreEqual(1, mismatch.Code, mismatch.Error);
+        Assert.AreEqual(string.Empty, mismatch.Error);
+        StringAssert.Contains(mismatch.Output, "Structural problems: 1");
+        Assert.IsFalse(mismatch.Output.Contains("check incomplete"));
+
+        var recovered = await Run("sanitize-hkx", directory, path);
+        Assert.AreEqual(0, recovered.Code, recovered.Error);
+        CollectionAssert.AreEqual(expected, File.ReadAllBytes(path));
+
+        File.WriteAllBytes(path, bytes[..16]);
+        var truncated = await Run("check-hkx", directory, path);
+        Assert.AreEqual(1, truncated.Code, truncated.Error);
+        Assert.AreEqual(string.Empty, truncated.Error);
+        StringAssert.Contains(truncated.Output, "Structural problems: 1");
+        StringAssert.Contains(truncated.Output, "check incomplete");
+
+        var refused = await Run("sanitize-hkx", directory, path);
+        Assert.AreEqual(1, refused.Code);
+        Assert.AreEqual(string.Empty, refused.Output);
+        CollectionAssert.AreEqual(bytes[..16], File.ReadAllBytes(path));
+        CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(directory));
+    });
+
+    [TestMethod]
+    public Task SanitizerCanonicalizesWAndBooleanBytesWithoutOptIn() => WithScratchDirectory(async directory =>
+    {
+        string path = Path.Combine(directory, "recoverable.hkx");
+        var header = HKXHeader.SkyrimSE();
+        byte[] expected = Util.WriteHKX(new hkaBone { m_lockTranslation = true }, header);
+        byte[] bytes = (byte[])expected.Clone();
+        const int dataHeader = 0x40 + 2 * 0x30;
+        int dataStart = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(dataHeader + 0x14));
+        int booleanOffset = dataStart + sizeof(ulong);
+        bytes[booleanOffset] = 0xFE;
+        File.WriteAllBytes(path, bytes);
+
+        var check = await Run("check-hkx", directory, "-d", path);
+        Assert.AreEqual(1, check.Code, check.Error);
+        StringAssert.Contains(check.Output, $"File offset 0x{booleanOffset:X}");
+        StringAssert.Contains(check.Output, "Noncanonical hkBool");
+        var sanitize = await Run("sanitize-hkx", directory, path);
+        Assert.AreEqual(0, sanitize.Code, sanitize.Error);
+        CollectionAssert.AreEqual(expected, File.ReadAllBytes(path));
+
+        var frame = new hkSimpleLocalFrame { m_transform = Matrix4x4.Identity };
+        expected = Util.WriteHKX(frame, header);
+        var transform = frame.m_transform;
+        transform.M44 = 0;
+        frame.m_transform = transform;
+        File.WriteAllBytes(path, Util.WriteHKX(frame, header));
+        sanitize = await Run("sanitize-hkx", directory, path);
+        Assert.AreEqual(0, sanitize.Code, sanitize.Error);
+        CollectionAssert.AreEqual(expected, File.ReadAllBytes(path));
+    });
+
+    [TestMethod]
+    public Task CheckerIdentifiesDuplicateFixupRecordsOnStdout() => WithScratchDirectory(async directory =>
+    {
+        string path = Path.Combine(directory, "duplicate-fixup.hkx");
+        byte[] bytes = Util.WriteHKX(new hkbProjectStringData(), HKXHeader.SkyrimSE());
+        const int dataHeader = 0x40 + 2 * 0x30;
+        int dataStart = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(dataHeader + 0x14));
+        int localFixups = dataStart + BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(dataHeader + 0x18));
+        int secondRecord = localFixups + 2 * sizeof(uint);
+        bytes.AsSpan(localFixups, sizeof(uint)).CopyTo(bytes.AsSpan(secondRecord));
+        File.WriteAllBytes(path, bytes);
+
+        var check = await Run("check-hkx", directory, "-d", path);
+        Assert.AreEqual(1, check.Code, check.Error);
+        Assert.AreEqual(string.Empty, check.Error);
+        StringAssert.Contains(check.Output, "Duplicate local fixup");
+        StringAssert.Contains(check.Output, $"table file offset 0x{secondRecord:X}");
+        StringAssert.Contains(check.Output, "check incomplete");
+    });
+
+    [TestMethod]
+    public Task CheckerSeparatesUsageAndFileErrorsFromFindings() => WithScratchDirectory(async directory =>
+    {
+        var help = await Run("check-hkx", directory, "-h");
+        Assert.AreEqual(0, help.Code, help.Error);
+        StringAssert.Contains(help.Output, "--diagnostic");
+
+        var usage = await Run("check-hkx", directory, "--unknown");
+        Assert.AreEqual(2, usage.Code);
+        Assert.AreEqual(string.Empty, usage.Output);
+        StringAssert.Contains(usage.Error, "Usage:");
+
+        var missing = await Run("check-hkx", directory, "missing.hkx");
+        Assert.AreEqual(3, missing.Code);
+        Assert.AreEqual(string.Empty, missing.Output);
+        StringAssert.Contains(missing.Error, "missing.hkx");
+    });
+
+    private static async Task WithScratchDirectory(Func<string, Task> test)
+    {
+        string directory = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N"))).FullName;
+        try
+        {
+            await test(directory);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static async Task<(int Code, string Output, string Error)> Run(string command, string directory, params string[] args)
+    {
+        var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
+        {
+            WorkingDirectory = directory,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, command + ".dll"));
+        foreach (string arg in args)
+            start.ArgumentList.Add(arg);
+
+        using var process = Process.Start(start) ?? throw new InvalidOperationException($"Could not start {command}.");
+        var output = process.StandardOutput.ReadToEndAsync();
+        var error = process.StandardError.ReadToEndAsync();
+        await process.WaitForExitAsync();
+        return (process.ExitCode, await output, await error);
+    }
+}

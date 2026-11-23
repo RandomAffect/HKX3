@@ -15,7 +15,7 @@ public class PackFile
 
     public IHavokObject Root { get; }
 
-    private readonly List<IHavokObject> m_sortedObjects;
+    private readonly IHavokObject[] _originalOrder;
     private readonly Dictionary<IHavokObject, string> _objectIds = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<string> _assignedIds = new(StringComparer.Ordinal);
 
@@ -52,8 +52,8 @@ public class PackFile
         return id;
     }
 
-    /// \brief Refreshes the read-only list of standalone binary object definitions.
-    /// Existing objects retain their relative order. New objects are appended in depth-first order.
+    /// \brief Returns a read-only snapshot of reachable standalone binary object definitions.
+    /// Definitions from the input retain their relative order. Other definitions follow in depth-first order.
     public IReadOnlyList<IHavokObject> SortedObjects
     {
         get
@@ -61,11 +61,13 @@ public class PackFile
             var reachable = new HashSet<IHavokObject>(ReferenceEqualityComparer.Instance);
             var traversalOrder = CollectStandaloneObjects(reachable);
 
-            m_sortedObjects.RemoveAll(obj => !reachable.Contains(obj));
-            reachable.ExceptWith(m_sortedObjects);
-            m_sortedObjects.AddRange(traversalOrder.Where(reachable.Contains));
+            var sorted = new List<IHavokObject>(reachable.Count);
+            foreach (var obj in _originalOrder)
+                if (reachable.Remove(obj))
+                    sorted.Add(obj);
+            sorted.AddRange(traversalOrder.Where(reachable.Contains));
 
-            return m_sortedObjects.AsReadOnly();
+            return sorted.AsReadOnly();
         }
     }
 
@@ -122,7 +124,7 @@ public class PackFile
         }
         return members.ToArray();
     }
-    
+
     public PackFile(HKXHeader header, IHavokObject root, Dictionary<uint, IHavokObject> deserializedObjects)
         : this(header, root, deserializedObjects, null)
     {
@@ -136,7 +138,7 @@ public class PackFile
         Root = root;
 
         var ordered = deserializedObjects.OrderBy(entry => entry.Key);
-        m_sortedObjects = ordered.Select(entry => entry.Value).ToList();
+        _originalOrder = ordered.Select(entry => entry.Value).ToArray();
         if (fingerprints is not null)
             BinaryDefinitions = ordered.Select(entry => (entry.Key, entry.Value, fingerprints[entry.Key])).ToArray();
     }

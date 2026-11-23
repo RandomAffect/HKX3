@@ -23,7 +23,6 @@ namespace HKX2
         private List<Queue<IHavokObject>>? _serializationQueues;
 
         private List<VirtualFixup> _virtualFixups = new();
-        private Dictionary<string, uint> _virtualLookup = new();
 
 
         private void PushLocalWriteQueue()
@@ -55,15 +54,18 @@ namespace HKX2
             }
         }
 
+        /// \brief Writes standalone definitions reachable from the root object.
+        /// \throws InvalidDataException If definitions of the same class have conflicting signatures.
         public void Serialize(IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header)
         {
             Serialize(rootObject, bw, header, null);
         }
 
         /// \brief Writes standalone definitions in the packfile's current order.
+        /// \throws InvalidDataException If definitions of the same class have conflicting signatures.
         public void Serialize(PackFile packFile, BinaryWriterEx bw)
         {
-            Serialize(packFile.Root, bw, packFile.Header, packFile.SortedObjects.ToArray());
+            Serialize(packFile.Root, bw, packFile.Header, packFile.SortedObjects);
         }
 
         private void Serialize(IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header,
@@ -78,7 +80,7 @@ namespace HKX2
             _virtualFixups = new List<VirtualFixup>();
 
             _globalLookup = new Dictionary<IHavokObject, uint>(ReferenceEqualityComparer.Instance);
-            _virtualLookup = new Dictionary<string, uint>();
+            var classesByName = new Dictionary<string, (uint Offset, uint Signature)>();
 
             _localWriteQueues = new List<Queue<Action>> { new() };
             _currentLocalWriteQueue = 0;
@@ -114,18 +116,24 @@ namespace HKX2
                 if (!_globalLookup.TryAdd(obj, objectOffset)) continue;
 
                 var className = obj.GetType().Name;
-                if (!_virtualLookup.TryGetValue(className, out uint classOffset))
+                uint signature = obj.Signature;
+                if (!classesByName.TryGetValue(className, out var classRecord))
                 {
                     var classEntry = new HKXClassName
                     {
                         ClassName = className,
-                        Signature = obj.Signature
+                        Signature = signature
                     };
-                    classOffset = (uint)classbw.Position + 5;
+                    classRecord = ((uint)classbw.Position + 5, signature);
                     classEntry.Write(classbw);
-                    _virtualLookup.Add(className, classOffset);
+                    classesByName.Add(className, classRecord);
                 }
-                _virtualFixups.Add(new VirtualFixup { Src = objectOffset, DstSectionIndex = 0, Dst = classOffset });
+                else if (classRecord.Signature != signature)
+                {
+                    throw new InvalidDataException($"Havok class '{className}' has conflicting signatures " +
+                        $"0x{classRecord.Signature:X8} and 0x{signature:X8}.");
+                }
+                _virtualFixups.Add(new VirtualFixup { Src = objectOffset, DstSectionIndex = 0, Dst = classRecord.Offset });
 
                 if (_pendingGlobals.Remove(obj, out var pointerOffsets))
                     foreach (uint sourceOffset in pointerOffsets)
@@ -197,7 +205,7 @@ namespace HKX2
             _header.ContentsSectionIndex = data.SectionID;
             _header.ContentsSectionOffset = checked((int)_globalLookup[rootObject]);
             _header.ContentsClassNameSectionIndex = classNames.SectionID;
-            _header.ContentsClassNameSectionOffset = checked((int)_virtualLookup[rootObject.GetType().Name]);
+            _header.ContentsClassNameSectionOffset = checked((int)classesByName[rootObject.GetType().Name].Offset);
 
             _header.Write(bw);
             classNames.WriteHeader(bw);
@@ -298,7 +306,8 @@ namespace HKX2
             WriteArrayBase(bw, d, e => WriteClassPointer(bw, e));
         }
 
-        public void WriteStringPointer(BinaryWriterEx bw, string d, int padding = 16)
+        /// \brief Writes a local fixup for each present string, including empty strings.
+        public void WriteStringPointer(BinaryWriterEx bw, string? d, int padding = 16)
         {
             PadToPointerSizeIfPaddingOption(bw);
             var src = (uint)bw.Position;
@@ -316,25 +325,8 @@ namespace HKX2
             });
         }
 
-        public void WriteCString(BinaryWriterEx bw, string d, int padding = 16)
-        {
-            // difference with StirngPointer
-            // when empty string it didn't create localFixup
-            PadToPointerSizeIfPaddingOption(bw);
-            var src = (uint)bw.Position;
-            bw.WriteUSize(0);
-
-            if (d == null || d == "" || d == "\u2400") return;
-
-            var lfu = new LocalFixup { Src = src };
-            _localFixups.Add(lfu);
-            _localWriteQueues[_currentLocalWriteQueue].Enqueue(() =>
-            {
-                lfu.Dst = (uint)bw.Position;
-                bw.WriteASCII(d, true);
-                bw.Pad(padding);
-            });
-        }
+        /// \brief Writes a C-string pointer using the same storage as a string pointer.
+        public void WriteCString(BinaryWriterEx bw, string? d, int padding = 16) => WriteStringPointer(bw, d, padding);
 
         public void WriteStringPointerArray(BinaryWriterEx bw, IList<string> d)
         {

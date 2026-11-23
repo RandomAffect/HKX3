@@ -504,6 +504,12 @@ namespace HKX2.Tests
             Assert.AreEqual(child.m_name, actualChild.m_name);
             Assert.AreSame(actualChild, actual.SortedObjects[0]);
             Assert.AreSame(actualRoot, actual.SortedObjects[1]);
+
+            using var binary = new MemoryStream();
+            var error = Assert.ThrowsException<InvalidDataException>(() => Util.WriteHKX(actual, binary));
+            StringAssert.Contains(error.Message, nameof(hkSimpleLocalFrame));
+            StringAssert.Contains(error.Message, "0x000001C8 and 0x0000007B");
+            Assert.AreEqual(0L, binary.Length);
         }
 
         [DataTestMethod]
@@ -741,6 +747,26 @@ namespace HKX2.Tests
             Assert.AreEqual(expected, reader.ReadTransformArray(node, "array").Single());
         }
 
+        [TestMethod]
+        public void XmlOmitsOnlyBitwiseDefaultWComponents()
+        {
+            const string attribute = "wcomponents";
+            var node = new XElement("hkobject");
+            var writer = new XmlSerializer();
+            var negativeZero = Matrix4x4.Identity;
+            negativeZero.M24 = BitConverter.Int32BitsToSingle(int.MinValue);
+
+            Assert.IsNull(writer.WriteMatrix3(node, "matrix", Matrix4x4.Identity).Attribute(attribute));
+            Assert.IsNull(writer.WriteTransformArray(node, "transforms", new[] { Matrix4x4.Identity }).Attribute(attribute));
+            Assert.AreEqual("0 -0 0", (string?)writer.WriteMatrix3(node, "signedZero", negativeZero).Attribute(attribute));
+            Assert.AreEqual("0 0 0 1 0 -0 0 1", (string?)writer.WriteTransformArray(node, "signedZeroTransforms",
+                new[] { Matrix4x4.Identity, negativeZero }).Attribute(attribute));
+
+            Assert.IsNull(writer.WriteQSTransform(node, "quaternion", negativeZero).Attribute(attribute));
+            var quaternion = new XmlDeserializer().ReadQSTransform(node, "quaternion");
+            Assert.AreEqual(int.MinValue, BitConverter.SingleToInt32Bits(quaternion.M24));
+        }
+
         [DataTestMethod]
         [DataRow(false)]
         [DataRow(true)]
@@ -903,6 +929,10 @@ namespace HKX2.Tests
             Assert.AreEqual(nullRootPath ? null : string.Empty, actual.m_rootPath);
             Assert.IsNull(actual.m_fullPathToSource);
             CollectionAssert.AreEqual(new[] { string.Empty, "\u2400" }, actual.m_eventNames.ToArray());
+
+            var model = new hkbProjectStringData();
+            model.ReadXml(new XmlDeserializer(), XElement.Parse($"<hkobject>{rootPathParameter}</hkobject>"));
+            Assert.AreEqual(nullRootPath ? null : string.Empty, model.m_rootPath);
         }
 
         [DataTestMethod]

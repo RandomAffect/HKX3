@@ -26,7 +26,8 @@ namespace HKX2
         public string m_behaviorPath { set; get; } = "";
         public string m_characterPath { set; get; } = "";
         public string m_fullPathToSource { set; get; } = "";
-        public string m_rootPath { set; get; } = "";
+        /// \brief Project root path stored as a nullable string pointer.
+        public string? m_rootPath { set; get; } = "";
 
         public override uint Signature { set; get; } = 0x76ad60a;
 
@@ -69,7 +70,7 @@ namespace HKX2
             m_behaviorPath = xd.ReadString(xe, nameof(m_behaviorPath));
             m_characterPath = xd.ReadString(xe, nameof(m_characterPath));
             m_fullPathToSource = xd.ReadString(xe, nameof(m_fullPathToSource));
-            m_rootPath = xd.ReadString(xe, nameof(m_rootPath)) ?? string.Empty;
+            m_rootPath = xd.ReadString(xe, nameof(m_rootPath));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)

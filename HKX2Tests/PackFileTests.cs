@@ -87,5 +87,29 @@ namespace HKX2.Tests
             Assert.AreSame(descendant, sorted[3]);
             Assert.AreSame(sibling, sorted[4]);
         }
+
+        [TestMethod]
+        public void ObservingDetachedObjectsDoesNotChangeTheirOrderAfterReattachment()
+        {
+            var first = new hkSimpleLocalFrame { m_name = "first" };
+            var second = new hkSimpleLocalFrame { m_name = "second" };
+            var children = new[] { first, second };
+            var root = new hkSimpleLocalFrame { m_children = children };
+            var objectsByOffset = new Dictionary<uint, IHavokObject> { [0] = root, [128] = first, [256] = second };
+            var packFile = new PackFile(HKXHeader.SkyrimSE(), root, objectsByOffset);
+            using var originalHkx = new MemoryStream();
+            Util.WriteHKX(packFile, originalHkx);
+            var originalOrder = packFile.SortedObjects;
+
+            root.m_children = new[] { second };
+            var detachedOrder = packFile.SortedObjects;
+            CollectionAssert.AreEqual(new[] { root, second }, detachedOrder.ToArray());
+            CollectionAssert.AreEqual(new[] { root, first, second }, originalOrder.ToArray());
+            root.m_children = children;
+
+            using var reattachedHkx = new MemoryStream();
+            Util.WriteHKX(packFile, reattachedHkx);
+            CollectionAssert.AreEqual(originalHkx.ToArray(), reattachedHkx.ToArray());
+        }
     }
 }

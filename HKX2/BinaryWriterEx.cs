@@ -402,17 +402,17 @@ namespace HKX2
 
         #region String
 
-        private void WriteChars(string text, Encoding encoding, bool terminate)
-        {
-            if (terminate)
-                text += '\0';
-            var value = encoding.GetBytes(text);
-            bw.Write(value);
-        }
-
+        /// \brief Writes ASCII text, rejecting non-ASCII characters and NUL within terminated text.
         public void WriteASCII(string text, bool terminate = false)
         {
-            WriteChars(text, Encoding.ASCII, terminate);
+            char firstAllowedCharacter = terminate ? '\u0001' : '\0';
+            int invalidIndex = text.AsSpan().IndexOfAnyExceptInRange(firstAllowedCharacter, '\u007F');
+            if (invalidIndex >= 0)
+                throw new InvalidDataException($"Cannot write U+{(int)text[invalidIndex]:X4} in ASCII text at offset 0x{Position:X}.");
+
+            if (terminate)
+                text += '\0';
+            bw.Write(Encoding.ASCII.GetBytes(text));
         }
 
         /// \brief Writes a fixed-width ASCII field and fills unused bytes with zeros.

@@ -32,11 +32,78 @@ namespace HKX2.Tests
         }
 
         [TestMethod]
+        public void CStringPointersDistinguishNullFromStoredEmptyStringsAcrossXml()
+        {
+            var header = HKXHeader.SkyrimSE();
+            foreach (string? value in new[] { null, string.Empty, " scene \t" })
+            {
+                var source = new BGSGamebryoSequenceGenerator { m_pSequence = value! };
+                byte[] binary = Util.WriteHKX(source, header);
+                var pack = Util.ReadHKX(binary);
+                var restored = (BGSGamebryoSequenceGenerator)pack.Root;
+                Assert.AreEqual(value, restored.m_pSequence);
+
+                using var xml = new MemoryStream();
+                Util.WriteXml(pack, xml);
+                xml.Position = 0;
+                using var result = new MemoryStream();
+                Util.WriteHKX(Util.ReadXmlPackFile(xml, header), result);
+                CollectionAssert.AreEqual(binary, result.ToArray());
+            }
+        }
+
+        [DataTestMethod]
+        [DataRow("Café")]
+        [DataRow("\u2400")]
+        [DataRow("prefix\0suffix")]
+        public void BinaryWriterRejectsUnrepresentableTerminatedStrings(string value)
+        {
+            var header = HKXHeader.SkyrimSE();
+            var sequence = new BGSGamebryoSequenceGenerator { m_pSequence = value };
+            var payload = new hkbStringEventPayload { m_data = value };
+
+            foreach (var source in new IHavokObject[] { sequence, payload })
+            {
+                using var output = new MemoryStream();
+                var error = Assert.ThrowsException<InvalidDataException>(() => Util.WriteHKX(source, header, output));
+                StringAssert.Contains(error.Message, "ASCII text at offset");
+                Assert.AreEqual(0, output.Length);
+            }
+        }
+
+        [TestMethod]
+        public void BinaryReaderRejectsNonAsciiBytesInCStringPointers()
+        {
+            var sequence = new BGSGamebryoSequenceGenerator { m_pSequence = "sequence_text" };
+            byte[] binary = Util.WriteHKX(sequence, HKXHeader.SkyrimSE());
+            int position = binary.AsSpan().IndexOf("sequence_text"u8);
+            Assert.IsTrue(position >= 0);
+            binary[position] = 0xE9;
+
+            var error = Assert.ThrowsException<InvalidDataException>(() => Util.ReadHKX(binary));
+            StringAssert.Contains(error.Message, "Non-ASCII byte 0xE9");
+        }
+
+        [TestMethod]
         public void RestoresSignatureFromBinaryClassNameRecord()
         {
             var root = new hkbEvent { Signature = 0x1122_3344 };
 
             Assert.AreEqual(root.Signature, RoundTrip(root).Signature);
+        }
+
+        [TestMethod]
+        public void RejectsConflictingSignaturesDiscoveredFromRootBeforeWriting()
+        {
+            var child = new hkSimpleLocalFrame { Signature = 0x5566_7788 };
+            var root = new hkSimpleLocalFrame { Signature = 0x1122_3344, m_children = new[] { child } };
+            using var output = new MemoryStream();
+
+            var error = Assert.ThrowsException<InvalidDataException>(() => Util.WriteHKX(root, HKXHeader.SkyrimSE(), output));
+
+            StringAssert.Contains(error.Message, nameof(hkSimpleLocalFrame));
+            StringAssert.Contains(error.Message, "0x11223344 and 0x55667788");
+            Assert.AreEqual(0L, output.Length);
         }
 
         [TestMethod]

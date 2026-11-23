@@ -6,7 +6,7 @@ using System.Xml;
 
 namespace HKX2.Tests
 {
-    /// \brief Checks decoded hierarchies and complete round-trip files against sanitized inputs using diff and cmp on PATH.
+    /// \brief Checks decoded hierarchies and compares complete round-trip files byte for byte.
     [TestClass]
     public class CompareTests
     {
@@ -20,7 +20,7 @@ namespace HKX2.Tests
                 var resultXml = Path.Combine(directory, "result.xml");
                 var fromXml = RoundTripXml(input, expected, originalXml, failures);
                 WriteXml(fromXml, resultXml);
-                CheckFile("diff", originalXml, resultXml, failures);
+                CheckFile(originalXml, resultXml, failures);
                 CheckHierarchy(expected, Util.ReadXmlPackFile(resultXml, input.Header), "XML to XML", failures);
             });
         }
@@ -33,7 +33,7 @@ namespace HKX2.Tests
                 var (expected, input) = ReadFixture(path);
                 var resultHkx = Path.Combine(directory, "result.hkx");
                 WriteHkx(input, resultHkx);
-                CheckFile("cmp", path, resultHkx, failures);
+                CheckFile(path, resultHkx, failures);
                 CheckHierarchy(expected, Util.ReadHKX(resultHkx), "HKX to HKX", failures);
             });
         }
@@ -47,7 +47,7 @@ namespace HKX2.Tests
                 var fromXml = RoundTripXml(input, expected, Path.Combine(directory, "intermediate.xml"), failures);
                 var resultHkx = Path.Combine(directory, "result.hkx");
                 WriteHkx(fromXml, resultHkx);
-                CheckFile("cmp", path, resultHkx, failures);
+                CheckFile(path, resultHkx, failures);
                 CheckHierarchy(expected, Util.ReadHKX(resultHkx), "HKX to XML to HKX", failures);
             });
         }
@@ -66,9 +66,43 @@ namespace HKX2.Tests
                 var fromHkx = Util.ReadHKX(intermediateHkx);
                 CheckHierarchy(expected, fromHkx, "XML to HKX", failures);
                 WriteXml(fromHkx, resultXml);
-                CheckFile("diff", originalXml, resultXml, failures);
+                CheckFile(originalXml, resultXml, failures);
                 CheckHierarchy(expected, Util.ReadXmlPackFile(resultXml, input.Header), "XML to HKX to XML", failures);
             });
+        }
+
+        [TestMethod]
+        public void FileComparisonReportsLengthAndByteMismatches()
+        {
+            var directory = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
+            try
+            {
+                string expected = Path.Combine(directory.FullName, "expected.hkx");
+                string actual = Path.Combine(directory.FullName, "actual.hkx");
+                var bytes = new byte[8_195];
+                File.WriteAllBytes(expected, bytes);
+                File.WriteAllBytes(actual, bytes);
+                var failures = new List<string>();
+
+                CheckFile(expected, actual, failures);
+                Assert.AreEqual(0, failures.Count);
+
+                bytes[^1] = 0xFF;
+                File.WriteAllBytes(actual, bytes);
+                CheckFile(expected, actual, failures);
+                StringAssert.Contains(failures.Single(), "byte offset 8194");
+
+                failures.Clear();
+                File.WriteAllBytes(actual, bytes[..^1]);
+                CheckFile(expected, actual, failures);
+                string lengthMismatch = failures.Single();
+                StringAssert.Contains(lengthMismatch, "8195 bytes");
+                StringAssert.Contains(lengthMismatch, "8194 bytes");
+            }
+            finally
+            {
+                directory.Delete(recursive: true);
+            }
         }
 
         /// \brief Reports all failed fixtures before failing the test.
@@ -208,32 +242,40 @@ namespace HKX2.Tests
             }
         }
 
-        private static void CheckFile(string tool, string expected, string actual, List<string> failures)
+        /// \brief Compares files in fixed-size chunks and reports a length or first-byte mismatch.
+        private static void CheckFile(string expected, string actual, List<string> failures)
         {
-            var startInfo = new ProcessStartInfo(tool)
+            using var expectedFile = File.OpenRead(expected);
+            using var actualFile = File.OpenRead(actual);
+            long expectedLength = expectedFile.Length;
+            long actualLength = actualFile.Length;
+            if (expectedLength != actualLength)
             {
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-            };
-            if (tool == "diff")
-                startInfo.ArgumentList.Add("-q");
-            startInfo.ArgumentList.Add("--");
-            startInfo.ArgumentList.Add(expected);
-            startInfo.ArgumentList.Add(actual);
+                failures.Add($"File mismatch: '{Path.GetFileName(expected)}' has {expectedLength} bytes, " +
+                    $"'{Path.GetFileName(actual)}' has {actualLength} bytes.");
+                return;
+            }
 
-            using var process = Process.Start(startInfo) ?? throw new InvalidOperationException($"Could not start {tool}.");
-            var output = process.StandardOutput.ReadToEndAsync();
-            var error = process.StandardError.ReadToEndAsync();
-            process.WaitForExit();
-            var stdout = output.GetAwaiter().GetResult().Trim();
-            var stderr = error.GetAwaiter().GetResult().Trim();
-            var diagnostic = stdout.Length > 0 ? stdout : stderr;
+            Span<byte> expectedBuffer = stackalloc byte[4096];
+            Span<byte> actualBuffer = stackalloc byte[4096];
+            for (long offset = 0; offset < expectedLength;)
+            {
+                int count = (int)Math.Min(expectedBuffer.Length, expectedLength - offset);
+                var expectedBytes = expectedBuffer[..count];
+                var actualBytes = actualBuffer[..count];
+                expectedFile.ReadExactly(expectedBytes);
+                actualFile.ReadExactly(actualBytes);
+                if (!expectedBytes.SequenceEqual(actualBytes))
+                {
+                    int difference = expectedBytes.CommonPrefixLength(actualBytes);
+                    failures.Add($"File mismatch at byte offset {offset + difference}: " +
+                        $"'{Path.GetFileName(expected)}' has 0x{expectedBytes[difference]:X2}, " +
+                        $"'{Path.GetFileName(actual)}' has 0x{actualBytes[difference]:X2}.");
+                    return;
+                }
 
-            if (process.ExitCode == 1)
-                failures.Add($"File mismatch ({tool}): {diagnostic}");
-            else if (process.ExitCode != 0)
-                failures.Add($"Comparison tool error ({tool}, exit {process.ExitCode}): {diagnostic}");
+                offset += count;
+            }
         }
     }
 }

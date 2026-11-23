@@ -7,6 +7,36 @@ namespace HKX2Tests.Utils
     public class UtilTests
     {
         [TestMethod]
+        public void WriteXmlPathCreatesAndReplacesOnlyOnSuccess()
+        {
+            var directory = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
+            try
+            {
+                string path = Path.Combine(directory.FullName, "frame.xml");
+                var root = new hkSimpleLocalFrame { m_name = "original" };
+                var header = HKXHeader.SkyrimSE();
+                var pack = new PackFile(header, root, new Dictionary<uint, IHavokObject>());
+
+                Util.WriteXml(pack, path);
+                Assert.AreEqual("original", ((hkSimpleLocalFrame)Util.ReadXmlPackFile(path, header).Root).m_name);
+
+                root.m_name = "updated";
+                Util.WriteXml(pack, path);
+                Assert.AreEqual("updated", ((hkSimpleLocalFrame)Util.ReadXmlPackFile(path, header).Root).m_name);
+                byte[] published = File.ReadAllBytes(path);
+
+                root.m_name = "\0";
+                Assert.ThrowsException<ArgumentException>(() => Util.WriteXml(pack, path));
+                CollectionAssert.AreEqual(published, File.ReadAllBytes(path));
+                CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(directory.FullName));
+            }
+            finally
+            {
+                directory.Delete(recursive: true);
+            }
+        }
+
+        [TestMethod]
         public void TraverseDepthFirstRejectsNullAction()
         {
             var exception = Assert.ThrowsException<ArgumentNullException>(() =>

@@ -1,72 +1,154 @@
 using System;
 using System.IO;
+using System.Runtime.ExceptionServices;
 
 namespace HKX2.CommandLine;
 
 internal static class ConversionCommand
 {
+    internal enum SidecarMode { None, Read, Write }
+
     /// \brief Converts one input file and publishes the output in the input directory.
     internal static int Run(string[] args, string command, string inputFormat, string outputExtension,
-        Func<Stream, PackFile> read, Action<PackFile, Stream> write)
+        SidecarMode sidecarMode, Func<Stream, Stream?, PackFile> read, Action<PackFile, Stream, Stream?> write)
         => RunCore(args, command,
             $"Convert a {inputFormat} file to {outputExtension} beside the input, replacing an existing output on success.",
-            outputExtension, read, write);
+            outputExtension, sidecarMode, read, write);
 
     /// \brief Replaces one input file on successful processing.
     internal static int RunInPlace<T>(string[] args, string command, string description,
-        Func<Stream, T> read, Action<T, Stream> write)
-        => RunCore(args, command, description, null, read, write);
+        Func<Stream, bool, T> read, Action<T, Stream> write)
+    {
+        bool autoCorrect = args is ["-a" or "--auto-correct", ..];
+        return RunCore(autoCorrect ? args[1..] : args, command, description, null, SidecarMode.None,
+            (input, _) => read(input, autoCorrect), (data, output, _) => write(data, output));
+    }
+
+    /// \brief Checks one input file and prints counts, optionally preceded by individual findings.
+    internal static int RunCheck(string[] args, string command, Func<Stream, Action<HkxIssueKind, string>, bool> check)
+    {
+        string usage = $"Usage: {command} [--diagnostic] [--] FILE";
+        if (args is ["-h"] or ["--help"])
+        {
+            Console.WriteLine(usage);
+            Console.WriteLine("Check a Skyrim SE binary HKX packfile and print problem counts.");
+            Console.WriteLine("  -h, --help        Show this help.");
+            Console.WriteLine("  -d, --diagnostic  Show individual findings and their file locations.");
+            Console.WriteLine("Exit statuses: 0 clean or help, 1 problems found, 2 invalid arguments, 3 file error.");
+            return 0;
+        }
+
+        bool diagnostic = args is ["-d" or "--diagnostic", ..];
+        string? input = ReadInputPath(diagnostic ? args[1..] : args, command, usage);
+        if (input is null)
+            return 2;
+
+        try
+        {
+            using var stream = File.OpenRead(input);
+            var counts = new int[Enum.GetValues<HkxIssueKind>().Length];
+            int total = 0;
+            bool complete = check(stream, (kind, detail) =>
+            {
+                counts[(int)kind]++;
+                total++;
+                if (diagnostic)
+                    Console.WriteLine($"{input}: {detail}");
+            });
+
+            Console.WriteLine($"{input}: {total} problem(s){(complete ? "" : " (check incomplete)")}.");
+            Console.WriteLine($"  NaNs: {counts[(int)HkxIssueKind.NaN]}");
+            Console.WriteLine($"  Infinities: {counts[(int)HkxIssueKind.Infinity]}");
+            Console.WriteLine($"  Transform problems: {counts[(int)HkxIssueKind.Transform]}");
+            Console.WriteLine($"  String problems: {counts[(int)HkxIssueKind.String]}");
+            Console.WriteLine($"  Structural problems: {counts[(int)HkxIssueKind.Structure]}");
+            return total == 0 ? 0 : 1;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            Console.Error.WriteLine($"{command}: {input}: {error.Message}");
+            return 3;
+        }
+    }
 
     private static int RunCore<T>(string[] args, string command, string description, string? outputExtension,
-        Func<Stream, T> read, Action<T, Stream> write)
+        SidecarMode sidecarMode, Func<Stream, Stream?, T> read, Action<T, Stream, Stream?> write)
     {
-        string usage = $"Usage: {command} [--] FILE";
+        bool inPlace = outputExtension is null;
+        string optionUsage = inPlace ? " [--auto-correct]" : sidecarMode == SidecarMode.None ? "" : " [--sidecar]";
+        string usage = $"Usage: {command}{optionUsage} [--] FILE";
+        bool withSidecar = sidecarMode != SidecarMode.None && args is ["-s" or "--sidecar", ..];
+        if (withSidecar)
+            args = args[1..];
+
         if (args is ["-h"] or ["--help"])
         {
             Console.WriteLine(usage);
             Console.WriteLine(description);
             Console.WriteLine("  -h, --help  Show this help.");
+            if (inPlace)
+                Console.WriteLine("  -a, --auto-correct  Replace non-finite values and unrepresentable payload string bytes.");
+            switch (sidecarMode)
+            {
+                case SidecarMode.Read:
+                    Console.WriteLine("  -s, --sidecar  Read object IDs from FILE.ids.json.");
+                    break;
+                case SidecarMode.Write:
+                    Console.WriteLine("  -s, --sidecar  Write object IDs to the output HKX path plus .ids.json.");
+                    break;
+            }
             return 0;
         }
 
-        string? input = args switch
-        {
-            ["--", var path] => path,
-            [var path] when !path.StartsWith('-') => path,
-            _ => null
-        };
-        if (string.IsNullOrEmpty(input))
-        {
-            Console.Error.WriteLine($"{command}: Expected one input file.");
-            Console.Error.WriteLine(usage);
+        string? input = ReadInputPath(args, command, usage);
+        if (input is null)
             return 2;
-        }
 
         try
         {
-            string inputPath = Path.GetFullPath(input);
-            bool inPlace = outputExtension is null;
-            if (inPlace)
-                inputPath = File.ResolveLinkTarget(inputPath, returnFinalTarget: true)?.FullName ?? inputPath;
+            string requestedInputPath = Path.GetFullPath(input);
+            string inputPath = inPlace
+                ? File.ResolveLinkTarget(requestedInputPath, returnFinalTarget: true)?.FullName ?? requestedInputPath
+                : ResolveFileTarget(ResolveEntry(requestedInputPath));
+            string requestedOutputPath = inPlace ? inputPath : Path.ChangeExtension(requestedInputPath, outputExtension);
+            string outputPath = inPlace ? inputPath : ResolveEntry(requestedOutputPath);
+            string? sidecarInput = withSidecar && sidecarMode == SidecarMode.Read
+                ? ResolveFileTarget(ResolveEntry(requestedInputPath + ".ids.json"))
+                : null;
+            string? sidecarOutput = withSidecar && sidecarMode == SidecarMode.Write ? outputPath + ".ids.json" : null;
 
-            string outputPath = inPlace ? inputPath : Path.ChangeExtension(inputPath, outputExtension);
-            if (!inPlace && string.Equals(inputPath, outputPath, StringComparison.OrdinalIgnoreCase))
+            if (!inPlace && (AliasesInput(outputPath, inputPath) ||
+                (sidecarInput is not null && AliasesInput(outputPath, sidecarInput)) ||
+                (sidecarOutput is not null && AliasesInput(sidecarOutput, inputPath))))
             {
-                Console.Error.WriteLine($"{command}: Input and output must have different names.");
+                Console.Error.WriteLine($"{command}: An output path refers to an input file.");
                 return 2;
             }
 
             T data;
             using (var source = File.OpenRead(inputPath))
-                data = read(source);
+            using (var sidecar = sidecarInput is null ? null : File.OpenRead(sidecarInput))
+                data = read(source, sidecar);
 
-            string temporaryPath = Path.Combine(Path.GetDirectoryName(outputPath)!, Path.GetRandomFileName());
+            string temporaryPath = TemporaryPath(outputPath);
             var destination = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write);
+            string? temporarySidecarPath = null;
             try
             {
                 using (destination)
                 {
-                    write(data, destination);
+                    if (sidecarOutput is null)
+                    {
+                        write(data, destination, null);
+                    }
+                    else
+                    {
+                        string path = TemporaryPath(sidecarOutput);
+                        using var sidecar = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+                        temporarySidecarPath = path;
+                        write(data, destination, sidecar);
+                    }
+
                     if (inPlace)
                         destination.Flush(flushToDisk: true);
                 }
@@ -74,20 +156,140 @@ internal static class ConversionCommand
                 if (inPlace && !OperatingSystem.IsWindows())
                     File.SetUnixFileMode(temporaryPath, File.GetUnixFileMode(inputPath));
 
-                File.Move(temporaryPath, outputPath, overwrite: true);
+                if (sidecarOutput is null)
+                    File.Move(temporaryPath, outputPath, overwrite: true);
+                else
+                    PublishPair(temporaryPath, outputPath, temporarySidecarPath!, sidecarOutput);
             }
             finally
             {
                 File.Delete(temporaryPath);
+                if (temporarySidecarPath is not null)
+                    File.Delete(temporarySidecarPath);
             }
 
-            Console.WriteLine(outputPath);
+            Console.WriteLine(requestedOutputPath);
             return 0;
         }
         catch (Exception error)
         {
-            Console.Error.WriteLine($"{command}: {input}: {error.GetBaseException().Message}");
+            Console.Error.WriteLine($"{command}: {input}: {error.Message}");
             return 1;
+        }
+    }
+
+    private static string? ReadInputPath(string[] args, string command, string usage)
+    {
+        string? input = args switch
+        {
+            ["--", var path] => path,
+            [var path] when !path.StartsWith('-') => path,
+            _ => null
+        };
+        if (!string.IsNullOrEmpty(input))
+            return input;
+
+        Console.Error.WriteLine($"{command}: Expected one input file.");
+        Console.Error.WriteLine(usage);
+        return null;
+    }
+
+    private static string TemporaryPath(string destination) =>
+        Path.Combine(Path.GetDirectoryName(destination)!, Path.GetRandomFileName());
+
+    /// \brief Resolves links in parent directories while retaining the final directory entry.
+    private static string ResolveEntry(string path)
+    {
+        string? parent = Path.GetDirectoryName(path);
+        if (parent is null)
+            return path;
+
+        string parentEntry = ResolveEntry(parent);
+        var target = Directory.ResolveLinkTarget(parentEntry, returnFinalTarget: true);
+        if (target is not null)
+            parentEntry = ResolveEntry(target.FullName);
+        return Path.Combine(parentEntry, Path.GetFileName(path));
+    }
+
+    private static string ResolveFileTarget(string entry) =>
+        File.ResolveLinkTarget(entry, returnFinalTarget: true) is { } target
+            ? ResolveEntry(target.FullName)
+            : entry;
+
+    private static bool AliasesInput(string output, string input)
+    {
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (string.Equals(output, input, comparison))
+            return true;
+
+        try
+        {
+            return string.Equals(ResolveFileTarget(output), input, comparison);
+        }
+        catch (FileNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    /// \brief Publishes both staged files, restoring the previous sidecar if the HKX rename fails.
+    private static void PublishPair(string stagedHkx, string hkx, string stagedSidecar, string sidecar)
+    {
+        // Both writers stage independently, but only one may replace or roll back this pair.
+        using var publicationLock = new FileStream(sidecar + ".lock", FileMode.CreateNew, FileAccess.Write, FileShare.None,
+            bufferSize: 1, FileOptions.DeleteOnClose);
+        string backup = TemporaryPath(sidecar);
+        bool hadSidecar = MovePreviousSidecar(sidecar, backup);
+        bool publishedSidecar = false;
+        Exception? failure = null;
+        try
+        {
+            File.Move(stagedSidecar, sidecar);
+            publishedSidecar = true;
+            File.Move(stagedHkx, hkx, overwrite: true);
+        }
+        catch (Exception error)
+        {
+            failure = error;
+        }
+
+        if (failure is null)
+        {
+            if (hadSidecar)
+                File.Delete(backup);
+            return;
+        }
+
+        try
+        {
+            if (hadSidecar)
+                File.Move(backup, sidecar, overwrite: publishedSidecar);
+            else if (publishedSidecar)
+                File.Delete(sidecar);
+        }
+        catch (Exception rollbackError)
+        {
+            string detail = hadSidecar
+                ? $"The previous sidecar is saved at '{backup}'."
+                : $"The new sidecar may remain at '{sidecar}'.";
+            throw new IOException($"Could not publish the HKX and its sidecar. {failure.Message} " +
+                $"Could not restore the sidecar. {rollbackError.Message} {detail}",
+                new AggregateException(failure, rollbackError));
+        }
+
+        ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
+    private static bool MovePreviousSidecar(string sidecar, string backup)
+    {
+        try
+        {
+            File.Move(sidecar, backup);
+            return true;
+        }
+        catch (FileNotFoundException)
+        {
+            return false;
         }
     }
 }

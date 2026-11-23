@@ -19,6 +19,10 @@
   <ItemGroup>
     <AssemblyMetadata Include="WorkspaceDataDirectory" Value="$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../data'))" />
     <ProjectReference Include="..\HKX2\HKX2.csproj" />
+    <ProjectReference Include="..\hkx-to-xml\hkx-to-xml.csproj" />
+    <ProjectReference Include="..\xml-to-hkx\xml-to-hkx.csproj" />
+    <ProjectReference Include="..\check-hkx\check-hkx.csproj" />
+    <ProjectReference Include="..\sanitize-hkx\sanitize-hkx.csproj" />
   </ItemGroup>
 
 </Project>

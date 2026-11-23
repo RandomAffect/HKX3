@@ -26,7 +26,7 @@ namespace HKX2
             return DeserializeObjects(stream, ignoreNonFatalError).Root;
         }
 
-        /// \brief Retains named definitions in XML document order and applies XML version fields to a copy of the supplied header.
+        /// \brief Retains named definitions in XML document order and applies XML metadata to a copy of the supplied header.
         public PackFile DeserializePackFile(Stream stream, HKXHeader header, bool ignoreNonFatalError = false)
         {
             var (root, section) = DeserializeObjects(stream, ignoreNonFatalError);
@@ -34,6 +34,11 @@ namespace HKX2
             var xmlHeader = header.Copy();
             xmlHeader.FileVersion = (int?)packfile.Attribute("classversion") ?? header.FileVersion;
             xmlHeader.ContentsVersionString = (string?)packfile.Attribute("contentsversion") ?? header.ContentsVersionString;
+            xmlHeader.ValidateVersionMetadata();
+            xmlHeader.UserTag = (int?)packfile.Attribute("usertag") ?? header.UserTag;
+            xmlHeader.Flags = (int?)packfile.Attribute("flags") ?? header.Flags;
+            if (packfile.Attribute("maxpredicate") is { } maxPredicate)
+                xmlHeader.MaxPredicate = XmlConvert.ToInt16(maxPredicate.Value);
 
             return CreatePackFile(xmlHeader, root, section);
         }
@@ -165,7 +170,6 @@ namespace HKX2
         }
 
         /// \brief Registers a named object before reading its fields so back-references resolve to it.
-        /// \details Restores null project root paths that the generated reader defaults to empty strings.
         private T ReadDefinition<T>(string refName, XElement element, string name) where T : IHavokObject
         {
             if (_objectsNameMap.TryGetValue(refName, out var value))
@@ -177,8 +181,6 @@ namespace HKX2
             var instance = (T)ConstructVirtualClass<T>(definition);
             _objectsNameMap.Add(refName, instance);
             instance.ReadXml(this, definition);
-            if (instance is hkbProjectStringData { m_rootPath: "" } projectStrings)
-                projectStrings.m_rootPath = ReadString(definition, nameof(hkbProjectStringData.m_rootPath))!;
             return instance;
         }
 

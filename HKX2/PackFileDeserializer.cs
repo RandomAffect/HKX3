@@ -4,6 +4,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -23,6 +24,8 @@ namespace HKX2
         private HKXSection _typeSection;
 
         private bool _ignoreNonFatalError;
+        private (string ClassName, uint Offset)? _validationObject;
+        private Action<long, int, ulong>? _proposeRepair;
 
         private enum FingerprintPart : byte
         {
@@ -65,7 +68,15 @@ namespace HKX2
 
             var hkClassName = className.ClassName;
 
-            var hkClass = System.Type.GetType($@"HKX2.{hkClassName}");
+            bool validate = br.ValidationIssue is not null;
+            if (validate && !RuntimeHelpers.TryEnsureSufficientExecutionStack())
+                throw new NotSupportedException($"Object nesting is too deep to check at {_dataSection.SectionTag}+0x{offset:X}.");
+
+            string typeName = $"HKX2.{hkClassName}";
+            var hkClass = validate ? typeof(IHavokObject).Assembly.GetType(typeName) : System.Type.GetType(typeName);
+            if (validate && (hkClass is null || hkClass.IsAbstract || !typeof(IHavokObject).IsAssignableFrom(hkClass)
+                || hkClass.GetConstructor(System.Type.EmptyTypes) is null))
+                throw new NotSupportedException($"Unsupported Havok class '{hkClassName}' at {_dataSection.SectionTag}+0x{offset:X} (file offset 0x{(long)_dataSection.AbsoluteDataStart + offset:X}).");
             if (hkClass is null) throw new Exception($@"Havok class type '{hkClassName}' not found!");
 
             var ret = (IHavokObject)Activator.CreateInstance(hkClass);
@@ -78,6 +89,9 @@ namespace HKX2
             var previousFingerprint = _objectFingerprint;
             br.StepIn(offset);
             _objectFingerprint = fingerprint;
+            var previousValidationObject = _validationObject;
+            if (validate)
+                _validationObject = (hkClassName, offset);
             try
             {
                 if (fingerprint is not null)
@@ -89,6 +103,8 @@ namespace HKX2
                 }
 
                 ret.Read(this, br);
+                if (validate && br.Position > br.Length)
+                    throw new InvalidDataException($"Object '{hkClassName}' at {_dataSection.SectionTag}+0x{offset:X} extends past the data section.");
 
                 if (fingerprint is not null)
                 {
@@ -96,8 +112,18 @@ namespace HKX2
                     _objectFingerprints!.Add(offset, Convert.ToHexString(fingerprint.GetHashAndReset()).ToLowerInvariant());
                 }
             }
+            catch (EndOfStreamException error) when (validate)
+            {
+                throw new InvalidDataException($"Object '{hkClassName}' at {_dataSection.SectionTag}+0x{offset:X} (file offset 0x{(long)_dataSection.AbsoluteDataStart + offset:X}) is truncated.", error);
+            }
+            catch (NotImplementedException error) when (validate)
+            {
+                throw new NotSupportedException($"Unsupported layout for '{hkClassName}' at {_dataSection.SectionTag}+0x{offset:X} (file offset 0x{(long)_dataSection.AbsoluteDataStart + offset:X}): {error.Message}", error);
+            }
             finally
             {
+                if (validate)
+                    _validationObject = previousValidationObject;
                 _objectFingerprint = previousFingerprint;
                 br.StepOut();
             }
@@ -107,11 +133,15 @@ namespace HKX2
 
         public void DeserializePartially(BinaryReaderEx br)
         {
+            bool validate = br.ValidationIssue is not null;
+            if (validate && br.Length < 0x40)
+                throw new InvalidDataException($"Truncated HKX header at file offset 0x{br.Length:X}. Expected at least 0x40 bytes.");
+
             br.StepIn(0x11);
             br.BigEndian = br.ReadByte() == 0x0;
             br.StepOut();
 
-            _header = new HKXHeader(br);
+            _header = new HKXHeader(br, validate);
 
             // Read the 3 sections in the file
             if (_header.SectionOffset == -1)
@@ -123,12 +153,21 @@ namespace HKX2
                 br.Position = _header.SectionOffset + 0x40;
             }
 
-            _classSection = new HKXSection(br, _header.ContentsVersionString) { SectionID = 0 };
-            _typeSection = new HKXSection(br, _header.ContentsVersionString) { SectionID = 1 };
-            _dataSection = new HKXSection(br, _header.ContentsVersionString) { SectionID = 2 };
+            _classSection = new HKXSection(br, _header.ContentsVersionString, validate) { SectionID = 0 };
+            _typeSection = new HKXSection(br, _header.ContentsVersionString, validate) { SectionID = 1 };
+            _dataSection = new HKXSection(br, _header.ContentsVersionString, validate) { SectionID = 2 };
 
             // Process the class names
-            _classnames = _classSection.ReadClassnames(br);
+            long sectionHeadersEnd = validate ? br.Position : 0;
+            _classnames = _classSection.ReadClassnames(br, validate);
+            if (br.ValidationIssue is { } report)
+            {
+                Action<long, uint>? repairUInt32 = _proposeRepair is { } proposeRepair
+                    ? (offset, value) => proposeRepair(offset, sizeof(uint), value)
+                    : null;
+                HKXSection.ValidatePackFileSections(_header, sectionHeadersEnd, _classnames,
+                    _classSection, _typeSection, _dataSection, report, repairUInt32);
+            }
         }
 
         private IHavokObject DeserializeImplementation(BinaryReaderEx br, bool ignoreNonFatalError = false)
@@ -145,9 +184,22 @@ namespace HKX2
             // Deserialize the objects
             _deserializedObjects = new Dictionary<uint, IHavokObject>();
             var br2 = new BinaryReaderEx(_header.Endian == 0, _header.PointerSize == 8, _dataSection.SectionData);
+            if (br.ValidationIssue is { } report)
+            {
+                br2.ValidationIssue = (offset, issue, message) =>
+                {
+                    string location = $"{_dataSection.SectionTag}+0x{offset:X}";
+                    if (_validationObject is { } owner)
+                        location += $" in {owner.ClassName} at {_dataSection.SectionTag}+0x{owner.Offset:X}";
+                    report((long)_dataSection.AbsoluteDataStart + offset, issue, $"{location}: {message}");
+                };
+            }
+            if (_proposeRepair is { } proposeRepair)
+                br2.ProposeRepair = (offset, width, bits) =>
+                    proposeRepair((long)_dataSection.AbsoluteDataStart + offset, width, bits);
             var root = ConstructVirtualClass(br2, (uint)rootOffset);
-            // Sidecar snapshots and sanitization also cover disconnected definitions.
-            if (_objectFingerprints is not null || _transformOffsets is not null)
+            // Validation, sidecar snapshots and sanitization also cover disconnected definitions.
+            if (br.ValidationIssue is not null || _objectFingerprints is not null || _transformOffsets is not null)
                 foreach (uint offset in _dataSection._virtualMap.Keys)
                 {
                     if (offset >= _dataSection.SectionData.Length)
@@ -170,6 +222,21 @@ namespace HKX2
             return new PackFile(_header, root, _deserializedObjects, _objectFingerprints);
         }
 
+        /// \brief Checks all definitions and reports each value issue once at its physical file offset.
+        internal static void ValidatePackFile(Stream input, Action<HkxIssueKind, string> report)
+        {
+            var reported = new HashSet<(long Offset, HkxIssueKind Kind)>();
+            var reader = new BinaryReaderEx(input)
+            {
+                ValidationIssue = (offset, kind, message) =>
+                {
+                    if (reported.Add((offset, kind)))
+                        report(kind, $"File offset 0x{offset:X}: {message}");
+                }
+            };
+            new PackFileDeserializer().DeserializeImplementation(reader);
+        }
+
         /// \brief Normalizes stored TYPE_TRANSFORM W components and global fixup order in the original layout.
         internal static byte[] ReadSanitizedPackFile(Stream input)
         {
@@ -180,11 +247,79 @@ namespace HKX2
             var offsets = new HashSet<int>();
             var deserializer = new PackFileDeserializer { _transformOffsets = offsets };
             deserializer.DeserializeImplementation(new BinaryReaderEx(binary));
+            deserializer.NormalizeTransformsAndFixups(binary);
+            return binary.ToArray();
+        }
 
-            int dataStart = checked((int)deserializer._dataSection.AbsoluteDataStart);
-            bool bigEndian = deserializer._header.Endian == 0;
+        /// \brief Applies supported repairs to a staged file and checks it before returning replacement bytes.
+        internal static byte[] ReadRepairedPackFile(Stream input, bool autoCorrect)
+        {
+            using var binary = new MemoryStream();
+            input.CopyTo(binary);
+            binary.Position = 0;
+
+            var repairs = new List<(long Offset, int Width, ulong Bits)>();
+            var deserializer = new PackFileDeserializer
+            {
+                _transformOffsets = new HashSet<int>(),
+                _proposeRepair = (offset, width, bits) => repairs.Add((offset, width, bits))
+            };
+            var reader = new BinaryReaderEx(binary)
+            {
+                ValidationIssue = (offset, kind, message) =>
+                {
+                    if (!autoCorrect && kind is (HkxIssueKind.NaN or HkxIssueKind.Infinity or HkxIssueKind.String))
+                        throw new InvalidDataException($"Lossy correction requires --auto-correct. File offset 0x{offset:X}: {message}");
+                }
+            };
+            deserializer.DeserializeImplementation(reader);
+
             var bytes = binary.GetBuffer().AsSpan(0, checked((int)binary.Length));
-            foreach (int offset in offsets)
+            ApplyRepairs(bytes, repairs, deserializer._header.Endian == 0);
+            deserializer.NormalizeTransformsAndFixups(binary);
+
+            binary.Position = 0;
+            int remaining = 0;
+            string? firstIssue = null;
+            ValidatePackFile(binary, (_, message) =>
+            {
+                firstIssue ??= message;
+                remaining++;
+            });
+            if (remaining != 0)
+                throw new InvalidDataException($"Sanitized HKX would still have {remaining} issue(s). {firstIssue}");
+
+            return binary.ToArray();
+        }
+
+        /// \brief Applies width-preserving repairs, rejecting incompatible changes to an overlapping byte.
+        private static void ApplyRepairs(Span<byte> bytes, List<(long Offset, int Width, ulong Bits)> repairs, bool bigEndian)
+        {
+            var replacements = new Dictionary<int, byte>();
+            foreach (var (offset, width, bits) in repairs)
+            {
+                if (offset < 0 || width > bytes.Length - offset)
+                    throw new InvalidDataException($"A repair at file offset 0x{offset:X} would extend beyond the packfile.");
+                for (int i = 0; i < width; i++)
+                {
+                    int index = (int)offset + i;
+                    int shift = (bigEndian ? width - i - 1 : i) * 8;
+                    byte value = (byte)(bits >> shift);
+                    if (!replacements.TryAdd(index, value) && replacements[index] != value)
+                        throw new InvalidDataException($"Repairs disagree at file offset 0x{index:X}.");
+                }
+            }
+            foreach (var (index, value) in replacements)
+                bytes[index] = value;
+        }
+
+        /// \brief Normalizes known W lanes and sorts existing global fixup records in place.
+        private void NormalizeTransformsAndFixups(MemoryStream binary)
+        {
+            int dataStart = checked((int)_dataSection.AbsoluteDataStart);
+            bool bigEndian = _header.Endian == 0;
+            var bytes = binary.GetBuffer().AsSpan(0, checked((int)binary.Length));
+            foreach (int offset in _transformOffsets!)
             {
                 var transform = bytes.Slice(checked(dataStart + offset), 16 * sizeof(float));
                 transform.Slice(12, sizeof(float)).Clear();
@@ -197,11 +332,9 @@ namespace HKX2
             }
 
             var writer = new BinaryWriterEx(binary) { BigEndian = bigEndian };
-            deserializer._classSection.SortStoredGlobalFixups(writer);
-            deserializer._typeSection.SortStoredGlobalFixups(writer);
-            deserializer._dataSection.SortStoredGlobalFixups(writer);
-
-            return binary.ToArray();
+            _classSection.SortStoredGlobalFixups(writer);
+            _typeSection.SortStoredGlobalFixups(writer);
+            _dataSection.SortStoredGlobalFixups(writer);
         }
         
         #region Read methods
@@ -231,7 +364,8 @@ namespace HKX2
 
         private InvalidDataException PointerError(uint offset, string detail)
         {
-            return new InvalidDataException($"Pointer slot {_dataSection.SectionTag}+0x{offset:X} {detail}.");
+            return new InvalidDataException($"Pointer slot {_dataSection.SectionTag}+0x{offset:X} " +
+                $"(file offset 0x{(long)_dataSection.AbsoluteDataStart + offset:X}) {detail}.");
         }
 
         public void ReadEmptyPointer(BinaryReaderEx br)
@@ -271,12 +405,16 @@ namespace HKX2
                 return result;
             if (fixup is null)
                 throw PointerError(offset, "has a nonempty array with no local storage fixup");
+            if (br.ValidationIssue is not null && size > br.Length - fixup.Dst)
+                throw PointerError(offset, $"has an array count of {size} exceeding the bytes available at 0x{fixup.Dst:X}");
 
             br.StepIn(fixup.Dst);
             try
             {
                 for (uint i = 0; i < size; i++)
                     result.Add(func(br));
+                if (br.ValidationIssue is not null && br.Position > br.Length)
+                    throw PointerError(offset, "has array data extending past the data section");
                 AppendFingerprintBytes(FingerprintPart.Array, fixup.Dst, br.Position);
             }
             finally
@@ -313,6 +451,9 @@ namespace HKX2
             if (klass.GetType().IsAssignableTo(typeof(T)))
                 return (T)klass;
 
+            if (br.ValidationIssue is not null)
+                throw PointerError(offset, $"expects '{typeof(T).Name}' but refers to '{klass.GetType().Name}' at 0x{global.Dst:X}");
+
             if (!_ignoreNonFatalError)
                 throw new Exception($@"Could not convert '{typeof(T)}' to '{klass.GetType()}'. Is source malformed?");
 
@@ -327,22 +468,6 @@ namespace HKX2
 
         /// \brief Returns null when the string pointer has no fixup and preserves a stored empty string.
         public string? ReadStringPointer(BinaryReaderEx br)
-        {
-            return ReadLocalString(br);
-        }
-
-        public List<string?> ReadStringPointerArray(BinaryReaderEx br)
-        {
-            return ReadArrayBase(ReadStringPointer, br);
-        }
-
-        public string ReadCString(BinaryReaderEx br)
-        {
-            var value = ReadLocalString(br);
-            return value == string.Empty ? null : value;
-        }
-
-        private string? ReadLocalString(BinaryReaderEx br)
         {
             var fixup = ReadLocalPointer(br, out _);
             if (fixup is null)
@@ -361,10 +486,12 @@ namespace HKX2
             }
         }
 
-        public List<string> ReadCStringArray(BinaryReaderEx br)
-        {
-            return ReadArrayBase(ReadCString, br);
-        }
+        public List<string?> ReadStringPointerArray(BinaryReaderEx br) => ReadArrayBase(ReadStringPointer, br);
+
+        /// \brief A C-string pointer uses the same NUL-terminated storage as a string pointer.
+        public string? ReadCString(BinaryReaderEx br) => ReadStringPointer(br);
+
+        public List<string?> ReadCStringArray(BinaryReaderEx br) => ReadStringPointerArray(br);
 
         public byte ReadByte(BinaryReaderEx br)
         {
@@ -520,7 +647,45 @@ namespace HKX2
             long offset = br.Position;
             var transform = ReadMatrix4(br);
             _transformOffsets?.Add(checked((int)offset));
+            if (br.ValidationIssue is { } report)
+                ValidateTransform(report, offset, transform);
             return transform;
+        }
+
+        /// \brief Checks stored W defaults and approximate orthonormality of the rotation.
+        private static void ValidateTransform(Action<long, HkxIssueKind, string> report, long offset, Matrix4x4 transform)
+        {
+            CheckTransformFourthComponent(report, offset + 3 * sizeof(float), "M14", transform.M14, 0f);
+            CheckTransformFourthComponent(report, offset + 7 * sizeof(float), "M24", transform.M24, 0f);
+            CheckTransformFourthComponent(report, offset + 11 * sizeof(float), "M34", transform.M34, 0f);
+            CheckTransformFourthComponent(report, offset + 15 * sizeof(float), "M44", transform.M44, 1f);
+
+            // The primitive reader already reports non-finite rotation values individually.
+            var first = new Vector3(transform.M11, transform.M12, transform.M13);
+            var second = new Vector3(transform.M21, transform.M22, transform.M23);
+            var third = new Vector3(transform.M31, transform.M32, transform.M33);
+            if (!IsFinite(first) || !IsFinite(second) || !IsFinite(third))
+                return;
+
+            const float tolerance = 1e-3f;
+            if (MathF.Abs(first.LengthSquared() - 1f) > tolerance
+                || MathF.Abs(second.LengthSquared() - 1f) > tolerance
+                || MathF.Abs(third.LengthSquared() - 1f) > tolerance
+                || MathF.Abs(Vector3.Dot(first, second)) > tolerance
+                || MathF.Abs(Vector3.Dot(second, third)) > tolerance
+                || MathF.Abs(Vector3.Dot(third, first)) > tolerance)
+                report(offset, HkxIssueKind.Transform, "Non-orthonormal hkTransform rotation (absolute tolerance 0.001).");
+        }
+
+        private static bool IsFinite(Vector3 value) => float.IsFinite(value.X) && float.IsFinite(value.Y) && float.IsFinite(value.Z);
+
+        private static void CheckTransformFourthComponent(Action<long, HkxIssueKind, string> report, long offset,
+            string name, float value, float expected)
+        {
+            uint bits = BitConverter.SingleToUInt32Bits(value);
+            if (bits != BitConverter.SingleToUInt32Bits(expected))
+                report(offset, HkxIssueKind.Transform,
+                    $"Non-default hkTransform fourth component {name} (bits 0x{bits:X8}, expected {expected}).");
         }
 
         public List<Matrix4x4> ReadTransformArray(BinaryReaderEx br)

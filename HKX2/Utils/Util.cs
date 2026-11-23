@@ -32,6 +32,36 @@ namespace HKX2
         /// \brief Returns HKX bytes with canonical TYPE_TRANSFORM W components and global fixup order, leaving the input stream open.
         public static byte[] ReadSanitizedHKX(Stream input) => PackFileDeserializer.ReadSanitizedPackFile(input);
 
+        /// \brief Returns a validated, repaired HKX snapshot and leaves the input stream open.
+        /// \param autoCorrect Allows replacement of non-finite values and unrepresentable payload string bytes.
+        /// \throws InvalidDataException If the result cannot be repaired and validated.
+        public static byte[] ReadRepairedHKX(Stream input, bool autoCorrect) =>
+            PackFileDeserializer.ReadRepairedPackFile(input, autoCorrect);
+
+        /// \brief Reports problems in a seekable stream positioned at the start of an HKX packfile.
+        /// The input stream stays open.
+        /// \returns True if the check finished scanning the supported data, including when it found problems.
+        /// Returns false with a structural finding if the reader cannot continue.
+        public static bool CheckHKX(Stream input, Action<HkxIssueKind, string> report)
+        {
+            ArgumentNullException.ThrowIfNull(input);
+            ArgumentNullException.ThrowIfNull(report);
+            if (!input.CanRead || !input.CanSeek)
+                throw new ArgumentException("HKX checking requires a readable, seekable stream.", nameof(input));
+
+            try
+            {
+                PackFileDeserializer.ValidatePackFile(input, report);
+                return true;
+            }
+            catch (Exception error) when (error is InvalidDataException or EndOfStreamException or NotSupportedException
+                or NotImplementedException)
+            {
+                report(HkxIssueKind.Structure, error.Message);
+                return false;
+            }
+        }
+
         /// \brief Reads HKX with the IDs from an optional sidecar, leaving both input streams open.
         public static PackFile ReadHKX(Stream stream, Stream? sidecar)
         {
@@ -57,22 +87,27 @@ namespace HKX2
                 if (previous is not null)
                     HkxIdSidecar.Apply(pack, hash, previous);
 
-            string tempPath = Path.Combine(Path.GetDirectoryName(sidecarPath)!, Path.GetRandomFileName());
+            WriteFileAtomically(sidecarPath, output => HkxIdSidecar.Write(pack, hash, output));
+            return pack;
+        }
+
+        private static void WriteFileAtomically(string filePath, Action<Stream> write)
+        {
+            string tempPath = Path.Combine(Path.GetDirectoryName(filePath)!, Path.GetRandomFileName());
             var output = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write);
             try
             {
                 using (output)
                 {
-                    HkxIdSidecar.Write(pack, hash, output);
+                    write(output);
                     output.Flush(flushToDisk: true);
                 }
-                File.Move(tempPath, sidecarPath, overwrite: true);
+                File.Move(tempPath, filePath, overwrite: true);
             }
             finally
             {
                 File.Delete(tempPath);
             }
-            return pack;
         }
 
         private static FileStream? OpenOptionalSidecar(string path)
@@ -182,10 +217,10 @@ namespace HKX2
             s.Serialize(packFile, stream);
         }
 
+        /// \brief Writes XML to a file, replacing an existing output only after serialization succeeds.
         public static void WriteXml(PackFile packFile, string filePath)
         {
-            using FileStream stream = File.OpenRead(filePath);
-            WriteXml(packFile, stream);
+            WriteFileAtomically(Path.GetFullPath(filePath), stream => WriteXml(packFile, stream));
         }
 
         public static bool ScrambledEquals<T>(this IEnumerable<T?>? list1, IEnumerable<T?>? list2)
