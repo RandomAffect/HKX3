@@ -13,6 +13,7 @@ namespace HKX2
     public partial class hkbClipTrigger : IHavokObject, IEquatable<hkbClipTrigger?>
     {
         public float m_localTime { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_event { set; get; } = new();
         public bool m_relativeToEndOfClip { set; get; }
         public bool m_acyclic { set; get; }

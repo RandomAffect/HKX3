@@ -36,15 +36,18 @@ namespace HKX2
 
         public virtual void ReadXml(XmlDeserializer xd, XElement xe)
         {
-
+            m_threadId = xd.ReadUInt32(xe, nameof(m_threadId));
+            m_stackTraceId = xd.ReadInt32(xe, nameof(m_stackTraceId));
+            m_markCount = xd.ReadUInt16(xe, nameof(m_markCount));
+            m_markBitStack = xd.ReadUInt16(xe, nameof(m_markBitStack));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
         {
-            xs.WriteSerializeIgnored(xe, nameof(m_threadId));
-            xs.WriteSerializeIgnored(xe, nameof(m_stackTraceId));
-            xs.WriteSerializeIgnored(xe, nameof(m_markCount));
-            xs.WriteSerializeIgnored(xe, nameof(m_markBitStack));
+            xs.WriteNumber(xe, nameof(m_threadId), m_threadId);
+            xs.WriteNumber(xe, nameof(m_stackTraceId), m_stackTraceId);
+            xs.WriteNumber(xe, nameof(m_markCount), m_markCount);
+            xs.WriteNumber(xe, nameof(m_markBitStack), m_markBitStack);
         }
 
         public override bool Equals(object? obj)

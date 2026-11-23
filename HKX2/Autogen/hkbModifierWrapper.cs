@@ -8,6 +8,7 @@ namespace HKX2
     // m_modifier m_class: hkbModifier Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkbModifierWrapper : hkbModifier, IEquatable<hkbModifierWrapper?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbModifier? m_modifier { set; get; }
 
         public override uint Signature { set; get; } = 0x3697e044;

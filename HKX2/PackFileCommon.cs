@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 
 namespace HKX2
 {
@@ -31,6 +33,8 @@ namespace HKX2
         private HKXHeader()
         {
         }
+
+        internal HKXHeader Copy() => (HKXHeader)MemberwiseClone();
 
         internal HKXHeader(BinaryReaderEx br)
         {
@@ -230,11 +234,13 @@ namespace HKX2
 
         internal GlobalFixup(BinaryReaderEx br)
         {
+            FileOffset = br.Position;
             Src = br.ReadUInt32();
             DstSectionIndex = br.ReadUInt32();
             Dst = br.ReadUInt32();
         }
 
+        internal long FileOffset { get; }
         public uint Src { get; set; }
         public uint DstSectionIndex { get; set; }
         public uint Dst { get; set; }
@@ -375,6 +381,7 @@ namespace HKX2
         public List<LocalFixup> LocalFixups = new();
 
         public byte[] SectionData;
+        internal uint AbsoluteDataStart { get; }
         public int SectionID;
 
         public string SectionTag;
@@ -390,13 +397,35 @@ namespace HKX2
         {
             SectionTag = br.ReadFixStr(19);
             br.AssertByte(0xFF);
-            var AbsoluteDataStart = br.ReadUInt32();
+            AbsoluteDataStart = br.ReadUInt32();
             var LocalFixupsOffset = br.ReadUInt32();
             var GlobalFixupsOffset = br.ReadUInt32();
             var VirtualFixupsOffset = br.ReadUInt32();
             var ExportsOffset = br.ReadUInt32();
             var ImportsOffset = br.ReadUInt32();
             var EndOffset = br.ReadUInt32();
+
+            long sectionEnd = (long)AbsoluteDataStart + EndOffset;
+            if (ImportsOffset < ExportsOffset || EndOffset < ImportsOffset || sectionEnd > br.Length)
+                throw new InvalidDataException($"Invalid import table bounds in HKX section '{SectionTag}'.");
+
+            if (ImportsOffset != EndOffset)
+            {
+                // External imports patch pointer slots independently of the local and global tables.
+                br.StepIn((long)AbsoluteDataStart + ImportsOffset);
+                try
+                {
+                    while (br.Position < sectionEnd)
+                    {
+                        if (br.ReadByte() != 0xFF)
+                            throw new NotSupportedException($"External pointer imports in HKX section '{SectionTag}' are unsupported.");
+                    }
+                }
+                finally
+                {
+                    br.StepOut();
+                }
+            }
 
             // Read Data
             br.StepIn(AbsoluteDataStart);
@@ -498,6 +527,21 @@ namespace HKX2
             bw.FillUInt32("expoffset" + SectionID, (uint)bw.Position - absoluteOffset);
             bw.FillUInt32("impoffset" + SectionID, (uint)bw.Position - absoluteOffset);
             bw.FillUInt32("endoffset" + SectionID, (uint)bw.Position - absoluteOffset);
+        }
+
+        /// \brief Rewrites parsed global fixups in source-offset order using their existing table slots.
+        internal void SortStoredGlobalFixups(BinaryWriterEx writer)
+        {
+            var ordered = GlobalFixups.OrderBy(fixup => fixup.Src).ToArray();
+            for (int i = 0; i < ordered.Length; i++)
+            {
+                var original = GlobalFixups[i];
+                if (ReferenceEquals(original, ordered[i]))
+                    continue;
+
+                writer.Position = original.FileOffset;
+                ordered[i].Write(writer);
+            }
         }
 
         // Only use for a classnames structure after preliminary deserialization

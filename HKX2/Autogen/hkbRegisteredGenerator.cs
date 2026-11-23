@@ -11,6 +11,7 @@ namespace HKX2
     // m_relativeDirection m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkbRegisteredGenerator : hkbBindable, IEquatable<hkbRegisteredGenerator?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbGenerator? m_generator { set; get; }
         public Vector4 m_relativePosition { set; get; }
         public Vector4 m_relativeDirection { set; get; }

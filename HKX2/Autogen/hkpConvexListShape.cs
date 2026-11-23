@@ -19,6 +19,7 @@ namespace HKX2
         public Vector4 m_aabbHalfExtents { set; get; }
         public Vector4 m_aabbCenter { set; get; }
         public bool m_useCachedAabb { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkpConvexShape> m_childShapes { set; get; } = Array.Empty<hkpConvexShape>();
 
         public override uint Signature { set; get; } = 0x450b26e8;

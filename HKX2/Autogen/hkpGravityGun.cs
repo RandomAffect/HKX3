@@ -59,6 +59,7 @@ namespace HKX2
         public override void ReadXml(XmlDeserializer xd, XElement xe)
         {
             base.ReadXml(xd, xe);
+            xd.ReadEmptyArray(xe, nameof(m_grabbedBodies));
             m_maxNumObjectsPicked = xd.ReadInt32(xe, nameof(m_maxNumObjectsPicked));
             m_maxMassOfObjectPicked = xd.ReadSingle(xe, nameof(m_maxMassOfObjectPicked));
             m_maxDistOfObjectPicked = xd.ReadSingle(xe, nameof(m_maxDistOfObjectPicked));
@@ -71,7 +72,7 @@ namespace HKX2
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
-            xs.WriteSerializeIgnored(xe, nameof(m_grabbedBodies));
+            xs.WriteEmptyArray(xe, nameof(m_grabbedBodies));
             xs.WriteNumber(xe, nameof(m_maxNumObjectsPicked), m_maxNumObjectsPicked);
             xs.WriteFloat(xe, nameof(m_maxMassOfObjectPicked), m_maxMassOfObjectPicked);
             xs.WriteFloat(xe, nameof(m_maxDistOfObjectPicked), m_maxDistOfObjectPicked);

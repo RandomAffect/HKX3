@@ -62,6 +62,7 @@ namespace HKX2
             m_damageMultiplier = xd.ReadSingle(xe, nameof(m_damageMultiplier));
             m_maxBulletsInWorld = xd.ReadInt32(xe, nameof(m_maxBulletsInWorld));
             m_bulletOffsetFromCenter = xd.ReadVector4(xe, nameof(m_bulletOffsetFromCenter));
+            xd.ReadEmptyPointer(xe, nameof(m_addedBodies));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -73,7 +74,7 @@ namespace HKX2
             xs.WriteFloat(xe, nameof(m_damageMultiplier), m_damageMultiplier);
             xs.WriteNumber(xe, nameof(m_maxBulletsInWorld), m_maxBulletsInWorld);
             xs.WriteVector4(xe, nameof(m_bulletOffsetFromCenter), m_bulletOffsetFromCenter);
-            xs.WriteSerializeIgnored(xe, nameof(m_addedBodies));
+            xs.WriteEmptyPointer(xe, nameof(m_addedBodies));
         }
 
         public override bool Equals(object? obj)

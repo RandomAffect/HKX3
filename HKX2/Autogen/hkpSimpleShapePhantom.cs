@@ -10,6 +10,7 @@ namespace HKX2
     // m_orderDirty m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 432 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpSimpleShapePhantom : hkpShapePhantom, IEquatable<hkpSimpleShapePhantom?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkpSimpleShapePhantomCollisionDetail> m_collisionDetails { set; get; } = Array.Empty<hkpSimpleShapePhantomCollisionDetail>();
         private bool m_orderDirty { set; get; }
 
@@ -34,13 +35,15 @@ namespace HKX2
         public override void ReadXml(XmlDeserializer xd, XElement xe)
         {
             base.ReadXml(xd, xe);
+            m_collisionDetails = xd.ReadClassArray<hkpSimpleShapePhantomCollisionDetail>(xe, nameof(m_collisionDetails));
+            m_orderDirty = xd.ReadBoolean(xe, nameof(m_orderDirty));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
-            xs.WriteSerializeIgnored(xe, nameof(m_collisionDetails));
-            xs.WriteSerializeIgnored(xe, nameof(m_orderDirty));
+            xs.WriteClassArray(xe, nameof(m_collisionDetails), m_collisionDetails);
+            xs.WriteBoolean(xe, nameof(m_orderDirty), m_orderDirty);
         }
 
         public override bool Equals(object? obj)

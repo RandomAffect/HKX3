@@ -14,6 +14,7 @@ namespace HKX2
     {
         public ushort m_modifierAtomSize { set; get; }
         public ushort m_childSize { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpConstraintAtom? m_child { set; get; }
         public uint[] m_pad = new uint[2];
 

@@ -11,6 +11,7 @@ namespace HKX2
     // m_numChildShapes m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 16 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpListShapeChildInfo : IHavokObject, IEquatable<hkpListShapeChildInfo?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpShape? m_shape { set; get; }
         public uint m_collisionFilterInfo { set; get; }
         private int m_shapeSize { set; get; }
@@ -40,14 +41,16 @@ namespace HKX2
         {
             m_shape = xd.ReadClassPointer<hkpShape>(xe, nameof(m_shape));
             m_collisionFilterInfo = xd.ReadUInt32(xe, nameof(m_collisionFilterInfo));
+            m_shapeSize = xd.ReadInt32(xe, nameof(m_shapeSize));
+            m_numChildShapes = xd.ReadInt32(xe, nameof(m_numChildShapes));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
         {
             xs.WriteClassPointer(xe, nameof(m_shape), m_shape);
             xs.WriteNumber(xe, nameof(m_collisionFilterInfo), m_collisionFilterInfo);
-            xs.WriteSerializeIgnored(xe, nameof(m_shapeSize));
-            xs.WriteSerializeIgnored(xe, nameof(m_numChildShapes));
+            xs.WriteNumber(xe, nameof(m_shapeSize), m_shapeSize);
+            xs.WriteNumber(xe, nameof(m_numChildShapes), m_numChildShapes);
         }
 
         public override bool Equals(object? obj)

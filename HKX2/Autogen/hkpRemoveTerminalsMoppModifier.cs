@@ -36,13 +36,14 @@ namespace HKX2
         {
             base.ReadXml(xd, xe);
             m_removeInfo = xd.ReadUInt32Array(xe, nameof(m_removeInfo));
+            xd.ReadEmptyPointer(xe, nameof(m_tempShapesToRemove));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
             xs.WriteNumberArray(xe, nameof(m_removeInfo), m_removeInfo);
-            xs.WriteSerializeIgnored(xe, nameof(m_tempShapesToRemove));
+            xs.WriteEmptyPointer(xe, nameof(m_tempShapesToRemove));
         }
 
         public override bool Equals(object? obj)

@@ -12,6 +12,7 @@ namespace HKX2
     // m_transform m_class:  Type.TYPE_TRANSFORM Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkpTransformShape : hkpShape, IEquatable<hkpTransformShape?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpSingleShapeContainer m_childShape { set; get; } = new();
         private int m_childShapeSize { set; get; }
         public Quaternion m_rotation { set; get; }
@@ -43,6 +44,7 @@ namespace HKX2
         {
             base.ReadXml(xd, xe);
             m_childShape = xd.ReadClass<hkpSingleShapeContainer>(xe, nameof(m_childShape));
+            m_childShapeSize = xd.ReadInt32(xe, nameof(m_childShapeSize));
             m_rotation = xd.ReadQuaternion(xe, nameof(m_rotation));
             m_transform = xd.ReadTransform(xe, nameof(m_transform));
         }
@@ -51,7 +53,7 @@ namespace HKX2
         {
             base.WriteXml(xs, xe);
             xs.WriteClass<hkpSingleShapeContainer>(xe, nameof(m_childShape), m_childShape);
-            xs.WriteSerializeIgnored(xe, nameof(m_childShapeSize));
+            xs.WriteNumber(xe, nameof(m_childShapeSize), m_childShapeSize);
             xs.WriteQuaternion(xe, nameof(m_rotation), m_rotation);
             xs.WriteTransform(xe, nameof(m_transform), m_transform);
         }

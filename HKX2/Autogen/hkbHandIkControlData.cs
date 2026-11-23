@@ -23,6 +23,7 @@ namespace HKX2
         public Vector4 m_targetPosition { set; get; }
         public Quaternion m_targetRotation { set; get; }
         public Vector4 m_targetNormal { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbHandle? m_targetHandle { set; get; }
         public float m_transformOnFraction { set; get; }
         public float m_normalOnFraction { set; get; }

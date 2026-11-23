@@ -12,6 +12,7 @@ namespace HKX2
     // m_hasOutputBinding m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 36 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbVariableBindingSet : hkReferencedObject, IEquatable<hkbVariableBindingSet?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbVariableBindingSetBinding> m_bindings { set; get; } = Array.Empty<hkbVariableBindingSetBinding>();
         public int m_indexOfBindingToEnable { set; get; }
         private bool m_hasOutputBinding { set; get; }
@@ -41,6 +42,7 @@ namespace HKX2
             base.ReadXml(xd, xe);
             m_bindings = xd.ReadClassArray<hkbVariableBindingSetBinding>(xe, nameof(m_bindings));
             m_indexOfBindingToEnable = xd.ReadInt32(xe, nameof(m_indexOfBindingToEnable));
+            m_hasOutputBinding = xd.ReadBoolean(xe, nameof(m_hasOutputBinding));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -48,7 +50,7 @@ namespace HKX2
             base.WriteXml(xs, xe);
             xs.WriteClassArray(xe, nameof(m_bindings), m_bindings);
             xs.WriteNumber(xe, nameof(m_indexOfBindingToEnable), m_indexOfBindingToEnable);
-            xs.WriteSerializeIgnored(xe, nameof(m_hasOutputBinding));
+            xs.WriteBoolean(xe, nameof(m_hasOutputBinding), m_hasOutputBinding);
         }
 
         public override bool Equals(object? obj)

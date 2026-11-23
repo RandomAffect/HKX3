@@ -70,6 +70,9 @@ namespace HKX2
             m_rootBoneIndex = xd.ReadInt16(xe, nameof(m_rootBoneIndex));
             m_otherBoneIndex = xd.ReadInt16(xe, nameof(m_otherBoneIndex));
             m_anotherBoneIndex = xd.ReadInt16(xe, nameof(m_anotherBoneIndex));
+            m_timeSinceBegin = xd.ReadSingle(xe, nameof(m_timeSinceBegin));
+            m_timeStep = xd.ReadSingle(xe, nameof(m_timeStep));
+            m_initNextModify = xd.ReadBoolean(xe, nameof(m_initNextModify));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -81,9 +84,9 @@ namespace HKX2
             xs.WriteNumber(xe, nameof(m_rootBoneIndex), m_rootBoneIndex);
             xs.WriteNumber(xe, nameof(m_otherBoneIndex), m_otherBoneIndex);
             xs.WriteNumber(xe, nameof(m_anotherBoneIndex), m_anotherBoneIndex);
-            xs.WriteSerializeIgnored(xe, nameof(m_timeSinceBegin));
-            xs.WriteSerializeIgnored(xe, nameof(m_timeStep));
-            xs.WriteSerializeIgnored(xe, nameof(m_initNextModify));
+            xs.WriteFloat(xe, nameof(m_timeSinceBegin), m_timeSinceBegin);
+            xs.WriteFloat(xe, nameof(m_timeStep), m_timeStep);
+            xs.WriteBoolean(xe, nameof(m_initNextModify), m_initNextModify);
         }
 
         public override bool Equals(object? obj)

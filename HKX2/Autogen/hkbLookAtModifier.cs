@@ -126,6 +126,8 @@ namespace HKX2
             m_isOn = xd.ReadBoolean(xe, nameof(m_isOn));
             m_individualLimitsOn = xd.ReadBoolean(xe, nameof(m_individualLimitsOn));
             m_isTargetInsideLimitCone = xd.ReadBoolean(xe, nameof(m_isTargetInsideLimitCone));
+            m_lookAtLastTargetWS = xd.ReadVector4(xe, nameof(m_lookAtLastTargetWS));
+            m_lookAtWeight = xd.ReadSingle(xe, nameof(m_lookAtWeight));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -149,8 +151,8 @@ namespace HKX2
             xs.WriteBoolean(xe, nameof(m_isOn), m_isOn);
             xs.WriteBoolean(xe, nameof(m_individualLimitsOn), m_individualLimitsOn);
             xs.WriteBoolean(xe, nameof(m_isTargetInsideLimitCone), m_isTargetInsideLimitCone);
-            xs.WriteSerializeIgnored(xe, nameof(m_lookAtLastTargetWS));
-            xs.WriteSerializeIgnored(xe, nameof(m_lookAtWeight));
+            xs.WriteVector4(xe, nameof(m_lookAtLastTargetWS), m_lookAtLastTargetWS);
+            xs.WriteFloat(xe, nameof(m_lookAtWeight), m_lookAtWeight);
         }
 
         public override bool Equals(object? obj)

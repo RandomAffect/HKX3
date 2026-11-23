@@ -15,9 +15,12 @@ namespace HKX2
     // m_boneFromSkinMeshTransforms m_class:  Type.TYPE_ARRAY Type.TYPE_TRANSFORM arrSize: 0 offset: 56 flags: FLAGS_NONE enum: 
     public partial class hkaMeshBinding : hkReferencedObject, IEquatable<hkaMeshBinding?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkxMesh? m_mesh { set; get; }
         public string m_originalSkeletonName { set; get; } = "";
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkaSkeleton? m_skeleton { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkaMeshBindingMapping> m_mappings { set; get; } = Array.Empty<hkaMeshBindingMapping>();
         public IList<Matrix4x4> m_boneFromSkinMeshTransforms { set; get; } = Array.Empty<Matrix4x4>();
 

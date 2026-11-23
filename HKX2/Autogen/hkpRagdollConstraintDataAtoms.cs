@@ -15,13 +15,21 @@ namespace HKX2
     // m_ballSocket m_class: hkpBallSocketConstraintAtom Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 328 flags: FLAGS_NONE enum: 
     public partial class hkpRagdollConstraintDataAtoms : IHavokObject, IEquatable<hkpRagdollConstraintDataAtoms?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpSetLocalTransformsConstraintAtom m_transforms { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpSetupStabilizationAtom m_setupStabilization { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpRagdollMotorConstraintAtom m_ragdollMotors { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpAngFrictionConstraintAtom m_angFriction { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpTwistLimitConstraintAtom m_twistLimit { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpConeLimitConstraintAtom m_coneLimit { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpConeLimitConstraintAtom m_planesLimit { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpBallSocketConstraintAtom m_ballSocket { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0xeed76b00;

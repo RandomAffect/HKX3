@@ -13,6 +13,7 @@ namespace HKX2
     public partial class hkGeometry : IHavokObject, IEquatable<hkGeometry?>
     {
         public IList<Vector4> m_vertices { set; get; } = Array.Empty<Vector4>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkGeometryTriangle> m_triangles { set; get; } = Array.Empty<hkGeometryTriangle>();
 
         public virtual uint Signature { set; get; } = 0x98dd8bdc;

@@ -11,6 +11,7 @@ namespace HKX2
     public partial class hkbEventRangeData : IHavokObject, IEquatable<hkbEventRangeData?>
     {
         public float m_upperBound { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_event { set; get; } = new();
         public sbyte m_eventMode { set; get; }
 

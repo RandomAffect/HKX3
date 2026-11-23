@@ -35,6 +35,7 @@ namespace HKX2
         public Vector4 m_up { set; get; }
         public float m_extraUpStaticFriction { set; get; }
         public float m_extraDownStaticFriction { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpShapePhantom? m_shapePhantom { set; get; }
         public float m_keepDistance { set; get; }
         public float m_contactAngleSensitivity { set; get; }

@@ -34,13 +34,14 @@ namespace HKX2
         {
             base.ReadXml(xd, xe);
             m_enable = xd.ReadBoolean(xe, nameof(m_enable));
+            m_padModifier = xd.ReadBooleanCStyleArray(xe, nameof(m_padModifier), 3);
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
             xs.WriteBoolean(xe, nameof(m_enable), m_enable);
-            xs.WriteSerializeIgnored(xe, nameof(m_padModifier));
+            xs.WriteBooleanArray(xe, nameof(m_padModifier), m_padModifier);
         }
 
         public override bool Equals(object? obj)

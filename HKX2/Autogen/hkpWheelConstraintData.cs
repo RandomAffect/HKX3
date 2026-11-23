@@ -11,6 +11,7 @@ namespace HKX2
     // m_initialSteeringAxisInB m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 352 flags: FLAGS_NONE enum: 
     public partial class hkpWheelConstraintData : hkpConstraintData, IEquatable<hkpWheelConstraintData?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpWheelConstraintDataAtoms m_atoms { set; get; } = new();
         public Vector4 m_initialAxleInB { set; get; }
         public Vector4 m_initialSteeringAxisInB { set; get; }

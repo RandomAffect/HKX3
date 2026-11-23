@@ -9,6 +9,7 @@ namespace HKX2
     // m_time m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 
     public partial class hkbEventSequencedDataSequencedEvent : IHavokObject, IEquatable<hkbEventSequencedDataSequencedEvent?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEvent m_event { set; get; } = new();
         public float m_time { set; get; }
 

@@ -10,6 +10,7 @@ namespace HKX2
     // m_markers m_class: hkpSerializedDisplayMarker Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkpSerializedDisplayMarkerList : hkReferencedObject, IEquatable<hkpSerializedDisplayMarkerList?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkpSerializedDisplayMarker> m_markers { set; get; } = Array.Empty<hkpSerializedDisplayMarker>();
 
         public override uint Signature { set; get; } = 0x54785c77;

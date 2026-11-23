@@ -112,6 +112,12 @@ namespace HKX2
             m_anotherBoneIndex = xd.ReadInt16(xe, nameof(m_anotherBoneIndex));
             m_pelvisIndex = xd.ReadInt16(xe, nameof(m_pelvisIndex));
             m_mode = xd.ReadFlag<Mode, sbyte>(xe, nameof(m_mode));
+            m_currentMatch = xd.ReadInt32(xe, nameof(m_currentMatch));
+            m_bestMatch = xd.ReadInt32(xe, nameof(m_bestMatch));
+            m_timeSinceBetterMatch = xd.ReadSingle(xe, nameof(m_timeSinceBetterMatch));
+            m_error = xd.ReadSingle(xe, nameof(m_error));
+            m_resetCurrentMatchLocalTime = xd.ReadBoolean(xe, nameof(m_resetCurrentMatchLocalTime));
+            xd.ReadEmptyPointer(xe, nameof(m_poseMatchingUtility));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -129,12 +135,12 @@ namespace HKX2
             xs.WriteNumber(xe, nameof(m_anotherBoneIndex), m_anotherBoneIndex);
             xs.WriteNumber(xe, nameof(m_pelvisIndex), m_pelvisIndex);
             xs.WriteEnum<Mode, sbyte>(xe, nameof(m_mode), m_mode);
-            xs.WriteSerializeIgnored(xe, nameof(m_currentMatch));
-            xs.WriteSerializeIgnored(xe, nameof(m_bestMatch));
-            xs.WriteSerializeIgnored(xe, nameof(m_timeSinceBetterMatch));
-            xs.WriteSerializeIgnored(xe, nameof(m_error));
-            xs.WriteSerializeIgnored(xe, nameof(m_resetCurrentMatchLocalTime));
-            xs.WriteSerializeIgnored(xe, nameof(m_poseMatchingUtility));
+            xs.WriteNumber(xe, nameof(m_currentMatch), m_currentMatch);
+            xs.WriteNumber(xe, nameof(m_bestMatch), m_bestMatch);
+            xs.WriteFloat(xe, nameof(m_timeSinceBetterMatch), m_timeSinceBetterMatch);
+            xs.WriteFloat(xe, nameof(m_error), m_error);
+            xs.WriteBoolean(xe, nameof(m_resetCurrentMatchLocalTime), m_resetCurrentMatchLocalTime);
+            xs.WriteEmptyPointer(xe, nameof(m_poseMatchingUtility));
         }
 
         public override bool Equals(object? obj)

@@ -10,6 +10,7 @@ namespace HKX2
     public partial class hkxAttribute : IHavokObject, IEquatable<hkxAttribute?>
     {
         public string m_name { set; get; } = "";
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkReferencedObject? m_value { set; get; }
 
         public virtual uint Signature { set; get; } = 0x7375cae3;

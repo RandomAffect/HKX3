@@ -28,13 +28,14 @@ namespace HKX2
 
         public virtual void ReadXml(XmlDeserializer xd, XElement xe)
         {
-
+            xd.ReadEmptyPointer(xe, nameof(m_nestedStateMachine));
+            xd.ReadEmptyPointer(xe, nameof(m_eventIdMap));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
         {
-            xs.WriteSerializeIgnored(xe, nameof(m_nestedStateMachine));
-            xs.WriteSerializeIgnored(xe, nameof(m_eventIdMap));
+            xs.WriteEmptyPointer(xe, nameof(m_nestedStateMachine));
+            xs.WriteEmptyPointer(xe, nameof(m_eventIdMap));
         }
 
         public override bool Equals(object? obj)

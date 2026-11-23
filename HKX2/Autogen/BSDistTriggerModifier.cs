@@ -15,6 +15,7 @@ namespace HKX2
         public Vector4 m_targetPosition { set; get; }
         public float m_distance { set; get; }
         public float m_distanceTrigger { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_triggerEvent { set; get; } = new();
 
         public override uint Signature { set; get; } = 0xb34d2bbd;

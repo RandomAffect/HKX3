@@ -24,16 +24,23 @@ namespace HKX2
     // m_numFloatSlots m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 174 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbCharacterData : hkReferencedObject, IEquatable<hkbCharacterData?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbCharacterDataCharacterControllerInfo m_characterControllerInfo { set; get; } = new();
         public Vector4 m_modelUpMS { set; get; }
         public Vector4 m_modelForwardMS { set; get; }
         public Vector4 m_modelRightMS { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbVariableInfo> m_characterPropertyInfos { set; get; } = Array.Empty<hkbVariableInfo>();
         public IList<int> m_numBonesPerLod { set; get; } = Array.Empty<int>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbVariableValueSet? m_characterPropertyValues { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbFootIkDriverInfo? m_footIkDriverInfo { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbHandIkDriverInfo? m_handIkDriverInfo { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbCharacterStringData? m_stringData { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbMirroredSkeletonInfo? m_mirroredSkeletonInfo { set; get; }
         public float m_scale { set; get; }
         private short m_numHands { set; get; }
@@ -96,6 +103,8 @@ namespace HKX2
             m_stringData = xd.ReadClassPointer<hkbCharacterStringData>(xe, nameof(m_stringData));
             m_mirroredSkeletonInfo = xd.ReadClassPointer<hkbMirroredSkeletonInfo>(xe, nameof(m_mirroredSkeletonInfo));
             m_scale = xd.ReadSingle(xe, nameof(m_scale));
+            m_numHands = xd.ReadInt16(xe, nameof(m_numHands));
+            m_numFloatSlots = xd.ReadInt16(xe, nameof(m_numFloatSlots));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -113,8 +122,8 @@ namespace HKX2
             xs.WriteClassPointer(xe, nameof(m_stringData), m_stringData);
             xs.WriteClassPointer(xe, nameof(m_mirroredSkeletonInfo), m_mirroredSkeletonInfo);
             xs.WriteFloat(xe, nameof(m_scale), m_scale);
-            xs.WriteSerializeIgnored(xe, nameof(m_numHands));
-            xs.WriteSerializeIgnored(xe, nameof(m_numFloatSlots));
+            xs.WriteNumber(xe, nameof(m_numHands), m_numHands);
+            xs.WriteNumber(xe, nameof(m_numFloatSlots), m_numFloatSlots);
         }
 
         public override bool Equals(object? obj)

@@ -18,12 +18,14 @@ namespace HKX2
     public partial class hkClass : IHavokObject, IEquatable<hkClass?>
     {
         public string m_name { set; get; } = "";
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkClass? m_parent { set; get; }
         public int m_objectSize { set; get; }
         public int m_numImplementedInterfaces { set; get; }
         public object? m_declaredEnums { set; get; }
         public object? m_declaredMembers { set; get; }
         private object? m_defaults { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         private hkCustomAttributes? m_attributes { set; get; }
         public uint m_flags { set; get; }
         public int m_describedVersion { set; get; }
@@ -66,6 +68,8 @@ namespace HKX2
             m_numImplementedInterfaces = xd.ReadInt32(xe, nameof(m_numImplementedInterfaces));
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            xd.ReadEmptyPointer(xe, nameof(m_defaults));
+            xd.ReadEmptyPointer(xe, nameof(m_attributes));
             m_flags = xd.ReadFlag<FlagValues, uint>(xe, nameof(m_flags));
             m_describedVersion = xd.ReadInt32(xe, nameof(m_describedVersion));
         }
@@ -78,8 +82,8 @@ namespace HKX2
             xs.WriteNumber(xe, nameof(m_numImplementedInterfaces), m_numImplementedInterfaces);
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
-            xs.WriteSerializeIgnored(xe, nameof(m_defaults));
-            xs.WriteSerializeIgnored(xe, nameof(m_attributes));
+            xs.WriteEmptyPointer(xe, nameof(m_defaults));
+            xs.WriteEmptyPointer(xe, nameof(m_attributes));
             xs.WriteFlag<FlagValues, uint>(xe, nameof(m_flags), m_flags);
             xs.WriteNumber(xe, nameof(m_describedVersion), m_describedVersion);
         }

@@ -1,0 +1,94 @@
+using System.Numerics;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace HKX2.Tests
+{
+    [TestClass]
+    public class BinaryValueRoundTripTests
+    {
+        [TestMethod]
+        public void StringPointerPreservesSurroundingWhitespace()
+        {
+            var binding = new hkaAnimationBinding { m_originalSkeletonName = " skeleton \t" };
+
+            Assert.AreEqual(binding.m_originalSkeletonName, RoundTrip(binding).m_originalSkeletonName);
+        }
+
+        [TestMethod]
+        public void StringPointersDistinguishNullFromStoredEmptyStrings()
+        {
+            var source = new hkbProjectStringData
+            {
+                m_fullPathToSource = null!,
+                m_rootPath = string.Empty,
+                m_eventNames = new[] { null!, string.Empty, "event" }
+            };
+
+            var restored = RoundTrip(source);
+
+            Assert.IsNull(restored.m_fullPathToSource);
+            Assert.AreEqual(string.Empty, restored.m_rootPath);
+            CollectionAssert.AreEqual(source.m_eventNames.ToArray(), restored.m_eventNames.ToArray());
+        }
+
+        [TestMethod]
+        public void RestoresSignatureFromBinaryClassNameRecord()
+        {
+            var root = new hkbEvent { Signature = 0x1122_3344 };
+
+            Assert.AreEqual(root.Signature, RoundTrip(root).Signature);
+        }
+
+        [TestMethod]
+        public void ShortStringsPreserveFixedWidthLayouts()
+        {
+            var texture = new hkxTextureInplace { m_fileType = "DDS", m_data = new byte[] { 1, 2 } };
+            var title = new hkTraceStreamTitle { m_value = " title " };
+            var header = new hkPackfileHeader { m_contentsVersion = "hk_version", m_flags = 0x1234 };
+            var section = new hkPackfileSectionHeader
+            {
+                m_sectionTag = "__data__",
+                m_nullByte = "\u00FF",
+                m_absoluteDataStart = 0x5678,
+                m_endOffset = 0x9ABC
+            };
+
+            var restoredTexture = RoundTrip(texture);
+            Assert.AreEqual(texture.m_fileType, restoredTexture.m_fileType);
+            CollectionAssert.AreEqual(texture.m_data.ToArray(), restoredTexture.m_data.ToArray());
+            Assert.AreEqual(title.m_value, RoundTrip(title).m_value);
+            var restoredHeader = RoundTrip(header);
+            Assert.AreEqual(header.m_contentsVersion, restoredHeader.m_contentsVersion);
+            Assert.AreEqual(header.m_flags, restoredHeader.m_flags);
+            var restoredSection = RoundTrip(section);
+            Assert.AreEqual(section.m_sectionTag, restoredSection.m_sectionTag);
+            Assert.AreEqual(section.m_nullByte, restoredSection.m_nullByte);
+            Assert.AreEqual(section.m_absoluteDataStart, restoredSection.m_absoluteDataStart);
+            Assert.AreEqual(section.m_endOffset, restoredSection.m_endOffset);
+        }
+
+        [TestMethod]
+        public void OversizeFixedStringFailsBeforeWritingFollowingFields()
+        {
+            var texture = new hkxTextureInplace { m_fileType = "DDS10" };
+
+            Assert.ThrowsException<ArgumentException>(() => Util.WriteHKX(texture, HKXHeader.SkyrimSE()));
+        }
+
+        [TestMethod]
+        public void MatrixThreeAndQsTransformPreserveAllStoredLanes()
+        {
+            var matrix = new Matrix4x4(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0, 0, 0, 0);
+            var atom = new hkpSetLocalRotationsConstraintAtom { m_rotationA = matrix };
+            var animation = new hkaInterleavedUncompressedAnimation { m_transforms = new[] { matrix } };
+
+            Assert.AreEqual(matrix, RoundTrip(atom).m_rotationA);
+            Assert.AreEqual(matrix, RoundTrip(animation).m_transforms.Single());
+        }
+
+        private static T RoundTrip<T>(T source) where T : IHavokObject
+        {
+            return (T)Util.ReadHKX(Util.WriteHKX(source, HKXHeader.SkyrimSE())).Root;
+        }
+    }
+}

@@ -15,7 +15,9 @@ namespace HKX2
     public partial class hkbBehaviorGraphInternalStateInfo : hkReferencedObject, IEquatable<hkbBehaviorGraphInternalStateInfo?>
     {
         public ulong m_characterId { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbBehaviorGraphInternalState? m_internalState { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkbAuxiliaryNodeInfo> m_auxiliaryNodeInfo { set; get; } = Array.Empty<hkbAuxiliaryNodeInfo>();
         public IList<short> m_activeEventIds { set; get; } = Array.Empty<short>();
         public IList<short> m_activeVariableIds { set; get; } = Array.Empty<short>();

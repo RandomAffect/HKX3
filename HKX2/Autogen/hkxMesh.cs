@@ -11,7 +11,9 @@ namespace HKX2
     // m_userChannelInfos m_class: hkxMeshUserChannelInfo Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkxMesh : hkReferencedObject, IEquatable<hkxMesh?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkxMeshSection> m_sections { set; get; } = Array.Empty<hkxMeshSection>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkxMeshUserChannelInfo> m_userChannelInfos { set; get; } = Array.Empty<hkxMeshUserChannelInfo>();
 
         public override uint Signature { set; get; } = 0xf2edcc5f;

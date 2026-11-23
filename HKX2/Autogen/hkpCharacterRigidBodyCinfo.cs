@@ -25,6 +25,7 @@ namespace HKX2
     public partial class hkpCharacterRigidBodyCinfo : hkpCharacterControllerCinfo, IEquatable<hkpCharacterRigidBodyCinfo?>
     {
         public uint m_collisionFilterInfo { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpShape? m_shape { set; get; }
         public Vector4 m_position { set; get; }
         public Quaternion m_rotation { set; get; }

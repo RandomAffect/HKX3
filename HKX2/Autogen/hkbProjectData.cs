@@ -12,6 +12,7 @@ namespace HKX2
     public partial class hkbProjectData : hkReferencedObject, IEquatable<hkbProjectData?>
     {
         public Vector4 m_worldUpWS { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbProjectStringData? m_stringData { set; get; }
         public sbyte m_defaultEventMode { set; get; }
 

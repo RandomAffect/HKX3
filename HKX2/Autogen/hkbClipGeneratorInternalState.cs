@@ -21,6 +21,7 @@ namespace HKX2
     public partial class hkbClipGeneratorInternalState : hkReferencedObject, IEquatable<hkbClipGeneratorInternalState?>
     {
         public Matrix4x4 m_extractedMotion { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbClipGeneratorEcho> m_echos { set; get; } = Array.Empty<hkbClipGeneratorEcho>();
         public float m_localTime { set; get; }
         public float m_time { set; get; }

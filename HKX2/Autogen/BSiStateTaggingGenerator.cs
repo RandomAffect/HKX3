@@ -10,6 +10,7 @@ namespace HKX2
     // m_iPriority m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 92 flags: FLAGS_NONE enum: 
     public partial class BSiStateTaggingGenerator : hkbGenerator, IEquatable<BSiStateTaggingGenerator?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbGenerator? m_pDefaultGenerator { set; get; }
         public int m_iStateToSetAs { set; get; }
         public int m_iPriority { set; get; }

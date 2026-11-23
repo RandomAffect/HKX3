@@ -27,6 +27,7 @@ namespace HKX2
     // m_bAllCharactersAtMarks m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 300 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BSSynchronizedClipGenerator : hkbGenerator, IEquatable<BSSynchronizedClipGenerator?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbGenerator? m_pClipGenerator { set; get; }
         public string m_SyncAnimPrefix { set; get; } = "";
         public bool m_bSyncClipIgnoreMarkPlacement { set; get; }
@@ -120,7 +121,17 @@ namespace HKX2
             m_bLeadCharacter = xd.ReadBoolean(xe, nameof(m_bLeadCharacter));
             m_bReorientSupportChar = xd.ReadBoolean(xe, nameof(m_bReorientSupportChar));
             m_bApplyMotionFromRoot = xd.ReadBoolean(xe, nameof(m_bApplyMotionFromRoot));
+            xd.ReadEmptyPointer(xe, nameof(m_pSyncScene));
+            m_StartMarkWS = xd.ReadQSTransform(xe, nameof(m_StartMarkWS));
+            m_EndMarkWS = xd.ReadQSTransform(xe, nameof(m_EndMarkWS));
+            m_StartMarkMS = xd.ReadQSTransform(xe, nameof(m_StartMarkMS));
+            m_fCurrentLerp = xd.ReadSingle(xe, nameof(m_fCurrentLerp));
+            xd.ReadEmptyPointer(xe, nameof(m_pLocalSyncBinding));
+            xd.ReadEmptyPointer(xe, nameof(m_pEventMap));
             m_sAnimationBindingIndex = xd.ReadInt16(xe, nameof(m_sAnimationBindingIndex));
+            m_bAtMark = xd.ReadBoolean(xe, nameof(m_bAtMark));
+            m_bAllCharactersInScene = xd.ReadBoolean(xe, nameof(m_bAllCharactersInScene));
+            m_bAllCharactersAtMarks = xd.ReadBoolean(xe, nameof(m_bAllCharactersAtMarks));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -134,17 +145,17 @@ namespace HKX2
             xs.WriteBoolean(xe, nameof(m_bLeadCharacter), m_bLeadCharacter);
             xs.WriteBoolean(xe, nameof(m_bReorientSupportChar), m_bReorientSupportChar);
             xs.WriteBoolean(xe, nameof(m_bApplyMotionFromRoot), m_bApplyMotionFromRoot);
-            xs.WriteSerializeIgnored(xe, nameof(m_pSyncScene));
-            xs.WriteSerializeIgnored(xe, nameof(m_StartMarkWS));
-            xs.WriteSerializeIgnored(xe, nameof(m_EndMarkWS));
-            xs.WriteSerializeIgnored(xe, nameof(m_StartMarkMS));
-            xs.WriteSerializeIgnored(xe, nameof(m_fCurrentLerp));
-            xs.WriteSerializeIgnored(xe, nameof(m_pLocalSyncBinding));
-            xs.WriteSerializeIgnored(xe, nameof(m_pEventMap));
+            xs.WriteEmptyPointer(xe, nameof(m_pSyncScene));
+            xs.WriteQSTransform(xe, nameof(m_StartMarkWS), m_StartMarkWS);
+            xs.WriteQSTransform(xe, nameof(m_EndMarkWS), m_EndMarkWS);
+            xs.WriteQSTransform(xe, nameof(m_StartMarkMS), m_StartMarkMS);
+            xs.WriteFloat(xe, nameof(m_fCurrentLerp), m_fCurrentLerp);
+            xs.WriteEmptyPointer(xe, nameof(m_pLocalSyncBinding));
+            xs.WriteEmptyPointer(xe, nameof(m_pEventMap));
             xs.WriteNumber(xe, nameof(m_sAnimationBindingIndex), m_sAnimationBindingIndex);
-            xs.WriteSerializeIgnored(xe, nameof(m_bAtMark));
-            xs.WriteSerializeIgnored(xe, nameof(m_bAllCharactersInScene));
-            xs.WriteSerializeIgnored(xe, nameof(m_bAllCharactersAtMarks));
+            xs.WriteBoolean(xe, nameof(m_bAtMark), m_bAtMark);
+            xs.WriteBoolean(xe, nameof(m_bAllCharactersInScene), m_bAllCharactersInScene);
+            xs.WriteBoolean(xe, nameof(m_bAllCharactersAtMarks), m_bAllCharactersAtMarks);
         }
 
         public override bool Equals(object? obj)

@@ -11,9 +11,11 @@ namespace HKX2
     // m_parent m_class: hkpCdBody Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 24 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpCdBody : IHavokObject, IEquatable<hkpCdBody?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpShape? m_shape { set; get; }
         public uint m_shapeKey { set; get; }
         private object? m_motion { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         private hkpCdBody? m_parent { set; get; }
 
         public virtual uint Signature { set; get; } = 0x54a4b841;
@@ -40,14 +42,16 @@ namespace HKX2
         {
             m_shape = xd.ReadClassPointer<hkpShape>(xe, nameof(m_shape));
             m_shapeKey = xd.ReadUInt32(xe, nameof(m_shapeKey));
+            xd.ReadEmptyPointer(xe, nameof(m_motion));
+            m_parent = xd.ReadClassPointer<hkpCdBody>(xe, nameof(m_parent));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
         {
             xs.WriteClassPointer(xe, nameof(m_shape), m_shape);
             xs.WriteNumber(xe, nameof(m_shapeKey), m_shapeKey);
-            xs.WriteSerializeIgnored(xe, nameof(m_motion));
-            xs.WriteSerializeIgnored(xe, nameof(m_parent));
+            xs.WriteEmptyPointer(xe, nameof(m_motion));
+            xs.WriteClassPointer(xe, nameof(m_parent), m_parent);
         }
 
         public override bool Equals(object? obj)

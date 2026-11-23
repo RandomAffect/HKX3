@@ -9,7 +9,9 @@ namespace HKX2
     // m_pOnDeactivateModifier m_class: hkbModifier Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 96 flags: ALIGN_16|FLAGS_NONE enum: 
     public partial class BSModifyOnceModifier : hkbModifier, IEquatable<BSModifyOnceModifier?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbModifier? m_pOnActivateModifier { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbModifier? m_pOnDeactivateModifier { set; get; }
 
         public override uint Signature { set; get; } = 0x1e20a97a;

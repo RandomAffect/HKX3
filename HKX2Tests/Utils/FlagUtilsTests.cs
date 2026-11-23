@@ -111,5 +111,57 @@ namespace HKX2.Tests
             string flagString = "FLAG_NOT_VARIABLE| FLAG_NORMALIZED | FLAG_RAGDOLL | 0xC0";
             Assert.AreEqual(4 | 2 | 1 | 192, flagString.ToFlagValue<RoleFlags, short>());
         }
+
+        [DataTestMethod]
+        [DataRow("VARIABLE_TYPE_INVALID")]
+        [DataRow("4294967295")]
+        [DataRow("-1")]
+        [DataRow("0xFF")]
+        public void VariableTypeAcceptsLegacyAndFieldWidthValues(string token)
+        {
+            Assert.AreEqual((sbyte)-1, token.ToEnumValue<VariableType, sbyte>());
+        }
+
+        [DataTestMethod]
+        [DataRow("256")]
+        [DataRow("0x100")]
+        [DataRow("0xGG")]
+        public void InvalidFieldWidthNumbersAreRejected(string token)
+        {
+            Assert.ThrowsException<KeyNotFoundException>(() => token.ToEnumValue<VariableType, byte>());
+        }
+
+        [TestMethod]
+        public void XmlRoundTripsEnumsWithDifferentBackingAndFieldWidths()
+        {
+            var command = new hkbSetWordVariableCommand { m_type = (byte)VariableType.VARIABLE_TYPE_INT16 };
+            var variable = new hkbVariableInfo { m_type = -1 };
+            var unknownVariable = new hkbVariableInfo { m_type = -2 };
+            var member = new hkClassMember { m_flags = (ushort)FlagValues.FLAGS_NOT_SERIALIZABLE };
+
+            Assert.AreEqual(command.m_type, RoundTripXml(command).m_type);
+            Assert.AreEqual(variable.m_type, RoundTripXml(variable).m_type);
+            Assert.AreEqual(unknownVariable.m_type, RoundTripXml(unknownVariable).m_type);
+            Assert.AreEqual(member.m_flags, RoundTripXml(member).m_flags);
+        }
+
+        [TestMethod]
+        public void XmlRoundTripsSignedFlagsWithUnknownHighBit()
+        {
+            var role = new hkbRoleAttribute { m_flags = unchecked((short)0x8001) };
+
+            Assert.AreEqual("FLAG_RAGDOLL|-32768", role.m_flags.ToFlagString<RoleFlags, short>());
+            Assert.AreEqual(role.m_flags, RoundTripXml(role).m_flags);
+        }
+
+        private static T RoundTripXml<T>(T root) where T : IHavokObject
+        {
+            var header = HKXHeader.SkyrimSE();
+            var packFile = new PackFile(header, root, new Dictionary<uint, IHavokObject>());
+            using var stream = new MemoryStream();
+            Util.WriteXml(packFile, stream);
+            stream.Position = 0;
+            return (T)Util.ReadXml(stream, header);
+        }
     }
 }

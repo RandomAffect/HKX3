@@ -34,13 +34,14 @@ namespace HKX2
 
         public virtual void ReadXml(XmlDeserializer xd, XElement xe)
         {
+            xd.ReadEmptyPointer(xe, nameof(m_data));
             m_size = xd.ReadUInt16(xe, nameof(m_size));
             m_capacityAndFlags = xd.ReadUInt16(xe, nameof(m_capacityAndFlags));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
         {
-            xs.WriteSerializeIgnored(xe, nameof(m_data));
+            xs.WriteEmptyPointer(xe, nameof(m_data));
             xs.WriteNumber(xe, nameof(m_size), m_size);
             xs.WriteNumber(xe, nameof(m_capacityAndFlags), m_capacityAndFlags);
         }

@@ -52,6 +52,7 @@ namespace HKX2
             m_translationLSOut = xd.ReadVector4(xe, nameof(m_translationLSOut));
             m_rotationLSOut = xd.ReadQuaternion(xe, nameof(m_rotationLSOut));
             m_scaleLSOut = xd.ReadVector4(xe, nameof(m_scaleLSOut));
+            xd.ReadEmptyPointer(xe, nameof(m_pSkeletonMemory));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -61,7 +62,7 @@ namespace HKX2
             xs.WriteVector4(xe, nameof(m_translationLSOut), m_translationLSOut);
             xs.WriteQuaternion(xe, nameof(m_rotationLSOut), m_rotationLSOut);
             xs.WriteVector4(xe, nameof(m_scaleLSOut), m_scaleLSOut);
-            xs.WriteSerializeIgnored(xe, nameof(m_pSkeletonMemory));
+            xs.WriteEmptyPointer(xe, nameof(m_pSkeletonMemory));
         }
 
         public override bool Equals(object? obj)

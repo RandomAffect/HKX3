@@ -32,13 +32,14 @@ namespace HKX2
 
         public virtual void ReadXml(XmlDeserializer xd, XElement xe)
         {
+            xd.ReadEmptyPointer(xe, nameof(m_elem));
             m_numElems = xd.ReadInt32(xe, nameof(m_numElems));
             m_hashMod = xd.ReadInt32(xe, nameof(m_hashMod));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
         {
-            xs.WriteSerializeIgnored(xe, nameof(m_elem));
+            xs.WriteEmptyPointer(xe, nameof(m_elem));
             xs.WriteNumber(xe, nameof(m_numElems), m_numElems);
             xs.WriteNumber(xe, nameof(m_hashMod), m_hashMod);
         }

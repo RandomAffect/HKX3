@@ -69,6 +69,10 @@ namespace HKX2
             m_max = xd.ReadUInt32CStyleArray(xe, nameof(m_max), 3);
             m_expansionMax = xd.ReadByteCStyleArray(xe, nameof(m_expansionMax), 3);
             m_padding = xd.ReadByte(xe, nameof(m_padding));
+            m_numChildShapeAabbs = xd.ReadUInt16(xe, nameof(m_numChildShapeAabbs));
+            m_capacityChildShapeAabbs = xd.ReadUInt16(xe, nameof(m_capacityChildShapeAabbs));
+            xd.ReadEmptyPointer(xe, nameof(m_childShapeAabbs));
+            xd.ReadEmptyPointer(xe, nameof(m_childShapeKeys));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
@@ -79,10 +83,10 @@ namespace HKX2
             xs.WriteNumberArray(xe, nameof(m_max), m_max);
             xs.WriteNumberArray(xe, nameof(m_expansionMax), m_expansionMax);
             xs.WriteNumber(xe, nameof(m_padding), m_padding);
-            xs.WriteSerializeIgnored(xe, nameof(m_numChildShapeAabbs));
-            xs.WriteSerializeIgnored(xe, nameof(m_capacityChildShapeAabbs));
-            xs.WriteSerializeIgnored(xe, nameof(m_childShapeAabbs));
-            xs.WriteSerializeIgnored(xe, nameof(m_childShapeKeys));
+            xs.WriteNumber(xe, nameof(m_numChildShapeAabbs), m_numChildShapeAabbs);
+            xs.WriteNumber(xe, nameof(m_capacityChildShapeAabbs), m_capacityChildShapeAabbs);
+            xs.WriteEmptyPointer(xe, nameof(m_childShapeAabbs));
+            xs.WriteEmptyPointer(xe, nameof(m_childShapeKeys));
         }
 
         public override bool Equals(object? obj)

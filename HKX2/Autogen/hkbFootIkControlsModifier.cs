@@ -14,7 +14,9 @@ namespace HKX2
     // m_alignWithGroundRotation m_class:  Type.TYPE_QUATERNION Type.TYPE_VOID arrSize: 0 offset: 160 flags: FLAGS_NONE enum: 
     public partial class hkbFootIkControlsModifier : hkbModifier, IEquatable<hkbFootIkControlsModifier?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbFootIkControlData m_controlData { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbFootIkControlsModifierLeg> m_legs { set; get; } = Array.Empty<hkbFootIkControlsModifierLeg>();
         public Vector4 m_errorOutTranslation { set; get; }
         public Quaternion m_alignWithGroundRotation { set; get; }

@@ -12,8 +12,11 @@ namespace HKX2
     // m_chains m_class: hkpConstraintChainInstance Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkpPoweredChainMapper : hkReferencedObject, IEquatable<hkpPoweredChainMapper?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkpPoweredChainMapperLinkInfo> m_links { set; get; } = Array.Empty<hkpPoweredChainMapperLinkInfo>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkpPoweredChainMapperTarget> m_targets { set; get; } = Array.Empty<hkpPoweredChainMapperTarget>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkpConstraintChainInstance> m_chains { set; get; } = Array.Empty<hkpConstraintChainInstance>();
 
         public override uint Signature { set; get; } = 0x7a77ef5;

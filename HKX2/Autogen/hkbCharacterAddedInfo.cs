@@ -21,6 +21,7 @@ namespace HKX2
         public string m_instanceName { set; get; } = "";
         public string m_templateName { set; get; } = "";
         public string m_fullPathToProject { set; get; } = "";
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkaSkeleton? m_skeleton { set; get; }
         public Matrix4x4 m_worldFromModel { set; get; }
         public IList<Matrix4x4> m_poseModelSpace { set; get; } = Array.Empty<Matrix4x4>();

@@ -14,6 +14,7 @@ namespace HKX2
     // m_isCloseToGround m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 112 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbDetectCloseToGroundModifier : hkbModifier, IEquatable<hkbDetectCloseToGroundModifier?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_closeToGroundEvent { set; get; } = new();
         public float m_closeToGroundHeight { set; get; }
         public float m_raycastDistanceDown { set; get; }
@@ -59,6 +60,7 @@ namespace HKX2
             m_collisionFilterInfo = xd.ReadUInt32(xe, nameof(m_collisionFilterInfo));
             m_boneIndex = xd.ReadInt16(xe, nameof(m_boneIndex));
             m_animBoneIndex = xd.ReadInt16(xe, nameof(m_animBoneIndex));
+            m_isCloseToGround = xd.ReadBoolean(xe, nameof(m_isCloseToGround));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -70,7 +72,7 @@ namespace HKX2
             xs.WriteNumber(xe, nameof(m_collisionFilterInfo), m_collisionFilterInfo);
             xs.WriteNumber(xe, nameof(m_boneIndex), m_boneIndex);
             xs.WriteNumber(xe, nameof(m_animBoneIndex), m_animBoneIndex);
-            xs.WriteSerializeIgnored(xe, nameof(m_isCloseToGround));
+            xs.WriteBoolean(xe, nameof(m_isCloseToGround), m_isCloseToGround);
         }
 
         public override bool Equals(object? obj)

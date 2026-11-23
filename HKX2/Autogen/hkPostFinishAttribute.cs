@@ -24,12 +24,12 @@ namespace HKX2
 
         public virtual void ReadXml(XmlDeserializer xd, XElement xe)
         {
-
+            xd.ReadEmptyPointer(xe, nameof(m_postFinishFunction));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
         {
-            xs.WriteSerializeIgnored(xe, nameof(m_postFinishFunction));
+            xs.WriteEmptyPointer(xe, nameof(m_postFinishFunction));
         }
 
         public override bool Equals(object? obj)

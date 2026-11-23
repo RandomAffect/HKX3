@@ -81,6 +81,13 @@ namespace HKX2
             m_flags = xd.ReadFlag<FlagBits, ushort>(xe, nameof(m_flags));
             m_endMode = xd.ReadFlag<EndMode, sbyte>(xe, nameof(m_endMode));
             m_blendCurve = xd.ReadFlag<BlendCurve, sbyte>(xe, nameof(m_blendCurve));
+            xd.ReadEmptyPointer(xe, nameof(m_fromGenerator));
+            xd.ReadEmptyPointer(xe, nameof(m_toGenerator));
+            xd.ReadEmptyArray(xe, nameof(m_characterPoseAtBeginningOfTransition));
+            m_timeRemaining = xd.ReadSingle(xe, nameof(m_timeRemaining));
+            m_timeInTransition = xd.ReadSingle(xe, nameof(m_timeInTransition));
+            m_applySelfTransition = xd.ReadBoolean(xe, nameof(m_applySelfTransition));
+            m_initializeCharacterPose = xd.ReadBoolean(xe, nameof(m_initializeCharacterPose));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -91,13 +98,13 @@ namespace HKX2
             xs.WriteFlag<FlagBits, ushort>(xe, nameof(m_flags), m_flags);
             xs.WriteEnum<EndMode, sbyte>(xe, nameof(m_endMode), m_endMode);
             xs.WriteEnum<BlendCurve, sbyte>(xe, nameof(m_blendCurve), m_blendCurve);
-            xs.WriteSerializeIgnored(xe, nameof(m_fromGenerator));
-            xs.WriteSerializeIgnored(xe, nameof(m_toGenerator));
-            xs.WriteSerializeIgnored(xe, nameof(m_characterPoseAtBeginningOfTransition));
-            xs.WriteSerializeIgnored(xe, nameof(m_timeRemaining));
-            xs.WriteSerializeIgnored(xe, nameof(m_timeInTransition));
-            xs.WriteSerializeIgnored(xe, nameof(m_applySelfTransition));
-            xs.WriteSerializeIgnored(xe, nameof(m_initializeCharacterPose));
+            xs.WriteEmptyPointer(xe, nameof(m_fromGenerator));
+            xs.WriteEmptyPointer(xe, nameof(m_toGenerator));
+            xs.WriteEmptyArray(xe, nameof(m_characterPoseAtBeginningOfTransition));
+            xs.WriteFloat(xe, nameof(m_timeRemaining), m_timeRemaining);
+            xs.WriteFloat(xe, nameof(m_timeInTransition), m_timeInTransition);
+            xs.WriteBoolean(xe, nameof(m_applySelfTransition), m_applySelfTransition);
+            xs.WriteBoolean(xe, nameof(m_initializeCharacterPose), m_initializeCharacterPose);
         }
 
         public override bool Equals(object? obj)

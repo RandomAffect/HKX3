@@ -10,6 +10,7 @@ namespace HKX2
     // m_decls m_class: hkxVertexDescriptionElementDecl Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     public partial class hkxVertexDescription : IHavokObject, IEquatable<hkxVertexDescription?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkxVertexDescriptionElementDecl> m_decls { set; get; } = Array.Empty<hkxVertexDescriptionElementDecl>();
 
         public virtual uint Signature { set; get; } = 0x2df6313d;

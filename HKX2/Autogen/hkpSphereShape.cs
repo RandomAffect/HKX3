@@ -29,12 +29,13 @@ namespace HKX2
         public override void ReadXml(XmlDeserializer xd, XElement xe)
         {
             base.ReadXml(xd, xe);
+            m_pad16 = xd.ReadUInt32CStyleArray(xe, nameof(m_pad16), 3);
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
-            xs.WriteSerializeIgnored(xe, nameof(m_pad16));
+            xs.WriteNumberArray(xe, nameof(m_pad16), m_pad16);
         }
 
         public override bool Equals(object? obj)

@@ -11,6 +11,7 @@ namespace HKX2
     // m_orderDirty m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 288 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpAabbPhantom : hkpPhantom, IEquatable<hkpAabbPhantom?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkAabb m_aabb { set; get; } = new();
         public IList<object> m_overlappingCollidables { set; get; } = Array.Empty<object>();
         private bool m_orderDirty { set; get; }
@@ -39,14 +40,16 @@ namespace HKX2
         {
             base.ReadXml(xd, xe);
             m_aabb = xd.ReadClass<hkAabb>(xe, nameof(m_aabb));
+            xd.ReadEmptyArray(xe, nameof(m_overlappingCollidables));
+            m_orderDirty = xd.ReadBoolean(xe, nameof(m_orderDirty));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
             xs.WriteClass<hkAabb>(xe, nameof(m_aabb), m_aabb);
-            xs.WriteSerializeIgnored(xe, nameof(m_overlappingCollidables));
-            xs.WriteSerializeIgnored(xe, nameof(m_orderDirty));
+            xs.WriteEmptyArray(xe, nameof(m_overlappingCollidables));
+            xs.WriteBoolean(xe, nameof(m_orderDirty), m_orderDirty);
         }
 
         public override bool Equals(object? obj)

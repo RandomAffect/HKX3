@@ -12,8 +12,10 @@ namespace HKX2
     // m_hasActivateBeenCalled m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 114 flags: FLAGS_NONE enum: 
     public partial class hkbNodeInternalStateInfo : hkReferencedObject, IEquatable<hkbNodeInternalStateInfo?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbGeneratorSyncInfo m_syncInfo { set; get; } = new();
         public string m_name { set; get; } = "";
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkReferencedObject? m_internalState { set; get; }
         public short m_nodeId { set; get; }
         public bool m_hasActivateBeenCalled { set; get; }

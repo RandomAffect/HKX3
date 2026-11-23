@@ -15,6 +15,7 @@ namespace HKX2
     {
         public string m_originalSkeletonName { set; get; } = "";
         public Matrix4x4 m_boneFromAttachment { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkReferencedObject? m_attachment { set; get; }
         public string m_name { set; get; } = "";
         public short m_boneIndex { set; get; }

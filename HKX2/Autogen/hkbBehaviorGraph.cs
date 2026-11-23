@@ -43,7 +43,9 @@ namespace HKX2
         private object? m_idToStateMachineTemplateMap { set; get; }
         public IList<object> m_mirroredExternalIdMap { set; get; } = Array.Empty<object>();
         private object? m_pseudoRandomGenerator { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbGenerator? m_rootGenerator { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbBehaviorGraphData? m_data { set; get; }
         private object? m_rootGeneratorClone { set; get; }
         private object? m_activeNodes { set; get; }
@@ -149,43 +151,70 @@ namespace HKX2
         {
             base.ReadXml(xd, xe);
             m_variableMode = xd.ReadFlag<VariableMode, sbyte>(xe, nameof(m_variableMode));
+            xd.ReadEmptyArray(xe, nameof(m_uniqueIdPool));
+            xd.ReadEmptyPointer(xe, nameof(m_idToStateMachineTemplateMap));
+            xd.ReadEmptyArray(xe, nameof(m_mirroredExternalIdMap));
+            xd.ReadEmptyPointer(xe, nameof(m_pseudoRandomGenerator));
             m_rootGenerator = xd.ReadClassPointer<hkbGenerator>(xe, nameof(m_rootGenerator));
             m_data = xd.ReadClassPointer<hkbBehaviorGraphData>(xe, nameof(m_data));
+            xd.ReadEmptyPointer(xe, nameof(m_rootGeneratorClone));
+            xd.ReadEmptyPointer(xe, nameof(m_activeNodes));
+            xd.ReadEmptyPointer(xe, nameof(m_activeNodeTemplateToIndexMap));
+            xd.ReadEmptyPointer(xe, nameof(m_activeNodesChildrenIndices));
+            xd.ReadEmptyPointer(xe, nameof(m_globalTransitionData));
+            xd.ReadEmptyPointer(xe, nameof(m_eventIdMap));
+            xd.ReadEmptyPointer(xe, nameof(m_attributeIdMap));
+            xd.ReadEmptyPointer(xe, nameof(m_variableIdMap));
+            xd.ReadEmptyPointer(xe, nameof(m_characterPropertyIdMap));
+            xd.ReadEmptyPointer(xe, nameof(m_variableValueSet));
+            xd.ReadEmptyPointer(xe, nameof(m_nodeTemplateToCloneMap));
+            xd.ReadEmptyPointer(xe, nameof(m_nodeCloneToTemplateMap));
+            xd.ReadEmptyPointer(xe, nameof(m_stateListenerTemplateToCloneMap));
+            xd.ReadEmptyPointer(xe, nameof(m_nodePartitionInfo));
+            m_numIntermediateOutputs = xd.ReadInt32(xe, nameof(m_numIntermediateOutputs));
+            xd.ReadEmptyArray(xe, nameof(m_jobs));
+            xd.ReadEmptyArray(xe, nameof(m_allPartitionMemory));
+            m_numStaticNodes = xd.ReadInt16(xe, nameof(m_numStaticNodes));
+            m_nextUniqueId = xd.ReadInt16(xe, nameof(m_nextUniqueId));
+            m_isActive = xd.ReadBoolean(xe, nameof(m_isActive));
+            m_isLinked = xd.ReadBoolean(xe, nameof(m_isLinked));
+            m_updateActiveNodes = xd.ReadBoolean(xe, nameof(m_updateActiveNodes));
+            m_stateOrTransitionChanged = xd.ReadBoolean(xe, nameof(m_stateOrTransitionChanged));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
             xs.WriteEnum<VariableMode, sbyte>(xe, nameof(m_variableMode), m_variableMode);
-            xs.WriteSerializeIgnored(xe, nameof(m_uniqueIdPool));
-            xs.WriteSerializeIgnored(xe, nameof(m_idToStateMachineTemplateMap));
-            xs.WriteSerializeIgnored(xe, nameof(m_mirroredExternalIdMap));
-            xs.WriteSerializeIgnored(xe, nameof(m_pseudoRandomGenerator));
+            xs.WriteEmptyArray(xe, nameof(m_uniqueIdPool));
+            xs.WriteEmptyPointer(xe, nameof(m_idToStateMachineTemplateMap));
+            xs.WriteEmptyArray(xe, nameof(m_mirroredExternalIdMap));
+            xs.WriteEmptyPointer(xe, nameof(m_pseudoRandomGenerator));
             xs.WriteClassPointer(xe, nameof(m_rootGenerator), m_rootGenerator);
             xs.WriteClassPointer(xe, nameof(m_data), m_data);
-            xs.WriteSerializeIgnored(xe, nameof(m_rootGeneratorClone));
-            xs.WriteSerializeIgnored(xe, nameof(m_activeNodes));
-            xs.WriteSerializeIgnored(xe, nameof(m_activeNodeTemplateToIndexMap));
-            xs.WriteSerializeIgnored(xe, nameof(m_activeNodesChildrenIndices));
-            xs.WriteSerializeIgnored(xe, nameof(m_globalTransitionData));
-            xs.WriteSerializeIgnored(xe, nameof(m_eventIdMap));
-            xs.WriteSerializeIgnored(xe, nameof(m_attributeIdMap));
-            xs.WriteSerializeIgnored(xe, nameof(m_variableIdMap));
-            xs.WriteSerializeIgnored(xe, nameof(m_characterPropertyIdMap));
-            xs.WriteSerializeIgnored(xe, nameof(m_variableValueSet));
-            xs.WriteSerializeIgnored(xe, nameof(m_nodeTemplateToCloneMap));
-            xs.WriteSerializeIgnored(xe, nameof(m_nodeCloneToTemplateMap));
-            xs.WriteSerializeIgnored(xe, nameof(m_stateListenerTemplateToCloneMap));
-            xs.WriteSerializeIgnored(xe, nameof(m_nodePartitionInfo));
-            xs.WriteSerializeIgnored(xe, nameof(m_numIntermediateOutputs));
-            xs.WriteSerializeIgnored(xe, nameof(m_jobs));
-            xs.WriteSerializeIgnored(xe, nameof(m_allPartitionMemory));
-            xs.WriteSerializeIgnored(xe, nameof(m_numStaticNodes));
-            xs.WriteSerializeIgnored(xe, nameof(m_nextUniqueId));
-            xs.WriteSerializeIgnored(xe, nameof(m_isActive));
-            xs.WriteSerializeIgnored(xe, nameof(m_isLinked));
-            xs.WriteSerializeIgnored(xe, nameof(m_updateActiveNodes));
-            xs.WriteSerializeIgnored(xe, nameof(m_stateOrTransitionChanged));
+            xs.WriteEmptyPointer(xe, nameof(m_rootGeneratorClone));
+            xs.WriteEmptyPointer(xe, nameof(m_activeNodes));
+            xs.WriteEmptyPointer(xe, nameof(m_activeNodeTemplateToIndexMap));
+            xs.WriteEmptyPointer(xe, nameof(m_activeNodesChildrenIndices));
+            xs.WriteEmptyPointer(xe, nameof(m_globalTransitionData));
+            xs.WriteEmptyPointer(xe, nameof(m_eventIdMap));
+            xs.WriteEmptyPointer(xe, nameof(m_attributeIdMap));
+            xs.WriteEmptyPointer(xe, nameof(m_variableIdMap));
+            xs.WriteEmptyPointer(xe, nameof(m_characterPropertyIdMap));
+            xs.WriteEmptyPointer(xe, nameof(m_variableValueSet));
+            xs.WriteEmptyPointer(xe, nameof(m_nodeTemplateToCloneMap));
+            xs.WriteEmptyPointer(xe, nameof(m_nodeCloneToTemplateMap));
+            xs.WriteEmptyPointer(xe, nameof(m_stateListenerTemplateToCloneMap));
+            xs.WriteEmptyPointer(xe, nameof(m_nodePartitionInfo));
+            xs.WriteNumber(xe, nameof(m_numIntermediateOutputs), m_numIntermediateOutputs);
+            xs.WriteEmptyArray(xe, nameof(m_jobs));
+            xs.WriteEmptyArray(xe, nameof(m_allPartitionMemory));
+            xs.WriteNumber(xe, nameof(m_numStaticNodes), m_numStaticNodes);
+            xs.WriteNumber(xe, nameof(m_nextUniqueId), m_nextUniqueId);
+            xs.WriteBoolean(xe, nameof(m_isActive), m_isActive);
+            xs.WriteBoolean(xe, nameof(m_isLinked), m_isLinked);
+            xs.WriteBoolean(xe, nameof(m_updateActiveNodes), m_updateActiveNodes);
+            xs.WriteBoolean(xe, nameof(m_stateOrTransitionChanged), m_stateOrTransitionChanged);
         }
 
         public override bool Equals(object? obj)

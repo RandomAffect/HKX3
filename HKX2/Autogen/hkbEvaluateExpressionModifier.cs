@@ -11,6 +11,7 @@ namespace HKX2
     // m_internalExpressionsData m_class:  Type.TYPE_ARRAY Type.TYPE_VOID arrSize: 0 offset: 96 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbEvaluateExpressionModifier : hkbModifier, IEquatable<hkbEvaluateExpressionModifier?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbExpressionDataArray? m_expressions { set; get; }
         private object? m_compiledExpressionSet { set; get; }
         public IList<object> m_internalExpressionsData { set; get; } = Array.Empty<object>();
@@ -37,14 +38,16 @@ namespace HKX2
         {
             base.ReadXml(xd, xe);
             m_expressions = xd.ReadClassPointer<hkbExpressionDataArray>(xe, nameof(m_expressions));
+            xd.ReadEmptyPointer(xe, nameof(m_compiledExpressionSet));
+            xd.ReadEmptyArray(xe, nameof(m_internalExpressionsData));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_expressions), m_expressions);
-            xs.WriteSerializeIgnored(xe, nameof(m_compiledExpressionSet));
-            xs.WriteSerializeIgnored(xe, nameof(m_internalExpressionsData));
+            xs.WriteEmptyPointer(xe, nameof(m_compiledExpressionSet));
+            xs.WriteEmptyArray(xe, nameof(m_internalExpressionsData));
         }
 
         public override bool Equals(object? obj)

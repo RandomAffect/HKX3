@@ -70,6 +70,8 @@ namespace HKX2
             m_setAngleMethod = xd.ReadFlag<SetAngleMethod, sbyte>(xe, nameof(m_setAngleMethod));
             m_rotationAxisCoordinates = xd.ReadFlag<RotationAxisCoordinates, sbyte>(xe, nameof(m_rotationAxisCoordinates));
             m_isAdditive = xd.ReadBoolean(xe, nameof(m_isAdditive));
+            xd.ReadEmptyArray(xe, nameof(m_boneChainIndices));
+            xd.ReadEmptyArray(xe, nameof(m_parentBoneIndices));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -82,8 +84,8 @@ namespace HKX2
             xs.WriteEnum<SetAngleMethod, sbyte>(xe, nameof(m_setAngleMethod), m_setAngleMethod);
             xs.WriteEnum<RotationAxisCoordinates, sbyte>(xe, nameof(m_rotationAxisCoordinates), m_rotationAxisCoordinates);
             xs.WriteBoolean(xe, nameof(m_isAdditive), m_isAdditive);
-            xs.WriteSerializeIgnored(xe, nameof(m_boneChainIndices));
-            xs.WriteSerializeIgnored(xe, nameof(m_parentBoneIndices));
+            xs.WriteEmptyArray(xe, nameof(m_boneChainIndices));
+            xs.WriteEmptyArray(xe, nameof(m_parentBoneIndices));
         }
 
         public override bool Equals(object? obj)

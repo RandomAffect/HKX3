@@ -1,9 +1,11 @@
 ﻿using HKX2.Utils;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -12,61 +14,192 @@ namespace HKX2
     public class XmlDeserializer
     {
         public XDocument _xdoc;
-        private HKXHeader _header;
         // store deserialized
         private Dictionary<string, IHavokObject> _objectsNameMap;
         private Dictionary<string, XElement> _nameXEleMap;
+        private Dictionary<XElement, bool>? _referenceParameters;
 
         private bool _ignoreNonFatalError;
 
         public IHavokObject Deserialize(Stream stream, HKXHeader header, bool ignoreNonFatalError = false)
         {
-            _xdoc = XDocument.Load(stream, LoadOptions.SetLineInfo);
-            _header = header;
+            return DeserializeObjects(stream, ignoreNonFatalError).Root;
+        }
+
+        /// \brief Retains named definitions in XML document order and applies XML version fields to a copy of the supplied header.
+        public PackFile DeserializePackFile(Stream stream, HKXHeader header, bool ignoreNonFatalError = false)
+        {
+            var (root, section) = DeserializeObjects(stream, ignoreNonFatalError);
+            var packfile = section.Parent!;
+            var xmlHeader = header.Copy();
+            xmlHeader.FileVersion = (int?)packfile.Attribute("classversion") ?? header.FileVersion;
+            xmlHeader.ContentsVersionString = (string?)packfile.Attribute("contentsversion") ?? header.ContentsVersionString;
+
+            return CreatePackFile(xmlHeader, root, section);
+        }
+
+        /// \brief Links every standalone definition before changing its ID and references in the source document.
+        internal XDocument NormalizeObjectIds(Stream stream)
+        {
+            _referenceParameters = new Dictionary<XElement, bool>();
+            try
+            {
+                var (root, section) = DeserializeObjects(stream, ignoreNonFatalError: false);
+                foreach (var definition in section.Elements("hkobject"))
+                    ReadDefinition<IHavokObject>((string)definition.Attribute("name")!, definition, "name");
+
+                var packFile = CreatePackFile(HKXHeader.SkyrimSE(), root, section);
+                var replacements = new Dictionary<string, string>();
+                foreach (var (name, instance) in _objectsNameMap)
+                {
+                    string id = packFile.GetObjectId(instance);
+                    if (name == id) continue;
+
+                    replacements.Add(name, id);
+                    _nameXEleMap[name].Attribute("name")!.Value = id;
+                }
+
+                if (section.Parent!.Attribute("toplevelobject") is { } topLevel
+                    && replacements.TryGetValue(topLevel.Value, out string? rootId))
+                    topLevel.Value = rootId;
+
+                if (replacements.Count != 0)
+                    foreach (var (parameter, singleReference) in _referenceParameters)
+                        RewriteReferenceParameter(parameter, singleReference, replacements);
+
+                return _xdoc;
+            }
+            finally
+            {
+                _referenceParameters = null;
+            }
+        }
+
+        private static void RewriteReferenceParameter(XElement parameter, bool singleReference, Dictionary<string, string> replacements)
+        {
+            string RewriteToken(string value)
+            {
+                string token = value.Trim();
+                if (token == "null" || !replacements.TryGetValue(token, out var id))
+                    return value;
+
+                int start = value.IndexOf(token, StringComparison.Ordinal);
+                return value[..start] + id + value[(start + token.Length)..];
+            }
+
+            string RewriteTokens(string value) => singleReference ? RewriteToken(value) :
+                Regex.Replace(value, @"[^ \t\r\n]+", token => RewriteToken(token.Value));
+
+            string original = parameter.Value;
+            string rewritten = RewriteTokens(original);
+            if (original == rewritten) return;
+
+            var textNodes = parameter.DescendantNodes().OfType<XText>().ToArray();
+            if (textNodes.Length == 1)
+            {
+                textNodes[0].Value = rewritten;
+                return;
+            }
+
+            var rewrittenNodes = textNodes.Select(node => RewriteTokens(node.Value)).ToArray();
+            if (string.Concat(rewrittenNodes) != rewritten)
+            {
+                // A comment or CDATA boundary can occur in the middle of a reference token.
+                textNodes[0].Value = rewritten;
+                foreach (var node in textNodes.Skip(1))
+                    node.Remove();
+                return;
+            }
+
+            for (int i = 0; i < textNodes.Length; i++)
+                textNodes[i].Value = rewrittenNodes[i];
+        }
+
+        private PackFile CreatePackFile(HKXHeader header, IHavokObject root, XElement section)
+        {
+            // Seed the order from the definitions in the document. Pointer traversal can load them in a different order.
+            var definitions = new Dictionary<uint, IHavokObject>();
+            foreach (var element in section.Elements("hkobject"))
+                if (_objectsNameMap.TryGetValue((string)element.Attribute("name")!, out var definition))
+                    definitions.Add((uint)definitions.Count, definition);
+
+            var packFile = new PackFile(header, root, definitions);
+            // Reserve every original URI before allocating IDs for linked legacy definitions.
+            foreach (var (name, instance) in _objectsNameMap)
+                if (PackFile.IsObjectId(name))
+                    packFile.SetObjectId(instance, name);
+            foreach (var instance in definitions.Values)
+                packFile.GetObjectId(instance);
+
+            return packFile;
+        }
+
+        private (IHavokObject Root, XElement Section) DeserializeObjects(Stream stream, bool ignoreNonFatalError)
+        {
+            _xdoc = XDocument.Load(stream, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace);
             _objectsNameMap = new Dictionary<string, IHavokObject>();
 
             _nameXEleMap = new Dictionary<string, XElement>();
 
             _ignoreNonFatalError = ignoreNonFatalError;
 
-            var hksection = _xdoc.Element("hkpackfile")?.Element("hksection");
+            var packfile = _xdoc.Element("hkpackfile");
+            var hksection = packfile?.Elements("hksection").FirstOrDefault(section => (string?)section.Attribute("name") == "__data__")
+                ?? packfile?.Element("hksection");
             if (hksection is null)
                 throw new Exception("Xml missing hkpackfile and hksection tag");
 
             // collect nodes
-            foreach (var item in hksection.Elements())
+            foreach (var item in hksection.Elements("hkobject"))
             {
                 var name = item.Attribute("name").Value;
                 _nameXEleMap.Add(name, item);
             }
 
-            var testnode = _nameXEleMap.First(item => item.Value.Attribute("class").Value == "hkRootLevelContainer").Value;
-            var rootrefName = testnode.Attribute("name").Value;
-            var testobj = ConstructVirtualClass<hkRootLevelContainer>(testnode);
-            _objectsNameMap.Add(rootrefName, testobj);
+            var rootName = (string?)packfile?.Attribute("toplevelobject")
+                ?? _nameXEleMap.FirstOrDefault(item => (string?)item.Value.Attribute("class") == "hkRootLevelContainer").Key;
+            if (rootName is null)
+                throw new FormatException("XML has no toplevelobject or hkRootLevelContainer definition.");
 
-            testobj.ReadXml(this, testnode);
+            return (ReadDefinition<IHavokObject>(rootName, hksection, "toplevelobject"), hksection);
+        }
 
-            var hkRootLevelContainer = _objectsNameMap.First(item => item.Value.Signature == 0x2772c11e).Value;
+        /// \brief Registers a named object before reading its fields so back-references resolve to it.
+        /// \details Restores null project root paths that the generated reader defaults to empty strings.
+        private T ReadDefinition<T>(string refName, XElement element, string name) where T : IHavokObject
+        {
+            if (_objectsNameMap.TryGetValue(refName, out var value))
+                return (T)value;
 
-            return hkRootLevelContainer;
+            if (!_nameXEleMap.TryGetValue(refName, out var definition))
+                throw new FormatException($"Reference symbol '{refName}' not found. Line {((IXmlLineInfo)element).LineNumber}, property {name}.");
+
+            var instance = (T)ConstructVirtualClass<T>(definition);
+            _objectsNameMap.Add(refName, instance);
+            instance.ReadXml(this, definition);
+            if (instance is hkbProjectStringData { m_rootPath: "" } projectStrings)
+                projectStrings.m_rootPath = ReadString(definition, nameof(hkbProjectStringData.m_rootPath))!;
+            return instance;
         }
 
         private IHavokObject ConstructVirtualClass<T>(XElement xElement) where T : IHavokObject
         {
-            var name = xElement.Attribute("name").Value;
-
-            if (_objectsNameMap.TryGetValue(name, out IHavokObject value))
-            {
-                return value;
-            }
-
             var hkClassName = xElement.Attribute("class").Value;
             var hkClass = System.Type.GetType($@"HKX2.{hkClassName}");
             if (hkClass is null) throw new Exception($@"Havok class type '{hkClassName}' not found!");
 
             var ret = (IHavokObject)Activator.CreateInstance(hkClass);
             if (ret is null) throw new Exception($@"Failed to Activator.CreateInstance({hkClass})");
+
+            if (xElement.Attribute("signature") is { } signature)
+            {
+                var text = signature.Value.AsSpan().Trim();
+                bool hexadecimal = text.StartsWith("0x", StringComparison.OrdinalIgnoreCase);
+                if (!uint.TryParse(hexadecimal ? text[2..] : text, hexadecimal ? NumberStyles.AllowHexSpecifier : NumberStyles.None,
+                        CultureInfo.InvariantCulture, out uint value))
+                    throw new FormatException($"Invalid signature '{signature.Value}' for Havok class '{hkClassName}'.");
+                ret.Signature = value;
+            }
 
             if (ret.GetType().IsAssignableTo(typeof(T)))
                 return ret;
@@ -89,6 +222,33 @@ namespace HKX2
             }
             return eles.First();
         }
+
+        public void ReadEmptyPointer(XElement element, string name) => ReadSerializeIgnored(element, name);
+
+        public void ReadEmptyArray(XElement element, string name) => ReadSerializeIgnored(element, name);
+
+        public void ReadEmptyBoolean(XElement element, string name) => ReadSerializeIgnored(element, name);
+
+        /// \brief An ignored field may be omitted or explicitly marked in its containing object.
+        private static void ReadSerializeIgnored(XElement element, string name)
+        {
+            var parameter = GetPropertyElement(element, name);
+            if (parameter is null)
+                return;
+
+            string fieldName = (string)parameter.Attribute("name")!;
+            foreach (var comment in element.Nodes().OfType<XComment>())
+            {
+                var marker = comment.Value.AsSpan().Trim();
+                if (marker.Length > fieldName.Length && marker.StartsWith(fieldName, StringComparison.Ordinal)
+                    && char.IsWhiteSpace(marker[fieldName.Length])
+                    && marker[fieldName.Length..].Trim().SequenceEqual(XmlSerializer.SerializeIgnoredFlag))
+                    return;
+            }
+
+            throw new InvalidDataException($"Ignored XML field '{fieldName}' requires a {XmlSerializer.SerializeIgnoredFlag} marker. Line {((IXmlLineInfo)parameter).LineNumber}.");
+        }
+
         public T ReadClass<T>(XElement element, string name) where T : IHavokObject, new()
         {
             var ele = GetPropertyElement(element, name)?.Element("hkobject");
@@ -150,21 +310,12 @@ namespace HKX2
             if (ele is null)
                 return default;
 
-            var refName = ele.Value;
+            _referenceParameters?.TryAdd(ele, true);
+            var refName = ele.Value.Trim();
             if (refName == "null")
                 return default;
 
-            if (_objectsNameMap.TryGetValue(refName, out IHavokObject value))
-                return (T)value;
-
-            if (!_nameXEleMap.TryGetValue(refName, out XElement refEle))
-                throw new Exception($"Reference symbol '{refName}' not found. Make sure it defined somewhere. at Line {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
-
-            T ret = (T)ConstructVirtualClass<T>(refEle);
-            ret.ReadXml(this, refEle);
-            _objectsNameMap.Add(refName, ret);
-
-            return ret;
+            return ReadDefinition<T>(refName, element, name);
         }
 
         public IList<T> ReadClassPointerArray<T>(XElement element, string name) where T : IHavokObject, new()
@@ -181,24 +332,10 @@ namespace HKX2
             if (count == 0)
                 return result;
 
+            _referenceParameters?.TryAdd(ele, false);
             var refNames = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             foreach (var refName in refNames)
-            {
-                if (_objectsNameMap.TryGetValue(refName, out IHavokObject? value))
-                {
-                    result.Add((T)value);
-                    continue;
-                }
-
-                if (!_nameXEleMap.TryGetValue(refName, out XElement? refEle))
-                    throw new Exception($"Reference symbol '{refName}' not found. Make sure it defined somewhere. at Line {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
-
-                var ret = (T)ConstructVirtualClass<T>(refEle);
-                ret.ReadXml(this, refEle);
-                _objectsNameMap.Add(refName, ret);
-
-                result.Add(ret);
-            }
+                result.Add(refName == "null" ? default! : ReadDefinition<T>(refName, element, name));
             return result;
         }
 
@@ -210,44 +347,60 @@ namespace HKX2
 
             var arr = new T?[length];
 
-            var refNames = ele.Value.Split(" ", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            _referenceParameters?.TryAdd(ele, false);
+            var refNames = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             if (refNames.Length != length)
                 throw new Exception($"Content's elements mismatch property requierd. at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {arr.Length}");
 
             foreach (var (refName, i) in refNames.Select((v, i) => (v, i)))
-            {
-                if (refName == "null")
-                {
-                    arr[i] = default;
-                    continue;
-                }
-
-                if (_objectsNameMap.TryGetValue(refName, out var value))
-                {
-                    arr[i] = (T)value;
-                    continue;
-                }
-
-                if (!_nameXEleMap.TryGetValue(refName, out var refEle))
-                    throw new Exception($"Reference symbol '{refName}' not found. Make sure it defined somewhere. at Line {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
-
-                var ret = (T)ConstructVirtualClass<T>(refEle);
-                ret.ReadXml(this, refEle);
-                _objectsNameMap.Add(refName, ret);
-
-                arr[i] = ret;
-            }
+                arr[i] = refName == "null" ? default : ReadDefinition<T>(refName, element, name);
             return arr;
         }
 
-        public string ReadString(XElement element, string name)
+        /// \brief Reads an optional string while distinguishing null from empty text.
+        public string? ReadString(XElement element, string name)
         {
-            // if ele exist it is and empty return empty string (stringptr)
-            // if ele exist it is and '\u2400' return null (cstring)
-            // if not exist it is SERIALIZE_IGNORED flag (null)
-            var ele = GetPropertyElement(element, name);
-            if (ele is null || ele.Value == "\u2400") return null;
-            return ele.Value.Trim();
+            var parameter = GetPropertyElement(element, name);
+            return parameter is null ? null : ReadStringValue(parameter, allowLegacyMarker: true);
+        }
+
+        private static string? ReadStringValue(XElement element, bool allowLegacyMarker)
+        {
+            string text = element.Value;
+            return (string?)element.Attribute(XmlSerializer.NullStringAttribute) switch
+            {
+                "true" when text.Length == 0 && !element.HasElements => null,
+                "false" => text,
+                null when allowLegacyMarker && text == XmlSerializer.LegacyNullString => null,
+                null => text,
+                _ => throw new FormatException($"Invalid null string marker or content at line {((IXmlLineInfo)element).LineNumber}.")
+            };
+        }
+
+        /// \brief Reads a fixed-length opaque buffer, allowing arbitrary whitespace between hexadecimal bytes.
+        public byte[] ReadHexBytes(XElement element, string name, int expectedLength)
+        {
+            if (expectedLength < 0)
+                throw new ArgumentOutOfRangeException(nameof(expectedLength));
+
+            var parameter = GetPropertyElement(element, name);
+            if (parameter is null)
+                return new byte[expectedLength];
+
+            var tokens = parameter.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (parameter.HasElements || tokens.Length != expectedLength ||
+                (parameter.Attribute("numelements") is { } count &&
+                 (!int.TryParse(count.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int length) || length != expectedLength)))
+                throw new FormatException($"Expected {expectedLength} hexadecimal bytes for '{name}'.");
+
+            var bytes = new byte[expectedLength];
+            for (int i = 0; i < tokens.Length; i++)
+            {
+                if (tokens[i].Length != 2 || !byte.TryParse(tokens[i], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out bytes[i]))
+                    throw new FormatException($"Invalid hexadecimal byte '{tokens[i]}' in '{name}'.");
+            }
+
+            return bytes;
         }
 
         public bool ReadBoolean(XElement element, string name)
@@ -319,7 +472,7 @@ namespace HKX2
             var ele = GetPropertyElement(element, name);
             if (ele is null)
                 return new Half();
-            return Half.Parse(ele.Value);
+            return ParseHalf(ele.Value);
         }
 
         public float ReadSingle(XElement element, string name)
@@ -327,13 +480,47 @@ namespace HKX2
             var ele = GetPropertyElement(element, name);
             if (ele is null)
                 return new float();
-            return float.Parse(ele.Value);
+            return ParseSingle(ele.Value);
+        }
+
+        private const string NaNPrefix = "NaN:";
+
+        private static float ParseSingle(string value)
+        {
+            var token = value.AsSpan().Trim();
+            if (token.SequenceEqual("-1.#IND00"))
+                return BitConverter.UInt32BitsToSingle(0xFFC0_0000);
+            if (!token.StartsWith(NaNPrefix, StringComparison.Ordinal))
+                return float.Parse(token, NumberStyles.Float, CultureInfo.InvariantCulture);
+
+            var payload = token[NaNPrefix.Length..];
+            if (payload.Length == 8 &&
+                uint.TryParse(payload, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var bits) &&
+                (bits & 0x7F80_0000) == 0x7F80_0000 && (bits & 0x007F_FFFF) != 0)
+                return BitConverter.UInt32BitsToSingle(bits);
+
+            throw new FormatException($"Invalid Single NaN token '{value}'. Expected eight hex digits encoding a NaN after '{NaNPrefix}'.");
+        }
+
+        private static Half ParseHalf(string value)
+        {
+            var token = value.AsSpan().Trim();
+            if (!token.StartsWith(NaNPrefix, StringComparison.Ordinal))
+                return Half.Parse(token, NumberStyles.Float, CultureInfo.InvariantCulture);
+
+            var payload = token[NaNPrefix.Length..];
+            if (payload.Length == 4 &&
+                ushort.TryParse(payload, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var bits) &&
+                (bits & 0x7C00) == 0x7C00 && (bits & 0x03FF) != 0)
+                return BitConverter.UInt16BitsToHalf(bits);
+
+            throw new FormatException($"Invalid Half NaN token '{value}'. Expected four hex digits encoding a NaN after '{NaNPrefix}'.");
         }
 
         private static readonly char[] SplitCharList = { '(', ')', ',', ' ', '\n', '\r', '\t' };
         private static IEnumerable<string> Normalize(string str)
         {
-            return str.Split(SplitCharList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(x => x == "-1.#IND00" ? "0.0" : x).ToArray();
+            return str.Split(SplitCharList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         }
 
         public Vector4 ReadVector4(XElement element, string name)
@@ -342,7 +529,7 @@ namespace HKX2
             if (ele is null)
                 return new Vector4();
 
-            var vec = Normalize(ele.Value).Select(float.Parse).ToArray();
+            var vec = Normalize(ele.Value).Select(ParseSingle).ToArray();
             return new Vector4(vec[0], vec[1], vec[2], vec[3]);
         }
 
@@ -352,11 +539,12 @@ namespace HKX2
             if (ele is null)
                 return new Matrix4x4();
 
-            var mat3 = Normalize(ele.Value).Select(float.Parse).ToArray();
-            return new Matrix4x4(mat3[0], mat3[1], mat3[2], 0,
-                                 mat3[3], mat3[4], mat3[5], 0,
-                                 mat3[6], mat3[7], mat3[8], 0,
-                                 0, 0, 0, 0);
+            var mat3 = Normalize(ele.Value).Select(ParseSingle).ToArray();
+            var matrix = new Matrix4x4(mat3[0], mat3[1], mat3[2], 0,
+                                       mat3[3], mat3[4], mat3[5], 0,
+                                       mat3[6], mat3[7], mat3[8], 0,
+                                       0, 0, 0, 0);
+            return ReadMatrixWComponents(ele, new[] { matrix }, false)[0];
         }
 
         public Matrix4x4 ReadMatrix4(XElement element, string name)
@@ -365,7 +553,7 @@ namespace HKX2
             if (ele is null)
                 return new Matrix4x4();
 
-            var mat4 = Normalize(ele.Value).Select(float.Parse).ToArray();
+            var mat4 = Normalize(ele.Value).Select(ParseSingle).ToArray();
             return new Matrix4x4(mat4[0], mat4[1], mat4[2], mat4[3],
                                  mat4[4], mat4[5], mat4[6], mat4[7],
                                  mat4[8], mat4[9], mat4[10], mat4[11],
@@ -378,11 +566,12 @@ namespace HKX2
             if (ele is null)
                 return new Matrix4x4();
 
-            var trans = Normalize(ele.Value).Select(float.Parse).ToArray();
-            return new Matrix4x4(trans[0], trans[1], trans[2], 0,
-                                 trans[3], trans[4], trans[5], 0,
-                                 trans[6], trans[7], trans[8], 0,
-                                 trans[9], trans[10], trans[11], 1);
+            var trans = Normalize(ele.Value).Select(ParseSingle).ToArray();
+            var matrix = new Matrix4x4(trans[0], trans[1], trans[2], 0,
+                                       trans[3], trans[4], trans[5], 0,
+                                       trans[6], trans[7], trans[8], 0,
+                                       trans[9], trans[10], trans[11], 1);
+            return ReadMatrixWComponents(ele, new[] { matrix }, hasRotationW: false, includeTranslationW: true)[0];
         }
 
         public Matrix4x4 ReadRotation(XElement element, string name)
@@ -396,18 +585,47 @@ namespace HKX2
             if (ele == null)
                 return new Matrix4x4();
 
-            var qs = Normalize(ele.Value).Select(float.Parse).ToArray();
-            return new Matrix4x4(qs[0], qs[1], qs[2], 0,
-                                 qs[3], qs[4], qs[5], qs[6],
-                                 qs[7], qs[8], qs[9], 0,
-                                 0, 0, 0, 0);
+            var qs = Normalize(ele.Value).Select(ParseSingle).ToArray();
+            var matrix = new Matrix4x4(qs[0], qs[1], qs[2], 0,
+                                       qs[3], qs[4], qs[5], qs[6],
+                                       qs[7], qs[8], qs[9], 0,
+                                       0, 0, 0, 0);
+            return ReadMatrixWComponents(ele, new[] { matrix }, true)[0];
+        }
+
+        /// \brief Restores explicit W components, retaining tuple defaults for legacy XML.
+        private static T ReadMatrixWComponents<T>(XElement parameter, T matrices, bool hasRotationW,
+            bool includeTranslationW = false) where T : IList<Matrix4x4>
+        {
+            if (parameter.Attribute(XmlSerializer.MatrixWComponentsAttribute) is not { } attribute)
+                return matrices;
+
+            var components = Normalize(attribute.Value).Select(ParseSingle).ToArray();
+            int componentsPerMatrix = includeTranslationW ? 4 : hasRotationW ? 2 : 3;
+            if (components.Length != matrices.Count * componentsPerMatrix)
+                throw new FormatException($"Invalid W component count for '{(string?)parameter.Attribute("name")}'.");
+
+            int next = 0;
+            for (int i = 0; i < matrices.Count; i++)
+            {
+                var matrix = matrices[i];
+                matrix.M14 = components[next++];
+                if (componentsPerMatrix != 2)
+                    matrix.M24 = components[next++];
+                matrix.M34 = components[next++];
+                if (includeTranslationW)
+                    matrix.M44 = components[next++];
+                matrices[i] = matrix;
+            }
+
+            return matrices;
         }
 
         public Quaternion ReadQuaternion(XElement element, string name)
         {
             var ele = GetPropertyElement(element, name);
             if (ele == null) return new Quaternion();
-            var quant = Normalize(ele.Value).Select(float.Parse).ToArray();
+            var quant = Normalize(ele.Value).Select(ParseSingle).ToArray();
             return new Quaternion(quant[0], quant[1], quant[2], quant[3]);
         }
 
@@ -426,14 +644,16 @@ namespace HKX2
             return ele;
         }
 
-        public IList<string> ReadStringArray(XElement element, string name)
+        /// \brief Reads string array entries, including explicit null elements.
+        public IList<string?> ReadStringArray(XElement element, string name)
         {
             var ele = ReadBaseArray(element, name);
             if (ele is null)
-                return Array.Empty<string>();
+                return Array.Empty<string?>();
 
+            // Legacy array entries always treated the marker character as text.
             return ele.Elements("hkcstring")
-                      .Select(ele => ele.Value.Trim())
+                      .Select(item => ReadStringValue(item, allowLegacyMarker: false))
                       .ToList();
         }
         private static readonly char[] SplitSpaceList = { ' ', '\n', '\r', '\t' };
@@ -544,7 +764,7 @@ namespace HKX2
                 return Array.Empty<Half>();
 
             return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(Half.Parse)
+                            .Select(ParseHalf)
                             .ToList();
         }
 
@@ -555,7 +775,7 @@ namespace HKX2
                 return Array.Empty<float>();
 
             return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(float.Parse)
+                            .Select(ParseSingle)
                             .ToList();
         }
 
@@ -571,7 +791,7 @@ namespace HKX2
             if (count == 0)
                 return Array.Empty<Vector4>();
 
-            var vec4Arr = Normalize(ele.Value).Select(float.Parse).Chunk(4);
+            var vec4Arr = Normalize(ele.Value).Select(ParseSingle).Chunk(4);
             if (vec4Arr.Count() != count)
                 throw new Exception($"Vector4 element mismatch. at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
 
@@ -591,14 +811,15 @@ namespace HKX2
             if (count == 0)
                 return Array.Empty<Matrix4x4>();
 
-            var mat3Arr = Normalize(ele.Value).Select(float.Parse).Chunk(9);
+            var mat3Arr = Normalize(ele.Value).Select(ParseSingle).Chunk(9);
             if (mat3Arr.Count() != count)
                 throw new Exception($"Matrix3 element mismatch. at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
 
-            return mat3Arr.Select(vec => new Matrix4x4(vec[0], vec[1], vec[2], 0,
+            var matrices = mat3Arr.Select(vec => new Matrix4x4(vec[0], vec[1], vec[2], 0,
                                                        vec[3], vec[4], vec[5], 0,
                                                        vec[6], vec[7], vec[8], 0,
                                                        0, 0, 0, 0)).ToList();
+            return ReadMatrixWComponents(ele, matrices, false);
         }
 
         public IList<Matrix4x4> ReadMatrix4Array(XElement element, string name)
@@ -613,7 +834,7 @@ namespace HKX2
             if (count == 0)
                 return Array.Empty<Matrix4x4>();
 
-            var mat4Arr = Normalize(ele.Value).Select(float.Parse).Chunk(16);
+            var mat4Arr = Normalize(ele.Value).Select(ParseSingle).Chunk(16);
             if (mat4Arr.Count() != count)
                 throw new Exception($"Matrix4 element mismatch. at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
 
@@ -635,14 +856,15 @@ namespace HKX2
             if (count == 0)
                 return Array.Empty<Matrix4x4>();
 
-            var transArr = Normalize(ele.Value).Select(float.Parse).Chunk(12);
+            var transArr = Normalize(ele.Value).Select(ParseSingle).Chunk(12);
             if (transArr.Count() != count)
                 throw new Exception($"Transform element mismatch. at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
 
-            return transArr.Select(trans => new Matrix4x4(trans[0], trans[1], trans[2], 0,
+            var matrices = transArr.Select(trans => new Matrix4x4(trans[0], trans[1], trans[2], 0,
                                                           trans[3], trans[4], trans[5], 0,
                                                           trans[6], trans[7], trans[8], 0,
                                                           trans[9], trans[10], trans[11], 1)).ToList();
+            return ReadMatrixWComponents(ele, matrices, hasRotationW: false, includeTranslationW: true);
         }
 
         public IList<Matrix4x4> ReadRotationArray(XElement element, string name)
@@ -662,14 +884,15 @@ namespace HKX2
             if (count == 0)
                 return Array.Empty<Matrix4x4>();
 
-            var qsArr = Normalize(ele.Value).Select(float.Parse).Chunk(10);
+            var qsArr = Normalize(ele.Value).Select(ParseSingle).Chunk(10);
             if (qsArr.Count() != count)
                 throw new Exception($"QSTransform element mismatch. at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
 
-            return qsArr.Select(qs => new Matrix4x4(qs[0], qs[1], qs[2], 0,
+            var matrices = qsArr.Select(qs => new Matrix4x4(qs[0], qs[1], qs[2], 0,
                                                     qs[3], qs[4], qs[5], qs[6],
                                                     qs[7], qs[8], qs[9], 0,
                                                     0, 0, 0, 0)).ToList();
+            return ReadMatrixWComponents(ele, matrices, true);
         }
 
         public IList<Quaternion> ReadQuaternionArray(XElement element, string name)
@@ -684,7 +907,7 @@ namespace HKX2
             if (count == 0)
                 return Array.Empty<Quaternion>();
 
-            var quantArr = Normalize(ele.Value).Select(float.Parse).Chunk(4);
+            var quantArr = Normalize(ele.Value).Select(ParseSingle).Chunk(4);
             if (quantArr.Count() != count)
                 throw new Exception($"Quaternion element missmatch. at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
 
@@ -703,7 +926,7 @@ namespace HKX2
         {
             var ele = GetPropertyElement(element, name);
             if (ele is null)
-                return (TValue)(IConvertible)0;
+                return TValue.Zero;
             return ele.Value.ToEnumValue<TEnum, TValue>();
         }
 
@@ -845,7 +1068,7 @@ namespace HKX2
             if (eles.Length != length)
                 throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {eles.Length}");
 
-            return eles.Select(Half.Parse).ToArray();
+            return eles.Select(ParseHalf).ToArray();
         }
 
         public float[] ReadSingleCStyleArray(XElement element, string name, short length)
@@ -858,7 +1081,7 @@ namespace HKX2
             if (eles.Length != length)
                 throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {eles.Length}");
 
-            return eles.Select(float.Parse).ToArray();
+            return eles.Select(ParseSingle).ToArray();
         }
 
         public Vector4[] ReadVector4CStyleArray(XElement element, string name, short length)
@@ -867,7 +1090,7 @@ namespace HKX2
             if (ele is null)
                 return new Vector4[length];
 
-            var vec4arr = Normalize(ele.Value).Select(float.Parse).Chunk(4);
+            var vec4arr = Normalize(ele.Value).Select(ParseSingle).Chunk(4);
             if (vec4arr.Count() != length)
                 throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
 
@@ -881,14 +1104,15 @@ namespace HKX2
             if (ele is null)
                 return new Matrix4x4[length];
 
-            var arr = Normalize(ele.Value).Select(float.Parse).Chunk(9);
+            var arr = Normalize(ele.Value).Select(ParseSingle).Chunk(9);
             if (arr.Count() != length)
                 throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {arr.Count()}");
 
-            return arr.Select(vec => new Matrix4x4(vec[0], vec[1], vec[2], 0,
+            var matrices = arr.Select(vec => new Matrix4x4(vec[0], vec[1], vec[2], 0,
                                                        vec[3], vec[4], vec[5], 0,
                                                        vec[6], vec[7], vec[8], 0,
                                                        0, 0, 0, 0)).ToArray();
+            return ReadMatrixWComponents(ele, matrices, false);
         }
 
         public Matrix4x4[] ReadMatrix4CStyleArray(XElement element, string name, short length)
@@ -897,7 +1121,7 @@ namespace HKX2
             if (ele is null)
                 return new Matrix4x4[length];
 
-            var arr = Normalize(ele.Value).Select(float.Parse).Chunk(16);
+            var arr = Normalize(ele.Value).Select(ParseSingle).Chunk(16);
             if (arr.Count() != length)
                 throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {arr.Count()}");
 
@@ -913,14 +1137,15 @@ namespace HKX2
             if (ele is null)
                 return new Matrix4x4[length];
 
-            var arr = Normalize(ele.Value).Select(float.Parse).Chunk(12);
+            var arr = Normalize(ele.Value).Select(ParseSingle).Chunk(12);
             if (arr.Count() != length)
                 throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {arr.Count()}");
 
-            return arr.Select(trans => new Matrix4x4(trans[0], trans[1], trans[2], 0,
+            var matrices = arr.Select(trans => new Matrix4x4(trans[0], trans[1], trans[2], 0,
                                                           trans[3], trans[4], trans[5], 0,
                                                           trans[6], trans[7], trans[8], 0,
                                                           trans[9], trans[10], trans[11], 1)).ToArray();
+            return ReadMatrixWComponents(ele, matrices, hasRotationW: false, includeTranslationW: true);
         }
 
         public Matrix4x4[] ReadRotationCStyleArray(XElement element, string name, short length)
@@ -934,14 +1159,15 @@ namespace HKX2
             if (ele is null)
                 return new Matrix4x4[length];
 
-            var arr = Normalize(ele.Value).Select(float.Parse).Chunk(10);
+            var arr = Normalize(ele.Value).Select(ParseSingle).Chunk(10);
             if (arr.Count() != length)
                 throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {arr.Count()}");
 
-            return arr.Select(qs => new Matrix4x4(qs[0], qs[1], qs[2], 0,
+            var matrices = arr.Select(qs => new Matrix4x4(qs[0], qs[1], qs[2], 0,
                                                     qs[3], qs[4], qs[5], qs[6],
                                                     qs[7], qs[8], qs[9], 0,
                                                     0, 0, 0, 0)).ToArray();
+            return ReadMatrixWComponents(ele, matrices, true);
         }
 
         public Quaternion[] ReadQuaternionCStyleArray(XElement element, string name, short length)
@@ -950,7 +1176,7 @@ namespace HKX2
             if (ele is null)
                 return new Quaternion[length];
 
-            var arr = Normalize(ele.Value).Select(float.Parse).Chunk(4);
+            var arr = Normalize(ele.Value).Select(ParseSingle).Chunk(4);
             if (arr.Count() != length)
                 throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {arr.Count()}");
 

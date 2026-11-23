@@ -59,6 +59,10 @@ namespace HKX2
             m_pSequence = xd.ReadString(xe, nameof(m_pSequence));
             m_eBlendModeFunction = xd.ReadFlag<BlendModeFunction, sbyte>(xe, nameof(m_eBlendModeFunction));
             m_fPercent = xd.ReadSingle(xe, nameof(m_fPercent));
+            xd.ReadEmptyArray(xe, nameof(m_events));
+            m_fTime = xd.ReadSingle(xe, nameof(m_fTime));
+            m_bDelayedActivate = xd.ReadBoolean(xe, nameof(m_bDelayedActivate));
+            m_bLooping = xd.ReadBoolean(xe, nameof(m_bLooping));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -67,10 +71,10 @@ namespace HKX2
             xs.WriteString(xe, nameof(m_pSequence), m_pSequence);
             xs.WriteEnum<BlendModeFunction, sbyte>(xe, nameof(m_eBlendModeFunction), m_eBlendModeFunction);
             xs.WriteFloat(xe, nameof(m_fPercent), m_fPercent);
-            xs.WriteSerializeIgnored(xe, nameof(m_events));
-            xs.WriteSerializeIgnored(xe, nameof(m_fTime));
-            xs.WriteSerializeIgnored(xe, nameof(m_bDelayedActivate));
-            xs.WriteSerializeIgnored(xe, nameof(m_bLooping));
+            xs.WriteEmptyArray(xe, nameof(m_events));
+            xs.WriteFloat(xe, nameof(m_fTime), m_fTime);
+            xs.WriteBoolean(xe, nameof(m_bDelayedActivate), m_bDelayedActivate);
+            xs.WriteBoolean(xe, nameof(m_bLooping), m_bLooping);
         }
 
         public override bool Equals(object? obj)

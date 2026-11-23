@@ -27,12 +27,13 @@ namespace HKX2
         public override void ReadXml(XmlDeserializer xd, XElement xe)
         {
             base.ReadXml(xd, xe);
+            xd.ReadEmptyPointer(xe, nameof(m_skeleton));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
-            xs.WriteSerializeIgnored(xe, nameof(m_skeleton));
+            xs.WriteEmptyPointer(xe, nameof(m_skeleton));
         }
 
         public override bool Equals(object? obj)

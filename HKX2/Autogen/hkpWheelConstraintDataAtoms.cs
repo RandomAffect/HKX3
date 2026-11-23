@@ -14,12 +14,19 @@ namespace HKX2
     // m_2dAng m_class: hkp2dAngConstraintAtom Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 288 flags: FLAGS_NONE enum: 
     public partial class hkpWheelConstraintDataAtoms : IHavokObject, IEquatable<hkpWheelConstraintDataAtoms?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpSetLocalTransformsConstraintAtom m_suspensionBase { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpLinLimitConstraintAtom m_lin0Limit { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpLinSoftConstraintAtom m_lin0Soft { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpLinConstraintAtom m_lin1 { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpLinConstraintAtom m_lin2 { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpSetLocalRotationsConstraintAtom m_steeringBase { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkp2dAngConstraintAtom m_2dAng { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0x1188cbe1;

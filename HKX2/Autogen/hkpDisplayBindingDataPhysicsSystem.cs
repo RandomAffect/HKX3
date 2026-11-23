@@ -11,7 +11,9 @@ namespace HKX2
     // m_system m_class: hkpPhysicsSystem Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkpDisplayBindingDataPhysicsSystem : hkReferencedObject, IEquatable<hkpDisplayBindingDataPhysicsSystem?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkpDisplayBindingDataRigidBody> m_bindings { set; get; } = Array.Empty<hkpDisplayBindingDataRigidBody>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpPhysicsSystem? m_system { set; get; }
 
         public override uint Signature { set; get; } = 0xc8ae86a7;

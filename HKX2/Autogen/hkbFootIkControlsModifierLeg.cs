@@ -14,6 +14,7 @@ namespace HKX2
     public partial class hkbFootIkControlsModifierLeg : IHavokObject, IEquatable<hkbFootIkControlsModifierLeg?>
     {
         public Vector4 m_groundPosition { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_ungroundedEvent { set; get; } = new();
         public float m_verticalError { set; get; }
         public bool m_hitSomething { set; get; }

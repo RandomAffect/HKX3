@@ -10,6 +10,7 @@ namespace HKX2
     // m_contacts m_class: hkpSerializedAgentNnEntry Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 104 flags: FLAGS_NONE enum: 
     public partial class hkpPhysicsSystemWithContacts : hkpPhysicsSystem, IEquatable<hkpPhysicsSystemWithContacts?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkpSerializedAgentNnEntry> m_contacts { set; get; } = Array.Empty<hkpSerializedAgentNnEntry>();
 
         public override uint Signature { set; get; } = 0xd0fd4bbe;

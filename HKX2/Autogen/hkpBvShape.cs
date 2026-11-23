@@ -9,7 +9,9 @@ namespace HKX2
     // m_childShape m_class: hkpSingleShapeContainer Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
     public partial class hkpBvShape : hkpShape, IEquatable<hkpBvShape?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpShape? m_boundingVolumeShape { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpSingleShapeContainer m_childShape { set; get; } = new();
 
         public override uint Signature { set; get; } = 0x286eb64c;

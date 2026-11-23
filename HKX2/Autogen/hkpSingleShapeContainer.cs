@@ -8,6 +8,7 @@ namespace HKX2
     // m_childShape m_class: hkpShape Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     public partial class hkpSingleShapeContainer : hkpShapeContainer, IEquatable<hkpSingleShapeContainer?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpShape? m_childShape { set; get; }
 
         public override uint Signature { set; get; } = 0x73aa1d38;

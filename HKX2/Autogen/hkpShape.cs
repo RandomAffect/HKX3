@@ -34,13 +34,14 @@ namespace HKX2
         {
             base.ReadXml(xd, xe);
             m_userData = xd.ReadUInt64(xe, nameof(m_userData));
+            m_type = xd.ReadUInt32(xe, nameof(m_type));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
             xs.WriteNumber(xe, nameof(m_userData), m_userData);
-            xs.WriteSerializeIgnored(xe, nameof(m_type));
+            xs.WriteNumber(xe, nameof(m_type), m_type);
         }
 
         public override bool Equals(object? obj)

@@ -15,6 +15,7 @@ namespace HKX2
         public ulong m_characterId { set; get; }
         public string m_nodeName { set; get; } = "";
         public string m_propertyName { set; get; } = "";
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbVariableValue m_propertyValue { set; get; } = new();
         public int m_padding { set; get; }
 

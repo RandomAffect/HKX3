@@ -16,8 +16,11 @@ namespace HKX2
     // m_currentMode m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 168 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BSCyclicBlendTransitionGenerator : hkbGenerator, IEquatable<BSCyclicBlendTransitionGenerator?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbGenerator? m_pBlenderGenerator { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_EventToFreezeBlendValue { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_EventToCrossBlend { set; get; } = new();
         public float m_fBlendParameter { set; get; }
         public float m_fTransitionDuration { set; get; }
@@ -73,6 +76,9 @@ namespace HKX2
             m_fBlendParameter = xd.ReadSingle(xe, nameof(m_fBlendParameter));
             m_fTransitionDuration = xd.ReadSingle(xe, nameof(m_fTransitionDuration));
             m_eBlendCurve = xd.ReadFlag<BlendCurve, sbyte>(xe, nameof(m_eBlendCurve));
+            xd.ReadEmptyPointer(xe, nameof(m_pTransitionBlenderGenerator));
+            xd.ReadEmptyPointer(xe, nameof(m_pTransitionEffect));
+            m_currentMode = xd.ReadSByte(xe, nameof(m_currentMode));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -84,9 +90,9 @@ namespace HKX2
             xs.WriteFloat(xe, nameof(m_fBlendParameter), m_fBlendParameter);
             xs.WriteFloat(xe, nameof(m_fTransitionDuration), m_fTransitionDuration);
             xs.WriteEnum<BlendCurve, sbyte>(xe, nameof(m_eBlendCurve), m_eBlendCurve);
-            xs.WriteSerializeIgnored(xe, nameof(m_pTransitionBlenderGenerator));
-            xs.WriteSerializeIgnored(xe, nameof(m_pTransitionEffect));
-            xs.WriteSerializeIgnored(xe, nameof(m_currentMode));
+            xs.WriteEmptyPointer(xe, nameof(m_pTransitionBlenderGenerator));
+            xs.WriteEmptyPointer(xe, nameof(m_pTransitionEffect));
+            xs.WriteNumber(xe, nameof(m_currentMode), m_currentMode);
         }
 
         public override bool Equals(object? obj)

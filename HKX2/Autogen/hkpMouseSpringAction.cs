@@ -70,6 +70,7 @@ namespace HKX2
             m_maxRelativeForce = xd.ReadSingle(xe, nameof(m_maxRelativeForce));
             m_objectDamping = xd.ReadSingle(xe, nameof(m_objectDamping));
             m_shapeKey = xd.ReadUInt32(xe, nameof(m_shapeKey));
+            xd.ReadEmptyArray(xe, nameof(m_applyCallbacks));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -82,7 +83,7 @@ namespace HKX2
             xs.WriteFloat(xe, nameof(m_maxRelativeForce), m_maxRelativeForce);
             xs.WriteFloat(xe, nameof(m_objectDamping), m_objectDamping);
             xs.WriteNumber(xe, nameof(m_shapeKey), m_shapeKey);
-            xs.WriteSerializeIgnored(xe, nameof(m_applyCallbacks));
+            xs.WriteEmptyArray(xe, nameof(m_applyCallbacks));
         }
 
         public override bool Equals(object? obj)

@@ -9,7 +9,9 @@ namespace HKX2
     // m_lin m_class: hkpLinConstraintAtom Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 144 flags: FLAGS_NONE enum: 
     public partial class hkpPointToPlaneConstraintDataAtoms : IHavokObject, IEquatable<hkpPointToPlaneConstraintDataAtoms?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpSetLocalTransformsConstraintAtom m_transforms { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpLinConstraintAtom m_lin { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0x749bc260;

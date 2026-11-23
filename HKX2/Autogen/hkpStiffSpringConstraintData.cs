@@ -8,6 +8,7 @@ namespace HKX2
     // m_atoms m_class: hkpStiffSpringConstraintDataAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: ALIGN_16|FLAGS_NONE enum: 
     public partial class hkpStiffSpringConstraintData : hkpConstraintData, IEquatable<hkpStiffSpringConstraintData?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpStiffSpringConstraintDataAtoms m_atoms { set; get; } = new();
 
         public override uint Signature { set; get; } = 0xb98f66f4;

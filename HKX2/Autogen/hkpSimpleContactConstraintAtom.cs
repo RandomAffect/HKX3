@@ -22,6 +22,7 @@ namespace HKX2
         public byte m_numUserDatasForBodyB { set; get; }
         public byte m_contactPointPropertiesStriding { set; get; }
         public ushort m_maxNumContactPoints { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpSimpleContactConstraintDataInfo m_info { set; get; } = new();
 
         public override uint Signature { set; get; } = 0x920df11a;

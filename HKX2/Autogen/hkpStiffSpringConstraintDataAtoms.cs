@@ -9,7 +9,9 @@ namespace HKX2
     // m_spring m_class: hkpStiffSpringConstraintAtom Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkpStiffSpringConstraintDataAtoms : IHavokObject, IEquatable<hkpStiffSpringConstraintDataAtoms?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpSetLocalTranslationsConstraintAtom m_pivots { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpStiffSpringConstraintAtom m_spring { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0x207eb376;

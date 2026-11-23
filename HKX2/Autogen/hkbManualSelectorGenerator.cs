@@ -12,6 +12,7 @@ namespace HKX2
     // m_currentGeneratorIndex m_class:  Type.TYPE_INT8 Type.TYPE_VOID arrSize: 0 offset: 89 flags: FLAGS_NONE enum: 
     public partial class hkbManualSelectorGenerator : hkbGenerator, IEquatable<hkbManualSelectorGenerator?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkbGenerator> m_generators { set; get; } = Array.Empty<hkbGenerator>();
         public sbyte m_selectedGeneratorIndex { set; get; }
         public sbyte m_currentGeneratorIndex { set; get; }

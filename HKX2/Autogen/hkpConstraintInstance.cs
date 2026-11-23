@@ -21,12 +21,16 @@ namespace HKX2
     public partial class hkpConstraintInstance : hkReferencedObject, IEquatable<hkpConstraintInstance?>
     {
         private object? m_owner { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpConstraintData? m_data { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpModifierConstraintAtom? m_constraintModifiers { set; get; }
+        [HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpEntity?[] m_entities = new hkpEntity?[2];
         public byte m_priority { set; get; }
         public bool m_wantRuntime { set; get; }
         public byte m_destructionRemapInfo { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpConstraintInstanceSmallArraySerializeOverrideType m_listeners { set; get; } = new();
         public string m_name { set; get; } = "";
         public ulong m_userData { set; get; }
@@ -76,31 +80,35 @@ namespace HKX2
         public override void ReadXml(XmlDeserializer xd, XElement xe)
         {
             base.ReadXml(xd, xe);
+            xd.ReadEmptyPointer(xe, nameof(m_owner));
             m_data = xd.ReadClassPointer<hkpConstraintData>(xe, nameof(m_data));
             m_constraintModifiers = xd.ReadClassPointer<hkpModifierConstraintAtom>(xe, nameof(m_constraintModifiers));
             m_entities = xd.ReadClassPointerCStyleArray<hkpEntity>(xe, nameof(m_entities), 2);
             m_priority = xd.ReadFlag<ConstraintPriority, byte>(xe, nameof(m_priority));
             m_wantRuntime = xd.ReadBoolean(xe, nameof(m_wantRuntime));
             m_destructionRemapInfo = xd.ReadFlag<OnDestructionRemapInfo, byte>(xe, nameof(m_destructionRemapInfo));
+            m_listeners = xd.ReadClass<hkpConstraintInstanceSmallArraySerializeOverrideType>(xe, nameof(m_listeners));
             m_name = xd.ReadString(xe, nameof(m_name));
             m_userData = xd.ReadUInt64(xe, nameof(m_userData));
+            xd.ReadEmptyPointer(xe, nameof(m_internal));
+            m_uid = xd.ReadUInt32(xe, nameof(m_uid));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
-            xs.WriteSerializeIgnored(xe, nameof(m_owner));
+            xs.WriteEmptyPointer(xe, nameof(m_owner));
             xs.WriteClassPointer(xe, nameof(m_data), m_data);
             xs.WriteClassPointer(xe, nameof(m_constraintModifiers), m_constraintModifiers);
             xs.WriteClassPointerArray(xe, nameof(m_entities), m_entities);
             xs.WriteEnum<ConstraintPriority, byte>(xe, nameof(m_priority), m_priority);
             xs.WriteBoolean(xe, nameof(m_wantRuntime), m_wantRuntime);
             xs.WriteEnum<OnDestructionRemapInfo, byte>(xe, nameof(m_destructionRemapInfo), m_destructionRemapInfo);
-            xs.WriteSerializeIgnored(xe, nameof(m_listeners));
+            xs.WriteClass(xe, nameof(m_listeners), m_listeners);
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteNumber(xe, nameof(m_userData), m_userData);
-            xs.WriteSerializeIgnored(xe, nameof(m_internal));
-            xs.WriteSerializeIgnored(xe, nameof(m_uid));
+            xs.WriteEmptyPointer(xe, nameof(m_internal));
+            xs.WriteNumber(xe, nameof(m_uid), m_uid);
         }
 
         public override bool Equals(object? obj)

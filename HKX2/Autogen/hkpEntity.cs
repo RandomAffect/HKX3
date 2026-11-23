@@ -30,6 +30,7 @@ namespace HKX2
     // m_npData m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 704 flags: FLAGS_NONE enum: 
     public partial class hkpEntity : hkpWorldObject, IEquatable<hkpEntity?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpMaterial m_material { set; get; } = new();
         private object? m_limitContactImpulseUtilAndFlag { set; get; }
         public float m_damageMultiplier { set; get; }
@@ -37,7 +38,9 @@ namespace HKX2
         private uint m_solverData { set; get; }
         public ushort m_storageIndex { set; get; }
         public ushort m_contactPointCallbackDelay { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpEntitySmallArraySerializeOverrideType m_constraintsMaster { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Ignored)]
         public IList<hkpConstraintInstance> m_constraintsSlave { set; get; } = new List<hkpConstraintInstance>();
         public IList<byte> m_constraintRuntime { set; get; } = Array.Empty<byte>();
         private object? m_simulationIsland { set; get; }
@@ -45,11 +48,17 @@ namespace HKX2
         public byte m_numShapeKeysInContactPointProperties { set; get; }
         public byte m_responseModifierFlags { set; get; }
         public uint m_uid { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpEntitySpuCollisionCallback m_spuCollisionCallback { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpMaxSizeMotion m_motion { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpEntitySmallArraySerializeOverrideType m_contactListeners { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpEntitySmallArraySerializeOverrideType m_actions { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkLocalFrame? m_localFrame { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         private hkpEntityExtendedListeners? m_extendedListeners { set; get; }
         public uint m_npData { set; get; }
 
@@ -121,16 +130,26 @@ namespace HKX2
         {
             base.ReadXml(xd, xe);
             m_material = xd.ReadClass<hkpMaterial>(xe, nameof(m_material));
+            xd.ReadEmptyPointer(xe, nameof(m_limitContactImpulseUtilAndFlag));
             m_damageMultiplier = xd.ReadSingle(xe, nameof(m_damageMultiplier));
+            xd.ReadEmptyPointer(xe, nameof(m_breakableBody));
+            m_solverData = xd.ReadUInt32(xe, nameof(m_solverData));
             m_storageIndex = xd.ReadUInt16(xe, nameof(m_storageIndex));
             m_contactPointCallbackDelay = xd.ReadUInt16(xe, nameof(m_contactPointCallbackDelay));
+            m_constraintsMaster = xd.ReadClass<hkpEntitySmallArraySerializeOverrideType>(xe, nameof(m_constraintsMaster));
+            xd.ReadEmptyArray(xe, nameof(m_constraintsSlave));
+            m_constraintRuntime = xd.ReadByteArray(xe, nameof(m_constraintRuntime));
+            xd.ReadEmptyPointer(xe, nameof(m_simulationIsland));
             m_autoRemoveLevel = xd.ReadSByte(xe, nameof(m_autoRemoveLevel));
             m_numShapeKeysInContactPointProperties = xd.ReadByte(xe, nameof(m_numShapeKeysInContactPointProperties));
             m_responseModifierFlags = xd.ReadByte(xe, nameof(m_responseModifierFlags));
             m_uid = xd.ReadUInt32(xe, nameof(m_uid));
             m_spuCollisionCallback = xd.ReadClass<hkpEntitySpuCollisionCallback>(xe, nameof(m_spuCollisionCallback));
             m_motion = xd.ReadClass<hkpMaxSizeMotion>(xe, nameof(m_motion));
+            m_contactListeners = xd.ReadClass<hkpEntitySmallArraySerializeOverrideType>(xe, nameof(m_contactListeners));
+            m_actions = xd.ReadClass<hkpEntitySmallArraySerializeOverrideType>(xe, nameof(m_actions));
             m_localFrame = xd.ReadClassPointer<hkLocalFrame>(xe, nameof(m_localFrame));
+            m_extendedListeners = xd.ReadClassPointer<hkpEntityExtendedListeners>(xe, nameof(m_extendedListeners));
             m_npData = xd.ReadUInt32(xe, nameof(m_npData));
         }
 
@@ -138,26 +157,26 @@ namespace HKX2
         {
             base.WriteXml(xs, xe);
             xs.WriteClass<hkpMaterial>(xe, nameof(m_material), m_material);
-            xs.WriteSerializeIgnored(xe, nameof(m_limitContactImpulseUtilAndFlag));
+            xs.WriteEmptyPointer(xe, nameof(m_limitContactImpulseUtilAndFlag));
             xs.WriteFloat(xe, nameof(m_damageMultiplier), m_damageMultiplier);
-            xs.WriteSerializeIgnored(xe, nameof(m_breakableBody));
-            xs.WriteSerializeIgnored(xe, nameof(m_solverData));
+            xs.WriteEmptyPointer(xe, nameof(m_breakableBody));
+            xs.WriteNumber(xe, nameof(m_solverData), m_solverData);
             xs.WriteNumber(xe, nameof(m_storageIndex), m_storageIndex);
             xs.WriteNumber(xe, nameof(m_contactPointCallbackDelay), m_contactPointCallbackDelay);
-            xs.WriteSerializeIgnored(xe, nameof(m_constraintsMaster));
-            xs.WriteSerializeIgnored(xe, nameof(m_constraintsSlave));
-            xs.WriteSerializeIgnored(xe, nameof(m_constraintRuntime));
-            xs.WriteSerializeIgnored(xe, nameof(m_simulationIsland));
+            xs.WriteClass(xe, nameof(m_constraintsMaster), m_constraintsMaster);
+            xs.WriteEmptyArray(xe, nameof(m_constraintsSlave));
+            xs.WriteNumberArray(xe, nameof(m_constraintRuntime), m_constraintRuntime);
+            xs.WriteEmptyPointer(xe, nameof(m_simulationIsland));
             xs.WriteNumber(xe, nameof(m_autoRemoveLevel), m_autoRemoveLevel);
             xs.WriteNumber(xe, nameof(m_numShapeKeysInContactPointProperties), m_numShapeKeysInContactPointProperties);
             xs.WriteNumber(xe, nameof(m_responseModifierFlags), m_responseModifierFlags);
             xs.WriteNumber(xe, nameof(m_uid), m_uid);
             xs.WriteClass<hkpEntitySpuCollisionCallback>(xe, nameof(m_spuCollisionCallback), m_spuCollisionCallback);
             xs.WriteClass<hkpMaxSizeMotion>(xe, nameof(m_motion), m_motion);
-            xs.WriteSerializeIgnored(xe, nameof(m_contactListeners));
-            xs.WriteSerializeIgnored(xe, nameof(m_actions));
+            xs.WriteClass(xe, nameof(m_contactListeners), m_contactListeners);
+            xs.WriteClass(xe, nameof(m_actions), m_actions);
             xs.WriteClassPointer(xe, nameof(m_localFrame), m_localFrame);
-            xs.WriteSerializeIgnored(xe, nameof(m_extendedListeners));
+            xs.WriteClassPointer(xe, nameof(m_extendedListeners), m_extendedListeners);
             xs.WriteNumber(xe, nameof(m_npData), m_npData);
         }
 

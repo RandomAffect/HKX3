@@ -16,7 +16,9 @@ namespace HKX2
     // m_traceParents m_class:  Type.TYPE_ARRAY Type.TYPE_INT32 arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
     public partial class hkTrackerSerializableScanSnapshot : hkReferencedObject, IEquatable<hkTrackerSerializableScanSnapshot?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkTrackerSerializableScanSnapshotAllocation> m_allocations { set; get; } = Array.Empty<hkTrackerSerializableScanSnapshotAllocation>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkTrackerSerializableScanSnapshotBlock> m_blocks { set; get; } = Array.Empty<hkTrackerSerializableScanSnapshotBlock>();
         public IList<int> m_refs { set; get; } = Array.Empty<int>();
         public IList<byte> m_typeNames { set; get; } = Array.Empty<byte>();

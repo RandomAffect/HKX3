@@ -9,6 +9,7 @@ namespace HKX2
     // m_childShapeSize m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 56 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpConvexTransformShapeBase : hkpConvexShape, IEquatable<hkpConvexTransformShapeBase?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpSingleShapeContainer m_childShape { set; get; } = new();
         private int m_childShapeSize { set; get; }
 
@@ -34,13 +35,14 @@ namespace HKX2
         {
             base.ReadXml(xd, xe);
             m_childShape = xd.ReadClass<hkpSingleShapeContainer>(xe, nameof(m_childShape));
+            m_childShapeSize = xd.ReadInt32(xe, nameof(m_childShapeSize));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
             xs.WriteClass<hkpSingleShapeContainer>(xe, nameof(m_childShape), m_childShape);
-            xs.WriteSerializeIgnored(xe, nameof(m_childShapeSize));
+            xs.WriteNumber(xe, nameof(m_childShapeSize), m_childShapeSize);
         }
 
         public override bool Equals(object? obj)

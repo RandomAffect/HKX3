@@ -14,6 +14,7 @@ namespace HKX2
         public float m_capsuleHeight { set; get; }
         public float m_capsuleRadius { set; get; }
         public uint m_collisionFilterInfo { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpCharacterControllerCinfo? m_characterControllerCinfo { set; get; }
 
         public virtual uint Signature { set; get; } = 0xa0f415bf;

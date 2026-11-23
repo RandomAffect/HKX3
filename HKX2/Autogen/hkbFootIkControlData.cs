@@ -8,6 +8,7 @@ namespace HKX2
     // m_gains m_class: hkbFootIkGains Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 0 flags: ALIGN_16|FLAGS_NONE enum: 
     public partial class hkbFootIkControlData : IHavokObject, IEquatable<hkbFootIkControlData?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbFootIkGains m_gains { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0xa111b704;

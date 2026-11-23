@@ -8,6 +8,7 @@ namespace HKX2
     // m_otherFilter m_class: hkpCollisionFilter Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkpConstrainedSystemFilter : hkpCollisionFilter, IEquatable<hkpConstrainedSystemFilter?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpCollisionFilter? m_otherFilter { set; get; }
 
         public override uint Signature { set; get; } = 0x20a447fe;

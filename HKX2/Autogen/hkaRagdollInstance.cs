@@ -13,9 +13,12 @@ namespace HKX2
     // m_skeleton m_class: hkaSkeleton Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     public partial class hkaRagdollInstance : hkReferencedObject, IEquatable<hkaRagdollInstance?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkpRigidBody> m_rigidBodies { set; get; } = Array.Empty<hkpRigidBody>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkpConstraintInstance> m_constraints { set; get; } = Array.Empty<hkpConstraintInstance>();
         public IList<int> m_boneToRigidBodyMap { set; get; } = Array.Empty<int>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkaSkeleton? m_skeleton { set; get; }
 
         public override uint Signature { set; get; } = 0x154948e8;

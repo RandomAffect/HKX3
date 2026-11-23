@@ -13,9 +13,13 @@ namespace HKX2
     // m_userChannels m_class: hkReferencedObject Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkxMeshSection : hkReferencedObject, IEquatable<hkxMeshSection?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkxVertexBuffer? m_vertexBuffer { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkxIndexBuffer> m_indexBuffers { set; get; } = Array.Empty<hkxIndexBuffer>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkxMaterial? m_material { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkReferencedObject> m_userChannels { set; get; } = Array.Empty<hkReferencedObject>();
 
         public override uint Signature { set; get; } = 0xe2286cf8;

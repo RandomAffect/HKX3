@@ -75,6 +75,7 @@ namespace HKX2
 
         public virtual void ReadXml(XmlDeserializer xd, XElement xe)
         {
+            m_prevAnkleRotLS = xd.ReadQuaternion(xe, nameof(m_prevAnkleRotLS));
             m_kneeAxisLS = xd.ReadVector4(xe, nameof(m_kneeAxisLS));
             m_footEndLS = xd.ReadVector4(xe, nameof(m_footEndLS));
             m_footPlantedAnkleHeightMS = xd.ReadSingle(xe, nameof(m_footPlantedAnkleHeightMS));
@@ -91,7 +92,7 @@ namespace HKX2
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
         {
-            xs.WriteSerializeIgnored(xe, nameof(m_prevAnkleRotLS));
+            xs.WriteQuaternion(xe, nameof(m_prevAnkleRotLS), m_prevAnkleRotLS);
             xs.WriteVector4(xe, nameof(m_kneeAxisLS), m_kneeAxisLS);
             xs.WriteVector4(xe, nameof(m_footEndLS), m_footEndLS);
             xs.WriteFloat(xe, nameof(m_footPlantedAnkleHeightMS), m_footPlantedAnkleHeightMS);

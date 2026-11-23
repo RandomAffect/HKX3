@@ -45,6 +45,7 @@ namespace HKX2
         public override void ReadXml(XmlDeserializer xd, XElement xe)
         {
             base.ReadXml(xd, xe);
+            xd.ReadEmptyPointer(xe, nameof(m_callbackFunc));
             m_callbackType = xd.ReadFlag<CallbackType, uint>(xe, nameof(m_callbackType));
             m_userData0 = xd.ReadUInt64(xe, nameof(m_userData0));
             m_userData1 = xd.ReadUInt64(xe, nameof(m_userData1));
@@ -54,7 +55,7 @@ namespace HKX2
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
-            xs.WriteSerializeIgnored(xe, nameof(m_callbackFunc));
+            xs.WriteEmptyPointer(xe, nameof(m_callbackFunc));
             xs.WriteEnum<CallbackType, uint>(xe, nameof(m_callbackType), m_callbackType);
             xs.WriteNumber(xe, nameof(m_userData0), m_userData0);
             xs.WriteNumber(xe, nameof(m_userData1), m_userData1);

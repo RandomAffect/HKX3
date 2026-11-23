@@ -20,13 +20,17 @@ namespace HKX2
     public partial class hkxMaterial : hkxAttributeHolder, IEquatable<hkxMaterial?>
     {
         public string m_name { set; get; } = "";
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkxMaterialTextureStage> m_stages { set; get; } = Array.Empty<hkxMaterialTextureStage>();
         public Vector4 m_diffuseColor { set; get; }
         public Vector4 m_ambientColor { set; get; }
         public Vector4 m_specularColor { set; get; }
         public Vector4 m_emissiveColor { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkxMaterial> m_subMaterials { set; get; } = Array.Empty<hkxMaterial>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkReferencedObject? m_extraData { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkxMaterialProperty> m_properties { set; get; } = Array.Empty<hkxMaterialProperty>();
 
         public override uint Signature { set; get; } = 0x2954537a;

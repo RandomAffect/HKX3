@@ -14,7 +14,9 @@ namespace HKX2
     // m_calculatedNumberOfEventsBeforeSend m_class:  Type.TYPE_INT8 Type.TYPE_VOID arrSize: 0 offset: 120 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BSEventEveryNEventsModifier : hkbModifier, IEquatable<BSEventEveryNEventsModifier?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_eventToCheckFor { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_eventToSend { set; get; } = new();
         public sbyte m_numberOfEventsBeforeSend { set; get; }
         public sbyte m_minimumNumberOfEventsBeforeSend { set; get; }
@@ -60,6 +62,8 @@ namespace HKX2
             m_numberOfEventsBeforeSend = xd.ReadSByte(xe, nameof(m_numberOfEventsBeforeSend));
             m_minimumNumberOfEventsBeforeSend = xd.ReadSByte(xe, nameof(m_minimumNumberOfEventsBeforeSend));
             m_randomizeNumberOfEvents = xd.ReadBoolean(xe, nameof(m_randomizeNumberOfEvents));
+            m_numberOfEventsSeen = xd.ReadInt32(xe, nameof(m_numberOfEventsSeen));
+            m_calculatedNumberOfEventsBeforeSend = xd.ReadSByte(xe, nameof(m_calculatedNumberOfEventsBeforeSend));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -70,8 +74,8 @@ namespace HKX2
             xs.WriteNumber(xe, nameof(m_numberOfEventsBeforeSend), m_numberOfEventsBeforeSend);
             xs.WriteNumber(xe, nameof(m_minimumNumberOfEventsBeforeSend), m_minimumNumberOfEventsBeforeSend);
             xs.WriteBoolean(xe, nameof(m_randomizeNumberOfEvents), m_randomizeNumberOfEvents);
-            xs.WriteSerializeIgnored(xe, nameof(m_numberOfEventsSeen));
-            xs.WriteSerializeIgnored(xe, nameof(m_calculatedNumberOfEventsBeforeSend));
+            xs.WriteNumber(xe, nameof(m_numberOfEventsSeen), m_numberOfEventsSeen);
+            xs.WriteNumber(xe, nameof(m_calculatedNumberOfEventsBeforeSend), m_calculatedNumberOfEventsBeforeSend);
         }
 
         public override bool Equals(object? obj)

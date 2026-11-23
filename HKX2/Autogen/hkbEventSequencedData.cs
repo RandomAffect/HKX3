@@ -10,6 +10,7 @@ namespace HKX2
     // m_events m_class: hkbEventSequencedDataSequencedEvent Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbEventSequencedData : hkbSequencedData, IEquatable<hkbEventSequencedData?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbEventSequencedDataSequencedEvent> m_events { set; get; } = Array.Empty<hkbEventSequencedDataSequencedEvent>();
 
         public override uint Signature { set; get; } = 0x76798eb8;

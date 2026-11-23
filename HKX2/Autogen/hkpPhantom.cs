@@ -32,13 +32,15 @@ namespace HKX2
         public override void ReadXml(XmlDeserializer xd, XElement xe)
         {
             base.ReadXml(xd, xe);
+            xd.ReadEmptyArray(xe, nameof(m_overlapListeners));
+            xd.ReadEmptyArray(xe, nameof(m_phantomListeners));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
-            xs.WriteSerializeIgnored(xe, nameof(m_overlapListeners));
-            xs.WriteSerializeIgnored(xe, nameof(m_phantomListeners));
+            xs.WriteEmptyArray(xe, nameof(m_overlapListeners));
+            xs.WriteEmptyArray(xe, nameof(m_phantomListeners));
         }
 
         public override bool Equals(object? obj)

@@ -1,12 +1,15 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Xml;
 
 namespace HKX2
 {
     public static class Util
     {
-        public static IHavokObject ReadHKX(Stream stream)
+        public static PackFile ReadHKX(Stream stream)
         {
             var des = new PackFileDeserializer();
             var br = new BinaryReaderEx(stream);
@@ -14,15 +17,75 @@ namespace HKX2
             return des.Deserialize(br);
         }
 
-        public static IHavokObject ReadHKX(string filePath)
+        public static PackFile ReadHKX(string filePath)
         {
             using FileStream stream = File.OpenRead(filePath);
-            return ReadHKX(stream);
+            using var sidecar = OpenOptionalSidecar(filePath + ".ids.json");
+            return ReadHKX(stream, sidecar);
         }
 
-        public static IHavokObject ReadHKX(byte[] bytes)
+        public static PackFile ReadHKX(byte[] bytes)
         {
             return ReadHKX(new MemoryStream(bytes));
+        }
+
+        /// \brief Returns HKX bytes with canonical TYPE_TRANSFORM W components and global fixup order, leaving the input stream open.
+        public static byte[] ReadSanitizedHKX(Stream input) => PackFileDeserializer.ReadSanitizedPackFile(input);
+
+        /// \brief Reads HKX with the IDs from an optional sidecar, leaving both input streams open.
+        public static PackFile ReadHKX(Stream stream, Stream? sidecar)
+        {
+            if (sidecar is null)
+                return ReadHKX(stream);
+
+            var (pack, hash) = HkxIdSidecar.ReadSnapshot(stream);
+            HkxIdSidecar.Apply(pack, hash, sidecar);
+            return pack;
+        }
+
+        /// \brief Reconciles standalone IDs and atomically replaces the sidecar, defaulting to the HKX path plus .ids.json.
+        public static PackFile UpdateHkxIdSidecar(string hkxPath, string? sidecarPath = null)
+        {
+            sidecarPath = Path.GetFullPath(sidecarPath ?? hkxPath + ".ids.json");
+            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            if (string.Equals(Path.GetFullPath(hkxPath), sidecarPath, comparison))
+                throw new ArgumentException("The sidecar and HKX must use different paths.", nameof(sidecarPath));
+
+            using var hkx = File.OpenRead(hkxPath);
+            var (pack, hash) = HkxIdSidecar.ReadSnapshot(hkx);
+            using (var previous = OpenOptionalSidecar(sidecarPath))
+                if (previous is not null)
+                    HkxIdSidecar.Apply(pack, hash, previous);
+
+            string tempPath = Path.Combine(Path.GetDirectoryName(sidecarPath)!, Path.GetRandomFileName());
+            var output = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write);
+            try
+            {
+                using (output)
+                {
+                    HkxIdSidecar.Write(pack, hash, output);
+                    output.Flush(flushToDisk: true);
+                }
+                File.Move(tempPath, sidecarPath, overwrite: true);
+            }
+            finally
+            {
+                File.Delete(tempPath);
+            }
+            return pack;
+        }
+
+        private static FileStream? OpenOptionalSidecar(string path)
+        {
+            try
+            {
+                return File.OpenRead(path);
+            }
+            catch (FileNotFoundException)
+            {
+                // A missing sidecar is the first export of this HKX.
+                return null;
+            }
         }
 
         public static void WriteHKX(IHavokObject root, HKXHeader header, Stream stream)
@@ -46,6 +109,38 @@ namespace HKX2
             return ms.ToArray();
         }
 
+        /// \brief Writes standalone definitions in the order provided by the packfile.
+        public static void WriteHKX(PackFile packFile, Stream stream)
+        {
+            new PackFileSerializer().Serialize(packFile, new BinaryWriterEx(stream));
+        }
+
+        /// \brief Writes ordered HKX and its matching sidecar, retaining the packfile's assigned standalone IDs.
+        public static void WriteHKX(PackFile packFile, Stream stream, Stream sidecar)
+        {
+            if (ReferenceEquals(stream, sidecar))
+                throw new ArgumentException("The sidecar and HKX must use different streams.", nameof(sidecar));
+
+            using var binary = new MemoryStream();
+            var serializer = new PackFileSerializer();
+            serializer.Serialize(packFile, new BinaryWriterEx(binary));
+            binary.Position = 0;
+            var (snapshot, hash) = HkxIdSidecar.ReadSnapshot(binary);
+            var writtenObjects = serializer.ObjectOffsets.ToDictionary(entry => entry.Value, entry => entry.Key);
+            var definitions = snapshot.BinaryDefinitions!;
+            if (definitions.Count != writtenObjects.Count)
+                throw new InvalidDataException("The written HKX definition count does not match its object offsets.");
+            foreach (var (offset, value, _) in definitions)
+                snapshot.SetObjectId(value, packFile.GetObjectId(writtenObjects[offset]));
+
+            using var sidecarData = new MemoryStream();
+            HkxIdSidecar.Write(snapshot, hash, sidecarData);
+            binary.Position = 0;
+            binary.CopyTo(stream);
+            sidecarData.Position = 0;
+            sidecarData.CopyTo(sidecar);
+        }
+
         public static IHavokObject ReadXml(Stream stream, HKXHeader header)
         {
             var xd = new XmlDeserializer();
@@ -58,16 +153,39 @@ namespace HKX2
             return ReadXml(stream, header);
         }
 
-        public static void WriteXml(IHavokObject root, HKXHeader header, Stream stream)
+        /// \brief Reads XML object definitions and retains their order and XML header values in a packfile.
+        public static PackFile ReadXmlPackFile(Stream stream, HKXHeader header)
         {
-            var s = new XmlSerializer();
-            s.Serialize(root, header, stream);
+            return new XmlDeserializer().DeserializePackFile(stream, header);
         }
 
-        public static void WriteXml(IHavokObject root, HKXHeader header, string filePath)
+        public static PackFile ReadXmlPackFile(string filePath, HKXHeader header)
         {
             using FileStream stream = File.OpenRead(filePath);
-            WriteXml(root, header, stream);
+            return ReadXmlPackFile(stream, header);
+        }
+
+        /// \brief Rewrites legacy object names and linked references as persistent URIs in an XML copy.
+        public static void NormalizeXmlObjectIds(Stream input, Stream output)
+        {
+            if (ReferenceEquals(input, output))
+                throw new ArgumentException("The input and output XML must use different streams.", nameof(output));
+
+            var document = new XmlDeserializer().NormalizeObjectIds(input);
+            using var writer = XmlWriter.Create(output, new XmlWriterSettings { NewLineHandling = NewLineHandling.Entitize });
+            document.Save(writer);
+        }
+
+        public static void WriteXml(PackFile packFile, Stream stream)
+        {
+            var s = new XmlSerializer();
+            s.Serialize(packFile, stream);
+        }
+
+        public static void WriteXml(PackFile packFile, string filePath)
+        {
+            using FileStream stream = File.OpenRead(filePath);
+            WriteXml(packFile, stream);
         }
 
         public static bool ScrambledEquals<T>(this IEnumerable<T?>? list1, IEnumerable<T?>? list2)
@@ -115,6 +233,48 @@ namespace HKX2
                 }
             }
             return nullCounter == 0 && cnt.Values.All(c => c == 0);
+        }
+        
+        public static void TraverseDepthFirst(IHavokObject? root, Action<IHavokObject> action)
+        {
+            ArgumentNullException.ThrowIfNull(action);
+
+            var visited = new HashSet<IHavokObject>(ReferenceEqualityComparer.Instance);
+
+            Visit(root);
+
+            return;
+
+            void Visit(IHavokObject? obj)
+            {
+                if (obj is null || !visited.Add(obj))
+                    return;
+
+                action(obj);
+
+                const BindingFlags fields = BindingFlags.Instance
+                                            | BindingFlags.Public
+                                            | BindingFlags.NonPublic
+                                            | BindingFlags.DeclaredOnly;
+
+                // Walk stored C# references, including inherited fields and inline Havok records.
+                for (System.Type? type = obj.GetType(); type is not null; type = type.BaseType)
+                {
+                    foreach (var field in type.GetFields(fields))
+                    {
+                        if (typeof(IHavokObject).IsAssignableFrom(field.FieldType))
+                        {
+                            Visit((IHavokObject?)field.GetValue(obj));
+                        }
+                        else if (typeof(IEnumerable<IHavokObject>).IsAssignableFrom(field.FieldType)
+                                 && field.GetValue(obj) is IEnumerable<IHavokObject?> children)
+                        {
+                            foreach (var child in children)
+                                Visit(child);
+                        }
+                    }
+                }
+            }
         }
     }
 }

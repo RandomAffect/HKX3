@@ -10,6 +10,7 @@ namespace HKX2
     public partial class hkbEventBase : IHavokObject, IEquatable<hkbEventBase?>
     {
         public int m_id { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbEventPayload? m_payload { set; get; }
 
         public virtual uint Signature { set; get; } = 0x76bddb31;

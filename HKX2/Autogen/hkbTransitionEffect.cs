@@ -39,6 +39,7 @@ namespace HKX2
             base.ReadXml(xd, xe);
             m_selfTransitionMode = xd.ReadFlag<SelfTransitionMode, sbyte>(xe, nameof(m_selfTransitionMode));
             m_eventMode = xd.ReadFlag<EventMode, sbyte>(xe, nameof(m_eventMode));
+            m_defaultEventMode = xd.ReadSByte(xe, nameof(m_defaultEventMode));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -46,7 +47,7 @@ namespace HKX2
             base.WriteXml(xs, xe);
             xs.WriteEnum<SelfTransitionMode, sbyte>(xe, nameof(m_selfTransitionMode), m_selfTransitionMode);
             xs.WriteEnum<EventMode, sbyte>(xe, nameof(m_eventMode), m_eventMode);
-            xs.WriteSerializeIgnored(xe, nameof(m_defaultEventMode));
+            xs.WriteNumber(xe, nameof(m_defaultEventMode), m_defaultEventMode);
         }
 
         public override bool Equals(object? obj)

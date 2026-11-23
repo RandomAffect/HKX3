@@ -37,6 +37,7 @@ namespace HKX2
     public partial class hkbClipGenerator : hkbGenerator, IEquatable<hkbClipGenerator?>
     {
         public string m_animationName { set; get; } = "";
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbClipTriggerArray? m_triggers { set; get; }
         public float m_cropStartAmountLocalTime { set; get; }
         public float m_cropEndAmountLocalTime { set; get; }
@@ -148,6 +149,22 @@ namespace HKX2
             m_animationBindingIndex = xd.ReadInt16(xe, nameof(m_animationBindingIndex));
             m_mode = xd.ReadFlag<PlaybackMode, sbyte>(xe, nameof(m_mode));
             m_flags = xd.ReadSByte(xe, nameof(m_flags));
+            xd.ReadEmptyArray(xe, nameof(m_animDatas));
+            xd.ReadEmptyPointer(xe, nameof(m_animationControl));
+            xd.ReadEmptyPointer(xe, nameof(m_originalTriggers));
+            xd.ReadEmptyPointer(xe, nameof(m_mapperData));
+            xd.ReadEmptyPointer(xe, nameof(m_binding));
+            xd.ReadEmptyPointer(xe, nameof(m_mirroredAnimation));
+            m_extractedMotion = xd.ReadQSTransform(xe, nameof(m_extractedMotion));
+            xd.ReadEmptyArray(xe, nameof(m_echos));
+            m_localTime = xd.ReadSingle(xe, nameof(m_localTime));
+            m_time = xd.ReadSingle(xe, nameof(m_time));
+            m_previousUserControlledTimeFraction = xd.ReadSingle(xe, nameof(m_previousUserControlledTimeFraction));
+            m_bufferSize = xd.ReadInt32(xe, nameof(m_bufferSize));
+            m_echoBufferSize = xd.ReadInt32(xe, nameof(m_echoBufferSize));
+            m_atEnd = xd.ReadBoolean(xe, nameof(m_atEnd));
+            m_ignoreStartTime = xd.ReadBoolean(xe, nameof(m_ignoreStartTime));
+            m_pingPongBackward = xd.ReadBoolean(xe, nameof(m_pingPongBackward));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -164,22 +181,22 @@ namespace HKX2
             xs.WriteNumber(xe, nameof(m_animationBindingIndex), m_animationBindingIndex);
             xs.WriteEnum<PlaybackMode, sbyte>(xe, nameof(m_mode), m_mode);
             xs.WriteNumber(xe, nameof(m_flags), m_flags);
-            xs.WriteSerializeIgnored(xe, nameof(m_animDatas));
-            xs.WriteSerializeIgnored(xe, nameof(m_animationControl));
-            xs.WriteSerializeIgnored(xe, nameof(m_originalTriggers));
-            xs.WriteSerializeIgnored(xe, nameof(m_mapperData));
-            xs.WriteSerializeIgnored(xe, nameof(m_binding));
-            xs.WriteSerializeIgnored(xe, nameof(m_mirroredAnimation));
-            xs.WriteSerializeIgnored(xe, nameof(m_extractedMotion));
-            xs.WriteSerializeIgnored(xe, nameof(m_echos));
-            xs.WriteSerializeIgnored(xe, nameof(m_localTime));
-            xs.WriteSerializeIgnored(xe, nameof(m_time));
-            xs.WriteSerializeIgnored(xe, nameof(m_previousUserControlledTimeFraction));
-            xs.WriteSerializeIgnored(xe, nameof(m_bufferSize));
-            xs.WriteSerializeIgnored(xe, nameof(m_echoBufferSize));
-            xs.WriteSerializeIgnored(xe, nameof(m_atEnd));
-            xs.WriteSerializeIgnored(xe, nameof(m_ignoreStartTime));
-            xs.WriteSerializeIgnored(xe, nameof(m_pingPongBackward));
+            xs.WriteEmptyArray(xe, nameof(m_animDatas));
+            xs.WriteEmptyPointer(xe, nameof(m_animationControl));
+            xs.WriteEmptyPointer(xe, nameof(m_originalTriggers));
+            xs.WriteEmptyPointer(xe, nameof(m_mapperData));
+            xs.WriteEmptyPointer(xe, nameof(m_binding));
+            xs.WriteEmptyPointer(xe, nameof(m_mirroredAnimation));
+            xs.WriteQSTransform(xe, nameof(m_extractedMotion), m_extractedMotion);
+            xs.WriteEmptyArray(xe, nameof(m_echos));
+            xs.WriteFloat(xe, nameof(m_localTime), m_localTime);
+            xs.WriteFloat(xe, nameof(m_time), m_time);
+            xs.WriteFloat(xe, nameof(m_previousUserControlledTimeFraction), m_previousUserControlledTimeFraction);
+            xs.WriteNumber(xe, nameof(m_bufferSize), m_bufferSize);
+            xs.WriteNumber(xe, nameof(m_echoBufferSize), m_echoBufferSize);
+            xs.WriteBoolean(xe, nameof(m_atEnd), m_atEnd);
+            xs.WriteBoolean(xe, nameof(m_ignoreStartTime), m_ignoreStartTime);
+            xs.WriteBoolean(xe, nameof(m_pingPongBackward), m_pingPongBackward);
         }
 
         public override bool Equals(object? obj)

@@ -10,6 +10,7 @@ namespace HKX2
     // m_payloads m_class: hkbEventPayload Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbEventPayloadList : hkbEventPayload, IEquatable<hkbEventPayloadList?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkbEventPayload> m_payloads { set; get; } = Array.Empty<hkbEventPayload>();
 
         public override uint Signature { set; get; } = 0x3d2dbd34;

@@ -15,7 +15,9 @@ namespace HKX2
     // m_maxErrorDistance m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 76 flags: FLAGS_NONE enum: 
     public partial class hkpBallSocketChainData : hkpConstraintChainData, IEquatable<hkpBallSocketChainData?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpBridgeAtoms m_atoms { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkpBallSocketChainDataConstraintInfo> m_infos { set; get; } = Array.Empty<hkpBallSocketChainDataConstraintInfo>();
         public float m_tau { set; get; }
         public float m_damping { set; get; }

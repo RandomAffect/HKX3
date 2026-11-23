@@ -23,17 +23,22 @@ namespace HKX2
     // m_version m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 356 flags: FLAGS_NONE enum: 
     public partial class hkpSerializedAgentNnEntry : hkReferencedObject, IEquatable<hkpSerializedAgentNnEntry?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpEntity? m_bodyA { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpEntity? m_bodyB { set; get; }
         public ulong m_bodyAId { set; get; }
         public ulong m_bodyBId { set; get; }
         public bool m_useEntityIds { set; get; }
         public sbyte m_agentType { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpSimpleContactConstraintAtom m_atom { set; get; } = new();
         public IList<byte> m_propertiesStream { set; get; } = Array.Empty<byte>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkContactPoint> m_contactPoints { set; get; } = Array.Empty<hkContactPoint>();
         public IList<byte> m_cpIdMgr { set; get; } = Array.Empty<byte>();
         public byte[] m_nnEntryData = new byte[160];
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpSerializedTrack1nInfo m_trackInfo { set; get; } = new();
         public byte[] m_endianCheckBuffer = new byte[4];
         public uint m_version { set; get; }

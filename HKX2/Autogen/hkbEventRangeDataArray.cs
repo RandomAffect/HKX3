@@ -10,6 +10,7 @@ namespace HKX2
     // m_eventData m_class: hkbEventRangeData Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbEventRangeDataArray : hkReferencedObject, IEquatable<hkbEventRangeDataArray?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbEventRangeData> m_eventData { set; get; } = Array.Empty<hkbEventRangeData>();
 
         public override uint Signature { set; get; } = 0x330a56ee;

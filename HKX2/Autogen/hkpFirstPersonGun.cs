@@ -44,17 +44,19 @@ namespace HKX2
         public override void ReadXml(XmlDeserializer xd, XElement xe)
         {
             base.ReadXml(xd, xe);
+            m_type = xd.ReadByte(xe, nameof(m_type));
             m_name = xd.ReadString(xe, nameof(m_name));
             m_keyboardKey = xd.ReadFlag<KeyboardKey, byte>(xe, nameof(m_keyboardKey));
+            xd.ReadEmptyArray(xe, nameof(m_listeners));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
-            xs.WriteSerializeIgnored(xe, nameof(m_type));
+            xs.WriteNumber(xe, nameof(m_type), m_type);
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteEnum<KeyboardKey, byte>(xe, nameof(m_keyboardKey), m_keyboardKey);
-            xs.WriteSerializeIgnored(xe, nameof(m_listeners));
+            xs.WriteEmptyArray(xe, nameof(m_listeners));
         }
 
         public override bool Equals(object? obj)

@@ -16,7 +16,9 @@ namespace HKX2
         private sbyte m_ownerOffset { set; get; }
         public byte m_forceCollideOntoPpu { set; get; }
         private ushort m_shapeSizeOnSpu { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpTypedBroadPhaseHandle m_broadPhaseHandle { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpCollidableBoundingVolumeData m_boundingVolumeData { set; get; } = new();
         public float m_allowedPenetrationDepth { set; get; }
 
@@ -49,19 +51,22 @@ namespace HKX2
         public override void ReadXml(XmlDeserializer xd, XElement xe)
         {
             base.ReadXml(xd, xe);
+            m_ownerOffset = xd.ReadSByte(xe, nameof(m_ownerOffset));
             m_forceCollideOntoPpu = xd.ReadByte(xe, nameof(m_forceCollideOntoPpu));
+            m_shapeSizeOnSpu = xd.ReadUInt16(xe, nameof(m_shapeSizeOnSpu));
             m_broadPhaseHandle = xd.ReadClass<hkpTypedBroadPhaseHandle>(xe, nameof(m_broadPhaseHandle));
+            m_boundingVolumeData = xd.ReadClass<hkpCollidableBoundingVolumeData>(xe, nameof(m_boundingVolumeData));
             m_allowedPenetrationDepth = xd.ReadSingle(xe, nameof(m_allowedPenetrationDepth));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
-            xs.WriteSerializeIgnored(xe, nameof(m_ownerOffset));
+            xs.WriteNumber(xe, nameof(m_ownerOffset), m_ownerOffset);
             xs.WriteNumber(xe, nameof(m_forceCollideOntoPpu), m_forceCollideOntoPpu);
-            xs.WriteSerializeIgnored(xe, nameof(m_shapeSizeOnSpu));
+            xs.WriteNumber(xe, nameof(m_shapeSizeOnSpu), m_shapeSizeOnSpu);
             xs.WriteClass<hkpTypedBroadPhaseHandle>(xe, nameof(m_broadPhaseHandle), m_broadPhaseHandle);
-            xs.WriteSerializeIgnored(xe, nameof(m_boundingVolumeData));
+            xs.WriteClass(xe, nameof(m_boundingVolumeData), m_boundingVolumeData);
             xs.WriteFloat(xe, nameof(m_allowedPenetrationDepth), m_allowedPenetrationDepth);
         }
 

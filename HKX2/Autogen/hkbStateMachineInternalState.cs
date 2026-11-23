@@ -20,9 +20,11 @@ namespace HKX2
     // m_echoNextUpdate m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 101 flags: FLAGS_NONE enum: 
     public partial class hkbStateMachineInternalState : hkReferencedObject, IEquatable<hkbStateMachineInternalState?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbStateMachineActiveTransitionInfo> m_activeTransitions { set; get; } = Array.Empty<hkbStateMachineActiveTransitionInfo>();
         public IList<byte> m_transitionFlags { set; get; } = Array.Empty<byte>();
         public IList<byte> m_wildcardTransitionFlags { set; get; } = Array.Empty<byte>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbStateMachineDelayedTransitionInfo> m_delayedTransitions { set; get; } = Array.Empty<hkbStateMachineDelayedTransitionInfo>();
         public float m_timeInState { set; get; }
         public float m_lastLocalTime { set; get; }

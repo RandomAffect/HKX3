@@ -43,6 +43,8 @@ namespace HKX2
             base.ReadXml(xd, xe);
             m_delaySeconds = xd.ReadSingle(xe, nameof(m_delaySeconds));
             m_durationSeconds = xd.ReadSingle(xe, nameof(m_durationSeconds));
+            m_secondsElapsed = xd.ReadSingle(xe, nameof(m_secondsElapsed));
+            m_isActive = xd.ReadBoolean(xe, nameof(m_isActive));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -50,8 +52,8 @@ namespace HKX2
             base.WriteXml(xs, xe);
             xs.WriteFloat(xe, nameof(m_delaySeconds), m_delaySeconds);
             xs.WriteFloat(xe, nameof(m_durationSeconds), m_durationSeconds);
-            xs.WriteSerializeIgnored(xe, nameof(m_secondsElapsed));
-            xs.WriteSerializeIgnored(xe, nameof(m_isActive));
+            xs.WriteFloat(xe, nameof(m_secondsElapsed), m_secondsElapsed);
+            xs.WriteBoolean(xe, nameof(m_isActive), m_isActive);
         }
 
         public override bool Equals(object? obj)

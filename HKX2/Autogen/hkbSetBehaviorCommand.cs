@@ -17,8 +17,11 @@ namespace HKX2
     public partial class hkbSetBehaviorCommand : hkReferencedObject, IEquatable<hkbSetBehaviorCommand?>
     {
         public ulong m_characterId { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbBehaviorGraph? m_behavior { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbGenerator? m_rootGenerator { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkbBehaviorGraph> m_referencedBehaviors { set; get; } = Array.Empty<hkbBehaviorGraph>();
         public int m_startStateIndex { set; get; }
         public bool m_randomizeSimulation { set; get; }

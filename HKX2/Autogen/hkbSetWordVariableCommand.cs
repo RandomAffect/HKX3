@@ -17,6 +17,7 @@ namespace HKX2
         public Vector4 m_quadValue { set; get; }
         public ulong m_characterId { set; get; }
         public int m_variableId { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbVariableValue m_value { set; get; } = new();
         public byte m_type { set; get; }
         public bool m_global { set; get; }

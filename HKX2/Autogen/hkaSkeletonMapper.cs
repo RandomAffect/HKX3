@@ -8,6 +8,7 @@ namespace HKX2
     // m_mapping m_class: hkaSkeletonMapperData Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkaSkeletonMapper : hkReferencedObject, IEquatable<hkaSkeletonMapper?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkaSkeletonMapperData m_mapping { set; get; } = new();
 
         public override uint Signature { set; get; } = 0x12df42a5;

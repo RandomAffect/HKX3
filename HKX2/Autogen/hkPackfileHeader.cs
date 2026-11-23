@@ -46,7 +46,7 @@ namespace HKX2
             m_contentsSectionOffset = br.ReadInt32();
             m_contentsClassNameSectionIndex = br.ReadInt32();
             m_contentsClassNameSectionOffset = br.ReadInt32();
-            m_contentsVersion = br.ReadASCII(16);
+            m_contentsVersion = br.ReadASCII(16).TrimEnd('\0');
             m_flags = br.ReadInt32();
             m_pad = des.ReadInt32CStyleArray(br, 1);
         }
@@ -62,7 +62,7 @@ namespace HKX2
             bw.WriteInt32(m_contentsSectionOffset);
             bw.WriteInt32(m_contentsClassNameSectionIndex);
             bw.WriteInt32(m_contentsClassNameSectionOffset);
-            bw.WriteASCII(m_contentsVersion);
+            bw.WriteFixedASCII(m_contentsVersion, 16);
             bw.WriteInt32(m_flags);
             s.WriteInt32CStyleArray(bw, m_pad);
         }

@@ -70,17 +70,21 @@ namespace HKX2
         public float m_contactRestingVelocity { set; get; }
         public sbyte m_broadPhaseBorderBehaviour { set; get; }
         public bool m_mtPostponeAndSortBroadPhaseBorderCallbacks { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkAabb m_broadPhaseWorldAabb { set; get; } = new();
         public bool m_useKdTree { set; get; }
         public bool m_useMultipleTree { set; get; }
         public sbyte m_treeUpdateType { set; get; }
         public bool m_autoUpdateKdTree { set; get; }
         public float m_collisionTolerance { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpCollisionFilter? m_collisionFilter { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpConvexListFilter? m_convexListFilter { set; get; }
         public float m_expectedMaxLinearVelocity { set; get; }
         public int m_sizeOfToiEventQueue { set; get; }
         public float m_expectedMinPsiDeltaTime { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkWorldMemoryAvailableWatchDog? m_memoryWatchDog { set; get; }
         public int m_broadPhaseNumMarkers { set; get; }
         public sbyte m_contactPointGeneration { set; get; }

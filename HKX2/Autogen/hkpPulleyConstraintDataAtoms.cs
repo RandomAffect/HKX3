@@ -9,7 +9,9 @@ namespace HKX2
     // m_pulley m_class: hkpPulleyConstraintAtom Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkpPulleyConstraintDataAtoms : IHavokObject, IEquatable<hkpPulleyConstraintDataAtoms?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpSetLocalTranslationsConstraintAtom m_translations { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpPulleyConstraintAtom m_pulley { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0xb149e5a;

@@ -11,6 +11,7 @@ namespace HKX2
     // m_animationBoneIndex m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 98 flags: FLAGS_NONE enum: 
     public partial class hkbGetHandleOnBoneModifier : hkbModifier, IEquatable<hkbGetHandleOnBoneModifier?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbHandle? m_handleOut { set; get; }
         public string m_localFrameName { set; get; } = "";
         public short m_ragdollBoneIndex { set; get; }

@@ -17,9 +17,13 @@ namespace HKX2
     // m_flags m_class:  Type.TYPE_FLAGS Type.TYPE_INT16 arrSize: 0 offset: 66 flags: FLAGS_NONE enum: TransitionFlags
     public partial class hkbStateMachineTransitionInfo : IHavokObject, IEquatable<hkbStateMachineTransitionInfo?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbStateMachineTimeInterval m_triggerInterval { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbStateMachineTimeInterval m_initiateInterval { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbTransitionEffect? m_transition { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbCondition? m_condition { set; get; }
         public int m_eventId { set; get; }
         public int m_toStateId { set; get; }

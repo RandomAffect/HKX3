@@ -8,6 +8,7 @@ namespace HKX2
     // m_bridgeAtom m_class: hkpBridgeConstraintAtom Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     public partial class hkpBridgeAtoms : IHavokObject, IEquatable<hkpBridgeAtoms?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpBridgeConstraintAtom m_bridgeAtom { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0xde152a4d;

@@ -8,6 +8,7 @@ namespace HKX2
     // m_atoms m_class: hkpBallAndSocketConstraintDataAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: ALIGN_16|FLAGS_NONE enum: 
     public partial class hkpBallAndSocketConstraintData : hkpConstraintData, IEquatable<hkpBallAndSocketConstraintData?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpBallAndSocketConstraintDataAtoms m_atoms { set; get; } = new();
 
         public override uint Signature { set; get; } = 0x5a6954d9;

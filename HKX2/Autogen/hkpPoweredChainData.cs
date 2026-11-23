@@ -18,7 +18,9 @@ namespace HKX2
     // m_maxErrorDistance m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 
     public partial class hkpPoweredChainData : hkpConstraintChainData, IEquatable<hkpPoweredChainData?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpBridgeAtoms m_atoms { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkpPoweredChainDataConstraintInfo> m_infos { set; get; } = Array.Empty<hkpPoweredChainDataConstraintInfo>();
         public float m_tau { set; get; }
         public float m_damping { set; get; }

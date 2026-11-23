@@ -18,9 +18,13 @@ namespace HKX2
     // m_mappingType m_class:  Type.TYPE_ENUM Type.TYPE_INT32 arrSize: 0 offset: 116 flags: FLAGS_NONE enum: MappingType
     public partial class hkaSkeletonMapperData : IHavokObject, IEquatable<hkaSkeletonMapperData?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkaSkeleton? m_skeletonA { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkaSkeleton? m_skeletonB { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkaSkeletonMapperDataSimpleMapping> m_simpleMappings { set; get; } = Array.Empty<hkaSkeletonMapperDataSimpleMapping>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkaSkeletonMapperDataChainMapping> m_chainMappings { set; get; } = Array.Empty<hkaSkeletonMapperDataChainMapping>();
         public IList<short> m_unmappedBones { set; get; } = Array.Empty<short>();
         public Matrix4x4 m_extractedMotionMapping { set; get; }

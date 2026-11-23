@@ -29,10 +29,14 @@ namespace HKX2
     // m_rangeIndexForEventToSendNextUpdate m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 220 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbSenseHandleModifier : hkbModifier, IEquatable<hkbSenseHandleModifier?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbHandle m_handle { set; get; } = new();
         public Vector4 m_sensorLocalOffset { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbSenseHandleModifierRange> m_ranges { set; get; } = Array.Empty<hkbSenseHandleModifierRange>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbHandle? m_handleOut { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbHandle? m_handleIn { set; get; }
         public string m_localFrameName { set; get; } = "";
         public string m_sensorLocalFrameName { set; get; } = "";
@@ -102,6 +106,7 @@ namespace HKX2
         public override void ReadXml(XmlDeserializer xd, XElement xe)
         {
             base.ReadXml(xd, xe);
+            m_handle = xd.ReadClass<hkbHandle>(xe, nameof(m_handle));
             m_sensorLocalOffset = xd.ReadVector4(xe, nameof(m_sensorLocalOffset));
             m_ranges = xd.ReadClassArray<hkbSenseHandleModifierRange>(xe, nameof(m_ranges));
             m_handleOut = xd.ReadClassPointer<hkbHandle>(xe, nameof(m_handleOut));
@@ -118,12 +123,14 @@ namespace HKX2
             m_extrapolateSensorPosition = xd.ReadBoolean(xe, nameof(m_extrapolateSensorPosition));
             m_keepFirstSensedHandle = xd.ReadBoolean(xe, nameof(m_keepFirstSensedHandle));
             m_foundHandleOut = xd.ReadBoolean(xe, nameof(m_foundHandleOut));
+            m_timeSinceLastModify = xd.ReadSingle(xe, nameof(m_timeSinceLastModify));
+            m_rangeIndexForEventToSendNextUpdate = xd.ReadInt32(xe, nameof(m_rangeIndexForEventToSendNextUpdate));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
-            xs.WriteSerializeIgnored(xe, nameof(m_handle));
+            xs.WriteClass(xe, nameof(m_handle), m_handle);
             xs.WriteVector4(xe, nameof(m_sensorLocalOffset), m_sensorLocalOffset);
             xs.WriteClassArray(xe, nameof(m_ranges), m_ranges);
             xs.WriteClassPointer(xe, nameof(m_handleOut), m_handleOut);
@@ -140,8 +147,8 @@ namespace HKX2
             xs.WriteBoolean(xe, nameof(m_extrapolateSensorPosition), m_extrapolateSensorPosition);
             xs.WriteBoolean(xe, nameof(m_keepFirstSensedHandle), m_keepFirstSensedHandle);
             xs.WriteBoolean(xe, nameof(m_foundHandleOut), m_foundHandleOut);
-            xs.WriteSerializeIgnored(xe, nameof(m_timeSinceLastModify));
-            xs.WriteSerializeIgnored(xe, nameof(m_rangeIndexForEventToSendNextUpdate));
+            xs.WriteFloat(xe, nameof(m_timeSinceLastModify), m_timeSinceLastModify);
+            xs.WriteNumber(xe, nameof(m_rangeIndexForEventToSendNextUpdate), m_rangeIndexForEventToSendNextUpdate);
         }
 
         public override bool Equals(object? obj)

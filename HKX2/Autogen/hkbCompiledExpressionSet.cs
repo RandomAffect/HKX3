@@ -12,6 +12,7 @@ namespace HKX2
     // m_numExpressions m_class:  Type.TYPE_INT8 Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkbCompiledExpressionSet : hkReferencedObject, IEquatable<hkbCompiledExpressionSet?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbCompiledExpressionSetToken> m_rpn { set; get; } = Array.Empty<hkbCompiledExpressionSetToken>();
         public IList<int> m_expressionToRpnIndex { set; get; } = Array.Empty<int>();
         public sbyte m_numExpressions { set; get; }

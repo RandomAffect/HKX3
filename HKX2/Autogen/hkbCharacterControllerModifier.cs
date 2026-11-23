@@ -19,6 +19,7 @@ namespace HKX2
     // m_isInitialVelocityAdded m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 164 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbCharacterControllerModifier : hkbModifier, IEquatable<hkbCharacterControllerModifier?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbCharacterControllerControlData m_controlData { set; get; } = new();
         public Vector4 m_initialVelocity { set; get; }
         public sbyte m_initialVelocityCoordinates { set; get; }
@@ -80,6 +81,9 @@ namespace HKX2
             m_applyGravity = xd.ReadBoolean(xe, nameof(m_applyGravity));
             m_setInitialVelocity = xd.ReadBoolean(xe, nameof(m_setInitialVelocity));
             m_isTouchingGround = xd.ReadBoolean(xe, nameof(m_isTouchingGround));
+            m_gravity = xd.ReadVector4(xe, nameof(m_gravity));
+            m_timestep = xd.ReadSingle(xe, nameof(m_timestep));
+            m_isInitialVelocityAdded = xd.ReadBoolean(xe, nameof(m_isInitialVelocityAdded));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -93,9 +97,9 @@ namespace HKX2
             xs.WriteBoolean(xe, nameof(m_applyGravity), m_applyGravity);
             xs.WriteBoolean(xe, nameof(m_setInitialVelocity), m_setInitialVelocity);
             xs.WriteBoolean(xe, nameof(m_isTouchingGround), m_isTouchingGround);
-            xs.WriteSerializeIgnored(xe, nameof(m_gravity));
-            xs.WriteSerializeIgnored(xe, nameof(m_timestep));
-            xs.WriteSerializeIgnored(xe, nameof(m_isInitialVelocityAdded));
+            xs.WriteVector4(xe, nameof(m_gravity), m_gravity);
+            xs.WriteFloat(xe, nameof(m_timestep), m_timestep);
+            xs.WriteBoolean(xe, nameof(m_isInitialVelocityAdded), m_isInitialVelocityAdded);
         }
 
         public override bool Equals(object? obj)

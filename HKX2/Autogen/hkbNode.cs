@@ -47,6 +47,9 @@ namespace HKX2
             base.ReadXml(xd, xe);
             m_userData = xd.ReadUInt64(xe, nameof(m_userData));
             m_name = xd.ReadString(xe, nameof(m_name));
+            m_id = xd.ReadInt16(xe, nameof(m_id));
+            m_cloneState = xd.ReadSByte(xe, nameof(m_cloneState));
+            m_padNode = xd.ReadBooleanCStyleArray(xe, nameof(m_padNode), 1);
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -54,9 +57,9 @@ namespace HKX2
             base.WriteXml(xs, xe);
             xs.WriteNumber(xe, nameof(m_userData), m_userData);
             xs.WriteString(xe, nameof(m_name), m_name);
-            xs.WriteSerializeIgnored(xe, nameof(m_id));
-            xs.WriteSerializeIgnored(xe, nameof(m_cloneState));
-            xs.WriteSerializeIgnored(xe, nameof(m_padNode));
+            xs.WriteNumber(xe, nameof(m_id), m_id);
+            xs.WriteNumber(xe, nameof(m_cloneState), m_cloneState);
+            xs.WriteBooleanArray(xe, nameof(m_padNode), m_padNode);
         }
 
         public override bool Equals(object? obj)

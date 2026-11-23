@@ -10,6 +10,7 @@ namespace HKX2
     // m_events m_class: hkbEventProperty Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbStateMachineEventPropertyArray : hkReferencedObject, IEquatable<hkbStateMachineEventPropertyArray?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbEventProperty> m_events { set; get; } = Array.Empty<hkbEventProperty>();
 
         public override uint Signature { set; get; } = 0xb07b4388;

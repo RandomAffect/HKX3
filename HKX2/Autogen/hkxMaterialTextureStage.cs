@@ -10,6 +10,7 @@ namespace HKX2
     // m_tcoordChannel m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 12 flags: FLAGS_NONE enum: 
     public partial class hkxMaterialTextureStage : IHavokObject, IEquatable<hkxMaterialTextureStage?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkReferencedObject? m_texture { set; get; }
         public int m_usageHint { set; get; }
         public int m_tcoordChannel { set; get; }

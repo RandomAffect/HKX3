@@ -74,6 +74,9 @@ namespace HKX2
             m_tweenDuration = xd.ReadSingle(xe, nameof(m_tweenDuration));
             m_targetPosition = xd.ReadVector4(xe, nameof(m_targetPosition));
             m_targetRotation = xd.ReadQuaternion(xe, nameof(m_targetRotation));
+            m_duration = xd.ReadSingle(xe, nameof(m_duration));
+            m_startTransform = xd.ReadQSTransform(xe, nameof(m_startTransform));
+            m_time = xd.ReadSingle(xe, nameof(m_time));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -85,9 +88,9 @@ namespace HKX2
             xs.WriteFloat(xe, nameof(m_tweenDuration), m_tweenDuration);
             xs.WriteVector4(xe, nameof(m_targetPosition), m_targetPosition);
             xs.WriteQuaternion(xe, nameof(m_targetRotation), m_targetRotation);
-            xs.WriteSerializeIgnored(xe, nameof(m_duration));
-            xs.WriteSerializeIgnored(xe, nameof(m_startTransform));
-            xs.WriteSerializeIgnored(xe, nameof(m_time));
+            xs.WriteFloat(xe, nameof(m_duration), m_duration);
+            xs.WriteQSTransform(xe, nameof(m_startTransform), m_startTransform);
+            xs.WriteFloat(xe, nameof(m_time), m_time);
         }
 
         public override bool Equals(object? obj)

@@ -14,7 +14,9 @@ namespace HKX2
     // m_cfm m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 
     public partial class hkpStiffSpringChainData : hkpConstraintChainData, IEquatable<hkpStiffSpringChainData?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpBridgeAtoms m_atoms { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkpStiffSpringChainDataConstraintInfo> m_infos { set; get; } = Array.Empty<hkpStiffSpringChainDataConstraintInfo>();
         public float m_tau { set; get; }
         public float m_damping { set; get; }

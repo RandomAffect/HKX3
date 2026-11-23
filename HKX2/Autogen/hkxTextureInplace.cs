@@ -23,7 +23,7 @@ namespace HKX2
         public override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_fileType = br.ReadASCII(4);
+            m_fileType = br.ReadASCII(4).TrimEnd('\0');
             br.Position += 4;
             m_data = des.ReadByteArray(br);
             m_name = des.ReadStringPointer(br);
@@ -33,7 +33,7 @@ namespace HKX2
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            bw.WriteASCII(m_fileType);
+            bw.WriteFixedASCII(m_fileType, 4);
             bw.Position += 4;
             s.WriteByteArray(bw, m_data);
             s.WriteStringPointer(bw, m_name);

@@ -19,7 +19,9 @@ namespace HKX2
         public float m_duration { set; get; }
         public int m_numberOfTransformTracks { set; get; }
         public int m_numberOfFloatTracks { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkaAnimatedReferenceFrame? m_extractedMotion { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkaAnnotationTrack> m_annotationTracks { set; get; } = Array.Empty<hkaAnnotationTrack>();
 
         public override uint Signature { set; get; } = 0xa6fa7e88;

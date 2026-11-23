@@ -150,6 +150,11 @@ namespace HKX2
             m_active = xd.ReadBoolean(xe, nameof(m_active));
             m_currentHeadingOffset = xd.ReadSingle(xe, nameof(m_currentHeadingOffset));
             m_currentPitchOffset = xd.ReadSingle(xe, nameof(m_currentPitchOffset));
+            m_timeStep = xd.ReadSingle(xe, nameof(m_timeStep));
+            xd.ReadEmptyPointer(xe, nameof(m_pSkeletonMemory));
+            m_hasTarget = xd.ReadBoolean(xe, nameof(m_hasTarget));
+            m_directAtTargetLocation = xd.ReadVector4(xe, nameof(m_directAtTargetLocation));
+            xd.ReadEmptyArray(xe, nameof(m_boneChainIndices));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -174,11 +179,11 @@ namespace HKX2
             xs.WriteBoolean(xe, nameof(m_active), m_active);
             xs.WriteFloat(xe, nameof(m_currentHeadingOffset), m_currentHeadingOffset);
             xs.WriteFloat(xe, nameof(m_currentPitchOffset), m_currentPitchOffset);
-            xs.WriteSerializeIgnored(xe, nameof(m_timeStep));
-            xs.WriteSerializeIgnored(xe, nameof(m_pSkeletonMemory));
-            xs.WriteSerializeIgnored(xe, nameof(m_hasTarget));
-            xs.WriteSerializeIgnored(xe, nameof(m_directAtTargetLocation));
-            xs.WriteSerializeIgnored(xe, nameof(m_boneChainIndices));
+            xs.WriteFloat(xe, nameof(m_timeStep), m_timeStep);
+            xs.WriteEmptyPointer(xe, nameof(m_pSkeletonMemory));
+            xs.WriteBoolean(xe, nameof(m_hasTarget), m_hasTarget);
+            xs.WriteVector4(xe, nameof(m_directAtTargetLocation), m_directAtTargetLocation);
+            xs.WriteEmptyArray(xe, nameof(m_boneChainIndices));
         }
 
         public override bool Equals(object? obj)

@@ -31,6 +31,7 @@ namespace HKX2
         private Quaternion m_prevAnkleRotLS { set; get; }
         public Vector4 m_kneeAxisLS { set; get; }
         public Vector4 m_footEndLS { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_ungroundedEvent { set; get; } = new();
         public float m_footPlantedAnkleHeightMS { set; get; }
         public float m_footRaisedAnkleHeightMS { set; get; }
@@ -100,6 +101,7 @@ namespace HKX2
         public virtual void ReadXml(XmlDeserializer xd, XElement xe)
         {
             m_originalAnkleTransformMS = xd.ReadQSTransform(xe, nameof(m_originalAnkleTransformMS));
+            m_prevAnkleRotLS = xd.ReadQuaternion(xe, nameof(m_prevAnkleRotLS));
             m_kneeAxisLS = xd.ReadVector4(xe, nameof(m_kneeAxisLS));
             m_footEndLS = xd.ReadVector4(xe, nameof(m_footEndLS));
             m_ungroundedEvent = xd.ReadClass<hkbEventProperty>(xe, nameof(m_ungroundedEvent));
@@ -122,7 +124,7 @@ namespace HKX2
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
         {
             xs.WriteQSTransform(xe, nameof(m_originalAnkleTransformMS), m_originalAnkleTransformMS);
-            xs.WriteSerializeIgnored(xe, nameof(m_prevAnkleRotLS));
+            xs.WriteQuaternion(xe, nameof(m_prevAnkleRotLS), m_prevAnkleRotLS);
             xs.WriteVector4(xe, nameof(m_kneeAxisLS), m_kneeAxisLS);
             xs.WriteVector4(xe, nameof(m_footEndLS), m_footEndLS);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_ungroundedEvent), m_ungroundedEvent);

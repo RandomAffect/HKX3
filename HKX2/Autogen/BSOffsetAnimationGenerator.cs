@@ -19,7 +19,9 @@ namespace HKX2
     // m_bOffsetValid m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 161 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BSOffsetAnimationGenerator : hkbGenerator, IEquatable<BSOffsetAnimationGenerator?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbGenerator? m_pDefaultGenerator { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbGenerator? m_pOffsetClipGenerator { set; get; }
         public float m_fOffsetVariable { set; get; }
         public float m_fOffsetRangeStart { set; get; }
@@ -81,6 +83,12 @@ namespace HKX2
             m_fOffsetVariable = xd.ReadSingle(xe, nameof(m_fOffsetVariable));
             m_fOffsetRangeStart = xd.ReadSingle(xe, nameof(m_fOffsetRangeStart));
             m_fOffsetRangeEnd = xd.ReadSingle(xe, nameof(m_fOffsetRangeEnd));
+            xd.ReadEmptyArray(xe, nameof(m_BoneOffsetA));
+            xd.ReadEmptyArray(xe, nameof(m_BoneIndexA));
+            m_fCurrentPercentage = xd.ReadSingle(xe, nameof(m_fCurrentPercentage));
+            m_iCurrentFrame = xd.ReadUInt32(xe, nameof(m_iCurrentFrame));
+            m_bZeroOffset = xd.ReadBoolean(xe, nameof(m_bZeroOffset));
+            m_bOffsetValid = xd.ReadBoolean(xe, nameof(m_bOffsetValid));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -91,12 +99,12 @@ namespace HKX2
             xs.WriteFloat(xe, nameof(m_fOffsetVariable), m_fOffsetVariable);
             xs.WriteFloat(xe, nameof(m_fOffsetRangeStart), m_fOffsetRangeStart);
             xs.WriteFloat(xe, nameof(m_fOffsetRangeEnd), m_fOffsetRangeEnd);
-            xs.WriteSerializeIgnored(xe, nameof(m_BoneOffsetA));
-            xs.WriteSerializeIgnored(xe, nameof(m_BoneIndexA));
-            xs.WriteSerializeIgnored(xe, nameof(m_fCurrentPercentage));
-            xs.WriteSerializeIgnored(xe, nameof(m_iCurrentFrame));
-            xs.WriteSerializeIgnored(xe, nameof(m_bZeroOffset));
-            xs.WriteSerializeIgnored(xe, nameof(m_bOffsetValid));
+            xs.WriteEmptyArray(xe, nameof(m_BoneOffsetA));
+            xs.WriteEmptyArray(xe, nameof(m_BoneIndexA));
+            xs.WriteFloat(xe, nameof(m_fCurrentPercentage), m_fCurrentPercentage);
+            xs.WriteNumber(xe, nameof(m_iCurrentFrame), m_iCurrentFrame);
+            xs.WriteBoolean(xe, nameof(m_bZeroOffset), m_bZeroOffset);
+            xs.WriteBoolean(xe, nameof(m_bOffsetValid), m_bOffsetValid);
         }
 
         public override bool Equals(object? obj)

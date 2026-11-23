@@ -47,6 +47,7 @@ namespace HKX2
             m_degreesPerSecond = xd.ReadSingle(xe, nameof(m_degreesPerSecond));
             m_speedMultiplier = xd.ReadSingle(xe, nameof(m_speedMultiplier));
             m_axisOfRotation = xd.ReadVector4(xe, nameof(m_axisOfRotation));
+            m_angle = xd.ReadSingle(xe, nameof(m_angle));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -55,7 +56,7 @@ namespace HKX2
             xs.WriteFloat(xe, nameof(m_degreesPerSecond), m_degreesPerSecond);
             xs.WriteFloat(xe, nameof(m_speedMultiplier), m_speedMultiplier);
             xs.WriteVector4(xe, nameof(m_axisOfRotation), m_axisOfRotation);
-            xs.WriteSerializeIgnored(xe, nameof(m_angle));
+            xs.WriteFloat(xe, nameof(m_angle), m_angle);
         }
 
         public override bool Equals(object? obj)

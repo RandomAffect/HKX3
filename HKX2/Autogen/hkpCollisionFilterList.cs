@@ -10,6 +10,7 @@ namespace HKX2
     // m_collisionFilters m_class: hkpCollisionFilter Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 
     public partial class hkpCollisionFilterList : hkpCollisionFilter, IEquatable<hkpCollisionFilterList?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkpCollisionFilter> m_collisionFilters { set; get; } = Array.Empty<hkpCollisionFilter>();
 
         public override uint Signature { set; get; } = 0x2603bf04;

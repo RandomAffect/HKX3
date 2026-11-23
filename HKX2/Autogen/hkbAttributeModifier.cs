@@ -10,6 +10,7 @@ namespace HKX2
     // m_assignments m_class: hkbAttributeModifierAssignment Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkbAttributeModifier : hkbModifier, IEquatable<hkbAttributeModifier?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbAttributeModifierAssignment> m_assignments { set; get; } = Array.Empty<hkbAttributeModifierAssignment>();
 
         public override uint Signature { set; get; } = 0x1245d97d;

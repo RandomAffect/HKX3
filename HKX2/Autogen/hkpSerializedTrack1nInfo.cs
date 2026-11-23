@@ -11,7 +11,9 @@ namespace HKX2
     // m_subTracks m_class: hkpSerializedSubTrack1nInfo Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkpSerializedTrack1nInfo : IHavokObject, IEquatable<hkpSerializedTrack1nInfo?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkpAgent1nSector> m_sectors { set; get; } = Array.Empty<hkpAgent1nSector>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkpSerializedSubTrack1nInfo> m_subTracks { set; get; } = Array.Empty<hkpSerializedSubTrack1nInfo>();
 
         public virtual uint Signature { set; get; } = 0xf12d48d9;

@@ -1,7 +1,11 @@
 ﻿using HKX2.Utils;
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.IO;
 using System.Numerics;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace HKX2
 {
@@ -12,17 +16,54 @@ namespace HKX2
         private HKXSection _dataSection;
 
         private Dictionary<uint, IHavokObject> _deserializedObjects;
+        private Dictionary<uint, string>? _objectFingerprints;
+        private IncrementalHash? _objectFingerprint;
+        private HashSet<int>? _transformOffsets;
         public HKXHeader _header;
         private HKXSection _typeSection;
 
         private bool _ignoreNonFatalError;
 
+        private enum FingerprintPart : byte
+        {
+            ClassName,
+            Signature,
+            Body,
+            Array,
+            String,
+            NullPointer,
+            LocalPointer,
+            GlobalPointer
+        }
+
+        private void AppendFingerprintPart(FingerprintPart part, ReadOnlySpan<byte> data = default)
+        {
+            if (_objectFingerprint is null)
+                return;
+
+            Span<byte> header = stackalloc byte[5];
+            header[0] = (byte)part;
+            BinaryPrimitives.WriteInt32LittleEndian(header[1..], data.Length);
+            _objectFingerprint.AppendData(header);
+            _objectFingerprint.AppendData(data);
+        }
+
+        private void AppendFingerprintBytes(FingerprintPart part, uint start, long end)
+        {
+            if (_objectFingerprint is not null)
+                AppendFingerprintPart(part, _dataSection.SectionData.AsSpan((int)start, checked((int)(end - start))));
+        }
+
         private IHavokObject ConstructVirtualClass(BinaryReaderEx br, uint offset)
         {
             if (_deserializedObjects.ContainsKey(offset)) return _deserializedObjects[offset];
 
-            var fixup = _dataSection._virtualMap[offset];
-            var hkClassName = _classnames.OffsetClassNamesMap[fixup.Dst].ClassName;
+            if (!_dataSection._virtualMap.TryGetValue(offset, out var fixup)
+                || fixup.DstSectionIndex != _classSection.SectionID
+                || !_classnames.OffsetClassNamesMap.TryGetValue(fixup.Dst, out var className))
+                throw new InvalidDataException($"Object at {_dataSection.SectionTag}+0x{offset:X} has no valid class-name virtual fixup.");
+
+            var hkClassName = className.ClassName;
 
             var hkClass = System.Type.GetType($@"HKX2.{hkClassName}");
             if (hkClass is null) throw new Exception($@"Havok class type '{hkClassName}' not found!");
@@ -30,11 +71,37 @@ namespace HKX2
             var ret = (IHavokObject)Activator.CreateInstance(hkClass);
             if (ret is null) throw new Exception($@"Failed to Activator.CreateInstance({hkClass})");
 
-            br.StepIn(offset);
-            ret.Read(this, br);
-            br.StepOut();
-
+            ret.Signature = className.Signature;
+            // Register the instance before reading fields so cyclic references resolve to it.
             _deserializedObjects.Add(offset, ret);
+            using var fingerprint = _objectFingerprints is null ? null : IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            var previousFingerprint = _objectFingerprint;
+            br.StepIn(offset);
+            _objectFingerprint = fingerprint;
+            try
+            {
+                if (fingerprint is not null)
+                {
+                    AppendFingerprintPart(FingerprintPart.ClassName, Encoding.ASCII.GetBytes(hkClassName));
+                    Span<byte> signature = stackalloc byte[4];
+                    BinaryPrimitives.WriteUInt32LittleEndian(signature, className.Signature);
+                    AppendFingerprintPart(FingerprintPart.Signature, signature);
+                }
+
+                ret.Read(this, br);
+
+                if (fingerprint is not null)
+                {
+                    AppendFingerprintBytes(FingerprintPart.Body, offset, br.Position);
+                    _objectFingerprints!.Add(offset, Convert.ToHexString(fingerprint.GetHashAndReset()).ToLowerInvariant());
+                }
+            }
+            finally
+            {
+                _objectFingerprint = previousFingerprint;
+                br.StepOut();
+            }
+
             return ret;
         }
 
@@ -64,18 +131,79 @@ namespace HKX2
             _classnames = _classSection.ReadClassnames(br);
         }
 
-        public IHavokObject Deserialize(BinaryReaderEx br, bool ignoreNonFatalError = false)
+        private IHavokObject DeserializeImplementation(BinaryReaderEx br, bool ignoreNonFatalError = false)
         {
             _ignoreNonFatalError = ignoreNonFatalError;
 
             DeserializePartially(br);
 
+            int rootOffset = _header.ContentsSectionOffset;
+            if (_header.ContentsSectionIndex != _dataSection.SectionID
+                || rootOffset < 0 || rootOffset >= _dataSection.SectionData.Length)
+                throw new InvalidDataException($"Invalid HKX root location in section {_header.ContentsSectionIndex} at offset 0x{rootOffset:X}.");
+
             // Deserialize the objects
             _deserializedObjects = new Dictionary<uint, IHavokObject>();
             var br2 = new BinaryReaderEx(_header.Endian == 0, _header.PointerSize == 8, _dataSection.SectionData);
-            return ConstructVirtualClass(br2, 0);
+            var root = ConstructVirtualClass(br2, (uint)rootOffset);
+            // Sidecar snapshots and sanitization also cover disconnected definitions.
+            if (_objectFingerprints is not null || _transformOffsets is not null)
+                foreach (uint offset in _dataSection._virtualMap.Keys)
+                {
+                    if (offset >= _dataSection.SectionData.Length)
+                        throw new InvalidDataException($"Object at {_dataSection.SectionTag}+0x{offset:X} is outside the section.");
+                    ConstructVirtualClass(br2, offset);
+                }
+            return root;
         }
 
+        public PackFile Deserialize(BinaryReaderEx br, bool ignoreNonFatalError = false)
+        {
+            return Deserialize(br, ignoreNonFatalError, captureObjectFingerprints: false);
+        }
+
+        internal PackFile Deserialize(BinaryReaderEx br, bool ignoreNonFatalError, bool captureObjectFingerprints)
+        {
+            _objectFingerprints = captureObjectFingerprints ? new Dictionary<uint, string>() : null;
+            var root = DeserializeImplementation(br, ignoreNonFatalError);
+
+            return new PackFile(_header, root, _deserializedObjects, _objectFingerprints);
+        }
+
+        /// \brief Normalizes stored TYPE_TRANSFORM W components and global fixup order in the original layout.
+        internal static byte[] ReadSanitizedPackFile(Stream input)
+        {
+            using var binary = new MemoryStream();
+            input.CopyTo(binary);
+            binary.Position = 0;
+
+            var offsets = new HashSet<int>();
+            var deserializer = new PackFileDeserializer { _transformOffsets = offsets };
+            deserializer.DeserializeImplementation(new BinaryReaderEx(binary));
+
+            int dataStart = checked((int)deserializer._dataSection.AbsoluteDataStart);
+            bool bigEndian = deserializer._header.Endian == 0;
+            var bytes = binary.GetBuffer().AsSpan(0, checked((int)binary.Length));
+            foreach (int offset in offsets)
+            {
+                var transform = bytes.Slice(checked(dataStart + offset), 16 * sizeof(float));
+                transform.Slice(12, sizeof(float)).Clear();
+                transform.Slice(28, sizeof(float)).Clear();
+                transform.Slice(44, sizeof(float)).Clear();
+                if (bigEndian)
+                    BinaryPrimitives.WriteSingleBigEndian(transform[60..], 1f);
+                else
+                    BinaryPrimitives.WriteSingleLittleEndian(transform[60..], 1f);
+            }
+
+            var writer = new BinaryWriterEx(binary) { BigEndian = bigEndian };
+            deserializer._classSection.SortStoredGlobalFixups(writer);
+            deserializer._typeSection.SortStoredGlobalFixups(writer);
+            deserializer._dataSection.SortStoredGlobalFixups(writer);
+
+            return binary.ToArray();
+        }
+        
         #region Read methods
 
         private void PadToPointerSizeIfPaddingOption(BinaryReaderEx br)
@@ -83,66 +211,79 @@ namespace HKX2
             if (_header.PaddingOption == 1) br.Pad(_header.PointerSize);
         }
 
-        public void ReadEmptyPointer(BinaryReaderEx br)
+        /// \brief Reads the zero word and checks the relocation tables for its section-relative offset.
+        private (uint Offset, LocalFixup? Local, GlobalFixup? Global) ReadPointerSlot(BinaryReaderEx br)
         {
             PadToPointerSizeIfPaddingOption(br);
+            var offset = checked((uint)br.Position);
             br.AssertUSize(0);
+
+            _dataSection._localMap.TryGetValue(offset, out var local);
+            _dataSection._globalMap.TryGetValue(offset, out var global);
+            if (local is not null && global is not null)
+                throw PointerError(offset, "has both local and global fixups");
+
+            // Record the kind of pointer without including its target offset or the target object's payload.
+            AppendFingerprintPart(local is not null ? FingerprintPart.LocalPointer
+                : global is not null ? FingerprintPart.GlobalPointer : FingerprintPart.NullPointer);
+            return (offset, local, global);
+        }
+
+        private InvalidDataException PointerError(uint offset, string detail)
+        {
+            return new InvalidDataException($"Pointer slot {_dataSection.SectionTag}+0x{offset:X} {detail}.");
+        }
+
+        public void ReadEmptyPointer(BinaryReaderEx br)
+        {
+            var (offset, local, global) = ReadPointerSlot(br);
+            if (local is not null)
+                throw PointerError(offset, "must be empty but has a local fixup");
+            if (global is not null)
+                throw PointerError(offset, "must be empty but has a global fixup");
         }
 
         public void ReadEmptyArray(BinaryReaderEx br)
         {
             ReadEmptyPointer(br);
-            var size = br.ReadUInt32();
-            br.AssertUInt32(size | ((uint)0x80 << 24));
+            br.AssertUInt32(0);
+            br.AssertUInt32(0x8000_0000);
         }
 
-        private T ReadPointerBase<T, F>(Func<BinaryReaderEx, F, T> func, BinaryReaderEx br) where F : Fixup, new()
+        private LocalFixup? ReadLocalPointer(BinaryReaderEx br, out uint offset)
         {
-            Dictionary<uint, F> map;
-            if (typeof(F) == typeof(LocalFixup))
-                map = (Dictionary<uint, F>)(object)_dataSection._localMap;
-            else if (typeof(F) == typeof(GlobalFixup))
-                map = (Dictionary<uint, F>)(object)_dataSection._localMap;
-            else
-                throw new Exception();
-
-            PadToPointerSizeIfPaddingOption(br);
-
-            var key = (uint)br.Position;
-
-            br.AssertUSize(0);
-
-            if (!map.ContainsKey(key))
-            {
-                // If the read type is an array, continue like normal
-                var oType = typeof(T);
-                if (oType.IsGenericType && oType.GetGenericTypeDefinition() == typeof(List<>)) return func(br, new F());
-
-                return default;
-            }
-
-            var f = map[key];
-            return func(br, f);
+            var (source, local, global) = ReadPointerSlot(br);
+            offset = source;
+            if (global is not null)
+                throw PointerError(offset, "expects a local fixup but has a global fixup");
+            if (local is not null && local.Dst >= _dataSection.SectionData.Length)
+                throw PointerError(offset, $"has a local fixup outside the section at 0x{local.Dst:X}");
+            return local;
         }
 
         private List<T> ReadArrayBase<T>(Func<BinaryReaderEx, T> func, BinaryReaderEx br)
         {
-            return ReadPointerBase((BinaryReaderEx _br, LocalFixup f) =>
+            var fixup = ReadLocalPointer(br, out var offset);
+            var size = br.ReadUInt32();
+            br.AssertUInt32(size | 0x8000_0000); // Capacity and flags
+            var result = new List<T>();
+            if (size == 0)
+                return result;
+            if (fixup is null)
+                throw PointerError(offset, "has a nonempty array with no local storage fixup");
+
+            br.StepIn(fixup.Dst);
+            try
             {
-                var size = _br.ReadUInt32();
-                _br.AssertUInt32(size | ((uint)0x80 << 24)); // Capacity and flags
-
-                var res = new List<T>();
-
-                if (size <= 0) return res;
-
-                _br.StepIn(f.Dst);
-                for (var i = 0; i < size; i++) res.Add(func(_br));
-
-                _br.StepOut();
-
-                return res;
-            }, br);
+                for (uint i = 0; i < size; i++)
+                    result.Add(func(br));
+                AppendFingerprintBytes(FingerprintPart.Array, fixup.Dst, br.Position);
+            }
+            finally
+            {
+                br.StepOut();
+            }
+            return result;
         }
 
         public List<T> ReadClassArray<T>(BinaryReaderEx br) where T : IHavokObject, new()
@@ -157,18 +298,17 @@ namespace HKX2
 
         public T ReadClassPointer<T>(BinaryReaderEx br) where T : IHavokObject
         {
-            PadToPointerSizeIfPaddingOption(br);
+            var (offset, local, global) = ReadPointerSlot(br);
+            if (local is not null)
+                throw PointerError(offset, "expects a global fixup but has a local fixup");
+            if (global is null)
+                return default;
+            if (global.DstSectionIndex != _dataSection.SectionID)
+                throw PointerError(offset, $"references unsupported section {global.DstSectionIndex} at 0x{global.Dst:X}");
+            if (global.Dst >= _dataSection.SectionData.Length || !_dataSection._virtualMap.ContainsKey(global.Dst))
+                throw PointerError(offset, $"does not reference an object definition at 0x{global.Dst:X}");
 
-            var key = (uint)br.Position;
-
-            // Consume pointer
-            br.AssertUSize(0);
-
-            // Do a global fixup lookup
-            if (!_dataSection._globalMap.ContainsKey(key)) return default;
-
-            var f = _dataSection._globalMap[key];
-            var klass = ConstructVirtualClass(br, f.Dst);
+            var klass = ConstructVirtualClass(br, global.Dst);
 
             if (klass.GetType().IsAssignableTo(typeof(T)))
                 return (T)klass;
@@ -185,49 +325,40 @@ namespace HKX2
             return ReadArrayBase(ReadClassPointer<T>, br);
         }
 
-        public string ReadStringPointer(BinaryReaderEx br)
+        /// \brief Returns null when the string pointer has no fixup and preserves a stored empty string.
+        public string? ReadStringPointer(BinaryReaderEx br)
         {
-            PadToPointerSizeIfPaddingOption(br);
-
-            var key = (uint)br.Position;
-
-            // Consume pointer
-            br.AssertUSize(0);
-
-            // Do a local fixup lookup
-            if (!_dataSection._localMap.ContainsKey(key)) return string.Empty;
-
-            var f = _dataSection._localMap[key];
-            br.StepIn(f.Dst);
-            var ret = br.ReadASCII();
-            br.StepOut();
-            return ret.Trim();
+            return ReadLocalString(br);
         }
 
-        public List<string> ReadStringPointerArray(BinaryReaderEx br)
+        public List<string?> ReadStringPointerArray(BinaryReaderEx br)
         {
             return ReadArrayBase(ReadStringPointer, br);
         }
 
         public string ReadCString(BinaryReaderEx br)
         {
-            PadToPointerSizeIfPaddingOption(br);
+            var value = ReadLocalString(br);
+            return value == string.Empty ? null : value;
+        }
 
-            var key = (uint)br.Position;
-
-            // Consume pointer
-            br.AssertUSize(0);
-
-            // Do a local fixup lookup
-            if (!_dataSection._localMap.ContainsKey(key)) return null;
-
-            var f = _dataSection._localMap[key];
-            br.StepIn(f.Dst);
-            var ret = br.ReadASCII();
-            br.StepOut();
-            if (ret == "")
+        private string? ReadLocalString(BinaryReaderEx br)
+        {
+            var fixup = ReadLocalPointer(br, out _);
+            if (fixup is null)
                 return null;
-            return ret;
+
+            br.StepIn(fixup.Dst);
+            try
+            {
+                var value = br.ReadASCII();
+                AppendFingerprintBytes(FingerprintPart.String, fixup.Dst, br.Position);
+                return value;
+            }
+            finally
+            {
+                br.StepOut();
+            }
         }
 
         public List<string> ReadCStringArray(BinaryReaderEx br)
@@ -358,17 +489,11 @@ namespace HKX2
 
         public Matrix4x4 ReadMatrix3(BinaryReaderEx br)
         {
-            var mat3 = new Matrix4x4(
+            return new Matrix4x4(
                 br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle(),
                 br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle(),
                 br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle(),
-                0, 0, 0, 0)
-            {
-                M14 = 0,
-                M24 = 0,
-                M34 = 0
-            };
-            return mat3;
+                0, 0, 0, 0);
         }
 
         public List<Matrix4x4> ReadMatrix3Array(BinaryReaderEx br)
@@ -392,18 +517,9 @@ namespace HKX2
 
         public Matrix4x4 ReadTransform(BinaryReaderEx br)
         {
-            var transform = new Matrix4x4(
-                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle(),
-                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle(),
-                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle(),
-                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle())
-            {
-                M14 = 0,
-                M24 = 0,
-                M34 = 0,
-                M44 = 1
-            };
-
+            long offset = br.Position;
+            var transform = ReadMatrix4(br);
+            _transformOffsets?.Add(checked((int)offset));
             return transform;
         }
 
@@ -414,17 +530,7 @@ namespace HKX2
 
         public Matrix4x4 ReadQSTransform(BinaryReaderEx br)
         {
-            var qsTransform = new Matrix4x4(
-                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle(),
-                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle(),
-                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle(),
-                0, 0, 0, 0)
-            {
-                M14 = 0,
-                M34 = 0,
-            };
-
-            return qsTransform;
+            return ReadMatrix3(br);
         }
 
         public List<Matrix4x4> ReadQSTransformArray(BinaryReaderEx br)

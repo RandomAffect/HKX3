@@ -13,7 +13,9 @@ namespace HKX2
     public partial class hkbBehaviorInfo : hkReferencedObject, IEquatable<hkbBehaviorInfo?>
     {
         public ulong m_characterId { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbBehaviorGraphData? m_data { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbBehaviorInfoIdToNamePair> m_idToNamePairs { set; get; } = Array.Empty<hkbBehaviorInfoIdToNamePair>();
 
         public override uint Signature { set; get; } = 0xf7645395;

@@ -11,7 +11,9 @@ namespace HKX2
     // m_variableValueSet m_class: hkbVariableValueSet Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkbBehaviorGraphInternalState : hkReferencedObject, IEquatable<hkbBehaviorGraphInternalState?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkbNodeInternalStateInfo> m_nodeInternalStateInfos { set; get; } = Array.Empty<hkbNodeInternalStateInfo>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbVariableValueSet? m_variableValueSet { set; get; }
 
         public override uint Signature { set; get; } = 0x8699b6eb;

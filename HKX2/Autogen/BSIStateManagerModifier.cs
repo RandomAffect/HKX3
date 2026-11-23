@@ -13,7 +13,9 @@ namespace HKX2
     public partial class BSIStateManagerModifier : hkbModifier, IEquatable<BSIStateManagerModifier?>
     {
         public int m_iStateVar { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<BSIStateManagerModifierBSiStateData> m_stateData { set; get; } = Array.Empty<BSIStateManagerModifierBSiStateData>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public BSIStateManagerModifierBSIStateManagerStateListener m_myStateListener { set; get; } = new();
 
         public override uint Signature { set; get; } = 0x6cb24f2e;
@@ -41,6 +43,7 @@ namespace HKX2
             base.ReadXml(xd, xe);
             m_iStateVar = xd.ReadInt32(xe, nameof(m_iStateVar));
             m_stateData = xd.ReadClassArray<BSIStateManagerModifierBSiStateData>(xe, nameof(m_stateData));
+            m_myStateListener = xd.ReadClass<BSIStateManagerModifierBSIStateManagerStateListener>(xe, nameof(m_myStateListener));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -48,7 +51,7 @@ namespace HKX2
             base.WriteXml(xs, xe);
             xs.WriteNumber(xe, nameof(m_iStateVar), m_iStateVar);
             xs.WriteClassArray(xe, nameof(m_stateData), m_stateData);
-            xs.WriteSerializeIgnored(xe, nameof(m_myStateListener));
+            xs.WriteClass(xe, nameof(m_myStateListener), m_myStateListener);
         }
 
         public override bool Equals(object? obj)

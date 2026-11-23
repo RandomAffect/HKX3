@@ -34,13 +34,15 @@ namespace HKX2
         public override void ReadXml(XmlDeserializer xd, XElement xe)
         {
             base.ReadXml(xd, xe);
+            xd.ReadEmptyArray(xe, nameof(m_collisionDetails));
+            m_orderDirty = xd.ReadBoolean(xe, nameof(m_orderDirty));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
-            xs.WriteSerializeIgnored(xe, nameof(m_collisionDetails));
-            xs.WriteSerializeIgnored(xe, nameof(m_orderDirty));
+            xs.WriteEmptyArray(xe, nameof(m_collisionDetails));
+            xs.WriteBoolean(xe, nameof(m_orderDirty), m_orderDirty);
         }
 
         public override bool Equals(object? obj)

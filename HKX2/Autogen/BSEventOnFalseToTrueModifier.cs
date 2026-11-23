@@ -21,12 +21,15 @@ namespace HKX2
     {
         public bool m_bEnableEvent1 { set; get; }
         public bool m_bVariableToTest1 { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_EventToSend1 { set; get; } = new();
         public bool m_bEnableEvent2 { set; get; }
         public bool m_bVariableToTest2 { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_EventToSend2 { set; get; } = new();
         public bool m_bEnableEvent3 { set; get; }
         public bool m_bVariableToTest3 { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_EventToSend3 { set; get; } = new();
         private bool m_bSlot1ActivatedLastFrame { set; get; }
         private bool m_bSlot2ActivatedLastFrame { set; get; }
@@ -88,6 +91,9 @@ namespace HKX2
             m_bEnableEvent3 = xd.ReadBoolean(xe, nameof(m_bEnableEvent3));
             m_bVariableToTest3 = xd.ReadBoolean(xe, nameof(m_bVariableToTest3));
             m_EventToSend3 = xd.ReadClass<hkbEventProperty>(xe, nameof(m_EventToSend3));
+            m_bSlot1ActivatedLastFrame = xd.ReadBoolean(xe, nameof(m_bSlot1ActivatedLastFrame));
+            m_bSlot2ActivatedLastFrame = xd.ReadBoolean(xe, nameof(m_bSlot2ActivatedLastFrame));
+            m_bSlot3ActivatedLastFrame = xd.ReadBoolean(xe, nameof(m_bSlot3ActivatedLastFrame));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -102,9 +108,9 @@ namespace HKX2
             xs.WriteBoolean(xe, nameof(m_bEnableEvent3), m_bEnableEvent3);
             xs.WriteBoolean(xe, nameof(m_bVariableToTest3), m_bVariableToTest3);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_EventToSend3), m_EventToSend3);
-            xs.WriteSerializeIgnored(xe, nameof(m_bSlot1ActivatedLastFrame));
-            xs.WriteSerializeIgnored(xe, nameof(m_bSlot2ActivatedLastFrame));
-            xs.WriteSerializeIgnored(xe, nameof(m_bSlot3ActivatedLastFrame));
+            xs.WriteBoolean(xe, nameof(m_bSlot1ActivatedLastFrame), m_bSlot1ActivatedLastFrame);
+            xs.WriteBoolean(xe, nameof(m_bSlot2ActivatedLastFrame), m_bSlot2ActivatedLastFrame);
+            xs.WriteBoolean(xe, nameof(m_bSlot3ActivatedLastFrame), m_bSlot3ActivatedLastFrame);
         }
 
         public override bool Equals(object? obj)

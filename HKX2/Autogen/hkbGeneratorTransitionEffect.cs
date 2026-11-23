@@ -23,6 +23,7 @@ namespace HKX2
     // m_stage m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 141 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbGeneratorTransitionEffect : hkbTransitionEffect, IEquatable<hkbGeneratorTransitionEffect?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbGenerator? m_transitionGenerator { set; get; }
         public float m_blendInDuration { set; get; }
         public float m_blendOutDuration { set; get; }
@@ -95,6 +96,18 @@ namespace HKX2
             m_blendInDuration = xd.ReadSingle(xe, nameof(m_blendInDuration));
             m_blendOutDuration = xd.ReadSingle(xe, nameof(m_blendOutDuration));
             m_syncToGeneratorStartTime = xd.ReadBoolean(xe, nameof(m_syncToGeneratorStartTime));
+            xd.ReadEmptyPointer(xe, nameof(m_fromGenerator));
+            xd.ReadEmptyPointer(xe, nameof(m_toGenerator));
+            m_timeInTransition = xd.ReadSingle(xe, nameof(m_timeInTransition));
+            m_duration = xd.ReadSingle(xe, nameof(m_duration));
+            m_effectiveBlendInDuration = xd.ReadSingle(xe, nameof(m_effectiveBlendInDuration));
+            m_effectiveBlendOutDuration = xd.ReadSingle(xe, nameof(m_effectiveBlendOutDuration));
+            m_toGeneratorState = xd.ReadSByte(xe, nameof(m_toGeneratorState));
+            m_echoTransitionGenerator = xd.ReadBoolean(xe, nameof(m_echoTransitionGenerator));
+            m_echoToGenerator = xd.ReadBoolean(xe, nameof(m_echoToGenerator));
+            m_justActivated = xd.ReadBoolean(xe, nameof(m_justActivated));
+            m_updateActiveNodes = xd.ReadBoolean(xe, nameof(m_updateActiveNodes));
+            m_stage = xd.ReadSByte(xe, nameof(m_stage));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -104,18 +117,18 @@ namespace HKX2
             xs.WriteFloat(xe, nameof(m_blendInDuration), m_blendInDuration);
             xs.WriteFloat(xe, nameof(m_blendOutDuration), m_blendOutDuration);
             xs.WriteBoolean(xe, nameof(m_syncToGeneratorStartTime), m_syncToGeneratorStartTime);
-            xs.WriteSerializeIgnored(xe, nameof(m_fromGenerator));
-            xs.WriteSerializeIgnored(xe, nameof(m_toGenerator));
-            xs.WriteSerializeIgnored(xe, nameof(m_timeInTransition));
-            xs.WriteSerializeIgnored(xe, nameof(m_duration));
-            xs.WriteSerializeIgnored(xe, nameof(m_effectiveBlendInDuration));
-            xs.WriteSerializeIgnored(xe, nameof(m_effectiveBlendOutDuration));
-            xs.WriteSerializeIgnored(xe, nameof(m_toGeneratorState));
-            xs.WriteSerializeIgnored(xe, nameof(m_echoTransitionGenerator));
-            xs.WriteSerializeIgnored(xe, nameof(m_echoToGenerator));
-            xs.WriteSerializeIgnored(xe, nameof(m_justActivated));
-            xs.WriteSerializeIgnored(xe, nameof(m_updateActiveNodes));
-            xs.WriteSerializeIgnored(xe, nameof(m_stage));
+            xs.WriteEmptyPointer(xe, nameof(m_fromGenerator));
+            xs.WriteEmptyPointer(xe, nameof(m_toGenerator));
+            xs.WriteFloat(xe, nameof(m_timeInTransition), m_timeInTransition);
+            xs.WriteFloat(xe, nameof(m_duration), m_duration);
+            xs.WriteFloat(xe, nameof(m_effectiveBlendInDuration), m_effectiveBlendInDuration);
+            xs.WriteFloat(xe, nameof(m_effectiveBlendOutDuration), m_effectiveBlendOutDuration);
+            xs.WriteNumber(xe, nameof(m_toGeneratorState), m_toGeneratorState);
+            xs.WriteBoolean(xe, nameof(m_echoTransitionGenerator), m_echoTransitionGenerator);
+            xs.WriteBoolean(xe, nameof(m_echoToGenerator), m_echoToGenerator);
+            xs.WriteBoolean(xe, nameof(m_justActivated), m_justActivated);
+            xs.WriteBoolean(xe, nameof(m_updateActiveNodes), m_updateActiveNodes);
+            xs.WriteNumber(xe, nameof(m_stage), m_stage);
         }
 
         public override bool Equals(object? obj)

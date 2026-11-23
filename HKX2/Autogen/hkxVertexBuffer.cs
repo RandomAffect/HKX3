@@ -9,7 +9,9 @@ namespace HKX2
     // m_desc m_class: hkxVertexDescription Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 120 flags: FLAGS_NONE enum: 
     public partial class hkxVertexBuffer : hkReferencedObject, IEquatable<hkxVertexBuffer?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkxVertexBufferVertexData m_data { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkxVertexDescription m_desc { set; get; } = new();
 
         public override uint Signature { set; get; } = 0x4ab10615;

@@ -24,12 +24,14 @@ namespace HKX2
         public byte m_type { set; get; }
         public byte m_deactivationIntegrateCounter { set; get; }
         public ushort[] m_deactivationNumInactiveFrames = new ushort[2];
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkMotionState m_motionState { set; get; } = new();
         public Vector4 m_inertiaAndMassInv { set; get; }
         public Vector4 m_linearVelocity { set; get; }
         public Vector4 m_angularVelocity { set; get; }
         public Vector4[] m_deactivationRefPosition = new Vector4[2];
         public uint[] m_deactivationRefOrientation = new uint[2];
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpMaxSizeMotion? m_savedMotion { set; get; }
         public ushort m_savedQualityTypeIndex { set; get; }
         public Half m_gravityFactor { set; get; }

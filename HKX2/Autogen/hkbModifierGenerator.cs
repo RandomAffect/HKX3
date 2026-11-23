@@ -9,7 +9,9 @@ namespace HKX2
     // m_generator m_class: hkbGenerator Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkbModifierGenerator : hkbGenerator, IEquatable<hkbModifierGenerator?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbModifier? m_modifier { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbGenerator? m_generator { set; get; }
 
         public override uint Signature { set; get; } = 0x1f81fae6;

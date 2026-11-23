@@ -16,6 +16,7 @@ namespace HKX2
     // m_isAdditive m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 79 flags: FLAGS_NONE enum: 
     public partial class hkbGeneratorSyncInfo : IHavokObject, IEquatable<hkbGeneratorSyncInfo?>
     {
+        [HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbGeneratorSyncInfoSyncPoint[] m_syncPoints = new hkbGeneratorSyncInfoSyncPoint[8];
         public float m_baseFrequency { set; get; }
         public float m_localTime { set; get; }

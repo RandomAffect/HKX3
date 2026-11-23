@@ -17,6 +17,7 @@ namespace HKX2
     public partial class hkpSimulation : hkReferencedObject, IEquatable<hkpSimulation?>
     {
         public uint m_determinismCheckFrameCounter { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpWorld? m_world { set; get; }
         public byte m_lastProcessingStep { set; get; }
         public float m_currentTime { set; get; }

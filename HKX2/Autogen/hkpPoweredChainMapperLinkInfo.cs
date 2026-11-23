@@ -12,6 +12,7 @@ namespace HKX2
     {
         public int m_firstTargetIdx { set; get; }
         public int m_numTargets { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpConstraintInstance? m_limitConstraint { set; get; }
 
         public virtual uint Signature { set; get; } = 0xcf071a1b;

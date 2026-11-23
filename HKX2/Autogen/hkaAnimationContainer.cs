@@ -14,10 +14,15 @@ namespace HKX2
     // m_skins m_class: hkaMeshBinding Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkaAnimationContainer : hkReferencedObject, IEquatable<hkaAnimationContainer?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkaSkeleton> m_skeletons { set; get; } = Array.Empty<hkaSkeleton>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkaAnimation> m_animations { set; get; } = Array.Empty<hkaAnimation>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkaAnimationBinding> m_bindings { set; get; } = Array.Empty<hkaAnimationBinding>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkaBoneAttachment> m_attachments { set; get; } = Array.Empty<hkaBoneAttachment>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkaMeshBinding> m_skins { set; get; } = Array.Empty<hkaMeshBinding>();
 
         public override uint Signature { set; get; } = 0x8dc20333;

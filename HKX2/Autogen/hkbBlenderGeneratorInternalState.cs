@@ -17,6 +17,7 @@ namespace HKX2
     // m_doSubtractiveBlend m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 61 flags: FLAGS_NONE enum: 
     public partial class hkbBlenderGeneratorInternalState : hkReferencedObject, IEquatable<hkbBlenderGeneratorInternalState?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbBlenderGeneratorChildInternalState> m_childrenInternalStates { set; get; } = Array.Empty<hkbBlenderGeneratorChildInternalState>();
         public IList<short> m_sortedChildren { set; get; } = Array.Empty<short>();
         public float m_endIntervalWeight { set; get; }

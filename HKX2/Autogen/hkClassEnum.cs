@@ -13,6 +13,7 @@ namespace HKX2
     {
         public string m_name { set; get; } = "";
         public object? m_items { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         private hkCustomAttributes? m_attributes { set; get; }
         public uint m_flags { set; get; }
 
@@ -40,6 +41,7 @@ namespace HKX2
         {
             m_name = xd.ReadString(xe, nameof(m_name));
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            xd.ReadEmptyPointer(xe, nameof(m_attributes));
             m_flags = xd.ReadFlag<FlagValues, uint>(xe, nameof(m_flags));
         }
 
@@ -47,7 +49,7 @@ namespace HKX2
         {
             xs.WriteString(xe, nameof(m_name), m_name);
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
-            xs.WriteSerializeIgnored(xe, nameof(m_attributes));
+            xs.WriteEmptyPointer(xe, nameof(m_attributes));
             xs.WriteFlag<FlagValues, uint>(xe, nameof(m_flags), m_flags);
         }
 

@@ -32,13 +32,14 @@ namespace HKX2
         {
             base.ReadXml(xd, xe);
             m_expression = xd.ReadString(xe, nameof(m_expression));
+            xd.ReadEmptyPointer(xe, nameof(m_compiledExpressionSet));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
             xs.WriteString(xe, nameof(m_expression), m_expression);
-            xs.WriteSerializeIgnored(xe, nameof(m_compiledExpressionSet));
+            xs.WriteEmptyPointer(xe, nameof(m_compiledExpressionSet));
         }
 
         public override bool Equals(object? obj)

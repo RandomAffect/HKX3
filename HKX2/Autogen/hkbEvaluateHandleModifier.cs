@@ -20,6 +20,7 @@ namespace HKX2
     // m_smoothlyChangingHandles m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 228 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbEvaluateHandleModifier : hkbModifier, IEquatable<hkbEvaluateHandleModifier?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbHandle? m_handle { set; get; }
         public Vector4 m_handlePositionOut { set; get; }
         public Quaternion m_handleRotationOut { set; get; }
@@ -27,6 +28,7 @@ namespace HKX2
         public float m_extrapolationTimeStep { set; get; }
         public float m_handleChangeSpeed { set; get; }
         public sbyte m_handleChangeMode { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbHandle m_oldHandle { set; get; } = new();
         private Vector4 m_oldHandlePosition { set; get; }
         private Quaternion m_oldHandleRotation { set; get; }
@@ -87,6 +89,11 @@ namespace HKX2
             m_extrapolationTimeStep = xd.ReadSingle(xe, nameof(m_extrapolationTimeStep));
             m_handleChangeSpeed = xd.ReadSingle(xe, nameof(m_handleChangeSpeed));
             m_handleChangeMode = xd.ReadFlag<HandleChangeMode, sbyte>(xe, nameof(m_handleChangeMode));
+            m_oldHandle = xd.ReadClass<hkbHandle>(xe, nameof(m_oldHandle));
+            m_oldHandlePosition = xd.ReadVector4(xe, nameof(m_oldHandlePosition));
+            m_oldHandleRotation = xd.ReadQuaternion(xe, nameof(m_oldHandleRotation));
+            m_timeSinceLastModify = xd.ReadSingle(xe, nameof(m_timeSinceLastModify));
+            m_smoothlyChangingHandles = xd.ReadBoolean(xe, nameof(m_smoothlyChangingHandles));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -99,11 +106,11 @@ namespace HKX2
             xs.WriteFloat(xe, nameof(m_extrapolationTimeStep), m_extrapolationTimeStep);
             xs.WriteFloat(xe, nameof(m_handleChangeSpeed), m_handleChangeSpeed);
             xs.WriteEnum<HandleChangeMode, sbyte>(xe, nameof(m_handleChangeMode), m_handleChangeMode);
-            xs.WriteSerializeIgnored(xe, nameof(m_oldHandle));
-            xs.WriteSerializeIgnored(xe, nameof(m_oldHandlePosition));
-            xs.WriteSerializeIgnored(xe, nameof(m_oldHandleRotation));
-            xs.WriteSerializeIgnored(xe, nameof(m_timeSinceLastModify));
-            xs.WriteSerializeIgnored(xe, nameof(m_smoothlyChangingHandles));
+            xs.WriteClass(xe, nameof(m_oldHandle), m_oldHandle);
+            xs.WriteVector4(xe, nameof(m_oldHandlePosition), m_oldHandlePosition);
+            xs.WriteQuaternion(xe, nameof(m_oldHandleRotation), m_oldHandleRotation);
+            xs.WriteFloat(xe, nameof(m_timeSinceLastModify), m_timeSinceLastModify);
+            xs.WriteBoolean(xe, nameof(m_smoothlyChangingHandles), m_smoothlyChangingHandles);
         }
 
         public override bool Equals(object? obj)

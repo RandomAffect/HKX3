@@ -11,6 +11,7 @@ namespace HKX2
     public partial class hkpTriggerVolumeEventInfo : IHavokObject, IEquatable<hkpTriggerVolumeEventInfo?>
     {
         public ulong m_sortValue { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpRigidBody? m_body { set; get; }
         public int m_operation { set; get; }
 

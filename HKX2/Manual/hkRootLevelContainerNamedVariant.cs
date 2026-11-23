@@ -14,6 +14,7 @@ namespace HKX2
 
         public string m_name { set; get; } = "";
         public string m_className { set; get; } = "";
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkReferencedObject? m_variant { set; get; } = default;
 
         public uint Signature { set; get; } = 0xb103a2cd;

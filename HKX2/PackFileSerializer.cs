@@ -13,16 +13,15 @@ namespace HKX2
         private List<GlobalFixup> _globalFixups = new();
 
         private Dictionary<IHavokObject, uint> _globalLookup = new(ReferenceEqualityComparer.Instance);
+        internal IReadOnlyDictionary<IHavokObject, uint> ObjectOffsets => _globalLookup;
         public HKXHeader _header;
 
         private List<LocalFixup> _localFixups = new();
         private List<Queue<Action>> _localWriteQueues = new();
         private Dictionary<IHavokObject, List<uint>> _pendingGlobals = new(ReferenceEqualityComparer.Instance);
 
-        private HashSet<IHavokObject> _pendingVirtuals = new(ReferenceEqualityComparer.Instance);
-        private List<Queue<IHavokObject>> _serializationQueues = new();
+        private List<Queue<IHavokObject>>? _serializationQueues;
 
-        private HashSet<IHavokObject> _serializedObjects = new(ReferenceEqualityComparer.Instance);
         private List<VirtualFixup> _virtualFixups = new();
         private Dictionary<string, uint> _virtualLookup = new();
 
@@ -38,25 +37,41 @@ namespace HKX2
             _currentLocalWriteQueue--;
         }
 
-        private void PushSerializationQueue()
+        private IEnumerable<IHavokObject> DiscoverObjects(IHavokObject rootObject)
         {
-            _currentSerializationQueue++;
-            if (_currentSerializationQueue == _serializationQueues.Count)
-                _serializationQueues.Add(new Queue<IHavokObject>());
-        }
+            var queues = new List<Queue<IHavokObject>> { new(new[] { rootObject }) };
+            _serializationQueues = queues;
 
-        private void PopSerializationQueue()
-        {
-            _currentSerializationQueue--;
-        }
+            while (queues.Count > 1 || queues[0].Count > 0)
+            {
+                while (queues.Count > 1 && queues[^1].Count == 0)
+                    queues.RemoveAt(queues.Count - 1);
 
+                var queue = queues[^1];
+                if (queue.Count == 0) yield break;
+
+                _currentSerializationQueue = queues.Count - 1;
+                yield return queue.Dequeue();
+            }
+        }
 
         public void Serialize(IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header)
         {
-            _header = header;
+            Serialize(rootObject, bw, header, null);
+        }
+
+        /// \brief Writes standalone definitions in the packfile's current order.
+        public void Serialize(PackFile packFile, BinaryWriterEx bw)
+        {
+            Serialize(packFile.Root, bw, packFile.Header, packFile.SortedObjects.ToArray());
+        }
+
+        private void Serialize(IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header,
+            IEnumerable<IHavokObject>? objectOrder)
+        {
+            _header = header.Copy();
             bw.BigEndian = _header.Endian == 0;
 
-            _header.Write(bw);
             // Initialize bookkeeping structures
             _localFixups = new List<LocalFixup>();
             _globalFixups = new List<GlobalFixup>();
@@ -65,22 +80,20 @@ namespace HKX2
             _globalLookup = new Dictionary<IHavokObject, uint>(ReferenceEqualityComparer.Instance);
             _virtualLookup = new Dictionary<string, uint>();
 
-            _localWriteQueues = new List<Queue<Action>>();
-            _serializationQueues = new List<Queue<IHavokObject>>();
+            _localWriteQueues = new List<Queue<Action>> { new() };
+            _currentLocalWriteQueue = 0;
+            _serializationQueues = null;
             _pendingGlobals = new Dictionary<IHavokObject, List<uint>>(ReferenceEqualityComparer.Instance);
-            _pendingVirtuals = new HashSet<IHavokObject>(ReferenceEqualityComparer.Instance);
-
-            _serializedObjects = new HashSet<IHavokObject>(ReferenceEqualityComparer.Instance);
 
             // Memory stream for writing all the class definitions
-            var classms = new MemoryStream();
+            using var classms = new MemoryStream();
             var classbw = new BinaryWriterEx(
                 _header.Endian == 0, _header.PointerSize == 8, classms);
 
             // Data memory stream for havok objects
             // debugging
             //var datams = new FileStream(".\\dump.hex", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.WriteThrough);
-            var datams = new MemoryStream();
+            using var datams = new MemoryStream();
             var databw = new BinaryWriterEx(
                 _header.Endian == 0, _header.PointerSize == 8, datams);
 
@@ -95,79 +108,30 @@ namespace HKX2
             hkClassEnum.Write(classbw);
             hkClassEnumItem.Write(classbw);
 
-            _serializationQueues.Add(new Queue<IHavokObject>());
-            _serializationQueues[0].Enqueue(rootObject);
-            _localWriteQueues.Add(new Queue<Action>());
-            _pendingVirtuals.Add(rootObject);
-
-            while (_serializationQueues.Count > 1 || _serializationQueues[0].Count > 0)
+            foreach (var obj in objectOrder ?? DiscoverObjects(rootObject))
             {
-                var sq = _serializationQueues.Last();
+                var objectOffset = (uint)databw.Position;
+                if (!_globalLookup.TryAdd(obj, objectOffset)) continue;
 
-                while (sq != null && sq.Count == 0 && _serializationQueues.Count > 1)
+                var className = obj.GetType().Name;
+                if (!_virtualLookup.TryGetValue(className, out uint classOffset))
                 {
-                    _serializationQueues.RemoveAt(_serializationQueues.Count - 1);
-                    sq = _serializationQueues.Last();
-                }
-
-                if (sq.Count == 0) continue;
-
-                var obj = sq.Dequeue();
-                _currentSerializationQueue = _serializationQueues.Count - 1;
-
-                if (_serializedObjects.Contains(obj)) continue;
-
-                // See if we need to add virtual bookkeeping
-                if (_pendingVirtuals.Contains(obj))
-                {
-                    _pendingVirtuals.Remove(obj);
-                    var classname = obj.GetType().Name;
-                    if (!_virtualLookup.ContainsKey(classname))
+                    var classEntry = new HKXClassName
                     {
-                        // Need to create a new class name entry and record the position
-                        var cname = new HKXClassName
-                        {
-                            ClassName = classname,
-                            Signature = obj.Signature
-                        };
-                        var offset = (uint)classbw.Position;
-                        cname.Write(classbw);
-                        _virtualLookup.Add(classname, offset + 5);
-                    }
-
-                    // Create a new Virtual fixup for this object
-                    var vfu = new VirtualFixup
-                    {
-                        Src = (uint)databw.Position,
-                        DstSectionIndex = 0,
-                        Dst = _virtualLookup[classname]
+                        ClassName = className,
+                        Signature = obj.Signature
                     };
-                    _virtualFixups.Add(vfu);
-
-                    // See if we have any pending global references to this object
-                    if (_pendingGlobals.ContainsKey(obj))
-                    {
-                        // If so, create all the needed global fixups
-                        foreach (var src in _pendingGlobals[obj])
-                        {
-                            var gfu = new GlobalFixup
-                            {
-                                Src = src,
-                                DstSectionIndex = 2,
-                                Dst = (uint)databw.Position
-                            };
-                            _globalFixups.Add(gfu);
-                        }
-
-                        _pendingGlobals.Remove(obj);
-                    }
-
-                    // Add global lookup
-                    _globalLookup.Add(obj, (uint)databw.Position);
+                    classOffset = (uint)classbw.Position + 5;
+                    classEntry.Write(classbw);
+                    _virtualLookup.Add(className, classOffset);
                 }
+                _virtualFixups.Add(new VirtualFixup { Src = objectOffset, DstSectionIndex = 0, Dst = classOffset });
+
+                if (_pendingGlobals.Remove(obj, out var pointerOffsets))
+                    foreach (uint sourceOffset in pointerOffsets)
+                        _globalFixups.Add(new GlobalFixup { Src = sourceOffset, DstSectionIndex = 2, Dst = objectOffset });
 
                 obj.Write(this, databw);
-                _serializedObjects.Add(obj);
                 databw.Pad(16);
 
                 // Write local data (such as array contents and strings)
@@ -198,6 +162,12 @@ namespace HKX2
                 databw.Pad(16);
             }
 
+            if (_pendingGlobals.Count != 0)
+            {
+                var target = _pendingGlobals.Keys.First();
+                throw new InvalidDataException($"The packfile order is missing a standalone definition for '{target.GetType().Name}'.");
+            }
+
             var classNames = new HKXSection()
             {
                 SectionID = 0,
@@ -224,6 +194,12 @@ namespace HKX2
                 ContentsVersionString = _header.ContentsVersionString
             };
 
+            _header.ContentsSectionIndex = data.SectionID;
+            _header.ContentsSectionOffset = checked((int)_globalLookup[rootObject]);
+            _header.ContentsClassNameSectionIndex = classNames.SectionID;
+            _header.ContentsClassNameSectionOffset = checked((int)_virtualLookup[rootObject.GetType().Name]);
+
+            _header.Write(bw);
             classNames.WriteHeader(bw);
             types.WriteHeader(bw);
             data.WriteHeader(bw);
@@ -294,25 +270,27 @@ namespace HKX2
 
             if (d == null) return;
 
-            // If we're referencing an already serialized object, add a global ref
-            if (_globalLookup.ContainsKey(d))
+            if (_globalLookup.TryGetValue(d, out uint targetOffset))
             {
-                var gfu = new GlobalFixup { Src = pos, DstSectionIndex = 2, Dst = _globalLookup[d] };
-                _globalFixups.Add(gfu);
+                _globalFixups.Add(new GlobalFixup { Src = pos, DstSectionIndex = 2, Dst = targetOffset });
                 return;
             }
-            // Otherwise need to add a pending reference and mark the object for serialization
 
-            if (!_pendingGlobals.ContainsKey(d))
+            if (!_pendingGlobals.TryGetValue(d, out var pointerOffsets))
             {
-                _pendingGlobals.Add(d, new List<uint>());
-                PushSerializationQueue();
-                _serializationQueues[_currentSerializationQueue].Enqueue(d);
-                PopSerializationQueue();
-                _pendingVirtuals.Add(d);
+                pointerOffsets = new List<uint>();
+                _pendingGlobals.Add(d, pointerOffsets);
+                // Only the root-only overload discovers definitions from pointer writes.
+                if (_serializationQueues is { } queues)
+                {
+                    int nextLevel = _currentSerializationQueue + 1;
+                    if (nextLevel == queues.Count)
+                        queues.Add(new Queue<IHavokObject>());
+                    queues[nextLevel].Enqueue(d);
+                }
             }
 
-            _pendingGlobals[d].Add(pos);
+            pointerOffsets.Add(pos);
         }
 
         public void WriteClassPointerArray<T>(BinaryWriterEx bw, IList<T> d) where T : IHavokObject
@@ -529,25 +507,7 @@ namespace HKX2
             WriteArrayBase(bw, d, e => WriteMatrix4(bw, e));
         }
 
-        public void WriteTransform(BinaryWriterEx bw, Matrix4x4 d)
-        {
-            bw.WriteSingle(d.M11);
-            bw.WriteSingle(d.M12);
-            bw.WriteSingle(d.M13);
-            bw.WriteSingle(0.0f); //bw.WriteSingle(d.M14);
-            bw.WriteSingle(d.M21);
-            bw.WriteSingle(d.M22);
-            bw.WriteSingle(d.M23);
-            bw.WriteSingle(0.0f); //bw.WriteSingle(d.M24);
-            bw.WriteSingle(d.M31);
-            bw.WriteSingle(d.M32);
-            bw.WriteSingle(d.M33);
-            bw.WriteSingle(0.0f); //bw.WriteSingle(d.M34);
-            bw.WriteSingle(d.M41);
-            bw.WriteSingle(d.M42);
-            bw.WriteSingle(d.M43);
-            bw.WriteSingle(1.0f); //bw.WriteSingle(d.M44);
-        }
+        public void WriteTransform(BinaryWriterEx bw, Matrix4x4 d) => WriteMatrix4(bw, d);
 
         public void WriteTransformArray(BinaryWriterEx bw, IList<Matrix4x4> d)
         {

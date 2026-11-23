@@ -24,12 +24,12 @@ namespace HKX2
 
         public virtual void ReadXml(XmlDeserializer xd, XElement xe)
         {
-
+            m_id = xd.ReadUInt32(xe, nameof(m_id));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
         {
-            xs.WriteSerializeIgnored(xe, nameof(m_id));
+            xs.WriteNumber(xe, nameof(m_id), m_id);
         }
 
         public override bool Equals(object? obj)

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Numerics;
 
 namespace HKX2
@@ -8,44 +9,49 @@ namespace HKX2
     {
         public static TValue ToEnumValue<TEnum, TValue>(this TEnum enumType) where TEnum : Enum where TValue : IBinaryInteger<TValue>
         {
-            return (TValue)(IConvertible)enumType;
+            // Havok can store enum members in a narrower field than the backing enum type.
+            return enumType.GetTypeCode() is TypeCode.SByte or TypeCode.Int16 or TypeCode.Int32 or TypeCode.Int64
+                ? TValue.CreateTruncating(Convert.ToInt64(enumType, CultureInfo.InvariantCulture))
+                : TValue.CreateTruncating(Convert.ToUInt64(enumType, CultureInfo.InvariantCulture));
         }
+
         public static TValue ToEnumValue<TEnum, TValue>(this string value) where TEnum : Enum where TValue : IBinaryInteger<TValue>
         {
-            if (Enum.TryParse(typeof(TEnum), value, out var val))
+            string token = value.Trim();
+            if (token.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
             {
-                return (TValue)val;
+                if (TValue.TryParse(token.AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var hexadecimal))
+                    return hexadecimal;
+            }
+            else
+            {
+                if (TValue.TryParse(token, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
+                    return number;
+
+                if (Enum.TryParse(typeof(TEnum), token, out var parsed))
+                {
+                    bool numeric = char.IsAsciiDigit(token[0]) || token[0] is '+' or '-';
+                    // Keep legacy decimal spellings of defined aliases, such as VariableType's all-bits-set value.
+                    if (!numeric || Enum.IsDefined(typeof(TEnum), parsed))
+                        return ((TEnum)parsed).ToEnumValue<TEnum, TValue>();
+                }
             }
 
-            // failed return convert to number
-            if (TValue.TryParse(value, null, out var retVal))
-            {
-                return retVal;
-            }
-
-            // check is Hex format
-            if (value.StartsWith("0x"))
-            {
-                value = value[2..];
-                TValue.TryParse(value, System.Globalization.NumberStyles.HexNumber, null, out var hexVal);
-                if (hexVal != null)
-                    return hexVal;
-            }
-            throw new KeyNotFoundException($"{typeof(TEnum)} Enum dose not contain {value} Value");
+            throw new KeyNotFoundException($"'{value}' is not a valid {typeof(TEnum).Name} value for {typeof(TValue).Name}.");
         }
 
         public static TEnum ToEnum<TEnum, TValue>(this TValue value) where TEnum : Enum where TValue : IBinaryInteger<TValue>
         {
-            return (TEnum)(IConvertible)value;
+            return (TEnum)Enum.ToObject(typeof(TEnum), ulong.CreateTruncating(value));
         }
 
         public static string ToEnumName<TEnum, TValue>(this TValue value) where TEnum : Enum where TValue : IBinaryInteger<TValue>
         {
-            var ret = Enum.GetName(typeof(TEnum), value);
-            if (ret is not null)
-                return ret;
+            var enumValue = value.ToEnum<TEnum, TValue>();
+            if (enumValue.ToEnumValue<TEnum, TValue>() == value && Enum.GetName(typeof(TEnum), enumValue) is string name)
+                return name;
 
-            return value.ToString() ?? "";
+            return value.ToString(null, CultureInfo.InvariantCulture);
         }
 
         public static string ToFlagString<TEnum, TValue>(this TValue value) where TEnum : Enum where TValue : IBinaryInteger<TValue>
@@ -54,22 +60,20 @@ namespace HKX2
             var enums = (TEnum[])Enum.GetValues(typeof(TEnum));
             for (var i = enums.Length - 1; i >= 0; i--)
             {
-                if (enums[i].ToEnumValue<TEnum, TValue>() == TValue.Zero)
-                    break;
-
-                if ((enums[i].ToEnumValue<TEnum, TValue>() & value) != enums[i].ToEnumValue<TEnum, TValue>())
+                TValue flag = enums[i].ToEnumValue<TEnum, TValue>();
+                if (flag == TValue.Zero || (flag & value) != flag)
                     continue;
 
                 result.Add(enums[i].ToString());
-                value &= ~enums[i].ToEnumValue<TEnum, TValue>();
+                value &= ~flag;
                 if (value == TValue.Zero)
                 {
                     break;
                 }
             }
-            if (value > TValue.Zero)
-                result.Add(value.ToString()!);
-            else if (value == TValue.Zero && result.Count == 0)
+            if (value != TValue.Zero)
+                result.Add(value.ToString(null, CultureInfo.InvariantCulture));
+            else if (result.Count == 0)
                 result.Add(value.ToEnumName<TEnum, TValue>());
 
             return string.Join("|", result);

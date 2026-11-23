@@ -16,6 +16,7 @@ namespace HKX2
         public Vector4 m_targetPosition { set; get; }
         public float m_radius { set; get; }
         public Vector4 m_movementDirection { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_triggerEvent { set; get; } = new();
         private bool m_targetPassed { set; get; }
 
@@ -52,6 +53,7 @@ namespace HKX2
             m_radius = xd.ReadSingle(xe, nameof(m_radius));
             m_movementDirection = xd.ReadVector4(xe, nameof(m_movementDirection));
             m_triggerEvent = xd.ReadClass<hkbEventProperty>(xe, nameof(m_triggerEvent));
+            m_targetPassed = xd.ReadBoolean(xe, nameof(m_targetPassed));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -61,7 +63,7 @@ namespace HKX2
             xs.WriteFloat(xe, nameof(m_radius), m_radius);
             xs.WriteVector4(xe, nameof(m_movementDirection), m_movementDirection);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_triggerEvent), m_triggerEvent);
-            xs.WriteSerializeIgnored(xe, nameof(m_targetPassed));
+            xs.WriteBoolean(xe, nameof(m_targetPassed), m_targetPassed);
         }
 
         public override bool Equals(object? obj)

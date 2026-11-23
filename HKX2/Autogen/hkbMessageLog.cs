@@ -30,13 +30,14 @@ namespace HKX2
 
         public virtual void ReadXml(XmlDeserializer xd, XElement xe)
         {
-
+            xd.ReadEmptyPointer(xe, nameof(m_messages));
+            m_maxMessages = xd.ReadInt32(xe, nameof(m_maxMessages));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
         {
-            xs.WriteSerializeIgnored(xe, nameof(m_messages));
-            xs.WriteSerializeIgnored(xe, nameof(m_maxMessages));
+            xs.WriteEmptyPointer(xe, nameof(m_messages));
+            xs.WriteNumber(xe, nameof(m_maxMessages), m_maxMessages);
         }
 
         public override bool Equals(object? obj)

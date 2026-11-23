@@ -12,6 +12,7 @@ namespace HKX2
     // m_buildType m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 48 flags: FLAGS_NONE enum: BuildType
     public partial class hkpMoppCode : hkReferencedObject, IEquatable<hkpMoppCode?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpMoppCodeCodeInfo m_info { set; get; } = new();
         public IList<byte> m_data { set; get; } = Array.Empty<byte>();
         public sbyte m_buildType { set; get; }

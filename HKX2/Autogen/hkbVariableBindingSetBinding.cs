@@ -67,24 +67,31 @@ namespace HKX2
         public virtual void ReadXml(XmlDeserializer xd, XElement xe)
         {
             m_memberPath = xd.ReadString(xe, nameof(m_memberPath));
+            xd.ReadEmptyPointer(xe, nameof(m_memberClass));
+            m_offsetInObjectPlusOne = xd.ReadInt32(xe, nameof(m_offsetInObjectPlusOne));
+            m_offsetInArrayPlusOne = xd.ReadInt32(xe, nameof(m_offsetInArrayPlusOne));
+            m_rootVariableIndex = xd.ReadInt32(xe, nameof(m_rootVariableIndex));
             m_variableIndex = xd.ReadInt32(xe, nameof(m_variableIndex));
             m_bitIndex = xd.ReadSByte(xe, nameof(m_bitIndex));
             m_bindingType = xd.ReadFlag<BindingType, sbyte>(xe, nameof(m_bindingType));
+            m_memberType = xd.ReadByte(xe, nameof(m_memberType));
+            m_variableType = xd.ReadSByte(xe, nameof(m_variableType));
+            m_flags = xd.ReadSByte(xe, nameof(m_flags));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_memberPath), m_memberPath);
-            xs.WriteSerializeIgnored(xe, nameof(m_memberClass));
-            xs.WriteSerializeIgnored(xe, nameof(m_offsetInObjectPlusOne));
-            xs.WriteSerializeIgnored(xe, nameof(m_offsetInArrayPlusOne));
-            xs.WriteSerializeIgnored(xe, nameof(m_rootVariableIndex));
+            xs.WriteEmptyPointer(xe, nameof(m_memberClass));
+            xs.WriteNumber(xe, nameof(m_offsetInObjectPlusOne), m_offsetInObjectPlusOne);
+            xs.WriteNumber(xe, nameof(m_offsetInArrayPlusOne), m_offsetInArrayPlusOne);
+            xs.WriteNumber(xe, nameof(m_rootVariableIndex), m_rootVariableIndex);
             xs.WriteNumber(xe, nameof(m_variableIndex), m_variableIndex);
             xs.WriteNumber(xe, nameof(m_bitIndex), m_bitIndex);
             xs.WriteEnum<BindingType, sbyte>(xe, nameof(m_bindingType), m_bindingType);
-            xs.WriteSerializeIgnored(xe, nameof(m_memberType));
-            xs.WriteSerializeIgnored(xe, nameof(m_variableType));
-            xs.WriteSerializeIgnored(xe, nameof(m_flags));
+            xs.WriteNumber(xe, nameof(m_memberType), m_memberType);
+            xs.WriteNumber(xe, nameof(m_variableType), m_variableType);
+            xs.WriteNumber(xe, nameof(m_flags), m_flags);
         }
 
         public override bool Equals(object? obj)

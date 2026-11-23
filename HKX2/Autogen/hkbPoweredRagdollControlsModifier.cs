@@ -11,9 +11,13 @@ namespace HKX2
     // m_boneWeights m_class: hkbBoneWeightArray Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 128 flags: FLAGS_NONE enum: 
     public partial class hkbPoweredRagdollControlsModifier : hkbModifier, IEquatable<hkbPoweredRagdollControlsModifier?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbPoweredRagdollControlData m_controlData { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbBoneIndexArray? m_bones { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbWorldFromModelModeData m_worldFromModelModeData { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbBoneWeightArray? m_boneWeights { set; get; }
 
         public override uint Signature { set; get; } = 0x7cb54065;

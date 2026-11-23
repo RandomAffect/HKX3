@@ -44,6 +44,7 @@ namespace HKX2
             m_activateEventId = xd.ReadInt32(xe, nameof(m_activateEventId));
             m_deactivateEventId = xd.ReadInt32(xe, nameof(m_deactivateEventId));
             m_activeByDefault = xd.ReadBoolean(xe, nameof(m_activeByDefault));
+            m_isActive = xd.ReadBoolean(xe, nameof(m_isActive));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -52,7 +53,7 @@ namespace HKX2
             xs.WriteNumber(xe, nameof(m_activateEventId), m_activateEventId);
             xs.WriteNumber(xe, nameof(m_deactivateEventId), m_deactivateEventId);
             xs.WriteBoolean(xe, nameof(m_activeByDefault), m_activeByDefault);
-            xs.WriteSerializeIgnored(xe, nameof(m_isActive));
+            xs.WriteBoolean(xe, nameof(m_isActive), m_isActive);
         }
 
         public override bool Equals(object? obj)

@@ -32,6 +32,7 @@ namespace HKX2
         public IList<ulong> m_deformableSkinIds { set; get; } = Array.Empty<ulong>();
         public IList<ulong> m_rigidSkinIds { set; get; } = Array.Empty<ulong>();
         public IList<short> m_externalEventIds { set; get; } = Array.Empty<short>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkbAuxiliaryNodeInfo> m_auxiliaryInfo { set; get; } = Array.Empty<hkbAuxiliaryNodeInfo>();
         public IList<short> m_activeEventIds { set; get; } = Array.Empty<short>();
         public IList<short> m_activeVariableIds { set; get; } = Array.Empty<short>();
@@ -39,11 +40,14 @@ namespace HKX2
         public string m_instanceName { set; get; } = "";
         public string m_templateName { set; get; } = "";
         public string m_fullPathToProject { set; get; } = "";
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbBehaviorGraphData? m_behaviorData { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbBehaviorGraphInternalState? m_behaviorInternalState { set; get; }
         private object? m_nodeIdToInternalStateMap { set; get; }
         public bool m_visible { set; get; }
         public float m_elapsedSimulationTime { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkaSkeleton? m_skeleton { set; get; }
         public Matrix4x4 m_worldFromModel { set; get; }
         public IList<Matrix4x4> m_poseModelSpace { set; get; } = Array.Empty<Matrix4x4>();
@@ -118,6 +122,7 @@ namespace HKX2
             m_fullPathToProject = xd.ReadString(xe, nameof(m_fullPathToProject));
             m_behaviorData = xd.ReadClassPointer<hkbBehaviorGraphData>(xe, nameof(m_behaviorData));
             m_behaviorInternalState = xd.ReadClassPointer<hkbBehaviorGraphInternalState>(xe, nameof(m_behaviorInternalState));
+            xd.ReadEmptyPointer(xe, nameof(m_nodeIdToInternalStateMap));
             m_visible = xd.ReadBoolean(xe, nameof(m_visible));
             m_elapsedSimulationTime = xd.ReadSingle(xe, nameof(m_elapsedSimulationTime));
             m_skeleton = xd.ReadClassPointer<hkaSkeleton>(xe, nameof(m_skeleton));
@@ -141,7 +146,7 @@ namespace HKX2
             xs.WriteString(xe, nameof(m_fullPathToProject), m_fullPathToProject);
             xs.WriteClassPointer(xe, nameof(m_behaviorData), m_behaviorData);
             xs.WriteClassPointer(xe, nameof(m_behaviorInternalState), m_behaviorInternalState);
-            xs.WriteSerializeIgnored(xe, nameof(m_nodeIdToInternalStateMap));
+            xs.WriteEmptyPointer(xe, nameof(m_nodeIdToInternalStateMap));
             xs.WriteBoolean(xe, nameof(m_visible), m_visible);
             xs.WriteFloat(xe, nameof(m_elapsedSimulationTime), m_elapsedSimulationTime);
             xs.WriteClassPointer(xe, nameof(m_skeleton), m_skeleton);

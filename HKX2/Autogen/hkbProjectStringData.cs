@@ -69,6 +69,7 @@ namespace HKX2
             m_behaviorPath = xd.ReadString(xe, nameof(m_behaviorPath));
             m_characterPath = xd.ReadString(xe, nameof(m_characterPath));
             m_fullPathToSource = xd.ReadString(xe, nameof(m_fullPathToSource));
+            m_rootPath = xd.ReadString(xe, nameof(m_rootPath)) ?? string.Empty;
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -82,7 +83,7 @@ namespace HKX2
             xs.WriteString(xe, nameof(m_behaviorPath), m_behaviorPath);
             xs.WriteString(xe, nameof(m_characterPath), m_characterPath);
             xs.WriteString(xe, nameof(m_fullPathToSource), m_fullPathToSource);
-            xs.WriteSerializeIgnored(xe, nameof(m_rootPath));
+            xs.WriteString(xe, nameof(m_rootPath), m_rootPath);
         }
 
         public override bool Equals(object? obj)

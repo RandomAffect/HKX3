@@ -10,6 +10,7 @@ namespace HKX2
     // m_modifiers m_class: hkbModifier Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkbModifierList : hkbModifier, IEquatable<hkbModifierList?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkbModifier> m_modifiers { set; get; } = Array.Empty<hkbModifier>();
 
         public override uint Signature { set; get; } = 0xa4180ca1;

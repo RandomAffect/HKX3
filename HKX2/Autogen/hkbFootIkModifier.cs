@@ -32,7 +32,9 @@ namespace HKX2
     // m_timeStep m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 240 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbFootIkModifier : hkbModifier, IEquatable<hkbFootIkModifier?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbFootIkGains m_gains { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbFootIkModifierLeg> m_legs { set; get; } = Array.Empty<hkbFootIkModifierLeg>();
         public float m_raycastDistanceUp { set; get; }
         public float m_raycastDistanceDown { set; get; }
@@ -49,6 +51,7 @@ namespace HKX2
         public bool m_lockFeetWhenPlanted { set; get; }
         public bool m_useCharacterUpVector { set; get; }
         public sbyte m_alignMode { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbFootIkModifierInternalLegData> m_internalLegData { set; get; } = Array.Empty<hkbFootIkModifierInternalLegData>();
         private float m_prevIsFootIkEnabled { set; get; }
         private bool m_isSetUp { set; get; }
@@ -135,6 +138,11 @@ namespace HKX2
             m_lockFeetWhenPlanted = xd.ReadBoolean(xe, nameof(m_lockFeetWhenPlanted));
             m_useCharacterUpVector = xd.ReadBoolean(xe, nameof(m_useCharacterUpVector));
             m_alignMode = xd.ReadFlag<AlignMode, sbyte>(xe, nameof(m_alignMode));
+            m_internalLegData = xd.ReadClassArray<hkbFootIkModifierInternalLegData>(xe, nameof(m_internalLegData));
+            m_prevIsFootIkEnabled = xd.ReadSingle(xe, nameof(m_prevIsFootIkEnabled));
+            m_isSetUp = xd.ReadBoolean(xe, nameof(m_isSetUp));
+            m_isGroundPositionValid = xd.ReadBoolean(xe, nameof(m_isGroundPositionValid));
+            m_timeStep = xd.ReadSingle(xe, nameof(m_timeStep));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -157,11 +165,11 @@ namespace HKX2
             xs.WriteBoolean(xe, nameof(m_lockFeetWhenPlanted), m_lockFeetWhenPlanted);
             xs.WriteBoolean(xe, nameof(m_useCharacterUpVector), m_useCharacterUpVector);
             xs.WriteEnum<AlignMode, sbyte>(xe, nameof(m_alignMode), m_alignMode);
-            xs.WriteSerializeIgnored(xe, nameof(m_internalLegData));
-            xs.WriteSerializeIgnored(xe, nameof(m_prevIsFootIkEnabled));
-            xs.WriteSerializeIgnored(xe, nameof(m_isSetUp));
-            xs.WriteSerializeIgnored(xe, nameof(m_isGroundPositionValid));
-            xs.WriteSerializeIgnored(xe, nameof(m_timeStep));
+            xs.WriteClassArray(xe, nameof(m_internalLegData), m_internalLegData);
+            xs.WriteFloat(xe, nameof(m_prevIsFootIkEnabled), m_prevIsFootIkEnabled);
+            xs.WriteBoolean(xe, nameof(m_isSetUp), m_isSetUp);
+            xs.WriteBoolean(xe, nameof(m_isGroundPositionValid), m_isGroundPositionValid);
+            xs.WriteFloat(xe, nameof(m_timeStep), m_timeStep);
         }
 
         public override bool Equals(object? obj)

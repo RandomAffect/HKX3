@@ -10,6 +10,7 @@ namespace HKX2
     // m_shaders m_class: hkxMaterialShader Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkxMaterialShaderSet : hkReferencedObject, IEquatable<hkxMaterialShaderSet?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkxMaterialShader> m_shaders { set; get; } = Array.Empty<hkxMaterialShader>();
 
         public override uint Signature { set; get; } = 0x154650f3;

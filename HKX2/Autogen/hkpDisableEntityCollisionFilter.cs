@@ -10,6 +10,7 @@ namespace HKX2
     // m_disabledEntities m_class: hkpEntity Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkpDisableEntityCollisionFilter : hkpCollisionFilter, IEquatable<hkpDisableEntityCollisionFilter?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkpEntity> m_disabledEntities { set; get; } = Array.Empty<hkpEntity>();
 
         public override uint Signature { set; get; } = 0xfac3351c;

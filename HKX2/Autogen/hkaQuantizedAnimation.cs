@@ -41,6 +41,7 @@ namespace HKX2
             base.ReadXml(xd, xe);
             m_data = xd.ReadByteArray(xe, nameof(m_data));
             m_endian = xd.ReadUInt32(xe, nameof(m_endian));
+            xd.ReadEmptyPointer(xe, nameof(m_skeleton));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -48,7 +49,7 @@ namespace HKX2
             base.WriteXml(xs, xe);
             xs.WriteNumberArray(xe, nameof(m_data), m_data);
             xs.WriteNumber(xe, nameof(m_endian), m_endian);
-            xs.WriteSerializeIgnored(xe, nameof(m_skeleton));
+            xs.WriteEmptyPointer(xe, nameof(m_skeleton));
         }
 
         public override bool Equals(object? obj)

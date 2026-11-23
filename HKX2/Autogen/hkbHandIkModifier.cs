@@ -12,6 +12,7 @@ namespace HKX2
     // m_internalHandData m_class:  Type.TYPE_ARRAY Type.TYPE_VOID arrSize: 0 offset: 104 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbHandIkModifier : hkbModifier, IEquatable<hkbHandIkModifier?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbHandIkModifierHand> m_hands { set; get; } = Array.Empty<hkbHandIkModifierHand>();
         public sbyte m_fadeInOutCurve { set; get; }
         public IList<object> m_internalHandData { set; get; } = Array.Empty<object>();
@@ -41,6 +42,7 @@ namespace HKX2
             base.ReadXml(xd, xe);
             m_hands = xd.ReadClassArray<hkbHandIkModifierHand>(xe, nameof(m_hands));
             m_fadeInOutCurve = xd.ReadFlag<BlendCurve, sbyte>(xe, nameof(m_fadeInOutCurve));
+            xd.ReadEmptyArray(xe, nameof(m_internalHandData));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -48,7 +50,7 @@ namespace HKX2
             base.WriteXml(xs, xe);
             xs.WriteClassArray(xe, nameof(m_hands), m_hands);
             xs.WriteEnum<BlendCurve, sbyte>(xe, nameof(m_fadeInOutCurve), m_fadeInOutCurve);
-            xs.WriteSerializeIgnored(xe, nameof(m_internalHandData));
+            xs.WriteEmptyArray(xe, nameof(m_internalHandData));
         }
 
         public override bool Equals(object? obj)

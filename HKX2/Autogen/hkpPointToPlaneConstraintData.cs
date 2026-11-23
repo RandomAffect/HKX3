@@ -8,6 +8,7 @@ namespace HKX2
     // m_atoms m_class: hkpPointToPlaneConstraintDataAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: ALIGN_16|FLAGS_NONE enum: 
     public partial class hkpPointToPlaneConstraintData : hkpConstraintData, IEquatable<hkpPointToPlaneConstraintData?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpPointToPlaneConstraintDataAtoms m_atoms { set; get; } = new();
 
         public override uint Signature { set; get; } = 0x65c56e17;

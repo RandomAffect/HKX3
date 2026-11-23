@@ -13,8 +13,11 @@ namespace HKX2
     // m_sequenceNumber m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkpTriggerVolume : hkReferencedObject, IEquatable<hkpTriggerVolume?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkpRigidBody> m_overlappingBodies { set; get; } = Array.Empty<hkpRigidBody>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkpTriggerVolumeEventInfo> m_eventQueue { set; get; } = Array.Empty<hkpTriggerVolumeEventInfo>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpRigidBody? m_triggerBody { set; get; }
         public uint m_sequenceNumber { set; get; }
 

@@ -21,6 +21,11 @@ namespace HKX2.Utils
 
             FieldBuilder fbIsDummy = tb.DefineField("m_IsDummy", typeof(bool), FieldAttributes.Public);
             FieldBuilder fbValue = tb.DefineField("m_ConflictValue", typeof(IHavokObject), FieldAttributes.Public);
+            var memberAttribute = typeof(HkxBinaryMemberAttribute);
+            var constructor = memberAttribute.GetConstructor(new[] { typeof(HkxBinaryMemberKind) })!;
+            var replacesBaseFields = memberAttribute.GetProperty(nameof(HkxBinaryMemberAttribute.ReplacesBaseFields))!;
+            fbValue.SetCustomAttribute(new CustomAttributeBuilder(constructor, new object[] { HkxBinaryMemberKind.Inline },
+                new[] { replacesBaseFields }, new object[] { true }));
 
             // proxy methods
             var targetReadHkx = targetType.GetMethod("Read");

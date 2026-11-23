@@ -14,6 +14,7 @@ namespace HKX2
     {
         public float m_inputValue { set; get; }
         public float m_lowerBound { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbEventRangeDataArray? m_eventRanges { set; get; }
         public IList<object> m_wasActiveInPreviousFrame { set; get; } = Array.Empty<object>();
 
@@ -43,6 +44,7 @@ namespace HKX2
             m_inputValue = xd.ReadSingle(xe, nameof(m_inputValue));
             m_lowerBound = xd.ReadSingle(xe, nameof(m_lowerBound));
             m_eventRanges = xd.ReadClassPointer<hkbEventRangeDataArray>(xe, nameof(m_eventRanges));
+            xd.ReadEmptyArray(xe, nameof(m_wasActiveInPreviousFrame));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -51,7 +53,7 @@ namespace HKX2
             xs.WriteFloat(xe, nameof(m_inputValue), m_inputValue);
             xs.WriteFloat(xe, nameof(m_lowerBound), m_lowerBound);
             xs.WriteClassPointer(xe, nameof(m_eventRanges), m_eventRanges);
-            xs.WriteSerializeIgnored(xe, nameof(m_wasActiveInPreviousFrame));
+            xs.WriteEmptyArray(xe, nameof(m_wasActiveInPreviousFrame));
         }
 
         public override bool Equals(object? obj)

@@ -18,9 +18,12 @@ namespace HKX2
     {
         private object? m_world { set; get; }
         public ulong m_userData { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpLinkedCollidable m_collidable { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkMultiThreadCheck m_multiThreadCheck { set; get; } = new();
         public string m_name { set; get; } = "";
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkpProperty> m_properties { set; get; } = Array.Empty<hkpProperty>();
         private object? m_treeData { set; get; }
 
@@ -55,23 +58,25 @@ namespace HKX2
         public override void ReadXml(XmlDeserializer xd, XElement xe)
         {
             base.ReadXml(xd, xe);
+            xd.ReadEmptyPointer(xe, nameof(m_world));
             m_userData = xd.ReadUInt64(xe, nameof(m_userData));
             m_collidable = xd.ReadClass<hkpLinkedCollidable>(xe, nameof(m_collidable));
             m_multiThreadCheck = xd.ReadClass<hkMultiThreadCheck>(xe, nameof(m_multiThreadCheck));
             m_name = xd.ReadString(xe, nameof(m_name));
             m_properties = xd.ReadClassArray<hkpProperty>(xe, nameof(m_properties));
+            xd.ReadEmptyPointer(xe, nameof(m_treeData));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
-            xs.WriteSerializeIgnored(xe, nameof(m_world));
+            xs.WriteEmptyPointer(xe, nameof(m_world));
             xs.WriteNumber(xe, nameof(m_userData), m_userData);
             xs.WriteClass<hkpLinkedCollidable>(xe, nameof(m_collidable), m_collidable);
             xs.WriteClass<hkMultiThreadCheck>(xe, nameof(m_multiThreadCheck), m_multiThreadCheck);
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteClassArray(xe, nameof(m_properties), m_properties);
-            xs.WriteSerializeIgnored(xe, nameof(m_treeData));
+            xs.WriteEmptyPointer(xe, nameof(m_treeData));
         }
 
         public override bool Equals(object? obj)

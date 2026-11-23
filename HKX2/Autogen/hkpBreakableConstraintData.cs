@@ -14,7 +14,9 @@ namespace HKX2
     // m_revertBackVelocityOnBreak m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 65 flags: FLAGS_NONE enum: 
     public partial class hkpBreakableConstraintData : hkpConstraintData, IEquatable<hkpBreakableConstraintData?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpBridgeAtoms m_atoms { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpConstraintData? m_constraintData { set; get; }
         public ushort m_childRuntimeSize { set; get; }
         public ushort m_childNumSolverResults { set; get; }

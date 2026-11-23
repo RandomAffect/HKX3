@@ -15,6 +15,7 @@ namespace HKX2
     public partial class hkaAnimationBinding : hkReferencedObject, IEquatable<hkaAnimationBinding?>
     {
         public string m_originalSkeletonName { set; get; } = "";
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkaAnimation? m_animation { set; get; }
         public IList<short> m_transformTrackToBoneIndices { set; get; } = Array.Empty<short>();
         public IList<short> m_floatTrackToFloatSlotIndices { set; get; } = Array.Empty<short>();

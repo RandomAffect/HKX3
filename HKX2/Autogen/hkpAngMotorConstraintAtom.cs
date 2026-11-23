@@ -20,6 +20,7 @@ namespace HKX2
         public short m_previousTargetAngleOffset { set; get; }
         public short m_correspondingAngLimitSolverResultOffset { set; get; }
         public float m_targetAngle { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpConstraintMotor? m_motor { set; get; }
 
         public override uint Signature { set; get; } = 0x81f087ff;

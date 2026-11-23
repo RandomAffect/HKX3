@@ -19,12 +19,19 @@ namespace HKX2
     // m_attachment m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 192 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbAttachmentModifier : hkbModifier, IEquatable<hkbAttachmentModifier?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_sendToAttacherOnAttach { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_sendToAttacheeOnAttach { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_sendToAttacherOnDetach { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_sendToAttacheeOnDetach { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbAttachmentSetup? m_attachmentSetup { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbHandle? m_attacherHandle { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbHandle? m_attacheeHandle { set; get; }
         public int m_attacheeLayer { set; get; }
         private object? m_attacheeRB { set; get; }
@@ -83,6 +90,10 @@ namespace HKX2
             m_attacherHandle = xd.ReadClassPointer<hkbHandle>(xe, nameof(m_attacherHandle));
             m_attacheeHandle = xd.ReadClassPointer<hkbHandle>(xe, nameof(m_attacheeHandle));
             m_attacheeLayer = xd.ReadInt32(xe, nameof(m_attacheeLayer));
+            xd.ReadEmptyPointer(xe, nameof(m_attacheeRB));
+            m_oldMotionType = xd.ReadByte(xe, nameof(m_oldMotionType));
+            m_oldFilterInfo = xd.ReadInt32(xe, nameof(m_oldFilterInfo));
+            xd.ReadEmptyPointer(xe, nameof(m_attachment));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -96,10 +107,10 @@ namespace HKX2
             xs.WriteClassPointer(xe, nameof(m_attacherHandle), m_attacherHandle);
             xs.WriteClassPointer(xe, nameof(m_attacheeHandle), m_attacheeHandle);
             xs.WriteNumber(xe, nameof(m_attacheeLayer), m_attacheeLayer);
-            xs.WriteSerializeIgnored(xe, nameof(m_attacheeRB));
-            xs.WriteSerializeIgnored(xe, nameof(m_oldMotionType));
-            xs.WriteSerializeIgnored(xe, nameof(m_oldFilterInfo));
-            xs.WriteSerializeIgnored(xe, nameof(m_attachment));
+            xs.WriteEmptyPointer(xe, nameof(m_attacheeRB));
+            xs.WriteNumber(xe, nameof(m_oldMotionType), m_oldMotionType);
+            xs.WriteNumber(xe, nameof(m_oldFilterInfo), m_oldFilterInfo);
+            xs.WriteEmptyPointer(xe, nameof(m_attachment));
         }
 
         public override bool Equals(object? obj)

@@ -42,6 +42,7 @@ namespace HKX2
         {
             base.ReadXml(xd, xe);
             m_type = xd.ReadSByte(xe, nameof(m_type));
+            m_ownerOffset = xd.ReadSByte(xe, nameof(m_ownerOffset));
             m_objectQualityType = xd.ReadSByte(xe, nameof(m_objectQualityType));
             m_collisionFilterInfo = xd.ReadUInt32(xe, nameof(m_collisionFilterInfo));
         }
@@ -50,7 +51,7 @@ namespace HKX2
         {
             base.WriteXml(xs, xe);
             xs.WriteNumber(xe, nameof(m_type), m_type);
-            xs.WriteSerializeIgnored(xe, nameof(m_ownerOffset));
+            xs.WriteNumber(xe, nameof(m_ownerOffset), m_ownerOffset);
             xs.WriteNumber(xe, nameof(m_objectQualityType), m_objectQualityType);
             xs.WriteNumber(xe, nameof(m_collisionFilterInfo), m_collisionFilterInfo);
         }

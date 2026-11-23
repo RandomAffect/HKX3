@@ -11,6 +11,7 @@ namespace HKX2
     // m_variableIndex m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkbRealVariableSequencedData : hkbSequencedData, IEquatable<hkbRealVariableSequencedData?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbRealVariableSequencedDataSample> m_samples { set; get; } = Array.Empty<hkbRealVariableSequencedDataSample>();
         public int m_variableIndex { set; get; }
 

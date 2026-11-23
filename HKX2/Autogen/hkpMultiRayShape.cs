@@ -11,6 +11,7 @@ namespace HKX2
     // m_rayPenetrationDistance m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkpMultiRayShape : hkpShape, IEquatable<hkpMultiRayShape?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkpMultiRayShapeRay> m_rays { set; get; } = Array.Empty<hkpMultiRayShapeRay>();
         public float m_rayPenetrationDistance { set; get; }
 

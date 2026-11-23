@@ -19,6 +19,7 @@ namespace HKX2
         public Vector4 m_pivotInB { set; get; }
         public Quaternion m_aTc { set; get; }
         public Quaternion m_bTc { set; get; }
+        [HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpConstraintMotor?[] m_motors = new hkpConstraintMotor?[3];
         public bool m_switchBodies { set; get; }
 

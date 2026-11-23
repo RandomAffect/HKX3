@@ -86,14 +86,18 @@ namespace HKX2
 
         public virtual void ReadXml(XmlDeserializer xd, XElement xe)
         {
+            xd.ReadEmptyPointer(xe, nameof(m_vertexBase));
             m_vertexStriding = xd.ReadInt32(xe, nameof(m_vertexStriding));
             m_numVertices = xd.ReadInt32(xe, nameof(m_numVertices));
+            xd.ReadEmptyPointer(xe, nameof(m_indexBase));
             m_stridingType = xd.ReadFlag<MeshShapeIndexStridingType, sbyte>(xe, nameof(m_stridingType));
             m_materialIndexStridingType = xd.ReadFlag<MeshShapeMaterialIndexStridingType, sbyte>(xe, nameof(m_materialIndexStridingType));
             m_indexStriding = xd.ReadInt32(xe, nameof(m_indexStriding));
             m_flipAlternateTriangles = xd.ReadInt32(xe, nameof(m_flipAlternateTriangles));
             m_numTriangles = xd.ReadInt32(xe, nameof(m_numTriangles));
+            xd.ReadEmptyPointer(xe, nameof(m_materialIndexBase));
             m_materialIndexStriding = xd.ReadInt32(xe, nameof(m_materialIndexStriding));
+            xd.ReadEmptyPointer(xe, nameof(m_materialBase));
             m_materialStriding = xd.ReadInt32(xe, nameof(m_materialStriding));
             m_numMaterials = xd.ReadInt32(xe, nameof(m_numMaterials));
             m_triangleOffset = xd.ReadInt32(xe, nameof(m_triangleOffset));
@@ -101,18 +105,18 @@ namespace HKX2
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
         {
-            xs.WriteSerializeIgnored(xe, nameof(m_vertexBase));
+            xs.WriteEmptyPointer(xe, nameof(m_vertexBase));
             xs.WriteNumber(xe, nameof(m_vertexStriding), m_vertexStriding);
             xs.WriteNumber(xe, nameof(m_numVertices), m_numVertices);
-            xs.WriteSerializeIgnored(xe, nameof(m_indexBase));
+            xs.WriteEmptyPointer(xe, nameof(m_indexBase));
             xs.WriteEnum<MeshShapeIndexStridingType, sbyte>(xe, nameof(m_stridingType), m_stridingType);
             xs.WriteEnum<MeshShapeMaterialIndexStridingType, sbyte>(xe, nameof(m_materialIndexStridingType), m_materialIndexStridingType);
             xs.WriteNumber(xe, nameof(m_indexStriding), m_indexStriding);
             xs.WriteNumber(xe, nameof(m_flipAlternateTriangles), m_flipAlternateTriangles);
             xs.WriteNumber(xe, nameof(m_numTriangles), m_numTriangles);
-            xs.WriteSerializeIgnored(xe, nameof(m_materialIndexBase));
+            xs.WriteEmptyPointer(xe, nameof(m_materialIndexBase));
             xs.WriteNumber(xe, nameof(m_materialIndexStriding), m_materialIndexStriding);
-            xs.WriteSerializeIgnored(xe, nameof(m_materialBase));
+            xs.WriteEmptyPointer(xe, nameof(m_materialBase));
             xs.WriteNumber(xe, nameof(m_materialStriding), m_materialStriding);
             xs.WriteNumber(xe, nameof(m_numMaterials), m_numMaterials);
             xs.WriteNumber(xe, nameof(m_triangleOffset), m_triangleOffset);

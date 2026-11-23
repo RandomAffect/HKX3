@@ -16,8 +16,11 @@ namespace HKX2
     public partial class hkSimpleLocalFrame : hkLocalFrame, IEquatable<hkSimpleLocalFrame?>
     {
         public Matrix4x4 m_transform { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkLocalFrame> m_children { set; get; } = Array.Empty<hkLocalFrame>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkLocalFrame? m_parentFrame { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkLocalFrameGroup? m_group { set; get; }
         public string m_name { set; get; } = "";
 

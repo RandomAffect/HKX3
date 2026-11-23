@@ -30,7 +30,9 @@ namespace HKX2
     public partial class BSLookAtModifier : hkbModifier, IEquatable<BSLookAtModifier?>
     {
         public bool m_lookAtTarget { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<BSLookAtModifierBoneData> m_bones { set; get; } = Array.Empty<BSLookAtModifierBoneData>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<BSLookAtModifierBoneData> m_eyeBones { set; get; } = Array.Empty<BSLookAtModifierBoneData>();
         public float m_limitAngleDegrees { set; get; }
         public float m_limitAngleThresholdDegrees { set; get; }
@@ -40,6 +42,7 @@ namespace HKX2
         public bool m_useBoneGains { set; get; }
         public Vector4 m_targetLocation { set; get; }
         public bool m_targetOutsideLimits { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_targetOutOfLimitEvent { set; get; } = new();
         public bool m_lookAtCamera { set; get; }
         public float m_lookAtCameraX { set; get; }
@@ -132,6 +135,9 @@ namespace HKX2
             m_lookAtCameraX = xd.ReadSingle(xe, nameof(m_lookAtCameraX));
             m_lookAtCameraY = xd.ReadSingle(xe, nameof(m_lookAtCameraY));
             m_lookAtCameraZ = xd.ReadSingle(xe, nameof(m_lookAtCameraZ));
+            m_timeStep = xd.ReadSingle(xe, nameof(m_timeStep));
+            m_ballBonesValid = xd.ReadBoolean(xe, nameof(m_ballBonesValid));
+            xd.ReadEmptyPointer(xe, nameof(m_pSkeletonMemory));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -153,9 +159,9 @@ namespace HKX2
             xs.WriteFloat(xe, nameof(m_lookAtCameraX), m_lookAtCameraX);
             xs.WriteFloat(xe, nameof(m_lookAtCameraY), m_lookAtCameraY);
             xs.WriteFloat(xe, nameof(m_lookAtCameraZ), m_lookAtCameraZ);
-            xs.WriteSerializeIgnored(xe, nameof(m_timeStep));
-            xs.WriteSerializeIgnored(xe, nameof(m_ballBonesValid));
-            xs.WriteSerializeIgnored(xe, nameof(m_pSkeletonMemory));
+            xs.WriteFloat(xe, nameof(m_timeStep), m_timeStep);
+            xs.WriteBoolean(xe, nameof(m_ballBonesValid), m_ballBonesValid);
+            xs.WriteEmptyPointer(xe, nameof(m_pSkeletonMemory));
         }
 
         public override bool Equals(object? obj)

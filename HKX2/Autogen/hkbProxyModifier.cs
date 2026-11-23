@@ -37,6 +37,7 @@ namespace HKX2
     // m_previousFrameFollowWorldFromModel m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 280 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbProxyModifier : hkbModifier, IEquatable<hkbProxyModifier?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbProxyModifierProxyInfo m_proxyInfo { set; get; } = new();
         public Vector4 m_linearVelocity { set; get; }
         public float m_horizontalGain { set; get; }
@@ -164,6 +165,13 @@ namespace HKX2
             m_includeDownwardMomentum = xd.ReadBoolean(xe, nameof(m_includeDownwardMomentum));
             m_followWorldFromModel = xd.ReadBoolean(xe, nameof(m_followWorldFromModel));
             m_isTouchingGround = xd.ReadBoolean(xe, nameof(m_isTouchingGround));
+            xd.ReadEmptyPointer(xe, nameof(m_characterProxy));
+            xd.ReadEmptyPointer(xe, nameof(m_phantom));
+            xd.ReadEmptyPointer(xe, nameof(m_phantomShape));
+            m_horizontalDisplacement = xd.ReadVector4(xe, nameof(m_horizontalDisplacement));
+            m_verticalDisplacement = xd.ReadSingle(xe, nameof(m_verticalDisplacement));
+            m_timestep = xd.ReadSingle(xe, nameof(m_timestep));
+            m_previousFrameFollowWorldFromModel = xd.ReadBoolean(xe, nameof(m_previousFrameFollowWorldFromModel));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -191,13 +199,13 @@ namespace HKX2
             xs.WriteBoolean(xe, nameof(m_includeDownwardMomentum), m_includeDownwardMomentum);
             xs.WriteBoolean(xe, nameof(m_followWorldFromModel), m_followWorldFromModel);
             xs.WriteBoolean(xe, nameof(m_isTouchingGround), m_isTouchingGround);
-            xs.WriteSerializeIgnored(xe, nameof(m_characterProxy));
-            xs.WriteSerializeIgnored(xe, nameof(m_phantom));
-            xs.WriteSerializeIgnored(xe, nameof(m_phantomShape));
-            xs.WriteSerializeIgnored(xe, nameof(m_horizontalDisplacement));
-            xs.WriteSerializeIgnored(xe, nameof(m_verticalDisplacement));
-            xs.WriteSerializeIgnored(xe, nameof(m_timestep));
-            xs.WriteSerializeIgnored(xe, nameof(m_previousFrameFollowWorldFromModel));
+            xs.WriteEmptyPointer(xe, nameof(m_characterProxy));
+            xs.WriteEmptyPointer(xe, nameof(m_phantom));
+            xs.WriteEmptyPointer(xe, nameof(m_phantomShape));
+            xs.WriteVector4(xe, nameof(m_horizontalDisplacement), m_horizontalDisplacement);
+            xs.WriteFloat(xe, nameof(m_verticalDisplacement), m_verticalDisplacement);
+            xs.WriteFloat(xe, nameof(m_timestep), m_timestep);
+            xs.WriteBoolean(xe, nameof(m_previousFrameFollowWorldFromModel), m_previousFrameFollowWorldFromModel);
         }
 
         public override bool Equals(object? obj)

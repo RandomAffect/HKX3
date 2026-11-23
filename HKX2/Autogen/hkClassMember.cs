@@ -17,13 +17,16 @@ namespace HKX2
     public partial class hkClassMember : IHavokObject, IEquatable<hkClassMember?>
     {
         public string m_name { set; get; } = "";
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkClass? m_class { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkClassEnum? m_enum { set; get; }
         public byte m_type { set; get; }
         public byte m_subtype { set; get; }
         public short m_cArraySize { set; get; }
         public ushort m_flags { set; get; }
         public ushort m_offset { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         private hkCustomAttributes? m_attributes { set; get; }
 
         public virtual uint Signature { set; get; } = 0x5c7ea4c2;
@@ -64,6 +67,7 @@ namespace HKX2
             m_cArraySize = xd.ReadInt16(xe, nameof(m_cArraySize));
             m_flags = xd.ReadFlag<FlagValues, ushort>(xe, nameof(m_flags));
             m_offset = xd.ReadUInt16(xe, nameof(m_offset));
+            m_attributes = xd.ReadClassPointer<hkCustomAttributes>(xe, nameof(m_attributes));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
@@ -76,7 +80,7 @@ namespace HKX2
             xs.WriteNumber(xe, nameof(m_cArraySize), m_cArraySize);
             xs.WriteFlag<FlagValues, ushort>(xe, nameof(m_flags), m_flags);
             xs.WriteNumber(xe, nameof(m_offset), m_offset);
-            xs.WriteSerializeIgnored(xe, nameof(m_attributes));
+            xs.WriteClassPointer(xe, nameof(m_attributes), m_attributes);
         }
 
         public override bool Equals(object? obj)

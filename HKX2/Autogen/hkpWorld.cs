@@ -97,9 +97,11 @@ namespace HKX2
     // m_contactPointGeneration m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 1056 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpWorld : hkReferencedObject, IEquatable<hkpWorld?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpSimulation? m_simulation { set; get; }
         public Vector4 m_gravity { set; get; }
         private object? m_fixedIsland { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpRigidBody? m_fixedRigidBody { set; get; }
         public IList<object> m_activeSimulationIslands { set; get; } = Array.Empty<object>();
         public IList<object> m_inactiveSimulationIslands { set; get; } = Array.Empty<object>();
@@ -128,6 +130,7 @@ namespace HKX2
         public bool m_criticalOperationsAllowed { set; get; }
         private object? m_pendingOperationQueues { set; get; }
         public int m_pendingOperationQueueCount { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkMultiThreadCheck m_multiThreadCheck { set; get; } = new();
         public bool m_processActionsInSingleThread { set; get; }
         public bool m_allowIntegrationOfIslandsWithoutConstraintsInASeparateJob { set; get; }
@@ -159,6 +162,7 @@ namespace HKX2
         public uint m_lastEntityUid { set; get; }
         public uint m_lastIslandUid { set; get; }
         public uint m_lastConstraintUid { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkpPhantom> m_phantoms { set; get; } = Array.Empty<hkpPhantom>();
         public IList<object> m_actionListeners { set; get; } = Array.Empty<object>();
         public IList<object> m_entityListeners { set; get; } = Array.Empty<object>();
@@ -398,19 +402,45 @@ namespace HKX2
             base.ReadXml(xd, xe);
             m_simulation = xd.ReadClassPointer<hkpSimulation>(xe, nameof(m_simulation));
             m_gravity = xd.ReadVector4(xe, nameof(m_gravity));
+            xd.ReadEmptyPointer(xe, nameof(m_fixedIsland));
             m_fixedRigidBody = xd.ReadClassPointer<hkpRigidBody>(xe, nameof(m_fixedRigidBody));
+            xd.ReadEmptyArray(xe, nameof(m_activeSimulationIslands));
+            xd.ReadEmptyArray(xe, nameof(m_inactiveSimulationIslands));
+            xd.ReadEmptyArray(xe, nameof(m_dirtySimulationIslands));
+            xd.ReadEmptyPointer(xe, nameof(m_maintenanceMgr));
+            xd.ReadEmptyPointer(xe, nameof(m_memoryWatchDog));
+            m_assertOnRunningOutOfSolverMemory = xd.ReadBoolean(xe, nameof(m_assertOnRunningOutOfSolverMemory));
+            xd.ReadEmptyPointer(xe, nameof(m_broadPhase));
+            xd.ReadEmptyPointer(xe, nameof(m_kdTreeManager));
             m_autoUpdateTree = xd.ReadBoolean(xe, nameof(m_autoUpdateTree));
+            xd.ReadEmptyPointer(xe, nameof(m_broadPhaseDispatcher));
+            xd.ReadEmptyPointer(xe, nameof(m_phantomBroadPhaseListener));
+            xd.ReadEmptyPointer(xe, nameof(m_entityEntityBroadPhaseListener));
+            xd.ReadEmptyPointer(xe, nameof(m_broadPhaseBorderListener));
+            xd.ReadEmptyPointer(xe, nameof(m_multithreadedSimulationJobData));
+            xd.ReadEmptyPointer(xe, nameof(m_collisionInput));
+            xd.ReadEmptyPointer(xe, nameof(m_collisionFilter));
+            xd.ReadEmptyPointer(xe, nameof(m_collisionDispatcher));
+            xd.ReadEmptyPointer(xe, nameof(m_convexListFilter));
+            xd.ReadEmptyPointer(xe, nameof(m_pendingOperations));
             m_pendingOperationsCount = xd.ReadInt32(xe, nameof(m_pendingOperationsCount));
+            m_pendingBodyOperationsCount = xd.ReadInt32(xe, nameof(m_pendingBodyOperationsCount));
             m_criticalOperationsLockCount = xd.ReadInt32(xe, nameof(m_criticalOperationsLockCount));
             m_criticalOperationsLockCountForPhantoms = xd.ReadInt32(xe, nameof(m_criticalOperationsLockCountForPhantoms));
             m_blockExecutingPendingOperations = xd.ReadBoolean(xe, nameof(m_blockExecutingPendingOperations));
             m_criticalOperationsAllowed = xd.ReadBoolean(xe, nameof(m_criticalOperationsAllowed));
+            xd.ReadEmptyPointer(xe, nameof(m_pendingOperationQueues));
             m_pendingOperationQueueCount = xd.ReadInt32(xe, nameof(m_pendingOperationQueueCount));
+            m_multiThreadCheck = xd.ReadClass<hkMultiThreadCheck>(xe, nameof(m_multiThreadCheck));
             m_processActionsInSingleThread = xd.ReadBoolean(xe, nameof(m_processActionsInSingleThread));
             m_allowIntegrationOfIslandsWithoutConstraintsInASeparateJob = xd.ReadBoolean(xe, nameof(m_allowIntegrationOfIslandsWithoutConstraintsInASeparateJob));
             m_minDesiredIslandSize = xd.ReadUInt32(xe, nameof(m_minDesiredIslandSize));
+            xd.ReadEmptyPointer(xe, nameof(m_modifyConstraintCriticalSection));
             m_isLocked = xd.ReadInt32(xe, nameof(m_isLocked));
+            xd.ReadEmptyPointer(xe, nameof(m_islandDirtyListCriticalSection));
+            xd.ReadEmptyPointer(xe, nameof(m_propertyMasterLock));
             m_wantSimulationIslands = xd.ReadBoolean(xe, nameof(m_wantSimulationIslands));
+            m_useHybridBroadphase = xd.ReadBoolean(xe, nameof(m_useHybridBroadphase));
             m_snapCollisionToConvexEdgeThreshold = xd.ReadSingle(xe, nameof(m_snapCollisionToConvexEdgeThreshold));
             m_snapCollisionToConcaveEdgeThreshold = xd.ReadSingle(xe, nameof(m_snapCollisionToConcaveEdgeThreshold));
             m_enableToiWeldRejection = xd.ReadBoolean(xe, nameof(m_enableToiWeldRejection));
@@ -424,6 +454,7 @@ namespace HKX2
             m_maxEntriesPerToiMidphaseCollideTask = xd.ReadInt32(xe, nameof(m_maxEntriesPerToiMidphaseCollideTask));
             m_maxEntriesPerToiNarrowphaseCollideTask = xd.ReadInt32(xe, nameof(m_maxEntriesPerToiNarrowphaseCollideTask));
             m_maxNumToiCollisionPairsSinglethreaded = xd.ReadInt32(xe, nameof(m_maxNumToiCollisionPairsSinglethreaded));
+            m_simulationType = xd.ReadInt32(xe, nameof(m_simulationType));
             m_numToisTillAllowedPenetrationSimplifiedToi = xd.ReadSingle(xe, nameof(m_numToisTillAllowedPenetrationSimplifiedToi));
             m_numToisTillAllowedPenetrationToi = xd.ReadSingle(xe, nameof(m_numToisTillAllowedPenetrationToi));
             m_numToisTillAllowedPenetrationToiHigher = xd.ReadSingle(xe, nameof(m_numToisTillAllowedPenetrationToiHigher));
@@ -432,11 +463,30 @@ namespace HKX2
             m_lastIslandUid = xd.ReadUInt32(xe, nameof(m_lastIslandUid));
             m_lastConstraintUid = xd.ReadUInt32(xe, nameof(m_lastConstraintUid));
             m_phantoms = xd.ReadClassPointerArray<hkpPhantom>(xe, nameof(m_phantoms));
+            xd.ReadEmptyArray(xe, nameof(m_actionListeners));
+            xd.ReadEmptyArray(xe, nameof(m_entityListeners));
+            xd.ReadEmptyArray(xe, nameof(m_phantomListeners));
+            xd.ReadEmptyArray(xe, nameof(m_constraintListeners));
+            xd.ReadEmptyArray(xe, nameof(m_worldDeletionListeners));
+            xd.ReadEmptyArray(xe, nameof(m_islandActivationListeners));
+            xd.ReadEmptyArray(xe, nameof(m_worldPostSimulationListeners));
+            xd.ReadEmptyArray(xe, nameof(m_worldPostIntegrateListeners));
+            xd.ReadEmptyArray(xe, nameof(m_worldPostCollideListeners));
+            xd.ReadEmptyArray(xe, nameof(m_islandPostIntegrateListeners));
+            xd.ReadEmptyArray(xe, nameof(m_islandPostCollideListeners));
+            xd.ReadEmptyArray(xe, nameof(m_contactListeners));
+            xd.ReadEmptyArray(xe, nameof(m_contactImpulseLimitBreachedListeners));
+            xd.ReadEmptyArray(xe, nameof(m_worldExtensions));
+            xd.ReadEmptyPointer(xe, nameof(m_violatedConstraintArray));
+            xd.ReadEmptyPointer(xe, nameof(m_broadPhaseBorder));
+            xd.ReadEmptyPointer(xe, nameof(m_destructionWorld));
+            xd.ReadEmptyPointer(xe, nameof(m_npWorld));
             m_broadPhaseExtents = xd.ReadVector4CStyleArray(xe, nameof(m_broadPhaseExtents), 2);
             m_broadPhaseNumMarkers = xd.ReadInt32(xe, nameof(m_broadPhaseNumMarkers));
             m_sizeOfToiEventQueue = xd.ReadInt32(xe, nameof(m_sizeOfToiEventQueue));
             m_broadPhaseQuerySize = xd.ReadInt32(xe, nameof(m_broadPhaseQuerySize));
             m_broadPhaseUpdateSize = xd.ReadInt32(xe, nameof(m_broadPhaseUpdateSize));
+            m_contactPointGeneration = xd.ReadSByte(xe, nameof(m_contactPointGeneration));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -444,45 +494,45 @@ namespace HKX2
             base.WriteXml(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_simulation), m_simulation);
             xs.WriteVector4(xe, nameof(m_gravity), m_gravity);
-            xs.WriteSerializeIgnored(xe, nameof(m_fixedIsland));
+            xs.WriteEmptyPointer(xe, nameof(m_fixedIsland));
             xs.WriteClassPointer(xe, nameof(m_fixedRigidBody), m_fixedRigidBody);
-            xs.WriteSerializeIgnored(xe, nameof(m_activeSimulationIslands));
-            xs.WriteSerializeIgnored(xe, nameof(m_inactiveSimulationIslands));
-            xs.WriteSerializeIgnored(xe, nameof(m_dirtySimulationIslands));
-            xs.WriteSerializeIgnored(xe, nameof(m_maintenanceMgr));
-            xs.WriteSerializeIgnored(xe, nameof(m_memoryWatchDog));
-            xs.WriteSerializeIgnored(xe, nameof(m_assertOnRunningOutOfSolverMemory));
-            xs.WriteSerializeIgnored(xe, nameof(m_broadPhase));
-            xs.WriteSerializeIgnored(xe, nameof(m_kdTreeManager));
+            xs.WriteEmptyArray(xe, nameof(m_activeSimulationIslands));
+            xs.WriteEmptyArray(xe, nameof(m_inactiveSimulationIslands));
+            xs.WriteEmptyArray(xe, nameof(m_dirtySimulationIslands));
+            xs.WriteEmptyPointer(xe, nameof(m_maintenanceMgr));
+            xs.WriteEmptyPointer(xe, nameof(m_memoryWatchDog));
+            xs.WriteBoolean(xe, nameof(m_assertOnRunningOutOfSolverMemory), m_assertOnRunningOutOfSolverMemory);
+            xs.WriteEmptyPointer(xe, nameof(m_broadPhase));
+            xs.WriteEmptyPointer(xe, nameof(m_kdTreeManager));
             xs.WriteBoolean(xe, nameof(m_autoUpdateTree), m_autoUpdateTree);
-            xs.WriteSerializeIgnored(xe, nameof(m_broadPhaseDispatcher));
-            xs.WriteSerializeIgnored(xe, nameof(m_phantomBroadPhaseListener));
-            xs.WriteSerializeIgnored(xe, nameof(m_entityEntityBroadPhaseListener));
-            xs.WriteSerializeIgnored(xe, nameof(m_broadPhaseBorderListener));
-            xs.WriteSerializeIgnored(xe, nameof(m_multithreadedSimulationJobData));
-            xs.WriteSerializeIgnored(xe, nameof(m_collisionInput));
-            xs.WriteSerializeIgnored(xe, nameof(m_collisionFilter));
-            xs.WriteSerializeIgnored(xe, nameof(m_collisionDispatcher));
-            xs.WriteSerializeIgnored(xe, nameof(m_convexListFilter));
-            xs.WriteSerializeIgnored(xe, nameof(m_pendingOperations));
+            xs.WriteEmptyPointer(xe, nameof(m_broadPhaseDispatcher));
+            xs.WriteEmptyPointer(xe, nameof(m_phantomBroadPhaseListener));
+            xs.WriteEmptyPointer(xe, nameof(m_entityEntityBroadPhaseListener));
+            xs.WriteEmptyPointer(xe, nameof(m_broadPhaseBorderListener));
+            xs.WriteEmptyPointer(xe, nameof(m_multithreadedSimulationJobData));
+            xs.WriteEmptyPointer(xe, nameof(m_collisionInput));
+            xs.WriteEmptyPointer(xe, nameof(m_collisionFilter));
+            xs.WriteEmptyPointer(xe, nameof(m_collisionDispatcher));
+            xs.WriteEmptyPointer(xe, nameof(m_convexListFilter));
+            xs.WriteEmptyPointer(xe, nameof(m_pendingOperations));
             xs.WriteNumber(xe, nameof(m_pendingOperationsCount), m_pendingOperationsCount);
-            xs.WriteSerializeIgnored(xe, nameof(m_pendingBodyOperationsCount));
+            xs.WriteNumber(xe, nameof(m_pendingBodyOperationsCount), m_pendingBodyOperationsCount);
             xs.WriteNumber(xe, nameof(m_criticalOperationsLockCount), m_criticalOperationsLockCount);
             xs.WriteNumber(xe, nameof(m_criticalOperationsLockCountForPhantoms), m_criticalOperationsLockCountForPhantoms);
             xs.WriteBoolean(xe, nameof(m_blockExecutingPendingOperations), m_blockExecutingPendingOperations);
             xs.WriteBoolean(xe, nameof(m_criticalOperationsAllowed), m_criticalOperationsAllowed);
-            xs.WriteSerializeIgnored(xe, nameof(m_pendingOperationQueues));
+            xs.WriteEmptyPointer(xe, nameof(m_pendingOperationQueues));
             xs.WriteNumber(xe, nameof(m_pendingOperationQueueCount), m_pendingOperationQueueCount);
-            xs.WriteSerializeIgnored(xe, nameof(m_multiThreadCheck));
+            xs.WriteClass(xe, nameof(m_multiThreadCheck), m_multiThreadCheck);
             xs.WriteBoolean(xe, nameof(m_processActionsInSingleThread), m_processActionsInSingleThread);
             xs.WriteBoolean(xe, nameof(m_allowIntegrationOfIslandsWithoutConstraintsInASeparateJob), m_allowIntegrationOfIslandsWithoutConstraintsInASeparateJob);
             xs.WriteNumber(xe, nameof(m_minDesiredIslandSize), m_minDesiredIslandSize);
-            xs.WriteSerializeIgnored(xe, nameof(m_modifyConstraintCriticalSection));
+            xs.WriteEmptyPointer(xe, nameof(m_modifyConstraintCriticalSection));
             xs.WriteNumber(xe, nameof(m_isLocked), m_isLocked);
-            xs.WriteSerializeIgnored(xe, nameof(m_islandDirtyListCriticalSection));
-            xs.WriteSerializeIgnored(xe, nameof(m_propertyMasterLock));
+            xs.WriteEmptyPointer(xe, nameof(m_islandDirtyListCriticalSection));
+            xs.WriteEmptyPointer(xe, nameof(m_propertyMasterLock));
             xs.WriteBoolean(xe, nameof(m_wantSimulationIslands), m_wantSimulationIslands);
-            xs.WriteSerializeIgnored(xe, nameof(m_useHybridBroadphase));
+            xs.WriteBoolean(xe, nameof(m_useHybridBroadphase), m_useHybridBroadphase);
             xs.WriteFloat(xe, nameof(m_snapCollisionToConvexEdgeThreshold), m_snapCollisionToConvexEdgeThreshold);
             xs.WriteFloat(xe, nameof(m_snapCollisionToConcaveEdgeThreshold), m_snapCollisionToConcaveEdgeThreshold);
             xs.WriteBoolean(xe, nameof(m_enableToiWeldRejection), m_enableToiWeldRejection);
@@ -496,7 +546,7 @@ namespace HKX2
             xs.WriteNumber(xe, nameof(m_maxEntriesPerToiMidphaseCollideTask), m_maxEntriesPerToiMidphaseCollideTask);
             xs.WriteNumber(xe, nameof(m_maxEntriesPerToiNarrowphaseCollideTask), m_maxEntriesPerToiNarrowphaseCollideTask);
             xs.WriteNumber(xe, nameof(m_maxNumToiCollisionPairsSinglethreaded), m_maxNumToiCollisionPairsSinglethreaded);
-            xs.WriteSerializeIgnored(xe, nameof(m_simulationType));
+            xs.WriteNumber(xe, nameof(m_simulationType), m_simulationType);
             xs.WriteFloat(xe, nameof(m_numToisTillAllowedPenetrationSimplifiedToi), m_numToisTillAllowedPenetrationSimplifiedToi);
             xs.WriteFloat(xe, nameof(m_numToisTillAllowedPenetrationToi), m_numToisTillAllowedPenetrationToi);
             xs.WriteFloat(xe, nameof(m_numToisTillAllowedPenetrationToiHigher), m_numToisTillAllowedPenetrationToiHigher);
@@ -505,30 +555,30 @@ namespace HKX2
             xs.WriteNumber(xe, nameof(m_lastIslandUid), m_lastIslandUid);
             xs.WriteNumber(xe, nameof(m_lastConstraintUid), m_lastConstraintUid);
             xs.WriteClassPointerArray(xe, nameof(m_phantoms), m_phantoms);
-            xs.WriteSerializeIgnored(xe, nameof(m_actionListeners));
-            xs.WriteSerializeIgnored(xe, nameof(m_entityListeners));
-            xs.WriteSerializeIgnored(xe, nameof(m_phantomListeners));
-            xs.WriteSerializeIgnored(xe, nameof(m_constraintListeners));
-            xs.WriteSerializeIgnored(xe, nameof(m_worldDeletionListeners));
-            xs.WriteSerializeIgnored(xe, nameof(m_islandActivationListeners));
-            xs.WriteSerializeIgnored(xe, nameof(m_worldPostSimulationListeners));
-            xs.WriteSerializeIgnored(xe, nameof(m_worldPostIntegrateListeners));
-            xs.WriteSerializeIgnored(xe, nameof(m_worldPostCollideListeners));
-            xs.WriteSerializeIgnored(xe, nameof(m_islandPostIntegrateListeners));
-            xs.WriteSerializeIgnored(xe, nameof(m_islandPostCollideListeners));
-            xs.WriteSerializeIgnored(xe, nameof(m_contactListeners));
-            xs.WriteSerializeIgnored(xe, nameof(m_contactImpulseLimitBreachedListeners));
-            xs.WriteSerializeIgnored(xe, nameof(m_worldExtensions));
-            xs.WriteSerializeIgnored(xe, nameof(m_violatedConstraintArray));
-            xs.WriteSerializeIgnored(xe, nameof(m_broadPhaseBorder));
-            xs.WriteSerializeIgnored(xe, nameof(m_destructionWorld));
-            xs.WriteSerializeIgnored(xe, nameof(m_npWorld));
+            xs.WriteEmptyArray(xe, nameof(m_actionListeners));
+            xs.WriteEmptyArray(xe, nameof(m_entityListeners));
+            xs.WriteEmptyArray(xe, nameof(m_phantomListeners));
+            xs.WriteEmptyArray(xe, nameof(m_constraintListeners));
+            xs.WriteEmptyArray(xe, nameof(m_worldDeletionListeners));
+            xs.WriteEmptyArray(xe, nameof(m_islandActivationListeners));
+            xs.WriteEmptyArray(xe, nameof(m_worldPostSimulationListeners));
+            xs.WriteEmptyArray(xe, nameof(m_worldPostIntegrateListeners));
+            xs.WriteEmptyArray(xe, nameof(m_worldPostCollideListeners));
+            xs.WriteEmptyArray(xe, nameof(m_islandPostIntegrateListeners));
+            xs.WriteEmptyArray(xe, nameof(m_islandPostCollideListeners));
+            xs.WriteEmptyArray(xe, nameof(m_contactListeners));
+            xs.WriteEmptyArray(xe, nameof(m_contactImpulseLimitBreachedListeners));
+            xs.WriteEmptyArray(xe, nameof(m_worldExtensions));
+            xs.WriteEmptyPointer(xe, nameof(m_violatedConstraintArray));
+            xs.WriteEmptyPointer(xe, nameof(m_broadPhaseBorder));
+            xs.WriteEmptyPointer(xe, nameof(m_destructionWorld));
+            xs.WriteEmptyPointer(xe, nameof(m_npWorld));
             xs.WriteVector4Array(xe, nameof(m_broadPhaseExtents), m_broadPhaseExtents);
             xs.WriteNumber(xe, nameof(m_broadPhaseNumMarkers), m_broadPhaseNumMarkers);
             xs.WriteNumber(xe, nameof(m_sizeOfToiEventQueue), m_sizeOfToiEventQueue);
             xs.WriteNumber(xe, nameof(m_broadPhaseQuerySize), m_broadPhaseQuerySize);
             xs.WriteNumber(xe, nameof(m_broadPhaseUpdateSize), m_broadPhaseUpdateSize);
-            xs.WriteSerializeIgnored(xe, nameof(m_contactPointGeneration));
+            xs.WriteNumber(xe, nameof(m_contactPointGeneration), m_contactPointGeneration);
         }
 
         public override bool Equals(object? obj)

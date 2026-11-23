@@ -18,10 +18,15 @@ namespace HKX2
     // m_enable m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
     public partial class hkbStateMachineStateInfo : hkbBindable, IEquatable<hkbStateMachineStateInfo?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkbStateListener> m_listeners { set; get; } = Array.Empty<hkbStateListener>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbStateMachineEventPropertyArray? m_enterNotifyEvents { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbStateMachineEventPropertyArray? m_exitNotifyEvents { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbStateMachineTransitionInfoArray? m_transitions { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbGenerator? m_generator { set; get; }
         public string m_name { set; get; } = "";
         public int m_stateId { set; get; }

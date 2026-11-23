@@ -17,11 +17,16 @@ namespace HKX2
     // m_characterPropertyIdMap m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 80 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbCharacterSetup : hkReferencedObject, IEquatable<hkbCharacterSetup?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkaSkeletonMapper> m_retargetingSkeletonMappers { set; get; } = Array.Empty<hkaSkeletonMapper>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkaSkeleton? m_animationSkeleton { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkaSkeletonMapper? m_ragdollToAnimationSkeletonMapper { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkaSkeletonMapper? m_animationToRagdollSkeletonMapper { set; get; }
         private object? m_animationBindingSet { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbCharacterData? m_data { set; get; }
         private object? m_mirroredSkeleton { set; get; }
         private object? m_characterPropertyIdMap { set; get; }
@@ -61,7 +66,10 @@ namespace HKX2
             m_animationSkeleton = xd.ReadClassPointer<hkaSkeleton>(xe, nameof(m_animationSkeleton));
             m_ragdollToAnimationSkeletonMapper = xd.ReadClassPointer<hkaSkeletonMapper>(xe, nameof(m_ragdollToAnimationSkeletonMapper));
             m_animationToRagdollSkeletonMapper = xd.ReadClassPointer<hkaSkeletonMapper>(xe, nameof(m_animationToRagdollSkeletonMapper));
+            xd.ReadEmptyPointer(xe, nameof(m_animationBindingSet));
             m_data = xd.ReadClassPointer<hkbCharacterData>(xe, nameof(m_data));
+            xd.ReadEmptyPointer(xe, nameof(m_mirroredSkeleton));
+            xd.ReadEmptyPointer(xe, nameof(m_characterPropertyIdMap));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -71,10 +79,10 @@ namespace HKX2
             xs.WriteClassPointer(xe, nameof(m_animationSkeleton), m_animationSkeleton);
             xs.WriteClassPointer(xe, nameof(m_ragdollToAnimationSkeletonMapper), m_ragdollToAnimationSkeletonMapper);
             xs.WriteClassPointer(xe, nameof(m_animationToRagdollSkeletonMapper), m_animationToRagdollSkeletonMapper);
-            xs.WriteSerializeIgnored(xe, nameof(m_animationBindingSet));
+            xs.WriteEmptyPointer(xe, nameof(m_animationBindingSet));
             xs.WriteClassPointer(xe, nameof(m_data), m_data);
-            xs.WriteSerializeIgnored(xe, nameof(m_mirroredSkeleton));
-            xs.WriteSerializeIgnored(xe, nameof(m_characterPropertyIdMap));
+            xs.WriteEmptyPointer(xe, nameof(m_mirroredSkeleton));
+            xs.WriteEmptyPointer(xe, nameof(m_characterPropertyIdMap));
         }
 
         public override bool Equals(object? obj)

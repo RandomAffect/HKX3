@@ -26,14 +26,23 @@ namespace HKX2
         public string m_modeller { set; get; } = "";
         public string m_asset { set; get; } = "";
         public float m_sceneLength { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkxNode? m_rootNode { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkxNodeSelectionSet> m_selectionSets { set; get; } = Array.Empty<hkxNodeSelectionSet>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkxCamera> m_cameras { set; get; } = Array.Empty<hkxCamera>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkxLight> m_lights { set; get; } = Array.Empty<hkxLight>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkxMesh> m_meshes { set; get; } = Array.Empty<hkxMesh>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkxMaterial> m_materials { set; get; } = Array.Empty<hkxMaterial>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkxTextureInplace> m_inplaceTextures { set; get; } = Array.Empty<hkxTextureInplace>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkxTextureFile> m_externalTextures { set; get; } = Array.Empty<hkxTextureFile>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkxSkinBinding> m_skinBindings { set; get; } = Array.Empty<hkxSkinBinding>();
         public Matrix4x4 m_appliedTransform { set; get; }
 

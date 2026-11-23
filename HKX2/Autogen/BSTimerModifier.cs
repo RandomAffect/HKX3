@@ -12,6 +12,7 @@ namespace HKX2
     public partial class BSTimerModifier : hkbModifier, IEquatable<BSTimerModifier?>
     {
         public float m_alarmTimeSeconds { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_alarmEvent { set; get; } = new();
         public bool m_resetAlarm { set; get; }
         private float m_secondsElapsed { set; get; }
@@ -46,6 +47,7 @@ namespace HKX2
             m_alarmTimeSeconds = xd.ReadSingle(xe, nameof(m_alarmTimeSeconds));
             m_alarmEvent = xd.ReadClass<hkbEventProperty>(xe, nameof(m_alarmEvent));
             m_resetAlarm = xd.ReadBoolean(xe, nameof(m_resetAlarm));
+            m_secondsElapsed = xd.ReadSingle(xe, nameof(m_secondsElapsed));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -54,7 +56,7 @@ namespace HKX2
             xs.WriteFloat(xe, nameof(m_alarmTimeSeconds), m_alarmTimeSeconds);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_alarmEvent), m_alarmEvent);
             xs.WriteBoolean(xe, nameof(m_resetAlarm), m_resetAlarm);
-            xs.WriteSerializeIgnored(xe, nameof(m_secondsElapsed));
+            xs.WriteFloat(xe, nameof(m_secondsElapsed), m_secondsElapsed);
         }
 
         public override bool Equals(object? obj)

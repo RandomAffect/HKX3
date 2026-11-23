@@ -15,10 +15,12 @@ namespace HKX2
     // m_motors m_class: hkpConstraintMotor Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     public partial class hkpGenericConstraintDataScheme : IHavokObject, IEquatable<hkpGenericConstraintDataScheme?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpGenericConstraintDataSchemeConstraintInfo m_info { set; get; } = new();
         public IList<Vector4> m_data { set; get; } = Array.Empty<Vector4>();
         public IList<int> m_commands { set; get; } = Array.Empty<int>();
         public IList<object> m_modifiers { set; get; } = Array.Empty<object>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkpConstraintMotor> m_motors { set; get; } = Array.Empty<hkpConstraintMotor>();
 
         public virtual uint Signature { set; get; } = 0x11fd6f6c;
@@ -43,17 +45,19 @@ namespace HKX2
 
         public virtual void ReadXml(XmlDeserializer xd, XElement xe)
         {
+            m_info = xd.ReadClass<hkpGenericConstraintDataSchemeConstraintInfo>(xe, nameof(m_info));
             m_data = xd.ReadVector4Array(xe, nameof(m_data));
             m_commands = xd.ReadInt32Array(xe, nameof(m_commands));
+            xd.ReadEmptyArray(xe, nameof(m_modifiers));
             m_motors = xd.ReadClassPointerArray<hkpConstraintMotor>(xe, nameof(m_motors));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
         {
-            xs.WriteSerializeIgnored(xe, nameof(m_info));
+            xs.WriteClass(xe, nameof(m_info), m_info);
             xs.WriteVector4Array(xe, nameof(m_data), m_data);
             xs.WriteNumberArray(xe, nameof(m_commands), m_commands);
-            xs.WriteSerializeIgnored(xe, nameof(m_modifiers));
+            xs.WriteEmptyArray(xe, nameof(m_modifiers));
             xs.WriteClassPointerArray(xe, nameof(m_motors), m_motors);
         }
 

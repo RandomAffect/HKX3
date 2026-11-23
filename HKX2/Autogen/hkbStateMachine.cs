@@ -37,7 +37,9 @@ namespace HKX2
     // m_sCurrentStateIndexAndEntered m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 0 offset: 258 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkbStateMachine : hkbGenerator, IEquatable<hkbStateMachine?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEvent m_eventToSendWhenStateOrTransitionChanges { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbStateChooser? m_startStateChooser { set; get; }
         public int m_startStateId { set; get; }
         public int m_returnToPreviousStateEventId { set; get; }
@@ -51,7 +53,9 @@ namespace HKX2
         public sbyte m_startStateMode { set; get; }
         public sbyte m_selfTransitionMode { set; get; }
         private bool m_isActive { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkbStateMachineStateInfo> m_states { set; get; } = Array.Empty<hkbStateMachineStateInfo>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbStateMachineTransitionInfoArray? m_wildcardTransitions { set; get; }
         private object? m_stateIdToIndexMap { set; get; }
         public IList<object> m_activeTransitions { set; get; } = Array.Empty<object>();
@@ -149,12 +153,26 @@ namespace HKX2
             m_transitionToNextHigherStateEventId = xd.ReadInt32(xe, nameof(m_transitionToNextHigherStateEventId));
             m_transitionToNextLowerStateEventId = xd.ReadInt32(xe, nameof(m_transitionToNextLowerStateEventId));
             m_syncVariableIndex = xd.ReadInt32(xe, nameof(m_syncVariableIndex));
+            m_currentStateId = xd.ReadInt32(xe, nameof(m_currentStateId));
             m_wrapAroundStateId = xd.ReadBoolean(xe, nameof(m_wrapAroundStateId));
             m_maxSimultaneousTransitions = xd.ReadSByte(xe, nameof(m_maxSimultaneousTransitions));
             m_startStateMode = xd.ReadFlag<StartStateMode, sbyte>(xe, nameof(m_startStateMode));
             m_selfTransitionMode = xd.ReadFlag<StateMachineSelfTransitionMode, sbyte>(xe, nameof(m_selfTransitionMode));
+            m_isActive = xd.ReadBoolean(xe, nameof(m_isActive));
             m_states = xd.ReadClassPointerArray<hkbStateMachineStateInfo>(xe, nameof(m_states));
             m_wildcardTransitions = xd.ReadClassPointer<hkbStateMachineTransitionInfoArray>(xe, nameof(m_wildcardTransitions));
+            xd.ReadEmptyPointer(xe, nameof(m_stateIdToIndexMap));
+            xd.ReadEmptyArray(xe, nameof(m_activeTransitions));
+            xd.ReadEmptyArray(xe, nameof(m_transitionFlags));
+            xd.ReadEmptyArray(xe, nameof(m_wildcardTransitionFlags));
+            xd.ReadEmptyArray(xe, nameof(m_delayedTransitions));
+            m_timeInState = xd.ReadSingle(xe, nameof(m_timeInState));
+            m_lastLocalTime = xd.ReadSingle(xe, nameof(m_lastLocalTime));
+            m_previousStateId = xd.ReadInt32(xe, nameof(m_previousStateId));
+            m_nextStartStateIndexOverride = xd.ReadInt32(xe, nameof(m_nextStartStateIndexOverride));
+            m_stateOrTransitionChanged = xd.ReadBoolean(xe, nameof(m_stateOrTransitionChanged));
+            m_echoNextUpdate = xd.ReadBoolean(xe, nameof(m_echoNextUpdate));
+            m_sCurrentStateIndexAndEntered = xd.ReadUInt16(xe, nameof(m_sCurrentStateIndexAndEntered));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -168,26 +186,26 @@ namespace HKX2
             xs.WriteNumber(xe, nameof(m_transitionToNextHigherStateEventId), m_transitionToNextHigherStateEventId);
             xs.WriteNumber(xe, nameof(m_transitionToNextLowerStateEventId), m_transitionToNextLowerStateEventId);
             xs.WriteNumber(xe, nameof(m_syncVariableIndex), m_syncVariableIndex);
-            xs.WriteSerializeIgnored(xe, nameof(m_currentStateId));
+            xs.WriteNumber(xe, nameof(m_currentStateId), m_currentStateId);
             xs.WriteBoolean(xe, nameof(m_wrapAroundStateId), m_wrapAroundStateId);
             xs.WriteNumber(xe, nameof(m_maxSimultaneousTransitions), m_maxSimultaneousTransitions);
             xs.WriteEnum<StartStateMode, sbyte>(xe, nameof(m_startStateMode), m_startStateMode);
             xs.WriteEnum<StateMachineSelfTransitionMode, sbyte>(xe, nameof(m_selfTransitionMode), m_selfTransitionMode);
-            xs.WriteSerializeIgnored(xe, nameof(m_isActive));
+            xs.WriteBoolean(xe, nameof(m_isActive), m_isActive);
             xs.WriteClassPointerArray(xe, nameof(m_states), m_states);
             xs.WriteClassPointer(xe, nameof(m_wildcardTransitions), m_wildcardTransitions);
-            xs.WriteSerializeIgnored(xe, nameof(m_stateIdToIndexMap));
-            xs.WriteSerializeIgnored(xe, nameof(m_activeTransitions));
-            xs.WriteSerializeIgnored(xe, nameof(m_transitionFlags));
-            xs.WriteSerializeIgnored(xe, nameof(m_wildcardTransitionFlags));
-            xs.WriteSerializeIgnored(xe, nameof(m_delayedTransitions));
-            xs.WriteSerializeIgnored(xe, nameof(m_timeInState));
-            xs.WriteSerializeIgnored(xe, nameof(m_lastLocalTime));
-            xs.WriteSerializeIgnored(xe, nameof(m_previousStateId));
-            xs.WriteSerializeIgnored(xe, nameof(m_nextStartStateIndexOverride));
-            xs.WriteSerializeIgnored(xe, nameof(m_stateOrTransitionChanged));
-            xs.WriteSerializeIgnored(xe, nameof(m_echoNextUpdate));
-            xs.WriteSerializeIgnored(xe, nameof(m_sCurrentStateIndexAndEntered));
+            xs.WriteEmptyPointer(xe, nameof(m_stateIdToIndexMap));
+            xs.WriteEmptyArray(xe, nameof(m_activeTransitions));
+            xs.WriteEmptyArray(xe, nameof(m_transitionFlags));
+            xs.WriteEmptyArray(xe, nameof(m_wildcardTransitionFlags));
+            xs.WriteEmptyArray(xe, nameof(m_delayedTransitions));
+            xs.WriteFloat(xe, nameof(m_timeInState), m_timeInState);
+            xs.WriteFloat(xe, nameof(m_lastLocalTime), m_lastLocalTime);
+            xs.WriteNumber(xe, nameof(m_previousStateId), m_previousStateId);
+            xs.WriteNumber(xe, nameof(m_nextStartStateIndexOverride), m_nextStartStateIndexOverride);
+            xs.WriteBoolean(xe, nameof(m_stateOrTransitionChanged), m_stateOrTransitionChanged);
+            xs.WriteBoolean(xe, nameof(m_echoNextUpdate), m_echoNextUpdate);
+            xs.WriteNumber(xe, nameof(m_sCurrentStateIndexAndEntered), m_sCurrentStateIndexAndEntered);
         }
 
         public override bool Equals(object? obj)

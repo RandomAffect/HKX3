@@ -15,8 +15,11 @@ namespace HKX2
     public partial class hkbStateMachineActiveTransitionInfo : IHavokObject, IEquatable<hkbStateMachineActiveTransitionInfo?>
     {
         private object? m_transitionEffect { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbNodeInternalStateInfo? m_transitionEffectInternalStateInfo { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbStateMachineTransitionInfoReference m_transitionInfoReference { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbStateMachineTransitionInfoReference m_transitionInfoReferenceForTE { set; get; } = new();
         public int m_fromStateId { set; get; }
         public int m_toStateId { set; get; }
@@ -50,6 +53,7 @@ namespace HKX2
 
         public virtual void ReadXml(XmlDeserializer xd, XElement xe)
         {
+            xd.ReadEmptyPointer(xe, nameof(m_transitionEffect));
             m_transitionEffectInternalStateInfo = xd.ReadClassPointer<hkbNodeInternalStateInfo>(xe, nameof(m_transitionEffectInternalStateInfo));
             m_transitionInfoReference = xd.ReadClass<hkbStateMachineTransitionInfoReference>(xe, nameof(m_transitionInfoReference));
             m_transitionInfoReferenceForTE = xd.ReadClass<hkbStateMachineTransitionInfoReference>(xe, nameof(m_transitionInfoReferenceForTE));
@@ -60,7 +64,7 @@ namespace HKX2
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
         {
-            xs.WriteSerializeIgnored(xe, nameof(m_transitionEffect));
+            xs.WriteEmptyPointer(xe, nameof(m_transitionEffect));
             xs.WriteClassPointer(xe, nameof(m_transitionEffectInternalStateInfo), m_transitionEffectInternalStateInfo);
             xs.WriteClass<hkbStateMachineTransitionInfoReference>(xe, nameof(m_transitionInfoReference), m_transitionInfoReference);
             xs.WriteClass<hkbStateMachineTransitionInfoReference>(xe, nameof(m_transitionInfoReferenceForTE), m_transitionInfoReferenceForTE);

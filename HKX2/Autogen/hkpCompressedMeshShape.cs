@@ -45,15 +45,20 @@ namespace HKX2
         public IList<byte> m_materials8 { set; get; } = Array.Empty<byte>();
         public IList<Matrix4x4> m_transforms { set; get; } = Array.Empty<Matrix4x4>();
         public IList<Vector4> m_bigVertices { set; get; } = Array.Empty<Vector4>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkpCompressedMeshShapeBigTriangle> m_bigTriangles { set; get; } = Array.Empty<hkpCompressedMeshShapeBigTriangle>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkpCompressedMeshShapeChunk> m_chunks { set; get; } = Array.Empty<hkpCompressedMeshShapeChunk>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkpCompressedMeshShapeConvexPiece> m_convexPieces { set; get; } = Array.Empty<hkpCompressedMeshShapeConvexPiece>();
         public float m_error { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkAabb m_bounds { set; get; } = new();
         public uint m_defaultCollisionFilterInfo { set; get; }
         private object? m_meshMaterials { set; get; }
         public ushort m_materialStriding { set; get; }
         public ushort m_numMaterials { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkpNamedMeshMaterial> m_namedMaterials { set; get; } = Array.Empty<hkpNamedMeshMaterial>();
         public Vector4 m_scaling { set; get; }
 
@@ -146,6 +151,7 @@ namespace HKX2
             m_error = xd.ReadSingle(xe, nameof(m_error));
             m_bounds = xd.ReadClass<hkAabb>(xe, nameof(m_bounds));
             m_defaultCollisionFilterInfo = xd.ReadUInt32(xe, nameof(m_defaultCollisionFilterInfo));
+            xd.ReadEmptyPointer(xe, nameof(m_meshMaterials));
             m_materialStriding = xd.ReadUInt16(xe, nameof(m_materialStriding));
             m_numMaterials = xd.ReadUInt16(xe, nameof(m_numMaterials));
             m_namedMaterials = xd.ReadClassArray<hkpNamedMeshMaterial>(xe, nameof(m_namedMaterials));
@@ -173,7 +179,7 @@ namespace HKX2
             xs.WriteFloat(xe, nameof(m_error), m_error);
             xs.WriteClass<hkAabb>(xe, nameof(m_bounds), m_bounds);
             xs.WriteNumber(xe, nameof(m_defaultCollisionFilterInfo), m_defaultCollisionFilterInfo);
-            xs.WriteSerializeIgnored(xe, nameof(m_meshMaterials));
+            xs.WriteEmptyPointer(xe, nameof(m_meshMaterials));
             xs.WriteNumber(xe, nameof(m_materialStriding), m_materialStriding);
             xs.WriteNumber(xe, nameof(m_numMaterials), m_numMaterials);
             xs.WriteClassArray(xe, nameof(m_namedMaterials), m_namedMaterials);

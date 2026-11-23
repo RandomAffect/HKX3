@@ -21,6 +21,7 @@ namespace HKX2
     // m_isQuadrupedNarrow m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 66 flags: FLAGS_NONE enum: 
     public partial class hkbFootIkDriverInfo : hkReferencedObject, IEquatable<hkbFootIkDriverInfo?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbFootIkDriverInfoLeg> m_legs { set; get; } = Array.Empty<hkbFootIkDriverInfoLeg>();
         public float m_raycastDistanceUp { set; get; }
         public float m_raycastDistanceDown { set; get; }

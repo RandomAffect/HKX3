@@ -10,6 +10,7 @@ namespace HKX2
     // m_triggers m_class: hkbClipTrigger Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbClipTriggerArray : hkReferencedObject, IEquatable<hkbClipTriggerArray?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbClipTrigger> m_triggers { set; get; } = Array.Empty<hkbClipTrigger>();
 
         public override uint Signature { set; get; } = 0x59c23a0f;

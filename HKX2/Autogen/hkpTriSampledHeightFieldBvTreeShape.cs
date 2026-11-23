@@ -12,6 +12,7 @@ namespace HKX2
     // m_padding m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 12 offset: 61 flags: FLAGS_NONE enum: 
     public partial class hkpTriSampledHeightFieldBvTreeShape : hkpBvTreeShape, IEquatable<hkpTriSampledHeightFieldBvTreeShape?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpSingleShapeContainer m_childContainer { set; get; } = new();
         private int m_childSize { set; get; }
         public bool m_wantAabbRejectionTest { set; get; }
@@ -43,6 +44,7 @@ namespace HKX2
         {
             base.ReadXml(xd, xe);
             m_childContainer = xd.ReadClass<hkpSingleShapeContainer>(xe, nameof(m_childContainer));
+            m_childSize = xd.ReadInt32(xe, nameof(m_childSize));
             m_wantAabbRejectionTest = xd.ReadBoolean(xe, nameof(m_wantAabbRejectionTest));
             m_padding = xd.ReadByteCStyleArray(xe, nameof(m_padding), 12);
         }
@@ -51,7 +53,7 @@ namespace HKX2
         {
             base.WriteXml(xs, xe);
             xs.WriteClass<hkpSingleShapeContainer>(xe, nameof(m_childContainer), m_childContainer);
-            xs.WriteSerializeIgnored(xe, nameof(m_childSize));
+            xs.WriteNumber(xe, nameof(m_childSize), m_childSize);
             xs.WriteBoolean(xe, nameof(m_wantAabbRejectionTest), m_wantAabbRejectionTest);
             xs.WriteNumberArray(xe, nameof(m_padding), m_padding);
         }

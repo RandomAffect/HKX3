@@ -10,6 +10,7 @@ namespace HKX2
     // m_variables m_class: hkxEnvironmentVariable Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkxEnvironment : hkReferencedObject, IEquatable<hkxEnvironment?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkxEnvironmentVariable> m_variables { set; get; } = Array.Empty<hkxEnvironmentVariable>();
 
         public override uint Signature { set; get; } = 0x41e1aa5;

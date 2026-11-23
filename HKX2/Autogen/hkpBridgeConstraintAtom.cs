@@ -10,6 +10,7 @@ namespace HKX2
     public partial class hkpBridgeConstraintAtom : hkpConstraintAtom, IEquatable<hkpBridgeConstraintAtom?>
     {
         private object? m_buildJacobianFunc { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpConstraintData? m_constraintData { set; get; }
 
         public override uint Signature { set; get; } = 0x87a4f31b;
@@ -33,13 +34,14 @@ namespace HKX2
         public override void ReadXml(XmlDeserializer xd, XElement xe)
         {
             base.ReadXml(xd, xe);
+            xd.ReadEmptyPointer(xe, nameof(m_buildJacobianFunc));
             m_constraintData = xd.ReadClassPointer<hkpConstraintData>(xe, nameof(m_constraintData));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
-            xs.WriteSerializeIgnored(xe, nameof(m_buildJacobianFunc));
+            xs.WriteEmptyPointer(xe, nameof(m_buildJacobianFunc));
             xs.WriteClassPointer(xe, nameof(m_constraintData), m_constraintData);
         }
 

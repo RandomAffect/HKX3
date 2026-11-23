@@ -59,6 +59,7 @@ namespace HKX2
             m_onGain = xd.ReadSingle(xe, nameof(m_onGain));
             m_offGain = xd.ReadSingle(xe, nameof(m_offGain));
             m_enabled = xd.ReadBoolean(xe, nameof(m_enabled));
+            m_currentFwdAxisLS = xd.ReadVector4(xe, nameof(m_currentFwdAxisLS));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
@@ -69,7 +70,7 @@ namespace HKX2
             xs.WriteFloat(xe, nameof(m_onGain), m_onGain);
             xs.WriteFloat(xe, nameof(m_offGain), m_offGain);
             xs.WriteBoolean(xe, nameof(m_enabled), m_enabled);
-            xs.WriteSerializeIgnored(xe, nameof(m_currentFwdAxisLS));
+            xs.WriteVector4(xe, nameof(m_currentFwdAxisLS), m_currentFwdAxisLS);
         }
 
         public override bool Equals(object? obj)

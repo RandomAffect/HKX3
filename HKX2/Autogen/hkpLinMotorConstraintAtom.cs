@@ -18,6 +18,7 @@ namespace HKX2
         public short m_initializedOffset { set; get; }
         public short m_previousTargetPositionOffset { set; get; }
         public float m_targetPosition { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpConstraintMotor? m_motor { set; get; }
 
         public override uint Signature { set; get; } = 0x10312464;

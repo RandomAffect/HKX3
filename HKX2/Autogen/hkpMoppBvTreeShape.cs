@@ -9,6 +9,7 @@ namespace HKX2
     // m_childSize m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 96 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpMoppBvTreeShape : hkMoppBvTreeShapeBase, IEquatable<hkpMoppBvTreeShape?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpSingleShapeContainer m_child { set; get; } = new();
         private int m_childSize { set; get; }
 
@@ -34,13 +35,14 @@ namespace HKX2
         {
             base.ReadXml(xd, xe);
             m_child = xd.ReadClass<hkpSingleShapeContainer>(xe, nameof(m_child));
+            m_childSize = xd.ReadInt32(xe, nameof(m_childSize));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
             xs.WriteClass<hkpSingleShapeContainer>(xe, nameof(m_child), m_child);
-            xs.WriteSerializeIgnored(xe, nameof(m_childSize));
+            xs.WriteNumber(xe, nameof(m_childSize), m_childSize);
         }
 
         public override bool Equals(object? obj)

@@ -18,9 +18,12 @@ namespace HKX2
     public partial class hkxNode : hkxAttributeHolder, IEquatable<hkxNode?>
     {
         public string m_name { set; get; } = "";
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkReferencedObject? m_object { set; get; }
         public IList<Matrix4x4> m_keyFrames { set; get; } = Array.Empty<Matrix4x4>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkxNode> m_children { set; get; } = Array.Empty<hkxNode>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkxNodeAnnotationData> m_annotations { set; get; } = Array.Empty<hkxNodeAnnotationData>();
         public string m_userProperties { set; get; } = "";
         public bool m_selected { set; get; }

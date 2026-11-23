@@ -8,6 +8,7 @@ namespace HKX2
     // m_atoms m_class: hkpHingeLimitsDataAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: ALIGN_16|FLAGS_NONE enum: 
     public partial class hkpHingeLimitsData : hkpConstraintData, IEquatable<hkpHingeLimitsData?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpHingeLimitsDataAtoms m_atoms { set; get; } = new();
 
         public override uint Signature { set; get; } = 0xbd46760a;

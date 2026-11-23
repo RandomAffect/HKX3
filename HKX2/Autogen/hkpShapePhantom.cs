@@ -8,6 +8,7 @@ namespace HKX2
     // m_motionState m_class: hkMotionState Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 240 flags: FLAGS_NONE enum: 
     public partial class hkpShapePhantom : hkpPhantom, IEquatable<hkpShapePhantom?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkMotionState m_motionState { set; get; } = new();
 
         public override uint Signature { set; get; } = 0xcb22fbcd;

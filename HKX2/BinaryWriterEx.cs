@@ -415,6 +415,20 @@ namespace HKX2
             WriteChars(text, Encoding.ASCII, terminate);
         }
 
+        /// \brief Writes a fixed-width ASCII field and fills unused bytes with zeros.
+        public void WriteFixedASCII(string? text, int size)
+        {
+            text ??= string.Empty;
+            if (text.Length > size)
+                throw new ArgumentException($"ASCII text must fit in {size} bytes.", nameof(text));
+
+            foreach (char character in text)
+                if (character > 0x7F)
+                    throw new ArgumentException("Fixed-width ASCII text contains a non-ASCII character.", nameof(text));
+
+            WriteFixStr(text, size);
+        }
+
         public void WriteFixStr(string text, int size, byte padding = 0)
         {
             var value = new byte[size];

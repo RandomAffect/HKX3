@@ -12,6 +12,7 @@ namespace HKX2
     public partial class hkxAttributeGroup : IHavokObject, IEquatable<hkxAttributeGroup?>
     {
         public string m_name { set; get; } = "";
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkxAttribute> m_attributes { set; get; } = Array.Empty<hkxAttribute>();
 
         public virtual uint Signature { set; get; } = 0x345ca95d;

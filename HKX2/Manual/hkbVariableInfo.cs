@@ -9,6 +9,7 @@ namespace HKX2
     // m_type m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 4 flags: FLAGS_NONE enum: VariableType
     public partial class hkbVariableInfo : IHavokObject, IEquatable<hkbVariableInfo?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbRoleAttribute m_role { set; get; } = new();
         public sbyte m_type { set; get; } = default;
 
@@ -32,8 +33,7 @@ namespace HKX2
         public virtual void ReadXml(XmlDeserializer xd, XElement xe)
         {
             m_role = xd.ReadClass<hkbRoleAttribute>(xe, nameof(m_role));
-            // XXX: inconsistent type, it just work.
-            m_type = (sbyte)xd.ReadFlag<VariableType, uint>(xe, nameof(m_type));
+            m_type = xd.ReadFlag<VariableType, sbyte>(xe, nameof(m_type));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)

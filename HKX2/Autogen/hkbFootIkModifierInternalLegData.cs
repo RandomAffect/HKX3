@@ -32,12 +32,13 @@ namespace HKX2
         public virtual void ReadXml(XmlDeserializer xd, XElement xe)
         {
             m_groundPosition = xd.ReadVector4(xe, nameof(m_groundPosition));
+            xd.ReadEmptyPointer(xe, nameof(m_footIkSolver));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
         {
             xs.WriteVector4(xe, nameof(m_groundPosition), m_groundPosition);
-            xs.WriteSerializeIgnored(xe, nameof(m_footIkSolver));
+            xs.WriteEmptyPointer(xe, nameof(m_footIkSolver));
         }
 
         public override bool Equals(object? obj)

@@ -35,13 +35,14 @@ namespace HKX2
         {
             base.ReadXml(xd, xe);
             m_offsetPerSecondMS = xd.ReadVector4(xe, nameof(m_offsetPerSecondMS));
+            m_timeSinceLastModify = xd.ReadSingle(xe, nameof(m_timeSinceLastModify));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
             xs.WriteVector4(xe, nameof(m_offsetPerSecondMS), m_offsetPerSecondMS);
-            xs.WriteSerializeIgnored(xe, nameof(m_timeSinceLastModify));
+            xs.WriteFloat(xe, nameof(m_timeSinceLastModify), m_timeSinceLastModify);
         }
 
         public override bool Equals(object? obj)

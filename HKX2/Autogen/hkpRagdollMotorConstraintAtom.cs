@@ -18,6 +18,7 @@ namespace HKX2
         public short m_initializedOffset { set; get; }
         public short m_previousTargetAnglesOffset { set; get; }
         public Matrix4x4 m_target_bRca { set; get; }
+        [HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpConstraintMotor?[] m_motors = new hkpConstraintMotor?[3];
 
         public override uint Signature { set; get; } = 0x71013826;

@@ -19,10 +19,12 @@ namespace HKX2
     {
         public string m_name { set; get; } = "";
         public IList<short> m_parentIndices { set; get; } = Array.Empty<short>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkaBone> m_bones { set; get; } = Array.Empty<hkaBone>();
         public IList<Matrix4x4> m_referencePose { set; get; } = Array.Empty<Matrix4x4>();
         public IList<float> m_referenceFloats { set; get; } = Array.Empty<float>();
         public IList<string> m_floatSlots { set; get; } = Array.Empty<string>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkaSkeletonLocalFrameOnBone> m_localFrames { set; get; } = Array.Empty<hkaSkeletonLocalFrameOnBone>();
 
         public override uint Signature { set; get; } = 0x366e8220;

@@ -19,6 +19,7 @@ namespace HKX2
     public partial class hkMotionState : IHavokObject, IEquatable<hkMotionState?>
     {
         public Matrix4x4 m_transform { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkSweptTransform m_sweptTransform { set; get; } = new();
         public Vector4 m_deltaAngle { set; get; }
         public float m_objectRadius { set; get; }

@@ -50,6 +50,8 @@ namespace HKX2
             m_assignmentVariableIndex = xd.ReadInt32(xe, nameof(m_assignmentVariableIndex));
             m_assignmentEventIndex = xd.ReadInt32(xe, nameof(m_assignmentEventIndex));
             m_eventMode = xd.ReadFlag<ExpressionEventMode, sbyte>(xe, nameof(m_eventMode));
+            m_raisedEvent = xd.ReadBoolean(xe, nameof(m_raisedEvent));
+            m_wasTrueInPreviousFrame = xd.ReadBoolean(xe, nameof(m_wasTrueInPreviousFrame));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
@@ -58,8 +60,8 @@ namespace HKX2
             xs.WriteNumber(xe, nameof(m_assignmentVariableIndex), m_assignmentVariableIndex);
             xs.WriteNumber(xe, nameof(m_assignmentEventIndex), m_assignmentEventIndex);
             xs.WriteEnum<ExpressionEventMode, sbyte>(xe, nameof(m_eventMode), m_eventMode);
-            xs.WriteSerializeIgnored(xe, nameof(m_raisedEvent));
-            xs.WriteSerializeIgnored(xe, nameof(m_wasTrueInPreviousFrame));
+            xs.WriteBoolean(xe, nameof(m_raisedEvent), m_raisedEvent);
+            xs.WriteBoolean(xe, nameof(m_wasTrueInPreviousFrame), m_wasTrueInPreviousFrame);
         }
 
         public override bool Equals(object? obj)

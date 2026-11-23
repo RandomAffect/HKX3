@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>hkx-to-xml</AssemblyName>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HKX2\HKX2.csproj" />
+    <Compile Include="..\CommandLine\ConversionCommand.cs" Link="ConversionCommand.cs" />
+  </ItemGroup>
+
+</Project>

@@ -14,6 +14,7 @@ namespace HKX2
     // m_initSkinTransform m_class:  Type.TYPE_MATRIX4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     public partial class hkxSkinBinding : hkReferencedObject, IEquatable<hkxSkinBinding?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkxMesh? m_mesh { set; get; }
         public IList<string> m_nodeNames { set; get; } = Array.Empty<string>();
         public IList<Matrix4x4> m_bindPose { set; get; } = Array.Empty<Matrix4x4>();

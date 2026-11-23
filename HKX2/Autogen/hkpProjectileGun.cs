@@ -52,6 +52,10 @@ namespace HKX2
             base.ReadXml(xd, xe);
             m_maxProjectiles = xd.ReadInt32(xe, nameof(m_maxProjectiles));
             m_reloadTime = xd.ReadSingle(xe, nameof(m_reloadTime));
+            m_reload = xd.ReadSingle(xe, nameof(m_reload));
+            xd.ReadEmptyArray(xe, nameof(m_projectiles));
+            xd.ReadEmptyPointer(xe, nameof(m_world));
+            xd.ReadEmptyPointer(xe, nameof(m_destructionWorld));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -59,10 +63,10 @@ namespace HKX2
             base.WriteXml(xs, xe);
             xs.WriteNumber(xe, nameof(m_maxProjectiles), m_maxProjectiles);
             xs.WriteFloat(xe, nameof(m_reloadTime), m_reloadTime);
-            xs.WriteSerializeIgnored(xe, nameof(m_reload));
-            xs.WriteSerializeIgnored(xe, nameof(m_projectiles));
-            xs.WriteSerializeIgnored(xe, nameof(m_world));
-            xs.WriteSerializeIgnored(xe, nameof(m_destructionWorld));
+            xs.WriteFloat(xe, nameof(m_reload), m_reload);
+            xs.WriteEmptyArray(xe, nameof(m_projectiles));
+            xs.WriteEmptyPointer(xe, nameof(m_world));
+            xs.WriteEmptyPointer(xe, nameof(m_destructionWorld));
         }
 
         public override bool Equals(object? obj)

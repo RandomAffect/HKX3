@@ -32,6 +32,7 @@ namespace HKX2
         public short m_indexOfSyncMasterChild { set; get; }
         public short m_flags { set; get; }
         public bool m_subtractLastChild { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkbBlenderGeneratorChild> m_children { set; get; } = Array.Empty<hkbBlenderGeneratorChild>();
         public IList<object> m_childrenInternalStates { set; get; } = Array.Empty<object>();
         public IList<object> m_sortedChildren { set; get; } = Array.Empty<object>();
@@ -101,6 +102,14 @@ namespace HKX2
             m_flags = xd.ReadInt16(xe, nameof(m_flags));
             m_subtractLastChild = xd.ReadBoolean(xe, nameof(m_subtractLastChild));
             m_children = xd.ReadClassPointerArray<hkbBlenderGeneratorChild>(xe, nameof(m_children));
+            xd.ReadEmptyArray(xe, nameof(m_childrenInternalStates));
+            xd.ReadEmptyArray(xe, nameof(m_sortedChildren));
+            m_endIntervalWeight = xd.ReadSingle(xe, nameof(m_endIntervalWeight));
+            m_numActiveChildren = xd.ReadInt32(xe, nameof(m_numActiveChildren));
+            m_beginIntervalIndex = xd.ReadInt16(xe, nameof(m_beginIntervalIndex));
+            m_endIntervalIndex = xd.ReadInt16(xe, nameof(m_endIntervalIndex));
+            m_initSync = xd.ReadBoolean(xe, nameof(m_initSync));
+            m_doSubtractiveBlend = xd.ReadBoolean(xe, nameof(m_doSubtractiveBlend));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -114,14 +123,14 @@ namespace HKX2
             xs.WriteNumber(xe, nameof(m_flags), m_flags);
             xs.WriteBoolean(xe, nameof(m_subtractLastChild), m_subtractLastChild);
             xs.WriteClassPointerArray(xe, nameof(m_children), m_children);
-            xs.WriteSerializeIgnored(xe, nameof(m_childrenInternalStates));
-            xs.WriteSerializeIgnored(xe, nameof(m_sortedChildren));
-            xs.WriteSerializeIgnored(xe, nameof(m_endIntervalWeight));
-            xs.WriteSerializeIgnored(xe, nameof(m_numActiveChildren));
-            xs.WriteSerializeIgnored(xe, nameof(m_beginIntervalIndex));
-            xs.WriteSerializeIgnored(xe, nameof(m_endIntervalIndex));
-            xs.WriteSerializeIgnored(xe, nameof(m_initSync));
-            xs.WriteSerializeIgnored(xe, nameof(m_doSubtractiveBlend));
+            xs.WriteEmptyArray(xe, nameof(m_childrenInternalStates));
+            xs.WriteEmptyArray(xe, nameof(m_sortedChildren));
+            xs.WriteFloat(xe, nameof(m_endIntervalWeight), m_endIntervalWeight);
+            xs.WriteNumber(xe, nameof(m_numActiveChildren), m_numActiveChildren);
+            xs.WriteNumber(xe, nameof(m_beginIntervalIndex), m_beginIntervalIndex);
+            xs.WriteNumber(xe, nameof(m_endIntervalIndex), m_endIntervalIndex);
+            xs.WriteBoolean(xe, nameof(m_initSync), m_initSync);
+            xs.WriteBoolean(xe, nameof(m_doSubtractiveBlend), m_doSubtractiveBlend);
         }
 
         public override bool Equals(object? obj)

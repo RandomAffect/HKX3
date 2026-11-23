@@ -12,7 +12,9 @@ namespace HKX2
     // m_ragdollRigidBodies m_class:  Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 120 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class BSRagdollContactListenerModifier : hkbModifier, IEquatable<BSRagdollContactListenerModifier?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbEventProperty m_contactEvent { set; get; } = new();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbBoneIndexArray? m_bones { set; get; }
         private bool m_throwEvent { set; get; }
         public IList<object> m_ragdollRigidBodies { set; get; } = Array.Empty<object>();
@@ -46,6 +48,8 @@ namespace HKX2
             base.ReadXml(xd, xe);
             m_contactEvent = xd.ReadClass<hkbEventProperty>(xe, nameof(m_contactEvent));
             m_bones = xd.ReadClassPointer<hkbBoneIndexArray>(xe, nameof(m_bones));
+            m_throwEvent = xd.ReadBoolean(xe, nameof(m_throwEvent));
+            xd.ReadEmptyArray(xe, nameof(m_ragdollRigidBodies));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -53,8 +57,8 @@ namespace HKX2
             base.WriteXml(xs, xe);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_contactEvent), m_contactEvent);
             xs.WriteClassPointer(xe, nameof(m_bones), m_bones);
-            xs.WriteSerializeIgnored(xe, nameof(m_throwEvent));
-            xs.WriteSerializeIgnored(xe, nameof(m_ragdollRigidBodies));
+            xs.WriteBoolean(xe, nameof(m_throwEvent), m_throwEvent);
+            xs.WriteEmptyArray(xe, nameof(m_ragdollRigidBodies));
         }
 
         public override bool Equals(object? obj)

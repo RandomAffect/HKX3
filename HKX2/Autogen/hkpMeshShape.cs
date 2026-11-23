@@ -19,6 +19,7 @@ namespace HKX2
     {
         public Vector4 m_scaling { set; get; }
         public int m_numBitsForSubpartIndex { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkpMeshShapeSubpart> m_subparts { set; get; } = Array.Empty<hkpMeshShapeSubpart>();
         public IList<ushort> m_weldingInfo { set; get; } = Array.Empty<ushort>();
         public byte m_weldingType { set; get; }

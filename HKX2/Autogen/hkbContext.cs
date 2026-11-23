@@ -22,6 +22,7 @@ namespace HKX2
         private object? m_nodeToIndexMap { set; get; }
         private object? m_eventQueue { set; get; }
         private object? m_sharedEventQueue { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbGeneratorOutputListener? m_generatorOutputListener { set; get; }
         private bool m_eventTriggeredTransition { set; get; }
         private object? m_world { set; get; }
@@ -62,21 +63,30 @@ namespace HKX2
 
         public virtual void ReadXml(XmlDeserializer xd, XElement xe)
         {
+            xd.ReadEmptyPointer(xe, nameof(m_character));
+            xd.ReadEmptyPointer(xe, nameof(m_behavior));
+            xd.ReadEmptyPointer(xe, nameof(m_nodeToIndexMap));
+            xd.ReadEmptyPointer(xe, nameof(m_eventQueue));
+            xd.ReadEmptyPointer(xe, nameof(m_sharedEventQueue));
             m_generatorOutputListener = xd.ReadClassPointer<hkbGeneratorOutputListener>(xe, nameof(m_generatorOutputListener));
+            m_eventTriggeredTransition = xd.ReadBoolean(xe, nameof(m_eventTriggeredTransition));
+            xd.ReadEmptyPointer(xe, nameof(m_world));
+            xd.ReadEmptyPointer(xe, nameof(m_attachmentManager));
+            xd.ReadEmptyPointer(xe, nameof(m_animationCache));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
         {
-            xs.WriteSerializeIgnored(xe, nameof(m_character));
-            xs.WriteSerializeIgnored(xe, nameof(m_behavior));
-            xs.WriteSerializeIgnored(xe, nameof(m_nodeToIndexMap));
-            xs.WriteSerializeIgnored(xe, nameof(m_eventQueue));
-            xs.WriteSerializeIgnored(xe, nameof(m_sharedEventQueue));
+            xs.WriteEmptyPointer(xe, nameof(m_character));
+            xs.WriteEmptyPointer(xe, nameof(m_behavior));
+            xs.WriteEmptyPointer(xe, nameof(m_nodeToIndexMap));
+            xs.WriteEmptyPointer(xe, nameof(m_eventQueue));
+            xs.WriteEmptyPointer(xe, nameof(m_sharedEventQueue));
             xs.WriteClassPointer(xe, nameof(m_generatorOutputListener), m_generatorOutputListener);
-            xs.WriteSerializeIgnored(xe, nameof(m_eventTriggeredTransition));
-            xs.WriteSerializeIgnored(xe, nameof(m_world));
-            xs.WriteSerializeIgnored(xe, nameof(m_attachmentManager));
-            xs.WriteSerializeIgnored(xe, nameof(m_animationCache));
+            xs.WriteBoolean(xe, nameof(m_eventTriggeredTransition), m_eventTriggeredTransition);
+            xs.WriteEmptyPointer(xe, nameof(m_world));
+            xs.WriteEmptyPointer(xe, nameof(m_attachmentManager));
+            xs.WriteEmptyPointer(xe, nameof(m_animationCache));
         }
 
         public override bool Equals(object? obj)

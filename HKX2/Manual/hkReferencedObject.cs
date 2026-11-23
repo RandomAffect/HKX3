@@ -38,14 +38,16 @@ namespace HKX2
 
         public override void ReadXml(XmlDeserializer xd, XElement xe)
         {
-
+            base.ReadXml(xd, xe);
+            m_memSizeAndFlags = xd.ReadUInt16(xe, nameof(m_memSizeAndFlags));
+            m_referenceCount = xd.ReadInt16(xe, nameof(m_referenceCount));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
-            xs.WriteSerializeIgnored(xe, nameof(m_memSizeAndFlags));
-            xs.WriteSerializeIgnored(xe, nameof(m_referenceCount));
+            xs.WriteNumber(xe, nameof(m_memSizeAndFlags), m_memSizeAndFlags);
+            xs.WriteNumber(xe, nameof(m_referenceCount), m_referenceCount);
         }
 
         public override bool Equals(object? obj)

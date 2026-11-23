@@ -11,7 +11,9 @@ namespace HKX2
     // m_keyframedBonesList m_class: hkbBoneIndexArray Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 
     public partial class hkbKeyframeBonesModifier : hkbModifier, IEquatable<hkbKeyframeBonesModifier?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbKeyframeBonesModifierKeyframeInfo> m_keyframeInfo { set; get; } = Array.Empty<hkbKeyframeBonesModifierKeyframeInfo>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbBoneIndexArray? m_keyframedBonesList { set; get; }
 
         public override uint Signature { set; get; } = 0x95f66629;

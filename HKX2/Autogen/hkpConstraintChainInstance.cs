@@ -11,7 +11,9 @@ namespace HKX2
     // m_action m_class: hkpConstraintChainInstanceAction Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 128 flags: FLAGS_NONE enum: 
     public partial class hkpConstraintChainInstance : hkpConstraintInstance, IEquatable<hkpConstraintChainInstance?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkpEntity> m_chainedEntities { set; get; } = Array.Empty<hkpEntity>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpConstraintChainInstanceAction? m_action { set; get; }
 
         public override uint Signature { set; get; } = 0x7a490753;

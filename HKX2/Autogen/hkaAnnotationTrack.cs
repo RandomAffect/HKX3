@@ -12,6 +12,7 @@ namespace HKX2
     public partial class hkaAnnotationTrack : IHavokObject, IEquatable<hkaAnnotationTrack?>
     {
         public string m_trackName { set; get; } = "";
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkaAnnotationTrackAnnotation> m_annotations { set; get; } = Array.Empty<hkaAnnotationTrackAnnotation>();
 
         public virtual uint Signature { set; get; } = 0xd4114fdd;

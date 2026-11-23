@@ -10,6 +10,7 @@ namespace HKX2
     // m_items m_class: hkxEnumItem Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkxEnum : hkReferencedObject, IEquatable<hkxEnum?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkxEnumItem> m_items { set; get; } = Array.Empty<hkxEnumItem>();
 
         public override uint Signature { set; get; } = 0xc4e1211;

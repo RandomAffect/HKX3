@@ -18,12 +18,19 @@ namespace HKX2
     public partial class hkbBehaviorGraphData : hkReferencedObject, IEquatable<hkbBehaviorGraphData?>
     {
         public IList<float> m_attributeDefaults { set; get; } = Array.Empty<float>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbVariableInfo> m_variableInfos { set; get; } = Array.Empty<hkbVariableInfo>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbVariableInfo> m_characterPropertyInfos { set; get; } = Array.Empty<hkbVariableInfo>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbEventInfo> m_eventInfos { set; get; } = Array.Empty<hkbEventInfo>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbVariableValue> m_wordMinVariableValues { set; get; } = Array.Empty<hkbVariableValue>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkbVariableValue> m_wordMaxVariableValues { set; get; } = Array.Empty<hkbVariableValue>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbVariableValueSet? m_variableInitialValues { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkbBehaviorGraphStringData? m_stringData { set; get; }
 
         public override uint Signature { set; get; } = 0x95aca5d;

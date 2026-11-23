@@ -16,6 +16,7 @@ namespace HKX2
     // m_transform m_class:  Type.TYPE_TRANSFORM Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     public partial class hkpShapeInfo : hkReferencedObject, IEquatable<hkpShapeInfo?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpShape? m_shape { set; get; }
         public bool m_isHierarchicalCompound { set; get; }
         public bool m_hkdShapesCollected { set; get; }

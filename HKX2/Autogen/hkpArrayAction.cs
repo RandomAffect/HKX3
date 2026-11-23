@@ -10,6 +10,7 @@ namespace HKX2
     // m_entities m_class: hkpEntity Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkpArrayAction : hkpAction, IEquatable<hkpArrayAction?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkpEntity> m_entities { set; get; } = Array.Empty<hkpEntity>();
 
         public override uint Signature { set; get; } = 0x674bcd2d;

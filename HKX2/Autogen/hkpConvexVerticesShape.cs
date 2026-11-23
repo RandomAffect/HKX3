@@ -20,11 +20,13 @@ namespace HKX2
     {
         public Vector4 m_aabbHalfExtents { set; get; }
         public Vector4 m_aabbCenter { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkpConvexVerticesShapeFourVectors> m_rotatedVertices { set; get; } = Array.Empty<hkpConvexVerticesShapeFourVectors>();
         public int m_numVertices { set; get; }
         private object? m_externalObject { set; get; }
         private object? m_getFaceNormals { set; get; }
         public IList<Vector4> m_planeEquations { set; get; } = Array.Empty<Vector4>();
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpConvexVerticesConnectivity? m_connectivity { set; get; }
 
         public override uint Signature { set; get; } = 0x28726ad8;
@@ -66,6 +68,8 @@ namespace HKX2
             m_aabbCenter = xd.ReadVector4(xe, nameof(m_aabbCenter));
             m_rotatedVertices = xd.ReadClassArray<hkpConvexVerticesShapeFourVectors>(xe, nameof(m_rotatedVertices));
             m_numVertices = xd.ReadInt32(xe, nameof(m_numVertices));
+            xd.ReadEmptyPointer(xe, nameof(m_externalObject));
+            xd.ReadEmptyPointer(xe, nameof(m_getFaceNormals));
             m_planeEquations = xd.ReadVector4Array(xe, nameof(m_planeEquations));
             m_connectivity = xd.ReadClassPointer<hkpConvexVerticesConnectivity>(xe, nameof(m_connectivity));
         }
@@ -77,8 +81,8 @@ namespace HKX2
             xs.WriteVector4(xe, nameof(m_aabbCenter), m_aabbCenter);
             xs.WriteClassArray(xe, nameof(m_rotatedVertices), m_rotatedVertices);
             xs.WriteNumber(xe, nameof(m_numVertices), m_numVertices);
-            xs.WriteSerializeIgnored(xe, nameof(m_externalObject));
-            xs.WriteSerializeIgnored(xe, nameof(m_getFaceNormals));
+            xs.WriteEmptyPointer(xe, nameof(m_externalObject));
+            xs.WriteEmptyPointer(xe, nameof(m_getFaceNormals));
             xs.WriteVector4Array(xe, nameof(m_planeEquations), m_planeEquations);
             xs.WriteClassPointer(xe, nameof(m_connectivity), m_connectivity);
         }

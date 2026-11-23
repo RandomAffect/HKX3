@@ -62,25 +62,28 @@ namespace HKX2
         {
             base.ReadXml(xd, xe);
             m_limitAngleDegrees = xd.ReadSingle(xe, nameof(m_limitAngleDegrees));
+            m_currentAngle = xd.ReadSingle(xe, nameof(m_currentAngle));
             m_startBoneIndex = xd.ReadInt16(xe, nameof(m_startBoneIndex));
             m_endBoneIndex = xd.ReadInt16(xe, nameof(m_endBoneIndex));
             m_gain = xd.ReadSingle(xe, nameof(m_gain));
             m_boneRadius = xd.ReadSingle(xe, nameof(m_boneRadius));
             m_castOffset = xd.ReadSingle(xe, nameof(m_castOffset));
+            m_timeStep = xd.ReadSingle(xe, nameof(m_timeStep));
+            xd.ReadEmptyPointer(xe, nameof(m_pSkeletonMemory));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
         {
             base.WriteXml(xs, xe);
             xs.WriteFloat(xe, nameof(m_limitAngleDegrees), m_limitAngleDegrees);
-            xs.WriteSerializeIgnored(xe, nameof(m_currentAngle));
+            xs.WriteFloat(xe, nameof(m_currentAngle), m_currentAngle);
             xs.WriteNumber(xe, nameof(m_startBoneIndex), m_startBoneIndex);
             xs.WriteNumber(xe, nameof(m_endBoneIndex), m_endBoneIndex);
             xs.WriteFloat(xe, nameof(m_gain), m_gain);
             xs.WriteFloat(xe, nameof(m_boneRadius), m_boneRadius);
             xs.WriteFloat(xe, nameof(m_castOffset), m_castOffset);
-            xs.WriteSerializeIgnored(xe, nameof(m_timeStep));
-            xs.WriteSerializeIgnored(xe, nameof(m_pSkeletonMemory));
+            xs.WriteFloat(xe, nameof(m_timeStep), m_timeStep);
+            xs.WriteEmptyPointer(xe, nameof(m_pSkeletonMemory));
         }
 
         public override bool Equals(object? obj)

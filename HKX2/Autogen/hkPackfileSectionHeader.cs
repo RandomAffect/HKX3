@@ -31,8 +31,9 @@ namespace HKX2
 
         public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_sectionTag = br.ReadASCII(19);
-            m_nullByte = br.ReadASCII();
+            m_sectionTag = br.ReadASCII(19).TrimEnd('\0');
+            byte nullByte = br.ReadByte();
+            m_nullByte = nullByte == 0 ? string.Empty : ((char)nullByte).ToString();
             m_absoluteDataStart = br.ReadInt32();
             m_localFixupsOffset = br.ReadInt32();
             m_globalFixupsOffset = br.ReadInt32();
@@ -44,8 +45,11 @@ namespace HKX2
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            bw.WriteASCII(m_sectionTag);
-            bw.WriteASCII(m_nullByte);
+            if (m_nullByte is { Length: > 0 } && (m_nullByte.Length != 1 || m_nullByte[0] > byte.MaxValue))
+                throw new ArgumentException("Section terminator must fit in one byte.", nameof(m_nullByte));
+
+            bw.WriteFixedASCII(m_sectionTag, 19);
+            bw.WriteByte(string.IsNullOrEmpty(m_nullByte) ? (byte)0 : (byte)m_nullByte[0]);
             bw.WriteInt32(m_absoluteDataStart);
             bw.WriteInt32(m_localFixupsOffset);
             bw.WriteInt32(m_globalFixupsOffset);

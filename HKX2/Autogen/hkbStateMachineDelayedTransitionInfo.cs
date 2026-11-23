@@ -11,6 +11,7 @@ namespace HKX2
     // m_wasInAbutRangeLastFrame m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 21 flags: FLAGS_NONE enum: 
     public partial class hkbStateMachineDelayedTransitionInfo : IHavokObject, IEquatable<hkbStateMachineDelayedTransitionInfo?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkbStateMachineProspectiveTransitionInfo m_delayedTransition { set; get; } = new();
         public float m_timeDelayed { set; get; }
         public bool m_isDelayedTransitionReturnToPreviousState { set; get; }

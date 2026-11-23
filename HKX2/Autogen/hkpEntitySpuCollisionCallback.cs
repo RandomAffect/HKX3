@@ -38,14 +38,16 @@ namespace HKX2
 
         public virtual void ReadXml(XmlDeserializer xd, XElement xe)
         {
+            xd.ReadEmptyPointer(xe, nameof(m_util));
+            m_capacity = xd.ReadUInt16(xe, nameof(m_capacity));
             m_eventFilter = xd.ReadByte(xe, nameof(m_eventFilter));
             m_userFilter = xd.ReadByte(xe, nameof(m_userFilter));
         }
 
         public virtual void WriteXml(XmlSerializer xs, XElement xe)
         {
-            xs.WriteSerializeIgnored(xe, nameof(m_util));
-            xs.WriteSerializeIgnored(xe, nameof(m_capacity));
+            xs.WriteEmptyPointer(xe, nameof(m_util));
+            xs.WriteNumber(xe, nameof(m_capacity), m_capacity);
             xs.WriteNumber(xe, nameof(m_eventFilter), m_eventFilter);
             xs.WriteNumber(xe, nameof(m_userFilter), m_userFilter);
         }

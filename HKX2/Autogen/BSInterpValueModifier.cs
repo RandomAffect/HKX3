@@ -49,6 +49,7 @@ namespace HKX2
             m_target = xd.ReadSingle(xe, nameof(m_target));
             m_result = xd.ReadSingle(xe, nameof(m_result));
             m_gain = xd.ReadSingle(xe, nameof(m_gain));
+            m_timeStep = xd.ReadSingle(xe, nameof(m_timeStep));
         }
 
         public override void WriteXml(XmlSerializer xs, XElement xe)
@@ -58,7 +59,7 @@ namespace HKX2
             xs.WriteFloat(xe, nameof(m_target), m_target);
             xs.WriteFloat(xe, nameof(m_result), m_result);
             xs.WriteFloat(xe, nameof(m_gain), m_gain);
-            xs.WriteSerializeIgnored(xe, nameof(m_timeStep));
+            xs.WriteFloat(xe, nameof(m_timeStep), m_timeStep);
         }
 
         public override bool Equals(object? obj)

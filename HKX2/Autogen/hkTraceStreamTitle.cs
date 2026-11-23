@@ -15,12 +15,12 @@ namespace HKX2
 
         public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_value = br.ReadASCII(32);
+            m_value = br.ReadASCII(32).TrimEnd('\0');
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            bw.WriteASCII(m_value);
+            bw.WriteFixedASCII(m_value, 32);
         }
 
         public virtual void ReadXml(XmlDeserializer xd, XElement xe)

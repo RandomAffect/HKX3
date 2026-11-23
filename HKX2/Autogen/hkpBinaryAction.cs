@@ -9,7 +9,9 @@ namespace HKX2
     // m_entityB m_class: hkpEntity Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 56 flags: FLAGS_NONE enum: 
     public partial class hkpBinaryAction : hkpAction, IEquatable<hkpBinaryAction?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpEntity? m_entityA { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpEntity? m_entityB { set; get; }
 
         public override uint Signature { set; get; } = 0xc00f3403;

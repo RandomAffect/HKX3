@@ -11,7 +11,9 @@ namespace HKX2
     // m_systems m_class: hkpPhysicsSystem Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 
     public partial class hkpPhysicsData : hkReferencedObject, IEquatable<hkpPhysicsData?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public hkpWorldCinfo? m_worldCinfo { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Pointer)]
         public IList<hkpPhysicsSystem> m_systems { set; get; } = Array.Empty<hkpPhysicsSystem>();
 
         public override uint Signature { set; get; } = 0xc2a461e4;

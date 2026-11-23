@@ -12,6 +12,7 @@ namespace HKX2
     {
         public uint m_key { set; get; }
         public uint m_alignmentPadding { set; get; }
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public hkpPropertyValue m_value { set; get; } = new();
 
         public virtual uint Signature { set; get; } = 0x9ce308e9;

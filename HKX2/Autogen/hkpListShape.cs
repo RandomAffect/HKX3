@@ -16,6 +16,7 @@ namespace HKX2
     // m_enabledChildren m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 8 offset: 112 flags: FLAGS_NONE enum: 
     public partial class hkpListShape : hkpShapeCollection, IEquatable<hkpListShape?>
     {
+        [field: HkxBinaryMember(HkxBinaryMemberKind.Inline)]
         public IList<hkpListShapeChildInfo> m_childInfo { set; get; } = Array.Empty<hkpListShapeChildInfo>();
         public ushort m_flags { set; get; }
         public ushort m_numDisabledChildren { set; get; }
