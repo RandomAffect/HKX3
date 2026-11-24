@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpGroupCollisionFilter Signatire: 0x5cc01561 size: 208 flags: FLAGS_NONE
+    // hkpGroupCollisionFilter Signature: 0x5cc01561 size: 208 flags: FLAGS_NONE
 
     // m_noGroupCollisionEnabled m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 
     // m_collisionGroups m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 32 offset: 76 flags: FLAGS_NONE enum: 

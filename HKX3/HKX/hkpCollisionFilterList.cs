@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpCollisionFilterList Signatire: 0x2603bf04 size: 88 flags: FLAGS_NONE
+    // hkpCollisionFilterList Signature: 0x2603bf04 size: 88 flags: FLAGS_NONE
 
     // m_collisionFilters m_class: hkpCollisionFilter Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 
     public partial class hkpCollisionFilterList : hkpCollisionFilter, IEquatable<hkpCollisionFilterList?>

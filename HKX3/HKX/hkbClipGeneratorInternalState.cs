@@ -6,7 +6,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbClipGeneratorInternalState Signatire: 0x26ce5bf3 size: 112 flags: FLAGS_NONE
+    // hkbClipGeneratorInternalState Signature: 0x26ce5bf3 size: 112 flags: FLAGS_NONE
 
     // m_extractedMotion m_class:  Type.TYPE_QSTRANSFORM Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_echos m_class: hkbClipGeneratorEcho Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 

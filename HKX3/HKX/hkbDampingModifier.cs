@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbDampingModifier Signatire: 0x9a040f03 size: 192 flags: FLAGS_NONE
+    // hkbDampingModifier Signature: 0x9a040f03 size: 192 flags: FLAGS_NONE
 
     // m_kP m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_kI m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 84 flags: FLAGS_NONE enum: 

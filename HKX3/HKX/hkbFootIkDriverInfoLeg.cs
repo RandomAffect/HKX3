@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbFootIkDriverInfoLeg Signatire: 0x224b18d1 size: 96 flags: FLAGS_NONE
+    // hkbFootIkDriverInfoLeg Signature: 0x224b18d1 size: 96 flags: FLAGS_NONE
 
     // m_prevAnkleRotLS m_class:  Type.TYPE_QUATERNION Type.TYPE_VOID arrSize: 0 offset: 0 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_kneeAxisLS m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 

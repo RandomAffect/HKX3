@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpEntitySpuCollisionCallback Signatire: 0x81147f05 size: 16 flags: FLAGS_NONE
+    // hkpEntitySpuCollisionCallback Signature: 0x81147f05 size: 16 flags: FLAGS_NONE
 
     // m_util m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 0 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_capacity m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 0 offset: 8 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 

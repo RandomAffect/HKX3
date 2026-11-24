@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbVariableValue Signatire: 0xb99bd6a size: 4 flags: FLAGS_NONE
+    // hkbVariableValue Signature: 0xb99bd6a size: 4 flags: FLAGS_NONE
 
     // m_value m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     public partial class hkbVariableValue : IHavokObject, IEquatable<hkbVariableValue?>

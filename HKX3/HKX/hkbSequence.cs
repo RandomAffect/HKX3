@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbSequence Signatire: 0x43182ca3 size: 248 flags: FLAGS_NONE
+    // hkbSequence Signature: 0x43182ca3 size: 248 flags: FLAGS_NONE
 
     // m_eventSequencedData m_class: hkbEventSequencedData Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_realVariableSequencedData m_class: hkbRealVariableSequencedData Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 

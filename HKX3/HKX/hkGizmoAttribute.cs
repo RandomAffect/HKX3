@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkGizmoAttribute Signatire: 0x23aadfb6 size: 24 flags: FLAGS_NONE
+    // hkGizmoAttribute Signature: 0x23aadfb6 size: 24 flags: FLAGS_NONE
 
     // m_visible m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_label m_class:  Type.TYPE_CSTRING Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 

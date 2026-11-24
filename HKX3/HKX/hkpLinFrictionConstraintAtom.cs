@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpLinFrictionConstraintAtom Signatire: 0x3e94ef7c size: 8 flags: FLAGS_NONE
+    // hkpLinFrictionConstraintAtom Signature: 0x3e94ef7c size: 8 flags: FLAGS_NONE
 
     // m_isEnabled m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 2 flags: FLAGS_NONE enum: 
     // m_frictionAxis m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 3 flags: FLAGS_NONE enum: 

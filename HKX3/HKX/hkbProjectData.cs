@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbProjectData Signatire: 0x13a39ba7 size: 48 flags: FLAGS_NONE
+    // hkbProjectData Signature: 0x13a39ba7 size: 48 flags: FLAGS_NONE
 
     // m_worldUpWS m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_stringData m_class: hkbProjectStringData Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 

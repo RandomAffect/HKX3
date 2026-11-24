@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbKeyframeBonesModifier Signatire: 0x95f66629 size: 104 flags: FLAGS_NONE
+    // hkbKeyframeBonesModifier Signature: 0x95f66629 size: 104 flags: FLAGS_NONE
 
     // m_keyframeInfo m_class: hkbKeyframeBonesModifierKeyframeInfo Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_keyframedBonesList m_class: hkbBoneIndexArray Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 

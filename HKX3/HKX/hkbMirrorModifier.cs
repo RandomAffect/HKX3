@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbMirrorModifier Signatire: 0xa9a271ea size: 88 flags: FLAGS_NONE
+    // hkbMirrorModifier Signature: 0xa9a271ea size: 88 flags: FLAGS_NONE
 
     // m_isAdditive m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkbMirrorModifier : hkbModifier, IEquatable<hkbMirrorModifier?>

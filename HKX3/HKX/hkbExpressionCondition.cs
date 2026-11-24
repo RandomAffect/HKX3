@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbExpressionCondition Signatire: 0x1c3c1045 size: 32 flags: FLAGS_NONE
+    // hkbExpressionCondition Signature: 0x1c3c1045 size: 32 flags: FLAGS_NONE
 
     // m_expression m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_compiledExpressionSet m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 24 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 

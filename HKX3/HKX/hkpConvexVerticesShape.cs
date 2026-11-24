@@ -6,7 +6,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpConvexVerticesShape Signatire: 0x28726ad8 size: 144 flags: FLAGS_NONE
+    // hkpConvexVerticesShape Signature: 0x28726ad8 size: 144 flags: FLAGS_NONE
 
     // m_aabbHalfExtents m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     // m_aabbCenter m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 

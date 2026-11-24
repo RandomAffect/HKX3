@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbStringEventPayload Signatire: 0xed04256a size: 24 flags: FLAGS_NONE
+    // hkbStringEventPayload Signature: 0xed04256a size: 24 flags: FLAGS_NONE
 
     // m_data m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbStringEventPayload : hkbEventPayload, IEquatable<hkbStringEventPayload?>

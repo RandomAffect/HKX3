@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpMountedBallGun Signatire: 0x6791ffce size: 128 flags: FLAGS_NONE
+    // hkpMountedBallGun Signature: 0x6791ffce size: 128 flags: FLAGS_NONE
 
     // m_position m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
     public partial class hkpMountedBallGun : hkpBallGun, IEquatable<hkpMountedBallGun?>

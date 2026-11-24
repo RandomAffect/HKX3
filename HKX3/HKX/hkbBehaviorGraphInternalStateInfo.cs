@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbBehaviorGraphInternalStateInfo Signatire: 0x645f898b size: 80 flags: FLAGS_NONE
+    // hkbBehaviorGraphInternalStateInfo Signature: 0x645f898b size: 80 flags: FLAGS_NONE
 
     // m_characterId m_class:  Type.TYPE_UINT64 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_internalState m_class: hkbBehaviorGraphInternalState Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 

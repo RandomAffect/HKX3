@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbManualSelectorGenerator Signatire: 0xd932fab8 size: 96 flags: FLAGS_NONE
+    // hkbManualSelectorGenerator Signature: 0xd932fab8 size: 96 flags: FLAGS_NONE
 
     // m_generators m_class: hkbGenerator Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 
     // m_selectedGeneratorIndex m_class:  Type.TYPE_INT8 Type.TYPE_VOID arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 

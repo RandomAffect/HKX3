@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpMaxSizeMotion Signatire: 0x64abf85c size: 320 flags: FLAGS_NONE
+    // hkpMaxSizeMotion Signature: 0x64abf85c size: 320 flags: FLAGS_NONE
 
 
     public partial class hkpMaxSizeMotion : hkpKeyframedRigidMotion, IEquatable<hkpMaxSizeMotion?>

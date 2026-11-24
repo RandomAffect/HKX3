@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbRegisteredGenerator Signatire: 0x58b1d082 size: 96 flags: FLAGS_NONE
+    // hkbRegisteredGenerator Signature: 0x58b1d082 size: 96 flags: FLAGS_NONE
 
     // m_generator m_class: hkbGenerator Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     // m_relativePosition m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 

@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkAabbHalf Signatire: 0x1d716a17 size: 16 flags: FLAGS_NONE
+    // hkAabbHalf Signature: 0x1d716a17 size: 16 flags: FLAGS_NONE
 
     // m_data m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 6 offset: 0 flags: FLAGS_NONE enum: 
     // m_extras m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 2 offset: 12 flags: FLAGS_NONE enum: 

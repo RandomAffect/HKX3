@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpDashpotAction Signatire: 0x50746c6e size: 128 flags: FLAGS_NONE
+    // hkpDashpotAction Signature: 0x50746c6e size: 128 flags: FLAGS_NONE
 
     // m_point m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 2 offset: 64 flags: FLAGS_NONE enum: 
     // m_strength m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 

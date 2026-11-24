@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbWorldEnums Signatire: 0x25640b46 size: 1 flags: FLAGS_NONE
+    // hkbWorldEnums Signature: 0x25640b46 size: 1 flags: FLAGS_NONE
 
 
     public partial class hkbWorldEnums : IHavokObject, IEquatable<hkbWorldEnums?>

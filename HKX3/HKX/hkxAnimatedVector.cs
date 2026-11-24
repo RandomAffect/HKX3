@@ -6,7 +6,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkxAnimatedVector Signatire: 0x34b1a197 size: 40 flags: FLAGS_NONE
+    // hkxAnimatedVector Signature: 0x34b1a197 size: 40 flags: FLAGS_NONE
 
     // m_vectors m_class:  Type.TYPE_ARRAY Type.TYPE_VECTOR4 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_hint m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 32 flags: FLAGS_NONE enum: Hint

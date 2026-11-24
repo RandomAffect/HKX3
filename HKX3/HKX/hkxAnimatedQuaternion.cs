@@ -6,7 +6,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkxAnimatedQuaternion Signatire: 0xb4f01baa size: 32 flags: FLAGS_NONE
+    // hkxAnimatedQuaternion Signature: 0xb4f01baa size: 32 flags: FLAGS_NONE
 
     // m_quaternions m_class:  Type.TYPE_ARRAY Type.TYPE_QUATERNION arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkxAnimatedQuaternion : hkReferencedObject, IEquatable<hkxAnimatedQuaternion?>

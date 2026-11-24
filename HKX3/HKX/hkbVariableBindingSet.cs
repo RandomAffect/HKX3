@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbVariableBindingSet Signatire: 0x338ad4ff size: 40 flags: FLAGS_NONE
+    // hkbVariableBindingSet Signature: 0x338ad4ff size: 40 flags: FLAGS_NONE
 
     // m_bindings m_class: hkbVariableBindingSetBinding Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_indexOfBindingToEnable m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 

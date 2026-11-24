@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkxCamera Signatire: 0xe3597b02 size: 80 flags: FLAGS_NONE
+    // hkxCamera Signature: 0xe3597b02 size: 80 flags: FLAGS_NONE
 
     // m_from m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_focus m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 

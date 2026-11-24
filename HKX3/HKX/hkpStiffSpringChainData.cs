@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpStiffSpringChainData Signatire: 0xf170356b size: 80 flags: FLAGS_NONE
+    // hkpStiffSpringChainData Signature: 0xf170356b size: 80 flags: FLAGS_NONE
 
     // m_atoms m_class: hkpBridgeAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 
     // m_infos m_class: hkpStiffSpringChainDataConstraintInfo Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 

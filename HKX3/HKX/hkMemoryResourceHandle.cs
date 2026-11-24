@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkMemoryResourceHandle Signatire: 0xbffac086 size: 48 flags: FLAGS_NONE
+    // hkMemoryResourceHandle Signature: 0xbffac086 size: 48 flags: FLAGS_NONE
 
     // m_variant m_class: hkReferencedObject Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_name m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 

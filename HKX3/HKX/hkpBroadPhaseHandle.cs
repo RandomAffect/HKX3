@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpBroadPhaseHandle Signatire: 0x940569dc size: 4 flags: FLAGS_NONE
+    // hkpBroadPhaseHandle Signature: 0x940569dc size: 4 flags: FLAGS_NONE
 
     // m_id m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 0 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpBroadPhaseHandle : IHavokObject, IEquatable<hkpBroadPhaseHandle?>

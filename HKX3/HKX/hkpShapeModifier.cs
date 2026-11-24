@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpShapeModifier Signatire: 0xda8c7d7d size: 16 flags: FLAGS_NONE
+    // hkpShapeModifier Signature: 0xda8c7d7d size: 16 flags: FLAGS_NONE
 
 
     public partial class hkpShapeModifier : hkReferencedObject, IEquatable<hkpShapeModifier?>

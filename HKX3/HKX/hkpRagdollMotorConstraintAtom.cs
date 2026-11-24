@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpRagdollMotorConstraintAtom Signatire: 0x71013826 size: 96 flags: FLAGS_NONE
+    // hkpRagdollMotorConstraintAtom Signature: 0x71013826 size: 96 flags: FLAGS_NONE
 
     // m_isEnabled m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 2 flags: FLAGS_NONE enum: 
     // m_initializedOffset m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 

@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkClassEnumItem Signatire: 0xce6f8a6c size: 16 flags: FLAGS_NONE
+    // hkClassEnumItem Signature: 0xce6f8a6c size: 16 flags: FLAGS_NONE
 
     // m_value m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_name m_class:  Type.TYPE_CSTRING Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 

@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbStateListener Signatire: 0xda8c7d7d size: 16 flags: FLAGS_NONE
+    // hkbStateListener Signature: 0xda8c7d7d size: 16 flags: FLAGS_NONE
 
 
     public partial class hkbStateListener : hkReferencedObject, IEquatable<hkbStateListener?>

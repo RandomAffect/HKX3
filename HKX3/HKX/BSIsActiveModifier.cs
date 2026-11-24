@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // BSIsActiveModifier Signatire: 0xb0fde45a size: 96 flags: FLAGS_NONE
+    // BSIsActiveModifier Signature: 0xb0fde45a size: 96 flags: FLAGS_NONE
 
     // m_bIsActive0 m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_bInvertActive0 m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 81 flags: FLAGS_NONE enum: 

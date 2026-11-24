@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkaAnnotationTrack Signatire: 0xd4114fdd size: 24 flags: FLAGS_NONE
+    // hkaAnnotationTrack Signature: 0xd4114fdd size: 24 flags: FLAGS_NONE
 
     // m_trackName m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_annotations m_class: hkaAnnotationTrackAnnotation Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 

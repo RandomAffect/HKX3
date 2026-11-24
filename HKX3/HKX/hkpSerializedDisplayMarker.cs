@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpSerializedDisplayMarker Signatire: 0xd7c8c54f size: 80 flags: FLAGS_NONE
+    // hkpSerializedDisplayMarker Signature: 0xd7c8c54f size: 80 flags: FLAGS_NONE
 
     // m_transform m_class:  Type.TYPE_TRANSFORM Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkpSerializedDisplayMarker : hkReferencedObject, IEquatable<hkpSerializedDisplayMarker?>

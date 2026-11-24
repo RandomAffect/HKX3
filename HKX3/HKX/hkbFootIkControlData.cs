@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbFootIkControlData Signatire: 0xa111b704 size: 48 flags: FLAGS_NONE
+    // hkbFootIkControlData Signature: 0xa111b704 size: 48 flags: FLAGS_NONE
 
     // m_gains m_class: hkbFootIkGains Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 0 flags: ALIGN_16|FLAGS_NONE enum: 
     public partial class hkbFootIkControlData : IHavokObject, IEquatable<hkbFootIkControlData?>

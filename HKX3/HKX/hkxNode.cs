@@ -6,7 +6,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkxNode Signatire: 0x5a218502 size: 112 flags: FLAGS_NONE
+    // hkxNode Signature: 0x5a218502 size: 112 flags: FLAGS_NONE
 
     // m_name m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     // m_object m_class: hkReferencedObject Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 

@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpCollidable Signatire: 0x9a0e42a5 size: 112 flags: FLAGS_NONE
+    // hkpCollidable Signature: 0x9a0e42a5 size: 112 flags: FLAGS_NONE
 
     // m_ownerOffset m_class:  Type.TYPE_INT8 Type.TYPE_VOID arrSize: 0 offset: 32 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_forceCollideOntoPpu m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 33 flags: FLAGS_NONE enum: 

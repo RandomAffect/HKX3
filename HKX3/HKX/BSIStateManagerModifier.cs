@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // BSIStateManagerModifier Signatire: 0x6cb24f2e size: 128 flags: FLAGS_NONE
+    // BSIStateManagerModifier Signature: 0x6cb24f2e size: 128 flags: FLAGS_NONE
 
     // m_iStateVar m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_stateData m_class: BSIStateManagerModifierBSiStateData Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 

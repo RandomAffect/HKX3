@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbBindable Signatire: 0x2c1432d7 size: 48 flags: FLAGS_NONE
+    // hkbBindable Signature: 0x2c1432d7 size: 48 flags: FLAGS_NONE
 
     // m_variableBindingSet m_class: hkbVariableBindingSet Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_cachedBindables m_class:  Type.TYPE_ARRAY Type.TYPE_VOID arrSize: 0 offset: 24 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 

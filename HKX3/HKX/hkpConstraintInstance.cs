@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpConstraintInstance Signatire: 0x34eba5f size: 112 flags: FLAGS_NONE
+    // hkpConstraintInstance Signature: 0x34eba5f size: 112 flags: FLAGS_NONE
 
     // m_owner m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 16 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_data m_class: hkpConstraintData Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 

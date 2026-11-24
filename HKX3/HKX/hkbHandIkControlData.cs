@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbHandIkControlData Signatire: 0xd72b8d17 size: 96 flags: FLAGS_NONE
+    // hkbHandIkControlData Signature: 0xd72b8d17 size: 96 flags: FLAGS_NONE
 
     // m_targetPosition m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_targetRotation m_class:  Type.TYPE_QUATERNION Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 

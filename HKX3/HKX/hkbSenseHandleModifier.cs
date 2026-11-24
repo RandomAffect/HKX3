@@ -6,7 +6,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbSenseHandleModifier Signatire: 0x2a064d99 size: 224 flags: FLAGS_NONE
+    // hkbSenseHandleModifier Signature: 0x2a064d99 size: 224 flags: FLAGS_NONE
 
     // m_handle m_class: hkbHandle Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 80 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_sensorLocalOffset m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 128 flags: FLAGS_NONE enum: 

@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbDelayedModifier Signatire: 0x8e101a7a size: 104 flags: FLAGS_NONE
+    // hkbDelayedModifier Signature: 0x8e101a7a size: 104 flags: FLAGS_NONE
 
     // m_delaySeconds m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 
     // m_durationSeconds m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 92 flags: FLAGS_NONE enum: 

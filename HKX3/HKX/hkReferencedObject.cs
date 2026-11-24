@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkReferencedObject Signatire: 0x3b1c1113 size: 16 flags: FLAGS_NONE
+    // hkReferencedObject Signature: 0x3b1c1113 size: 16 flags: FLAGS_NONE
 
     // m_memSizeAndFlags m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 0 offset: 8 flags: SERIALIZE_IGNORED enum: 
     // m_referenceCount m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 10 flags: SERIALIZE_IGNORED enum: 

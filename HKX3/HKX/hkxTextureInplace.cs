@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkxTextureInplace Signatire: 0xd45841d6 size: 56 flags: FLAGS_NONE
+    // hkxTextureInplace Signature: 0xd45841d6 size: 56 flags: FLAGS_NONE
 
     // m_fileType m_class:  Type.TYPE_CHAR Type.TYPE_VOID arrSize: 4 offset: 16 flags: FLAGS_NONE enum: 
     // m_data m_class:  Type.TYPE_ARRAY Type.TYPE_UINT8 arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 

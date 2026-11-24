@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpCallbackConstraintMotor Signatire: 0xafcd79ad size: 72 flags: FLAGS_NONE
+    // hkpCallbackConstraintMotor Signature: 0xafcd79ad size: 72 flags: FLAGS_NONE
 
     // m_callbackFunc m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 32 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_callbackType m_class:  Type.TYPE_ENUM Type.TYPE_UINT32 arrSize: 0 offset: 40 flags: FLAGS_NONE enum: CallbackType

@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkxNodeAnnotationData Signatire: 0x433dee92 size: 16 flags: FLAGS_NONE
+    // hkxNodeAnnotationData Signature: 0x433dee92 size: 16 flags: FLAGS_NONE
 
     // m_time m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_description m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 

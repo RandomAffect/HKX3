@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkaBoneAttachment Signatire: 0xa8ccd5cf size: 128 flags: FLAGS_NONE
+    // hkaBoneAttachment Signature: 0xa8ccd5cf size: 128 flags: FLAGS_NONE
 
     // m_originalSkeletonName m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_boneFromAttachment m_class:  Type.TYPE_MATRIX4 Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 

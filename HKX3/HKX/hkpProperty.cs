@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpProperty Signatire: 0x9ce308e9 size: 16 flags: FLAGS_NONE
+    // hkpProperty Signature: 0x9ce308e9 size: 16 flags: FLAGS_NONE
 
     // m_key m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_alignmentPadding m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 

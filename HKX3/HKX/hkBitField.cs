@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkBitField Signatire: 0xda41bd9b size: 24 flags: FLAGS_NONE
+    // hkBitField Signature: 0xda41bd9b size: 24 flags: FLAGS_NONE
 
     // m_words m_class:  Type.TYPE_ARRAY Type.TYPE_UINT32 arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_numBits m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 

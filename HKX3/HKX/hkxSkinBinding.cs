@@ -6,7 +6,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkxSkinBinding Signatire: 0x5a93f338 size: 128 flags: FLAGS_NONE
+    // hkxSkinBinding Signature: 0x5a93f338 size: 128 flags: FLAGS_NONE
 
     // m_mesh m_class: hkxMesh Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_nodeNames m_class:  Type.TYPE_ARRAY Type.TYPE_STRINGPTR arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 

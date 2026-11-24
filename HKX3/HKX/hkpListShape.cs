@@ -6,7 +6,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpListShape Signatire: 0xa1937cbd size: 144 flags: FLAGS_NONE
+    // hkpListShape Signature: 0xa1937cbd size: 144 flags: FLAGS_NONE
 
     // m_childInfo m_class: hkpListShapeChildInfo Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     // m_flags m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 

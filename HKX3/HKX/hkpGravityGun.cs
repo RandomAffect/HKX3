@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpGravityGun Signatire: 0x5e2754cd size: 128 flags: FLAGS_NONE
+    // hkpGravityGun Signature: 0x5e2754cd size: 128 flags: FLAGS_NONE
 
     // m_grabbedBodies m_class:  Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 56 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_maxNumObjectsPicked m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 

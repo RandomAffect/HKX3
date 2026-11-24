@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbProxyModifier Signatire: 0x8a41554f size: 288 flags: FLAGS_NONE
+    // hkbProxyModifier Signature: 0x8a41554f size: 288 flags: FLAGS_NONE
 
     // m_proxyInfo m_class: hkbProxyModifierProxyInfo Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_linearVelocity m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 160 flags: FLAGS_NONE enum: 

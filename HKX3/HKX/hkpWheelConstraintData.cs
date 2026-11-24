@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpWheelConstraintData Signatire: 0xb4c46671 size: 368 flags: FLAGS_NONE
+    // hkpWheelConstraintData Signature: 0xb4c46671 size: 368 flags: FLAGS_NONE
 
     // m_atoms m_class: hkpWheelConstraintDataAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: ALIGN_16|FLAGS_NONE enum: 
     // m_initialAxleInB m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 336 flags: FLAGS_NONE enum: 

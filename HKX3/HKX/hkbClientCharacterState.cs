@@ -6,7 +6,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbClientCharacterState Signatire: 0xa2624c97 size: 272 flags: FLAGS_NONE
+    // hkbClientCharacterState Signature: 0xa2624c97 size: 272 flags: FLAGS_NONE
 
     // m_deformableSkinIds m_class:  Type.TYPE_ARRAY Type.TYPE_UINT64 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_rigidSkinIds m_class:  Type.TYPE_ARRAY Type.TYPE_UINT64 arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 

@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpBallSocketChainData Signatire: 0x102aae9c size: 80 flags: FLAGS_NONE
+    // hkpBallSocketChainData Signature: 0x102aae9c size: 80 flags: FLAGS_NONE
 
     // m_atoms m_class: hkpBridgeAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 
     // m_infos m_class: hkpBallSocketChainDataConstraintInfo Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 

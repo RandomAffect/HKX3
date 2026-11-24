@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbBehaviorGraph Signatire: 0xb1218f86 size: 304 flags: FLAGS_NONE
+    // hkbBehaviorGraph Signature: 0xb1218f86 size: 304 flags: FLAGS_NONE
 
     // m_variableMode m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 72 flags: FLAGS_NONE enum: VariableMode
     // m_uniqueIdPool m_class:  Type.TYPE_ARRAY Type.TYPE_VOID arrSize: 0 offset: 80 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 

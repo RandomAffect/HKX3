@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpCollisionFilter Signatire: 0x60960336 size: 72 flags: FLAGS_NONE
+    // hkpCollisionFilter Signature: 0x60960336 size: 72 flags: FLAGS_NONE
 
     // m_prepad m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 2 offset: 48 flags: FLAGS_NONE enum: 
     // m_type m_class:  Type.TYPE_ENUM Type.TYPE_UINT32 arrSize: 0 offset: 56 flags: FLAGS_NONE enum: hkpFilterType

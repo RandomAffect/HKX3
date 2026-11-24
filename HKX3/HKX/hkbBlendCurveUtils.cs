@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbBlendCurveUtils Signatire: 0x23041af0 size: 1 flags: FLAGS_NONE
+    // hkbBlendCurveUtils Signature: 0x23041af0 size: 1 flags: FLAGS_NONE
 
 
     public partial class hkbBlendCurveUtils : IHavokObject, IEquatable<hkbBlendCurveUtils?>

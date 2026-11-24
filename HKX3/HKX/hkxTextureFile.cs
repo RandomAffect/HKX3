@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkxTextureFile Signatire: 0x1e289259 size: 40 flags: FLAGS_NONE
+    // hkxTextureFile Signature: 0x1e289259 size: 40 flags: FLAGS_NONE
 
     // m_filename m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_name m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 

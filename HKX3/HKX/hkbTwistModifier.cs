@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbTwistModifier Signatire: 0xb6b76b32 size: 144 flags: FLAGS_NONE
+    // hkbTwistModifier Signature: 0xb6b76b32 size: 144 flags: FLAGS_NONE
 
     // m_axisOfRotation m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_twistAngle m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 

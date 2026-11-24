@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpMalleableConstraintData Signatire: 0x6748b2cf size: 64 flags: FLAGS_NONE
+    // hkpMalleableConstraintData Signature: 0x6748b2cf size: 64 flags: FLAGS_NONE
 
     // m_constraintData m_class: hkpConstraintData Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 
     // m_atoms m_class: hkpBridgeAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 

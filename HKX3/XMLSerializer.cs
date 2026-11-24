@@ -161,11 +161,11 @@ namespace HKX3
 
         public XElement WriteBooleanArray(XElement xe, string paramName, IList<bool> value)
         {
-            var formated = value.Select(x => x ? "true" : "false")
+            var formatted = value.Select(x => x ? "true" : "false")
                                 .Chunk(16)
                                 .Select(x => string.Join(" ", x));
 
-            return WriteParam(xe, paramName, new XText(string.Join(" ", formated)), new XAttribute("numelements", value.Count));
+            return WriteParam(xe, paramName, new XText(string.Join(" ", formatted)), new XAttribute("numelements", value.Count));
         }
 
         public XElement WriteNumber<T>(XElement xe, string paramName, T value) where T : IBinaryInteger<T>
@@ -175,10 +175,10 @@ namespace HKX3
 
         public XElement WriteNumberArray<T>(XElement xe, string paramName, IList<T> value) where T : IBinaryInteger<T>
         {
-            var formated = value.Chunk(16)
+            var formatted = value.Chunk(16)
                                 .Select(x => string.Join(" ", x));
 
-            return WriteParam(xe, paramName, string.Join(" ", formated), new XAttribute("numelements", value.Count));
+            return WriteParam(xe, paramName, string.Join(" ", formatted), new XAttribute("numelements", value.Count));
         }
 
         /// \brief Uses a tagged raw bit pattern for HKX NaNs because decimal text loses their sign and payload.
@@ -239,11 +239,11 @@ namespace HKX3
 
         public XElement WriteFloatArray<T>(XElement xe, string paramName, IList<T> value) where T : IFloatingPoint<T>
         {
-            var formated = value.Select(FormatFloat)
+            var formatted = value.Select(FormatFloat)
                                 .Chunk(16)
                                 .Select(x => string.Join(" ", x));
 
-            return WriteParam(xe, paramName, string.Join(" ", formated), new XAttribute("numelements", value.Count));
+            return WriteParam(xe, paramName, string.Join(" ", formatted), new XAttribute("numelements", value.Count));
         }
 
         public XElement WriteVector4(XElement xe, string paramName, Vector4 value)
@@ -253,9 +253,9 @@ namespace HKX3
 
         public XElement WriteVector4Array(XElement xe, string paramName, IList<Vector4> value)
         {
-            var formated = value.Select(x => FormatTuple(x.X, x.Y, x.Z, x.W))
+            var formatted = value.Select(x => FormatTuple(x.X, x.Y, x.Z, x.W))
                                 .Select(x => string.Join(" ", x));
-            return WriteParam(xe, paramName, formated, new XAttribute("numelements", value.Count));
+            return WriteParam(xe, paramName, formatted, new XAttribute("numelements", value.Count));
         }
 
         public XElement WriteQuaternion(XElement xe, string paramName, Quaternion value)
@@ -265,9 +265,9 @@ namespace HKX3
 
         public XElement WriteQuaternionArray(XElement xe, string paramName, IList<Quaternion> value)
         {
-            var formated = value.Select(x => FormatTuple(x.X, x.Y, x.Z, x.W))
+            var formatted = value.Select(x => FormatTuple(x.X, x.Y, x.Z, x.W))
                                 .Select(x => string.Join(" ", x));
-            return WriteParam(xe, paramName, formated, new XAttribute("numelements", value.Count));
+            return WriteParam(xe, paramName, formatted, new XAttribute("numelements", value.Count));
         }
 
         public XElement WriteMatrix3(XElement xe, string paramName, Matrix4x4 value)
@@ -277,9 +277,9 @@ namespace HKX3
 
         public XElement WriteMatrix3Array(XElement xe, string paramName, IList<Matrix4x4> value)
         {
-            var formated = value.Select(FormatMatrix3)
+            var formatted = value.Select(FormatMatrix3)
                                 .Select(x => string.Join(" ", x));
-            return WriteMatrixWComponents(WriteParam(xe, paramName, formated, new XAttribute("numelements", value.Count)),
+            return WriteMatrixWComponents(WriteParam(xe, paramName, formatted, new XAttribute("numelements", value.Count)),
                 value, includeMiddleW: true);
         }
 
@@ -300,9 +300,9 @@ namespace HKX3
 
         public XElement WriteQSTransformArray(XElement xe, string paramName, IList<Matrix4x4> value)
         {
-            var formated = value.Select(FormatQSTransform)
+            var formatted = value.Select(FormatQSTransform)
                                 .Select(x => string.Join(" ", x));
-            return WriteMatrixWComponents(WriteParam(xe, paramName, formated, new XAttribute("numelements", value.Count)),
+            return WriteMatrixWComponents(WriteParam(xe, paramName, formatted, new XAttribute("numelements", value.Count)),
                 value, includeMiddleW: false);
         }
 
@@ -371,9 +371,9 @@ namespace HKX3
         public XElement WriteMatrix4Array(XElement xe, string paramName, IList<Matrix4x4> value)
         {
             // TODO: verify
-            var formated = value.Select(FormatMatrix4)
+            var formatted = value.Select(FormatMatrix4)
                                 .Select(x => string.Join(" ", x));
-            return WriteParam(xe, paramName, formated, new XAttribute("numelements", value.Count));
+            return WriteParam(xe, paramName, formatted, new XAttribute("numelements", value.Count));
         }
 
         public XElement WriteTransform(XElement xe, string paramName, Matrix4x4 value)
@@ -384,9 +384,9 @@ namespace HKX3
 
         public XElement WriteTransformArray(XElement xe, string paramName, IList<Matrix4x4> value)
         {
-            var formated = value.Select(FormatTransform)
+            var formatted = value.Select(FormatTransform)
                                 .Select(x => string.Join(" ", x));
-            return WriteMatrixWComponents(WriteParam(xe, paramName, formated, new XAttribute("numelements", value.Count)),
+            return WriteMatrixWComponents(WriteParam(xe, paramName, formatted, new XAttribute("numelements", value.Count)),
                 value, includeMiddleW: true, includeTranslationW: true);
         }
 

@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbSimulationControlCommand Signatire: 0x2a241367 size: 24 flags: FLAGS_NONE
+    // hkbSimulationControlCommand Signature: 0x2a241367 size: 24 flags: FLAGS_NONE
 
     // m_command m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: SimulationControlCommand
     public partial class hkbSimulationControlCommand : hkReferencedObject, IEquatable<hkbSimulationControlCommand?>

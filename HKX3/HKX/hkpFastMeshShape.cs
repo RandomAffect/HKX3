@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpFastMeshShape Signatire: 0x3d3da311 size: 128 flags: FLAGS_NONE
+    // hkpFastMeshShape Signature: 0x3d3da311 size: 128 flags: FLAGS_NONE
 
 
     public partial class hkpFastMeshShape : hkpMeshShape, IEquatable<hkpFastMeshShape?>

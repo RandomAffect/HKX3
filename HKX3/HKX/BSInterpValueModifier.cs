@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // BSInterpValueModifier Signatire: 0x29adc802 size: 104 flags: FLAGS_NONE
+    // BSInterpValueModifier Signature: 0x29adc802 size: 104 flags: FLAGS_NONE
 
     // m_source m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_target m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 84 flags: FLAGS_NONE enum: 

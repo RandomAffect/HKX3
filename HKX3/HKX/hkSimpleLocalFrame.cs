@@ -6,7 +6,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkSimpleLocalFrame Signatire: 0xe758f63c size: 128 flags: FLAGS_NONE
+    // hkSimpleLocalFrame Signature: 0xe758f63c size: 128 flags: FLAGS_NONE
 
     // m_transform m_class:  Type.TYPE_TRANSFORM Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_children m_class: hkLocalFrame Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 

@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkRootLevelContainer Signatire: 0x2772c11e size: 16 flags: FLAGS_NONE
+    // hkRootLevelContainer Signature: 0x2772c11e size: 16 flags: FLAGS_NONE
 
     // m_namedVariants m_class: hkRootLevelContainerNamedVariant Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
 

@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkxTriangleSelectionChannel Signatire: 0xa02cfca9 size: 32 flags: FLAGS_NONE
+    // hkxTriangleSelectionChannel Signature: 0xa02cfca9 size: 32 flags: FLAGS_NONE
 
     // m_selectedTriangles m_class:  Type.TYPE_ARRAY Type.TYPE_INT32 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkxTriangleSelectionChannel : hkReferencedObject, IEquatable<hkxTriangleSelectionChannel?>

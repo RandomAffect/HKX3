@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpPointToPlaneConstraintData Signatire: 0x65c56e17 size: 192 flags: FLAGS_NONE
+    // hkpPointToPlaneConstraintData Signature: 0x65c56e17 size: 192 flags: FLAGS_NONE
 
     // m_atoms m_class: hkpPointToPlaneConstraintDataAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: ALIGN_16|FLAGS_NONE enum: 
     public partial class hkpPointToPlaneConstraintData : hkpConstraintData, IEquatable<hkpPointToPlaneConstraintData?>

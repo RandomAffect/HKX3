@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbCombineTransformsModifierInternalState Signatire: 0xa92ed39f size: 48 flags: FLAGS_NONE
+    // hkbCombineTransformsModifierInternalState Signature: 0xa92ed39f size: 48 flags: FLAGS_NONE
 
     // m_translationOut m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_rotationOut m_class:  Type.TYPE_QUATERNION Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 

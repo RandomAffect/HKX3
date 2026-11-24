@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpTriangleShape Signatire: 0x95ad1a25 size: 112 flags: FLAGS_NONE
+    // hkpTriangleShape Signature: 0x95ad1a25 size: 112 flags: FLAGS_NONE
 
     // m_weldingInfo m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
     // m_weldingType m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 42 flags: FLAGS_NONE enum: WeldingType

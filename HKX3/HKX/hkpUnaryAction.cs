@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpUnaryAction Signatire: 0x895532c0 size: 56 flags: FLAGS_NONE
+    // hkpUnaryAction Signature: 0x895532c0 size: 56 flags: FLAGS_NONE
 
     // m_entity m_class: hkpEntity Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     public partial class hkpUnaryAction : hkpAction, IEquatable<hkpUnaryAction?>

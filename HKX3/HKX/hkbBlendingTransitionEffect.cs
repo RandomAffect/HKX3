@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbBlendingTransitionEffect Signatire: 0xfd8584fe size: 144 flags: FLAGS_NONE
+    // hkbBlendingTransitionEffect Signature: 0xfd8584fe size: 144 flags: FLAGS_NONE
 
     // m_duration m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_toGeneratorStartTimeFraction m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 84 flags: FLAGS_NONE enum: 

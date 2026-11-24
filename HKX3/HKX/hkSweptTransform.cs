@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkSweptTransform Signatire: 0xb4e5770 size: 80 flags: FLAGS_NONE
+    // hkSweptTransform Signature: 0xb4e5770 size: 80 flags: FLAGS_NONE
 
     // m_centerOfMass0 m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_centerOfMass1 m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 

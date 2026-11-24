@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpListShapeChildInfo Signatire: 0x80df0f90 size: 32 flags: FLAGS_NONE
+    // hkpListShapeChildInfo Signature: 0x80df0f90 size: 32 flags: FLAGS_NONE
 
     // m_shape m_class: hkpShape Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 0 flags: ALIGN_16|FLAGS_NONE enum: 
     // m_collisionFilterInfo m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 

@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpSpringAction Signatire: 0x88fc09fa size: 128 flags: FLAGS_NONE
+    // hkpSpringAction Signature: 0x88fc09fa size: 128 flags: FLAGS_NONE
 
     // m_lastForce m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     // m_positionAinA m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 

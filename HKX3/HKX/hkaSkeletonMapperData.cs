@@ -6,7 +6,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkaSkeletonMapperData Signatire: 0x95687ea0 size: 128 flags: FLAGS_NONE
+    // hkaSkeletonMapperData Signature: 0x95687ea0 size: 128 flags: FLAGS_NONE
 
     // m_skeletonA m_class: hkaSkeleton Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_skeletonB m_class: hkaSkeleton Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 

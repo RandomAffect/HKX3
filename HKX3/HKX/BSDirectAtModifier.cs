@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // BSDirectAtModifier Signatire: 0x19a005c0 size: 224 flags: FLAGS_NONE
+    // BSDirectAtModifier Signature: 0x19a005c0 size: 224 flags: FLAGS_NONE
 
     // m_directAtTarget m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_sourceBoneIndex m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 82 flags: FLAGS_NONE enum: 

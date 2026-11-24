@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpNullCollisionFilter Signatire: 0xb120a34f size: 72 flags: FLAGS_NONE
+    // hkpNullCollisionFilter Signature: 0xb120a34f size: 72 flags: FLAGS_NONE
 
 
     public partial class hkpNullCollisionFilter : hkpCollisionFilter, IEquatable<hkpNullCollisionFilter?>

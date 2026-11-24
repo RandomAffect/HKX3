@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // BSTweenerModifier Signatire: 0xd2d9a04 size: 208 flags: FLAGS_NONE
+    // BSTweenerModifier Signature: 0xd2d9a04 size: 208 flags: FLAGS_NONE
 
     // m_tweenPosition m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_tweenRotation m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 81 flags: FLAGS_NONE enum: 

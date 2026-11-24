@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbCharacterInfo Signatire: 0xd9709ff2 size: 32 flags: FLAGS_NONE
+    // hkbCharacterInfo Signature: 0xd9709ff2 size: 32 flags: FLAGS_NONE
 
     // m_characterId m_class:  Type.TYPE_UINT64 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_event m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 24 flags: FLAGS_NONE enum: Event

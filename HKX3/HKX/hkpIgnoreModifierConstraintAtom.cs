@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpIgnoreModifierConstraintAtom Signatire: 0x5c6aa14d size: 48 flags: FLAGS_NONE
+    // hkpIgnoreModifierConstraintAtom Signature: 0x5c6aa14d size: 48 flags: FLAGS_NONE
 
 
     public partial class hkpIgnoreModifierConstraintAtom : hkpModifierConstraintAtom, IEquatable<hkpIgnoreModifierConstraintAtom?>

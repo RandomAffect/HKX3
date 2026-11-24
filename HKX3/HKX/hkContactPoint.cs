@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkContactPoint Signatire: 0x91d7dd8e size: 32 flags: FLAGS_NONE
+    // hkContactPoint Signature: 0x91d7dd8e size: 32 flags: FLAGS_NONE
 
     // m_position m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_separatingNormal m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 

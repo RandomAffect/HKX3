@@ -519,7 +519,7 @@ namespace HKX3
                 ValidatePadding(br, (long)AbsoluteDataStart + ExportsOffset, $"virtual fixup table in '{SectionTag}'");
             br.StepOut();
 
-            // skyrim se dont have padding?
+            // Does Skyrim SE omit this padding?
             if (ContentsVersionString == "hk_2010.2.0-r1") return;
             br.AssertUInt32(0xFFFFFFFF);
             br.AssertUInt32(0xFFFFFFFF);
@@ -636,7 +636,7 @@ namespace HKX3
             bw.ReserveUInt32("impoffset" + SectionID);
             bw.ReserveUInt32("endoffset" + SectionID);
 
-            // skyrim se dont have padding?
+            // Does Skyrim SE omit this padding?
             if (ContentsVersionString == "hk_2010.2.0-r1") return;
             bw.WriteUInt32(0xFFFFFFFF);
             bw.WriteUInt32(0xFFFFFFFF);

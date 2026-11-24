@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkContactPointMaterial Signatire: 0x4e32287c size: 16 flags: FLAGS_NONE
+    // hkContactPointMaterial Signature: 0x4e32287c size: 16 flags: FLAGS_NONE
 
     // m_userData m_class:  Type.TYPE_ULONG Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_friction m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 

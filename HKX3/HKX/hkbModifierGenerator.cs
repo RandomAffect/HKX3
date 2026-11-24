@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbModifierGenerator Signatire: 0x1f81fae6 size: 88 flags: FLAGS_NONE
+    // hkbModifierGenerator Signature: 0x1f81fae6 size: 88 flags: FLAGS_NONE
 
     // m_modifier m_class: hkbModifier Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 
     // m_generator m_class: hkbGenerator Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 

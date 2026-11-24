@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkDocumentationAttribute Signatire: 0x630edd9e size: 8 flags: FLAGS_NONE
+    // hkDocumentationAttribute Signature: 0x630edd9e size: 8 flags: FLAGS_NONE
 
     // m_docsSectionTag m_class:  Type.TYPE_CSTRING Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     public partial class hkDocumentationAttribute : IHavokObject, IEquatable<hkDocumentationAttribute?>

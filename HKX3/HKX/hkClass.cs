@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkClass Signatire: 0x75585ef6 size: 80 flags: FLAGS_NONE
+    // hkClass Signature: 0x75585ef6 size: 80 flags: FLAGS_NONE
 
     // m_name m_class:  Type.TYPE_CSTRING Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_parent m_class: hkClass Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
@@ -45,7 +45,7 @@ namespace HKX3
             m_parent = des.ReadClassPointer<hkClass>(br);
             m_objectSize = br.ReadInt32();
             m_numImplementedInterfaces = br.ReadInt32();
-            throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -54,7 +54,7 @@ namespace HKX3
             s.WriteClassPointer(bw, m_parent);
             bw.WriteInt32(m_objectSize);
             bw.WriteInt32(m_numImplementedInterfaces);
-            throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)
@@ -63,7 +63,7 @@ namespace HKX3
             m_parent = xd.ReadClassPointer<hkClass>(xe, nameof(m_parent));
             m_objectSize = xd.ReadInt32(xe, nameof(m_objectSize));
             m_numImplementedInterfaces = xd.ReadInt32(xe, nameof(m_numImplementedInterfaces));
-            throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
         public virtual void WriteXML(XMLSerializer xs, XElement xe)
@@ -72,7 +72,7 @@ namespace HKX3
             xs.WriteClassPointer(xe, nameof(m_parent), m_parent);
             xs.WriteNumber(xe, nameof(m_objectSize), m_objectSize);
             xs.WriteNumber(xe, nameof(m_numImplementedInterfaces), m_numImplementedInterfaces);
-            throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
         public override bool Equals(object? obj)

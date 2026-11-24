@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpPrismaticConstraintData Signatire: 0x3996c387 size: 240 flags: FLAGS_NONE
+    // hkpPrismaticConstraintData Signature: 0x3996c387 size: 240 flags: FLAGS_NONE
 
     // m_atoms m_class: hkpPrismaticConstraintDataAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: ALIGN_16|FLAGS_NONE enum: 
     public partial class hkpPrismaticConstraintData : hkpConstraintData, IEquatable<hkpPrismaticConstraintData?>

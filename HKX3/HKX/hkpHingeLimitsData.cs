@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpHingeLimitsData Signatire: 0xbd46760a size: 176 flags: FLAGS_NONE
+    // hkpHingeLimitsData Signature: 0xbd46760a size: 176 flags: FLAGS_NONE
 
     // m_atoms m_class: hkpHingeLimitsDataAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: ALIGN_16|FLAGS_NONE enum: 
     public partial class hkpHingeLimitsData : hkpConstraintData, IEquatable<hkpHingeLimitsData?>

@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkxIndexBuffer Signatire: 0xc12c8197 size: 64 flags: FLAGS_NONE
+    // hkxIndexBuffer Signature: 0xc12c8197 size: 64 flags: FLAGS_NONE
 
     // m_indexType m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: IndexType
     // m_indices16 m_class:  Type.TYPE_ARRAY Type.TYPE_UINT16 arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 

@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpCylinderShape Signatire: 0x3e463c3a size: 112 flags: FLAGS_NONE
+    // hkpCylinderShape Signature: 0x3e463c3a size: 112 flags: FLAGS_NONE
 
     // m_cylRadius m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
     // m_cylBaseRadiusFactorForHeightFieldCollisions m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 44 flags: FLAGS_NONE enum: 

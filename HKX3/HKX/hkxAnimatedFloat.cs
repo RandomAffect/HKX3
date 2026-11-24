@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkxAnimatedFloat Signatire: 0xce8b2fbd size: 40 flags: FLAGS_NONE
+    // hkxAnimatedFloat Signature: 0xce8b2fbd size: 40 flags: FLAGS_NONE
 
     // m_floats m_class:  Type.TYPE_ARRAY Type.TYPE_REAL arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_hint m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 32 flags: FLAGS_NONE enum: Hint

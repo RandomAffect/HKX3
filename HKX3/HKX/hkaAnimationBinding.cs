@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkaAnimationBinding Signatire: 0x66eac971 size: 72 flags: FLAGS_NONE
+    // hkaAnimationBinding Signature: 0x66eac971 size: 72 flags: FLAGS_NONE
 
     // m_originalSkeletonName m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_animation m_class: hkaAnimation Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 

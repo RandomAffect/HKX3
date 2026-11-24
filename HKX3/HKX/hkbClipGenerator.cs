@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbClipGenerator Signatire: 0x333b85b9 size: 272 flags: FLAGS_NONE
+    // hkbClipGenerator Signature: 0x333b85b9 size: 272 flags: FLAGS_NONE
 
     // m_animationName m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 
     // m_triggers m_class: hkbClipTriggerArray Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 

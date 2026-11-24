@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbClipGeneratorEcho Signatire: 0x750edf40 size: 16 flags: FLAGS_NONE
+    // hkbClipGeneratorEcho Signature: 0x750edf40 size: 16 flags: FLAGS_NONE
 
     // m_offsetLocalTime m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 0 flags: ALIGN_16|FLAGS_NONE enum: 
     // m_weight m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 

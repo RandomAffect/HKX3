@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpPositionConstraintMotor Signatire: 0x748fb303 size: 48 flags: FLAGS_NONE
+    // hkpPositionConstraintMotor Signature: 0x748fb303 size: 48 flags: FLAGS_NONE
 
     // m_tau m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     // m_damping m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 36 flags: FLAGS_NONE enum: 

@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpMotorAction Signatire: 0x8ff131d9 size: 96 flags: FLAGS_NONE
+    // hkpMotorAction Signature: 0x8ff131d9 size: 96 flags: FLAGS_NONE
 
     // m_axis m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     // m_spinRate m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 

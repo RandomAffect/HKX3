@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpConvexTransformShape Signatire: 0xae3e5017 size: 128 flags: FLAGS_NONE
+    // hkpConvexTransformShape Signature: 0xae3e5017 size: 128 flags: FLAGS_NONE
 
     // m_transform m_class:  Type.TYPE_TRANSFORM Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     public partial class hkpConvexTransformShape : hkpConvexTransformShapeBase, IEquatable<hkpConvexTransformShape?>

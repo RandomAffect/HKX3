@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbBehaviorGraphStringData Signatire: 0xc713064e size: 80 flags: FLAGS_NONE
+    // hkbBehaviorGraphStringData Signature: 0xc713064e size: 80 flags: FLAGS_NONE
 
     // m_eventNames m_class:  Type.TYPE_ARRAY Type.TYPE_STRINGPTR arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_attributeNames m_class:  Type.TYPE_ARRAY Type.TYPE_STRINGPTR arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 

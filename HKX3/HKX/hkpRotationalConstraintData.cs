@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpRotationalConstraintData Signatire: 0x74867d9e size: 160 flags: FLAGS_NONE
+    // hkpRotationalConstraintData Signature: 0x74867d9e size: 160 flags: FLAGS_NONE
 
     // m_atoms m_class: hkpRotationalConstraintDataAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: ALIGN_16|FLAGS_NONE enum: 
     public partial class hkpRotationalConstraintData : hkpConstraintData, IEquatable<hkpRotationalConstraintData?>

@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkMultiThreadCheck Signatire: 0x11e4408b size: 12 flags: FLAGS_NONE
+    // hkMultiThreadCheck Signature: 0x11e4408b size: 12 flags: FLAGS_NONE
 
     // m_threadId m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 0 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_stackTraceId m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 4 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 

@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpFixedRigidMotion Signatire: 0x64abf85c size: 320 flags: FLAGS_NONE
+    // hkpFixedRigidMotion Signature: 0x64abf85c size: 320 flags: FLAGS_NONE
 
 
     public partial class hkpFixedRigidMotion : hkpKeyframedRigidMotion, IEquatable<hkpFixedRigidMotion?>

@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbCharacter Signatire: 0x3088a5c5 size: 160 flags: FLAGS_NONE
+    // hkbCharacter Signature: 0x3088a5c5 size: 160 flags: FLAGS_NONE
 
     // m_nearbyCharacters m_class: hkbCharacter Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_currentLod m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
@@ -83,7 +83,7 @@ namespace HKX3
             des.ReadEmptyPointer(br);
             des.ReadEmptyPointer(br);
             des.ReadEmptyPointer(br);
-            throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -106,7 +106,7 @@ namespace HKX3
             s.WriteVoidPointer(bw);
             s.WriteVoidPointer(bw);
             s.WriteVoidPointer(bw);
-            throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
         public override void ReadXML(XMLDeserializer xd, XElement xe)

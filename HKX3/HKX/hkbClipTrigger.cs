@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbClipTrigger Signatire: 0x7eb45cea size: 32 flags: FLAGS_NONE
+    // hkbClipTrigger Signature: 0x7eb45cea size: 32 flags: FLAGS_NONE
 
     // m_localTime m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_event m_class: hkbEventProperty Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 

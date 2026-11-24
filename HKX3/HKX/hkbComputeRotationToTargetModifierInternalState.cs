@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbComputeRotationToTargetModifierInternalState Signatire: 0x71cd1eb0 size: 32 flags: FLAGS_NONE
+    // hkbComputeRotationToTargetModifierInternalState Signature: 0x71cd1eb0 size: 32 flags: FLAGS_NONE
 
     // m_rotationOut m_class:  Type.TYPE_QUATERNION Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbComputeRotationToTargetModifierInternalState : hkReferencedObject, IEquatable<hkbComputeRotationToTargetModifierInternalState?>

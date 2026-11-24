@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // BSBoneSwitchGenerator Signatire: 0xf33d3eea size: 112 flags: FLAGS_NONE
+    // BSBoneSwitchGenerator Signature: 0xf33d3eea size: 112 flags: FLAGS_NONE
 
     // m_pDefaultGenerator m_class: hkbGenerator Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 80 flags: ALIGN_16|FLAGS_NONE enum: 
     // m_ChildrenA m_class: BSBoneSwitchGeneratorBoneData Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 

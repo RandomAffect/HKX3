@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkaMeshBindingMapping Signatire: 0x48aceb75 size: 16 flags: FLAGS_NONE
+    // hkaMeshBindingMapping Signature: 0x48aceb75 size: 16 flags: FLAGS_NONE
 
     // m_mapping m_class:  Type.TYPE_ARRAY Type.TYPE_INT16 arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     public partial class hkaMeshBindingMapping : IHavokObject, IEquatable<hkaMeshBindingMapping?>

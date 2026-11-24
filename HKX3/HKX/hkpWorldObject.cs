@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpWorldObject Signatire: 0x49fb6f2e size: 208 flags: FLAGS_NONE
+    // hkpWorldObject Signature: 0x49fb6f2e size: 208 flags: FLAGS_NONE
 
     // m_world m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 16 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_userData m_class:  Type.TYPE_ULONG Type.TYPE_VOID arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 

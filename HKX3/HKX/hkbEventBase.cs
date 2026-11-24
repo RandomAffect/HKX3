@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbEventBase Signatire: 0x76bddb31 size: 16 flags: FLAGS_NONE
+    // hkbEventBase Signature: 0x76bddb31 size: 16 flags: FLAGS_NONE
 
     // m_id m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_payload m_class: hkbEventPayload Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 

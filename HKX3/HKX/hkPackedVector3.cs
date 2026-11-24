@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkPackedVector3 Signatire: 0x9c16df5b size: 8 flags: FLAGS_NONE
+    // hkPackedVector3 Signature: 0x9c16df5b size: 8 flags: FLAGS_NONE
 
     // m_values m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 4 offset: 0 flags: FLAGS_NONE enum: 
     public partial class hkPackedVector3 : IHavokObject, IEquatable<hkPackedVector3?>

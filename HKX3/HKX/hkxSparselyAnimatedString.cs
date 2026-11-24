@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkxSparselyAnimatedString Signatire: 0x185da6fd size: 48 flags: FLAGS_NONE
+    // hkxSparselyAnimatedString Signature: 0x185da6fd size: 48 flags: FLAGS_NONE
 
     // m_strings m_class:  Type.TYPE_ARRAY Type.TYPE_STRINGPTR arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_times m_class:  Type.TYPE_ARRAY Type.TYPE_REAL arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 

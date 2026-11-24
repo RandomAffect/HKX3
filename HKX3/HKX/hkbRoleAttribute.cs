@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbRoleAttribute Signatire: 0x3eb2e082 size: 4 flags: FLAGS_NONE
+    // hkbRoleAttribute Signature: 0x3eb2e082 size: 4 flags: FLAGS_NONE
 
     // m_role m_class:  Type.TYPE_ENUM Type.TYPE_INT16 arrSize: 0 offset: 0 flags: FLAGS_NONE enum: Role
     // m_flags m_class:  Type.TYPE_FLAGS Type.TYPE_INT16 arrSize: 0 offset: 2 flags: FLAGS_NONE enum: RoleFlags

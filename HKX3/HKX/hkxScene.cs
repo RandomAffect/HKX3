@@ -6,7 +6,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkxScene Signatire: 0x5f673ddd size: 224 flags: FLAGS_NONE
+    // hkxScene Signature: 0x5f673ddd size: 224 flags: FLAGS_NONE
 
     // m_modeller m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_asset m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 

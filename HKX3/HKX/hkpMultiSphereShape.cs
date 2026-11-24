@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpMultiSphereShape Signatire: 0x61a590fc size: 176 flags: FLAGS_NONE
+    // hkpMultiSphereShape Signature: 0x61a590fc size: 176 flags: FLAGS_NONE
 
     // m_numSpheres m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     // m_spheres m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 8 offset: 48 flags: FLAGS_NONE enum: 

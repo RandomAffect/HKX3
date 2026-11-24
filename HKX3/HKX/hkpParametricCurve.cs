@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpParametricCurve Signatire: 0xda8c7d7d size: 16 flags: FLAGS_NONE
+    // hkpParametricCurve Signature: 0xda8c7d7d size: 16 flags: FLAGS_NONE
 
 
     public partial class hkpParametricCurve : hkReferencedObject, IEquatable<hkpParametricCurve?>

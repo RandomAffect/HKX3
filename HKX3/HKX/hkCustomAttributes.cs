@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkCustomAttributes Signatire: 0xbff19005 size: 16 flags: FLAGS_NONE
+    // hkCustomAttributes Signature: 0xbff19005 size: 16 flags: FLAGS_NONE
 
     // m_attributes m_class: hkCustomAttributesAttribute Type.TYPE_SIMPLEARRAY Type.TYPE_STRUCT arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     public partial class hkCustomAttributes : IHavokObject, IEquatable<hkCustomAttributes?>
@@ -14,22 +14,22 @@ namespace HKX3
 
         public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
         public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
-            throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
         public override bool Equals(object? obj)

@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpGroupFilter Signatire: 0x65ee88e4 size: 272 flags: FLAGS_NONE
+    // hkpGroupFilter Signature: 0x65ee88e4 size: 272 flags: FLAGS_NONE
 
     // m_nextFreeSystemGroup m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 
     // m_collisionLookupTable m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 32 offset: 76 flags: FLAGS_NONE enum: 

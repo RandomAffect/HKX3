@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbMoveCharacterModifierInternalState Signatire: 0x28f67ba0 size: 24 flags: FLAGS_NONE
+    // hkbMoveCharacterModifierInternalState Signature: 0x28f67ba0 size: 24 flags: FLAGS_NONE
 
     // m_timeSinceLastModify m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbMoveCharacterModifierInternalState : hkReferencedObject, IEquatable<hkbMoveCharacterModifierInternalState?>

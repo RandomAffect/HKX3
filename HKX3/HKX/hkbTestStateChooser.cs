@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbTestStateChooser Signatire: 0xc0fcc436 size: 32 flags: FLAGS_NONE
+    // hkbTestStateChooser Signature: 0xc0fcc436 size: 32 flags: FLAGS_NONE
 
     // m_int m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_real m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 20 flags: FLAGS_NONE enum: 

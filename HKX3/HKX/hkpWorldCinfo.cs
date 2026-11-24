@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpWorldCinfo Signatire: 0xa5255445 size: 256 flags: FLAGS_NONE
+    // hkpWorldCinfo Signature: 0xa5255445 size: 256 flags: FLAGS_NONE
 
     // m_gravity m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_broadPhaseQuerySize m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 

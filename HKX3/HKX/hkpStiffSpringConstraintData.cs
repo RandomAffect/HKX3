@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpStiffSpringConstraintData Signatire: 0xb98f66f4 size: 96 flags: FLAGS_NONE
+    // hkpStiffSpringConstraintData Signature: 0xb98f66f4 size: 96 flags: FLAGS_NONE
 
     // m_atoms m_class: hkpStiffSpringConstraintDataAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: ALIGN_16|FLAGS_NONE enum: 
     public partial class hkpStiffSpringConstraintData : hkpConstraintData, IEquatable<hkpStiffSpringConstraintData?>

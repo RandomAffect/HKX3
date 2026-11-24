@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpRayCollidableFilter Signatire: 0xe0708a00 size: 8 flags: FLAGS_NONE
+    // hkpRayCollidableFilter Signature: 0xe0708a00 size: 8 flags: FLAGS_NONE
 
 
     public partial class hkpRayCollidableFilter : IHavokObject, IEquatable<hkpRayCollidableFilter?>

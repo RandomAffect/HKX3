@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpReorientAction Signatire: 0x2dc0ec6a size: 112 flags: FLAGS_NONE
+    // hkpReorientAction Signature: 0x2dc0ec6a size: 112 flags: FLAGS_NONE
 
     // m_rotationAxis m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     // m_upAxis m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 

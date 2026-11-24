@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbTimerModifierInternalState Signatire: 0x83ec2d42 size: 24 flags: FLAGS_NONE
+    // hkbTimerModifierInternalState Signature: 0x83ec2d42 size: 24 flags: FLAGS_NONE
 
     // m_secondsElapsed m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbTimerModifierInternalState : hkReferencedObject, IEquatable<hkbTimerModifierInternalState?>

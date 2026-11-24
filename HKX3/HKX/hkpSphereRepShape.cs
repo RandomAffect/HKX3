@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpSphereRepShape Signatire: 0xe7eca7eb size: 32 flags: FLAGS_NONE
+    // hkpSphereRepShape Signature: 0xe7eca7eb size: 32 flags: FLAGS_NONE
 
 
     public partial class hkpSphereRepShape : hkpShape, IEquatable<hkpSphereRepShape?>

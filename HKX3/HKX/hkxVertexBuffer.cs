@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkxVertexBuffer Signatire: 0x4ab10615 size: 136 flags: FLAGS_NONE
+    // hkxVertexBuffer Signature: 0x4ab10615 size: 136 flags: FLAGS_NONE
 
     // m_data m_class: hkxVertexBufferVertexData Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_desc m_class: hkxVertexDescription Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 120 flags: FLAGS_NONE enum: 

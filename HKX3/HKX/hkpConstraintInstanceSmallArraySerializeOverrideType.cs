@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpConstraintInstanceSmallArraySerializeOverrideType Signatire: 0xee3c2aec size: 16 flags: FLAGS_NONE
+    // hkpConstraintInstanceSmallArraySerializeOverrideType Signature: 0xee3c2aec size: 16 flags: FLAGS_NONE
 
     // m_data m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 0 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_size m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 

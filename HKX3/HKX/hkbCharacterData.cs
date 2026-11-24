@@ -6,7 +6,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbCharacterData Signatire: 0x300d6808 size: 176 flags: FLAGS_NONE
+    // hkbCharacterData Signature: 0x300d6808 size: 176 flags: FLAGS_NONE
 
     // m_characterControllerInfo m_class: hkbCharacterDataCharacterControllerInfo Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_modelUpMS m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 

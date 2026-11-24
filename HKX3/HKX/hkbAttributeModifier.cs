@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbAttributeModifier Signatire: 0x1245d97d size: 96 flags: FLAGS_NONE
+    // hkbAttributeModifier Signature: 0x1245d97d size: 96 flags: FLAGS_NONE
 
     // m_assignments m_class: hkbAttributeModifierAssignment Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     public partial class hkbAttributeModifier : hkbModifier, IEquatable<hkbAttributeModifier?>

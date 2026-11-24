@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkClassEnum Signatire: 0x8a3609cf size: 40 flags: FLAGS_NONE
+    // hkClassEnum Signature: 0x8a3609cf size: 40 flags: FLAGS_NONE
 
     // m_name m_class:  Type.TYPE_CSTRING Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_items m_class: hkClassEnumItem Type.TYPE_SIMPLEARRAY Type.TYPE_STRUCT arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
@@ -25,25 +25,25 @@ namespace HKX3
         public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_name = des.ReadCString(br);
-            throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteCString(bw, m_name);
-            throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_name = xd.ReadString(xe, nameof(m_name));
-            throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
         public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_name), m_name);
-            throw new NotImplementedException("TPYE_SIMPLEARRAY");
+            throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
         public override bool Equals(object? obj)

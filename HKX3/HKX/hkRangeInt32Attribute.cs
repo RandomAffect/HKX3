@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkRangeInt32Attribute Signatire: 0x4846be29 size: 16 flags: FLAGS_NONE
+    // hkRangeInt32Attribute Signature: 0x4846be29 size: 16 flags: FLAGS_NONE
 
     // m_absmin m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_absmax m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 

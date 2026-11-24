@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbVariableInfo Signatire: 0x9e746ba2 size: 6 flags: FLAGS_NONE
+    // hkbVariableInfo Signature: 0x9e746ba2 size: 6 flags: FLAGS_NONE
 
     // m_role m_class: hkbRoleAttribute Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_type m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 4 flags: FLAGS_NONE enum: VariableType

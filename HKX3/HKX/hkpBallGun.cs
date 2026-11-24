@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpBallGun Signatire: 0x57b06d35 size: 112 flags: FLAGS_NONE
+    // hkpBallGun Signature: 0x57b06d35 size: 112 flags: FLAGS_NONE
 
     // m_bulletRadius m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 56 flags: FLAGS_NONE enum: 
     // m_bulletVelocity m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 60 flags: FLAGS_NONE enum: 

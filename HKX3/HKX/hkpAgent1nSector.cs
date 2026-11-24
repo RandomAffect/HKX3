@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpAgent1nSector Signatire: 0x626e55a size: 512 flags: FLAGS_NONE
+    // hkpAgent1nSector Signature: 0x626e55a size: 512 flags: FLAGS_NONE
 
     // m_bytesAllocated m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_pad0 m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 

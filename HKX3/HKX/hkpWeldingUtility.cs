@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpWeldingUtility Signatire: 0xb2b41feb size: 1 flags: FLAGS_NONE
+    // hkpWeldingUtility Signature: 0xb2b41feb size: 1 flags: FLAGS_NONE
 
 
     public partial class hkpWeldingUtility : IHavokObject, IEquatable<hkpWeldingUtility?>

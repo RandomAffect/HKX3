@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbGenerator Signatire: 0xd68aefc size: 72 flags: FLAGS_NONE
+    // hkbGenerator Signature: 0xd68aefc size: 72 flags: FLAGS_NONE
 
 
     public partial class hkbGenerator : hkbNode, IEquatable<hkbGenerator?>

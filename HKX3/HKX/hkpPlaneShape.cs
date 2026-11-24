@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpPlaneShape Signatire: 0xc36bbd30 size: 80 flags: FLAGS_NONE
+    // hkpPlaneShape Signature: 0xc36bbd30 size: 80 flags: FLAGS_NONE
 
     // m_plane m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     // m_aabbCenter m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 

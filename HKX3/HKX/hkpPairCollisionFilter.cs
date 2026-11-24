@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpPairCollisionFilter Signatire: 0x4abc140e size: 96 flags: FLAGS_NONE
+    // hkpPairCollisionFilter Signature: 0x4abc140e size: 96 flags: FLAGS_NONE
 
     // m_disabledPairs m_class: hkpPairCollisionFilterMapPairFilterKeyOverrideType Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 72 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_childFilter m_class: hkpCollisionFilter Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 

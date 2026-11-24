@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkaQuantizedAnimation Signatire: 0x3920f053 size: 88 flags: FLAGS_NONE
+    // hkaQuantizedAnimation Signature: 0x3920f053 size: 88 flags: FLAGS_NONE
 
     // m_data m_class:  Type.TYPE_ARRAY Type.TYPE_UINT8 arrSize: 0 offset: 56 flags: FLAGS_NONE enum: 
     // m_endian m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 

@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpConvexShape Signatire: 0xf8f74f85 size: 40 flags: FLAGS_NONE
+    // hkpConvexShape Signature: 0xf8f74f85 size: 40 flags: FLAGS_NONE
 
     // m_radius m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     public partial class hkpConvexShape : hkpSphereRepShape, IEquatable<hkpConvexShape?>

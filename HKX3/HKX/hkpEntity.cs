@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpEntity Signatire: 0xa03c774b size: 720 flags: FLAGS_NONE
+    // hkpEntity Signature: 0xa03c774b size: 720 flags: FLAGS_NONE
 
     // m_material m_class: hkpMaterial Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 208 flags: FLAGS_NONE enum: 
     // m_limitContactImpulseUtilAndFlag m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 224 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 

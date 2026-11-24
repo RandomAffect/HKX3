@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpShapeCollectionFilter Signatire: 0xe0708a00 size: 8 flags: FLAGS_NONE
+    // hkpShapeCollectionFilter Signature: 0xe0708a00 size: 8 flags: FLAGS_NONE
 
 
     public partial class hkpShapeCollectionFilter : IHavokObject, IEquatable<hkpShapeCollectionFilter?>

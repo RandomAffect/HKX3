@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkColor Signatire: 0x106b96ce size: 1 flags: FLAGS_NONE
+    // hkColor Signature: 0x106b96ce size: 1 flags: FLAGS_NONE
 
 
     public partial class hkColor : IHavokObject, IEquatable<hkColor?>

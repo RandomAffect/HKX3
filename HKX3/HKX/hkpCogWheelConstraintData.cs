@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpCogWheelConstraintData Signatire: 0x7f0e53fc size: 192 flags: FLAGS_NONE
+    // hkpCogWheelConstraintData Signature: 0x7f0e53fc size: 192 flags: FLAGS_NONE
 
     // m_atoms m_class: hkpCogWheelConstraintDataAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: ALIGN_16|FLAGS_NONE enum: 
     public partial class hkpCogWheelConstraintData : hkpConstraintData, IEquatable<hkpCogWheelConstraintData?>

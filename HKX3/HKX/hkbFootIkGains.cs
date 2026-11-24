@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbFootIkGains Signatire: 0xa681b7f0 size: 48 flags: FLAGS_NONE
+    // hkbFootIkGains Signature: 0xa681b7f0 size: 48 flags: FLAGS_NONE
 
     // m_onOffGain m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_groundAscendingGain m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 

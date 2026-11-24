@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // BSEventEveryNEventsModifier Signatire: 0x6030970c size: 128 flags: FLAGS_NONE
+    // BSEventEveryNEventsModifier Signature: 0x6030970c size: 128 flags: FLAGS_NONE
 
     // m_eventToCheckFor m_class: hkbEventProperty Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_eventToSend m_class: hkbEventProperty Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 

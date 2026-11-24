@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpPhantomCallbackShape Signatire: 0xe7eca7eb size: 32 flags: FLAGS_NONE
+    // hkpPhantomCallbackShape Signature: 0xe7eca7eb size: 32 flags: FLAGS_NONE
 
 
     public partial class hkpPhantomCallbackShape : hkpShape, IEquatable<hkpPhantomCallbackShape?>

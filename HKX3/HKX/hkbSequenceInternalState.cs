@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbSequenceInternalState Signatire: 0x419b9a05 size: 88 flags: FLAGS_NONE
+    // hkbSequenceInternalState Signature: 0x419b9a05 size: 88 flags: FLAGS_NONE
 
     // m_nextSampleEvents m_class:  Type.TYPE_ARRAY Type.TYPE_INT32 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_nextSampleReals m_class:  Type.TYPE_ARRAY Type.TYPE_INT32 arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 

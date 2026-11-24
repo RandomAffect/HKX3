@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpStorageMeshShape Signatire: 0xbefd8b39 size: 144 flags: FLAGS_NONE
+    // hkpStorageMeshShape Signature: 0xbefd8b39 size: 144 flags: FLAGS_NONE
 
     // m_storage m_class: hkpStorageMeshShapeSubpartStorage Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 128 flags: FLAGS_NONE enum: 
     public partial class hkpStorageMeshShape : hkpMeshShape, IEquatable<hkpStorageMeshShape?>

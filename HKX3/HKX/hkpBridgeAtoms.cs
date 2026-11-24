@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpBridgeAtoms Signatire: 0xde152a4d size: 24 flags: FLAGS_NONE
+    // hkpBridgeAtoms Signature: 0xde152a4d size: 24 flags: FLAGS_NONE
 
     // m_bridgeAtom m_class: hkpBridgeConstraintAtom Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     public partial class hkpBridgeAtoms : IHavokObject, IEquatable<hkpBridgeAtoms?>

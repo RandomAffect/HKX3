@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbEventPayload Signatire: 0xda8c7d7d size: 16 flags: FLAGS_NONE
+    // hkbEventPayload Signature: 0xda8c7d7d size: 16 flags: FLAGS_NONE
 
 
     public partial class hkbEventPayload : hkReferencedObject, IEquatable<hkbEventPayload?>

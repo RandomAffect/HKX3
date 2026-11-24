@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpConstraintChainInstance Signatire: 0x7a490753 size: 136 flags: FLAGS_NONE
+    // hkpConstraintChainInstance Signature: 0x7a490753 size: 136 flags: FLAGS_NONE
 
     // m_chainedEntities m_class: hkpEntity Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
     // m_action m_class: hkpConstraintChainInstanceAction Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 128 flags: FLAGS_NONE enum: 

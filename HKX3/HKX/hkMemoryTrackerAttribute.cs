@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkMemoryTrackerAttribute Signatire: 0x7bd5c66f size: 1 flags: FLAGS_NONE
+    // hkMemoryTrackerAttribute Signature: 0x7bd5c66f size: 1 flags: FLAGS_NONE
 
 
     public partial class hkMemoryTrackerAttribute : IHavokObject, IEquatable<hkMemoryTrackerAttribute?>

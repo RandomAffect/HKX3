@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbBlenderGenerator Signatire: 0x22df7147 size: 160 flags: FLAGS_NONE
+    // hkbBlenderGenerator Signature: 0x22df7147 size: 160 flags: FLAGS_NONE
 
     // m_referencePoseWeightThreshold m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 
     // m_blendParameter m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 76 flags: FLAGS_NONE enum: 

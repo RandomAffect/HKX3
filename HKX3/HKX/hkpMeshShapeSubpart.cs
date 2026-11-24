@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpMeshShapeSubpart Signatire: 0x27336e5d size: 80 flags: FLAGS_NONE
+    // hkpMeshShapeSubpart Signature: 0x27336e5d size: 80 flags: FLAGS_NONE
 
     // m_vertexBase m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 0 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_vertexStriding m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 

@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkxMaterialShaderSet Signatire: 0x154650f3 size: 32 flags: FLAGS_NONE
+    // hkxMaterialShaderSet Signature: 0x154650f3 size: 32 flags: FLAGS_NONE
 
     // m_shaders m_class: hkxMaterialShader Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkxMaterialShaderSet : hkReferencedObject, IEquatable<hkxMaterialShaderSet?>

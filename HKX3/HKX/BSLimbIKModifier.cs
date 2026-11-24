@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // BSLimbIKModifier Signatire: 0x8ea971e5 size: 120 flags: FLAGS_NONE
+    // BSLimbIKModifier Signature: 0x8ea971e5 size: 120 flags: FLAGS_NONE
 
     // m_limitAngleDegrees m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_currentAngle m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 84 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 

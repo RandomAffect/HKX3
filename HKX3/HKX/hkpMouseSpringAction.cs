@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpMouseSpringAction Signatire: 0x6e087fd6 size: 144 flags: FLAGS_NONE
+    // hkpMouseSpringAction Signature: 0x6e087fd6 size: 144 flags: FLAGS_NONE
 
     // m_positionInRbLocal m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     // m_mousePositionInWorld m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 

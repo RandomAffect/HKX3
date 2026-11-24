@@ -6,7 +6,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // BSLookAtModifier Signatire: 0xd756fc25 size: 224 flags: FLAGS_NONE
+    // BSLookAtModifier Signature: 0xd756fc25 size: 224 flags: FLAGS_NONE
 
     // m_lookAtTarget m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_bones m_class: BSLookAtModifierBoneData Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 

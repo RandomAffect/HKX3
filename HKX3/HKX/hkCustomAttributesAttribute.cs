@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkCustomAttributesAttribute Signatire: 0x1388d601 size: 24 flags: FLAGS_NONE
+    // hkCustomAttributesAttribute Signature: 0x1388d601 size: 24 flags: FLAGS_NONE
 
     // m_name m_class:  Type.TYPE_CSTRING Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_value m_class:  Type.TYPE_VARIANT Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
@@ -18,25 +18,25 @@ namespace HKX3
         public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_name = des.ReadCString(br);
-            throw new NotImplementedException("TPYE_VARIANT");
+            throw new NotImplementedException("TYPE_VARIANT");
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteCString(bw, m_name);
-            throw new NotImplementedException("TPYE_VARIANT");
+            throw new NotImplementedException("TYPE_VARIANT");
         }
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_name = xd.ReadString(xe, nameof(m_name));
-            throw new NotImplementedException("TPYE_VARIANT");
+            throw new NotImplementedException("TYPE_VARIANT");
         }
 
         public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_name), m_name);
-            throw new NotImplementedException("TPYE_VARIANT");
+            throw new NotImplementedException("TYPE_VARIANT");
         }
 
         public override bool Equals(object? obj)

@@ -283,7 +283,7 @@ namespace HKX3
 
             if (!int.TryParse(eles.Attribute("numelements")?.Value, out int _))
             {
-                throw new Exception($"numelemnets is not vaild number at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
+                throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
             }
 
             foreach (var e in eles.Elements("hkobject"))
@@ -304,7 +304,7 @@ namespace HKX3
             var arr = new T[length];
 
             if (length != eles.Elements("hkobject").Count())
-                throw new Exception($"Content's elements mismatch property requierd. at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {arr.Length}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {arr.Length}.");
 
             foreach (var (value, i) in eles.Elements("hkobject").Select((v, i) => (v, i)))
             {
@@ -339,7 +339,7 @@ namespace HKX3
             var result = new List<T?>();
 
             if (!int.TryParse(ele.Attribute("numelements")?.Value, out int count))
-                throw new Exception($"numelemnets is not vaild number at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
+                throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             if (count == 0)
                 return result;
@@ -362,7 +362,7 @@ namespace HKX3
             _referenceParameters?.TryAdd(ele, false);
             var refNames = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             if (refNames.Length != length)
-                throw new Exception($"Content's elements mismatch property requierd. at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {arr.Length}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {arr.Length}.");
 
             foreach (var (refName, i) in refNames.Select((v, i) => (v, i)))
                 arr[i] = refName == "null" ? default : ReadDefinition<T>(refName, element, name);
@@ -648,7 +648,7 @@ namespace HKX3
                 return null;
 
             if (!int.TryParse(ele.Attribute("numelements")?.Value, out var count))
-                throw new Exception($"numelemnets is not vaild number at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
+                throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             if (count == 0)
                 return null;
@@ -798,14 +798,14 @@ namespace HKX3
                 return Array.Empty<Vector4>();
 
             if (!int.TryParse(ele.Attribute("numelements")?.Value, out var count))
-                throw new Exception($"numelemnets is not vaild number at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
+                throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             if (count == 0)
                 return Array.Empty<Vector4>();
 
             var vec4Arr = Normalize(ele.Value).Select(ParseSingle).Chunk(4);
             if (vec4Arr.Count() != count)
-                throw new Exception($"Vector4 element mismatch. at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
+                throw new Exception($"Vector4 element mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             return vec4Arr.Select(vec => new Vector4(vec[0], vec[1], vec[2], vec[3]))
                           .ToList();
@@ -818,14 +818,14 @@ namespace HKX3
                 return Array.Empty<Matrix4x4>();
 
             if (!int.TryParse(ele.Attribute("numelements")?.Value, out var count))
-                throw new Exception($"numelemnets is not vaild number at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
+                throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             if (count == 0)
                 return Array.Empty<Matrix4x4>();
 
             var mat3Arr = Normalize(ele.Value).Select(ParseSingle).Chunk(9);
             if (mat3Arr.Count() != count)
-                throw new Exception($"Matrix3 element mismatch. at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
+                throw new Exception($"Matrix3 element mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             var matrices = mat3Arr.Select(vec => new Matrix4x4(vec[0], vec[1], vec[2], 0,
                                                        vec[3], vec[4], vec[5], 0,
@@ -841,14 +841,14 @@ namespace HKX3
                 return Array.Empty<Matrix4x4>();
 
             if (!int.TryParse(ele.Attribute("numelements")?.Value, out var count))
-                throw new Exception($"numelemnets is not vaild number at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
+                throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             if (count == 0)
                 return Array.Empty<Matrix4x4>();
 
             var mat4Arr = Normalize(ele.Value).Select(ParseSingle).Chunk(16);
             if (mat4Arr.Count() != count)
-                throw new Exception($"Matrix4 element mismatch. at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
+                throw new Exception($"Matrix4 element mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             return mat4Arr.Select(vec => new Matrix4x4(vec[0], vec[1], vec[2], vec[3],
                                                        vec[4], vec[5], vec[6], vec[7],
@@ -863,14 +863,14 @@ namespace HKX3
                 return Array.Empty<Matrix4x4>();
 
             if (!int.TryParse(ele.Attribute("numelements")?.Value, out var count))
-                throw new Exception($"numelemnets is not vaild number at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
+                throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             if (count == 0)
                 return Array.Empty<Matrix4x4>();
 
             var transArr = Normalize(ele.Value).Select(ParseSingle).Chunk(12);
             if (transArr.Count() != count)
-                throw new Exception($"Transform element mismatch. at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
+                throw new Exception($"Transform element mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             var matrices = transArr.Select(trans => new Matrix4x4(trans[0], trans[1], trans[2], 0,
                                                           trans[3], trans[4], trans[5], 0,
@@ -891,14 +891,14 @@ namespace HKX3
                 return Array.Empty<Matrix4x4>();
 
             if (!int.TryParse(ele.Attribute("numelements")?.Value, out var count))
-                throw new Exception($"numelemnets is not vaild number at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
+                throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             if (count == 0)
                 return Array.Empty<Matrix4x4>();
 
             var qsArr = Normalize(ele.Value).Select(ParseSingle).Chunk(10);
             if (qsArr.Count() != count)
-                throw new Exception($"QSTransform element mismatch. at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
+                throw new Exception($"QSTransform element mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             var matrices = qsArr.Select(qs => new Matrix4x4(qs[0], qs[1], qs[2], 0,
                                                     qs[3], qs[4], qs[5], qs[6],
@@ -914,14 +914,14 @@ namespace HKX3
                 return Array.Empty<Quaternion>();
 
             if (!int.TryParse(ele.Attribute("numelements")?.Value, out var count))
-                throw new Exception($"numelemnets is not vaild number at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
+                throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             if (count == 0)
                 return Array.Empty<Quaternion>();
 
             var quantArr = Normalize(ele.Value).Select(ParseSingle).Chunk(4);
             if (quantArr.Count() != count)
-                throw new Exception($"Quaternion element missmatch. at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
+                throw new Exception($"Quaternion element mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             return quantArr.Select(quant => new Quaternion(quant[0], quant[1], quant[2], quant[3])).ToList();
         }
@@ -958,7 +958,7 @@ namespace HKX3
 
             var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             if (eles.Length != length)
-                throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {eles.Length}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
             return eles.Select(e => e == "true").ToArray();
         }
@@ -971,7 +971,7 @@ namespace HKX3
 
             var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             if (eles.Length != length)
-                throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {eles.Length}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
 
             return eles.Select(byte.Parse).ToArray();
@@ -985,7 +985,7 @@ namespace HKX3
 
             var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             if (eles.Length != length)
-                throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {eles.Length}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
             return eles.Select(sbyte.Parse).ToArray();
         }
@@ -998,7 +998,7 @@ namespace HKX3
 
             var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             if (eles.Length != length)
-                throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {eles.Length}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
             return eles.Select(ushort.Parse).ToArray();
         }
@@ -1011,7 +1011,7 @@ namespace HKX3
 
             var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             if (eles.Length != length)
-                throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {eles.Length}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
             return eles.Select(short.Parse).ToArray();
         }
@@ -1024,7 +1024,7 @@ namespace HKX3
 
             var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             if (eles.Length != length)
-                throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {eles.Length}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
 
             return eles.Select(uint.Parse).ToArray();
@@ -1038,7 +1038,7 @@ namespace HKX3
 
             var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             if (eles.Length != length)
-                throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {eles.Length}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
             return eles.Select(int.Parse).ToArray();
         }
@@ -1051,7 +1051,7 @@ namespace HKX3
 
             var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             if (eles.Length != length)
-                throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {eles.Length}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
 
             return eles.Select(ulong.Parse).ToArray();
@@ -1065,7 +1065,7 @@ namespace HKX3
 
             var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             if (eles.Length != length)
-                throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {eles.Length}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
             return eles.Select(long.Parse).ToArray();
         }
@@ -1078,7 +1078,7 @@ namespace HKX3
 
             var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             if (eles.Length != length)
-                throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {eles.Length}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
             return eles.Select(ParseHalf).ToArray();
         }
@@ -1091,7 +1091,7 @@ namespace HKX3
 
             var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             if (eles.Length != length)
-                throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {eles.Length}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
             return eles.Select(ParseSingle).ToArray();
         }
@@ -1104,7 +1104,7 @@ namespace HKX3
 
             var vec4arr = Normalize(ele.Value).Select(ParseSingle).Chunk(4);
             if (vec4arr.Count() != length)
-                throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length} elements.");
 
             return vec4arr.Select(vec => new Vector4(vec[0], vec[1], vec[2], vec[3]))
                           .ToArray();
@@ -1118,7 +1118,7 @@ namespace HKX3
 
             var arr = Normalize(ele.Value).Select(ParseSingle).Chunk(9);
             if (arr.Count() != length)
-                throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {arr.Count()}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {arr.Count()}.");
 
             var matrices = arr.Select(vec => new Matrix4x4(vec[0], vec[1], vec[2], 0,
                                                        vec[3], vec[4], vec[5], 0,
@@ -1135,7 +1135,7 @@ namespace HKX3
 
             var arr = Normalize(ele.Value).Select(ParseSingle).Chunk(16);
             if (arr.Count() != length)
-                throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {arr.Count()}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {arr.Count()}.");
 
             return arr.Select(vec => new Matrix4x4(vec[0], vec[1], vec[2], vec[3],
                                                    vec[4], vec[5], vec[6], vec[7],
@@ -1151,7 +1151,7 @@ namespace HKX3
 
             var arr = Normalize(ele.Value).Select(ParseSingle).Chunk(12);
             if (arr.Count() != length)
-                throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {arr.Count()}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {arr.Count()}.");
 
             var matrices = arr.Select(trans => new Matrix4x4(trans[0], trans[1], trans[2], 0,
                                                           trans[3], trans[4], trans[5], 0,
@@ -1173,7 +1173,7 @@ namespace HKX3
 
             var arr = Normalize(ele.Value).Select(ParseSingle).Chunk(10);
             if (arr.Count() != length)
-                throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {arr.Count()}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {arr.Count()}.");
 
             var matrices = arr.Select(qs => new Matrix4x4(qs[0], qs[1], qs[2], 0,
                                                     qs[3], qs[4], qs[5], qs[6],
@@ -1190,7 +1190,7 @@ namespace HKX3
 
             var arr = Normalize(ele.Value).Select(ParseSingle).Chunk(4);
             if (arr.Count() != length)
-                throw new Exception($"Content's elements mismatch property require {length} at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}, require: {length} got: {arr.Count()}");
+                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {arr.Count()}.");
 
             return arr.Select(quant => new Quaternion(quant[0], quant[1], quant[2], quant[3])).ToArray();
         }

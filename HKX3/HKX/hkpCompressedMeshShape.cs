@@ -6,7 +6,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpCompressedMeshShape Signatire: 0xe3d1dba size: 304 flags: FLAGS_NONE
+    // hkpCompressedMeshShape Signature: 0xe3d1dba size: 304 flags: FLAGS_NONE
 
     // m_bitsPerIndex m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     // m_bitsPerWIndex m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 52 flags: FLAGS_NONE enum: 

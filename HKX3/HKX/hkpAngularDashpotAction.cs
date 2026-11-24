@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpAngularDashpotAction Signatire: 0x35f4c487 size: 96 flags: FLAGS_NONE
+    // hkpAngularDashpotAction Signature: 0x35f4c487 size: 96 flags: FLAGS_NONE
 
     // m_rotation m_class:  Type.TYPE_QUATERNION Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     // m_strength m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 

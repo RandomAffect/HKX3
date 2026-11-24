@@ -6,7 +6,7 @@ This fork modified classes for Skyrim SE hkx file.
 
 ### Differences
 
-- **Serialize** and **Deserialize** .hkx file. (include **behaviors**, **skeleton** and **aniamtions**)
+- **Serialize** and **Deserialize** .hkx file. (include **behaviors**, **skeleton** and **animations**)
 - Convert between Skyrim SE **HKX** and Havok packfile **XML**.
 - ~Supports Breath of the Wild packfiles used on Wii U and Switch (might support other games that use the same classes).~ (Skyrim SE only)
 - ~Supports conversion of packfiles between those two platforms.~ (SE only)
@@ -14,7 +14,7 @@ This fork modified classes for Skyrim SE hkx file.
 ### Known issues
 
 - ~Ragdoll files (.hkrg) differ from vanilla files because of different fixup ordering. This issue shouldn't affect functionality.~
-- can't deserialize some old FNIS generated hkx files due to malformed(?) `__classname__` or virtualFixup section or wrong assigned member (`hkbBlendingTransitionEffec` assign to `hkbStateMachineTransitionInfoArray`)
+- can't deserialize some old FNIS generated hkx files due to malformed(?) `__classnames__` or virtualFixup section or wrong assigned member (`hkbBlendingTransitionEffect` assign to `hkbStateMachineTransitionInfoArray`)
 
 ### Command-line usage
 

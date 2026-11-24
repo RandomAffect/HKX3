@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkBaseObject Signatire: 0xe0708a00 size: 8 flags: FLAGS_NONE
+    // hkBaseObject Signature: 0xe0708a00 size: 8 flags: FLAGS_NONE
 
 
 

@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // BSLookAtModifierBoneData Signatire: 0x29efee59 size: 64 flags: FLAGS_NONE
+    // BSLookAtModifierBoneData Signature: 0x29efee59 size: 64 flags: FLAGS_NONE
 
     // m_index m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_fwdAxisLS m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 

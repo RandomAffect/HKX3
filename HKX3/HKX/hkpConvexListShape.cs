@@ -6,7 +6,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpConvexListShape Signatire: 0x450b26e8 size: 128 flags: FLAGS_NONE
+    // hkpConvexListShape Signature: 0x450b26e8 size: 128 flags: FLAGS_NONE
 
     // m_minDistanceToUseConvexHullForGetClosestPoints m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     // m_aabbHalfExtents m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 

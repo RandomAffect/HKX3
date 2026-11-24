@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkPostFinishAttribute Signatire: 0x903abb2c size: 8 flags: FLAGS_NONE
+    // hkPostFinishAttribute Signature: 0x903abb2c size: 8 flags: FLAGS_NONE
 
     // m_postFinishFunction m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 0 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkPostFinishAttribute : IHavokObject, IEquatable<hkPostFinishAttribute?>

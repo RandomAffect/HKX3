@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpShapeCollection Signatire: 0xe8c3991d size: 48 flags: FLAGS_NONE
+    // hkpShapeCollection Signature: 0xe8c3991d size: 48 flags: FLAGS_NONE
 
     // m_disableWelding m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
     // m_collectionType m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 41 flags: FLAGS_NONE enum: CollectionType

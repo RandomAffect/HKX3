@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpConstraintMotor Signatire: 0x6a44c317 size: 24 flags: FLAGS_NONE
+    // hkpConstraintMotor Signature: 0x6a44c317 size: 24 flags: FLAGS_NONE
 
     // m_type m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: MotorType
     public partial class hkpConstraintMotor : hkReferencedObject, IEquatable<hkpConstraintMotor?>

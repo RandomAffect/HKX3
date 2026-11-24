@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpConvexListFilter Signatire: 0x81d074a4 size: 16 flags: FLAGS_NONE
+    // hkpConvexListFilter Signature: 0x81d074a4 size: 16 flags: FLAGS_NONE
 
 
     public partial class hkpConvexListFilter : hkReferencedObject, IEquatable<hkpConvexListFilter?>

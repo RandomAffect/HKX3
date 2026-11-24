@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbLookAtModifier Signatire: 0x3d28e066 size: 240 flags: FLAGS_NONE
+    // hkbLookAtModifier Signature: 0x3d28e066 size: 240 flags: FLAGS_NONE
 
     // m_targetWS m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_headForwardLS m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 

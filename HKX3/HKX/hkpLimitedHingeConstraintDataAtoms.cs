@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpLimitedHingeConstraintDataAtoms Signatire: 0x54c7715b size: 240 flags: FLAGS_NONE
+    // hkpLimitedHingeConstraintDataAtoms Signature: 0x54c7715b size: 240 flags: FLAGS_NONE
 
     // m_transforms m_class: hkpSetLocalTransformsConstraintAtom Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_setupStabilization m_class: hkpSetupStabilizationAtom Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 144 flags: FLAGS_NONE enum: 

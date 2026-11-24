@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpConstraintChainData Signatire: 0x5facc7ff size: 24 flags: FLAGS_NONE
+    // hkpConstraintChainData Signature: 0x5facc7ff size: 24 flags: FLAGS_NONE
 
 
     public partial class hkpConstraintChainData : hkpConstraintData, IEquatable<hkpConstraintChainData?>

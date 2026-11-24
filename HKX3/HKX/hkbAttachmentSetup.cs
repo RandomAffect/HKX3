@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbAttachmentSetup Signatire: 0x774632b size: 48 flags: FLAGS_NONE
+    // hkbAttachmentSetup Signature: 0x774632b size: 48 flags: FLAGS_NONE
 
     // m_blendInTime m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_moveAttacherFraction m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 20 flags: FLAGS_NONE enum: 

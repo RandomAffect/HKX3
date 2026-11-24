@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbLinkedSymbolInfo Signatire: 0x6a5094e3 size: 48 flags: FLAGS_NONE
+    // hkbLinkedSymbolInfo Signature: 0x6a5094e3 size: 48 flags: FLAGS_NONE
 
     // m_eventNames m_class:  Type.TYPE_ARRAY Type.TYPE_STRINGPTR arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_variableNames m_class:  Type.TYPE_ARRAY Type.TYPE_STRINGPTR arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 

@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkUiAttribute Signatire: 0xeb6e96e3 size: 40 flags: FLAGS_NONE
+    // hkUiAttribute Signature: 0xeb6e96e3 size: 40 flags: FLAGS_NONE
 
     // m_visible m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_hideInModeler m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 1 flags: FLAGS_NONE enum: HideInModeler

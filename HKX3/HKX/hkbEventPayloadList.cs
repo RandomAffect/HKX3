@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkbEventPayloadList Signatire: 0x3d2dbd34 size: 32 flags: FLAGS_NONE
+    // hkbEventPayloadList Signature: 0x3d2dbd34 size: 32 flags: FLAGS_NONE
 
     // m_payloads m_class: hkbEventPayload Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     public partial class hkbEventPayloadList : hkbEventPayload, IEquatable<hkbEventPayloadList?>

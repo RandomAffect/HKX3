@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkPackfileHeader Signatire: 0x79f9ffda size: 64 flags: FLAGS_NONE
+    // hkPackfileHeader Signature: 0x79f9ffda size: 64 flags: FLAGS_NONE
 
     // m_magic m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 2 offset: 0 flags: FLAGS_NONE enum: 
     // m_userTag m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 

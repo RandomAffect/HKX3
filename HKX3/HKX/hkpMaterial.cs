@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkpMaterial Signatire: 0x33be6570 size: 12 flags: FLAGS_NONE
+    // hkpMaterial Signature: 0x33be6570 size: 12 flags: FLAGS_NONE
 
     // m_responseType m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 0 flags: FLAGS_NONE enum: ResponseType
     // m_rollingFrictionMultiplier m_class:  Type.TYPE_HALF Type.TYPE_VOID arrSize: 0 offset: 2 flags: FLAGS_NONE enum: 

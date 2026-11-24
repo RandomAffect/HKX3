@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    // hkGeometryTriangle Signatire: 0x9687513b size: 16 flags: FLAGS_NONE
+    // hkGeometryTriangle Signature: 0x9687513b size: 16 flags: FLAGS_NONE
 
     // m_a m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_b m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 
