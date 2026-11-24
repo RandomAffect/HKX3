@@ -59,8 +59,8 @@ namespace HKX3
         {
             s.WriteClassPointer(bw, m_skeletonA);
             s.WriteClassPointer(bw, m_skeletonB);
-            s.WriteClassArray(bw, m_simpleMappings);
-            s.WriteClassArray(bw, m_chainMappings);
+            s.WriteClassArray(bw, m_simpleMappings, nameof(m_simpleMappings));
+            s.WriteClassArray(bw, m_chainMappings, nameof(m_chainMappings));
             s.WriteInt16Array(bw, m_unmappedBones);
             s.WriteQSTransform(bw, m_extractedMotionMapping);
             bw.WriteBoolean(m_keepUnmappedLocal);

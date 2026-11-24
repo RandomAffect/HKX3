@@ -37,7 +37,7 @@ namespace HKX3
         public IList<short> m_externalEventIds { set; get; } = Array.Empty<short>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkbAuxiliaryNodeInfo> m_auxiliaryInfo { set; get; } = Array.Empty<hkbAuxiliaryNodeInfo>();
+        public IList<hkbAuxiliaryNodeInfo?> m_auxiliaryInfo { set; get; } = Array.Empty<hkbAuxiliaryNodeInfo?>();
         [field: HavokValueMember]
         public IList<short> m_activeEventIds { set; get; } = Array.Empty<short>();
         [field: HavokValueMember]
@@ -45,11 +45,11 @@ namespace HKX3
         [field: HavokValueMember]
         public ulong m_characterId { set; get; }
         [field: HavokValueMember]
-        public string m_instanceName { set; get; } = "";
+        public string? m_instanceName { set; get; } = "";
         [field: HavokValueMember]
-        public string m_templateName { set; get; } = "";
+        public string? m_templateName { set; get; } = "";
         [field: HavokValueMember]
-        public string m_fullPathToProject { set; get; } = "";
+        public string? m_fullPathToProject { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkbBehaviorGraphData? m_behaviorData { set; get; }

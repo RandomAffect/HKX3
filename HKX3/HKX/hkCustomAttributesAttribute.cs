@@ -10,7 +10,7 @@ namespace HKX3
     public partial class hkCustomAttributesAttribute : IHavokObject, IEquatable<hkCustomAttributesAttribute?>
     {
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         public object? m_value { set; get; }
 
         public virtual uint Signature { set; get; } = 0x1388d601;
@@ -19,14 +19,12 @@ namespace HKX3
         {
             m_name = des.ReadCString(br);
             throw new NotImplementedException("TPYE_VARIANT");
-            br.Position += 8;
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteCString(bw, m_name);
             throw new NotImplementedException("TPYE_VARIANT");
-            bw.Position += 8;
         }
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)

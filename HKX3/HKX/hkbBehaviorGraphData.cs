@@ -60,11 +60,11 @@ namespace HKX3
         {
             base.Write(s, bw);
             s.WriteSingleArray(bw, m_attributeDefaults);
-            s.WriteClassArray(bw, m_variableInfos);
-            s.WriteClassArray(bw, m_characterPropertyInfos);
-            s.WriteClassArray(bw, m_eventInfos);
-            s.WriteClassArray(bw, m_wordMinVariableValues);
-            s.WriteClassArray(bw, m_wordMaxVariableValues);
+            s.WriteClassArray(bw, m_variableInfos, nameof(m_variableInfos));
+            s.WriteClassArray(bw, m_characterPropertyInfos, nameof(m_characterPropertyInfos));
+            s.WriteClassArray(bw, m_eventInfos, nameof(m_eventInfos));
+            s.WriteClassArray(bw, m_wordMinVariableValues, nameof(m_wordMinVariableValues));
+            s.WriteClassArray(bw, m_wordMaxVariableValues, nameof(m_wordMaxVariableValues));
             s.WriteClassPointer(bw, m_variableInitialValues);
             s.WriteClassPointer(bw, m_stringData);
         }

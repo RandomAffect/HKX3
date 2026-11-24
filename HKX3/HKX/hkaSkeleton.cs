@@ -18,7 +18,7 @@ namespace HKX3
     public partial class hkaSkeleton : hkReferencedObject, IEquatable<hkaSkeleton?>
     {
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HavokValueMember]
         public IList<short> m_parentIndices { set; get; } = Array.Empty<short>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
@@ -29,7 +29,7 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<float> m_referenceFloats { set; get; } = Array.Empty<float>();
         [field: HavokValueMember]
-        public IList<string> m_floatSlots { set; get; } = Array.Empty<string>();
+        public IList<string?> m_floatSlots { set; get; } = Array.Empty<string?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
         public IList<hkaSkeletonLocalFrameOnBone> m_localFrames { set; get; } = Array.Empty<hkaSkeletonLocalFrameOnBone>();
@@ -53,11 +53,11 @@ namespace HKX3
             base.Write(s, bw);
             s.WriteStringPointer(bw, m_name);
             s.WriteInt16Array(bw, m_parentIndices);
-            s.WriteClassArray(bw, m_bones);
+            s.WriteClassArray(bw, m_bones, nameof(m_bones));
             s.WriteQSTransformArray(bw, m_referencePose);
             s.WriteSingleArray(bw, m_referenceFloats);
             s.WriteStringPointerArray(bw, m_floatSlots);
-            s.WriteClassArray(bw, m_localFrames);
+            s.WriteClassArray(bw, m_localFrames, nameof(m_localFrames));
         }
 
         public override void ReadXML(XMLDeserializer xd, XElement xe)

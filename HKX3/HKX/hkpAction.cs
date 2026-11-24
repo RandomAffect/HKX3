@@ -16,7 +16,7 @@ namespace HKX3
         [field: HavokValueMember]
         public ulong m_userData { set; get; }
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
 
         public override uint Signature { set; get; } = 0xbdf70a51;
 

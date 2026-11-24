@@ -15,7 +15,7 @@ namespace HKX3
         [field: HavokValueMember]
         private byte m_type { set; get; }
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HavokValueMember]
         public byte m_keyboardKey { set; get; }
         private IList<object> m_listeners { set; get; } = Array.Empty<object>();

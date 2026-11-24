@@ -15,9 +15,9 @@ namespace HKX3
         [field: HavokValueMember]
         public ulong m_characterId { set; get; }
         [field: HavokValueMember]
-        public string m_nodeName { set; get; } = "";
+        public string? m_nodeName { set; get; } = "";
         [field: HavokValueMember]
-        public string m_propertyName { set; get; } = "";
+        public string? m_propertyName { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
         public hkbVariableValue m_propertyValue { set; get; } = new();

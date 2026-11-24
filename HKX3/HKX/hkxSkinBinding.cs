@@ -18,7 +18,7 @@ namespace HKX3
         [field: HavokValueMember]
         public hkxMesh? m_mesh { set; get; }
         [field: HavokValueMember]
-        public IList<string> m_nodeNames { set; get; } = Array.Empty<string>();
+        public IList<string?> m_nodeNames { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
         public IList<Matrix4x4> m_bindPose { set; get; } = Array.Empty<Matrix4x4>();
         [field: HavokValueMember]

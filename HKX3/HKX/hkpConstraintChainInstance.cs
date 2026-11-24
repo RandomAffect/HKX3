@@ -13,7 +13,7 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpEntity> m_chainedEntities { set; get; } = Array.Empty<hkpEntity>();
+        public IList<hkpEntity?> m_chainedEntities { set; get; } = Array.Empty<hkpEntity?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkpConstraintChainInstanceAction? m_action { set; get; }

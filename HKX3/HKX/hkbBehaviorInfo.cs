@@ -36,7 +36,7 @@ namespace HKX3
             base.Write(s, bw);
             bw.WriteUInt64(m_characterId);
             s.WriteClassPointer(bw, m_data);
-            s.WriteClassArray(bw, m_idToNamePairs);
+            s.WriteClassArray(bw, m_idToNamePairs, nameof(m_idToNamePairs));
         }
 
         public override void ReadXML(XMLDeserializer xd, XElement xe)

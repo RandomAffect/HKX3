@@ -69,7 +69,7 @@ namespace HKX3
         private bool m_isActive { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkbStateMachineStateInfo> m_states { set; get; } = Array.Empty<hkbStateMachineStateInfo>();
+        public IList<hkbStateMachineStateInfo?> m_states { set; get; } = Array.Empty<hkbStateMachineStateInfo?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkbStateMachineTransitionInfoArray? m_wildcardTransitions { set; get; }

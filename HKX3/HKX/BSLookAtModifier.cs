@@ -108,8 +108,8 @@ namespace HKX3
             base.Write(s, bw);
             bw.WriteBoolean(m_lookAtTarget);
             bw.Position += 7;
-            s.WriteClassArray(bw, m_bones);
-            s.WriteClassArray(bw, m_eyeBones);
+            s.WriteClassArray(bw, m_bones, nameof(m_bones));
+            s.WriteClassArray(bw, m_eyeBones, nameof(m_eyeBones));
             bw.WriteSingle(m_limitAngleDegrees);
             bw.WriteSingle(m_limitAngleThresholdDegrees);
             bw.WriteBoolean(m_continueLookOutsideOfLimit);

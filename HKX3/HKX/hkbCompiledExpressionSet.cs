@@ -34,7 +34,7 @@ namespace HKX3
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            s.WriteClassArray(bw, m_rpn);
+            s.WriteClassArray(bw, m_rpn, nameof(m_rpn));
             s.WriteInt32Array(bw, m_expressionToRpnIndex);
             bw.WriteSByte(m_numExpressions);
             bw.Position += 7;

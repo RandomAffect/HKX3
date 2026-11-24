@@ -18,9 +18,9 @@ namespace HKX3
         [field: HavokValueMember]
         public byte m_depth { set; get; }
         [field: HavokValueMember]
-        public string m_referenceBehaviorName { set; get; } = "";
+        public string? m_referenceBehaviorName { set; get; } = "";
         [field: HavokValueMember]
-        public IList<string> m_selfTransitionNames { set; get; } = Array.Empty<string>();
+        public IList<string?> m_selfTransitionNames { set; get; } = Array.Empty<string?>();
 
         public override uint Signature { set; get; } = 0xca0888ca;
 

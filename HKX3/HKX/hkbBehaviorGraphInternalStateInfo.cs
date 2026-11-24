@@ -21,7 +21,7 @@ namespace HKX3
         public hkbBehaviorGraphInternalState? m_internalState { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkbAuxiliaryNodeInfo> m_auxiliaryNodeInfo { set; get; } = Array.Empty<hkbAuxiliaryNodeInfo>();
+        public IList<hkbAuxiliaryNodeInfo?> m_auxiliaryNodeInfo { set; get; } = Array.Empty<hkbAuxiliaryNodeInfo?>();
         [field: HavokValueMember]
         public IList<short> m_activeEventIds { set; get; } = Array.Empty<short>();
         [field: HavokValueMember]

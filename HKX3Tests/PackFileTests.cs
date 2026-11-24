@@ -55,7 +55,7 @@ namespace HKX3.Tests
             objectsByOffset[32] = first;
             var sorted = packFile.SortedObjects;
             if (sorted is IList<IHavokObject> list)
-                Assert.ThrowsException<NotSupportedException>(() => list[0] = second);
+                Assert.ThrowsExactly<NotSupportedException>(() => list[0] = second);
 
             Assert.AreEqual(3, sorted.Count);
             Assert.AreSame(root, sorted[0]);

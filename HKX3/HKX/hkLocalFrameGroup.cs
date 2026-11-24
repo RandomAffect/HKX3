@@ -9,7 +9,7 @@ namespace HKX3
     public partial class hkLocalFrameGroup : hkReferencedObject, IEquatable<hkLocalFrameGroup?>
     {
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
 
         public override uint Signature { set; get; } = 0xb1a96c2f;
 

@@ -14,7 +14,7 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkbGenerator> m_generators { set; get; } = Array.Empty<hkbGenerator>();
+        public IList<hkbGenerator?> m_generators { set; get; } = Array.Empty<hkbGenerator?>();
         [field: HavokValueMember]
         public sbyte m_selectedGeneratorIndex { set; get; }
         [field: HavokValueMember]

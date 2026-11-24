@@ -12,7 +12,7 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpSerializedDisplayMarker> m_markers { set; get; } = Array.Empty<hkpSerializedDisplayMarker>();
+        public IList<hkpSerializedDisplayMarker?> m_markers { set; get; } = Array.Empty<hkpSerializedDisplayMarker?>();
 
         public override uint Signature { set; get; } = 0x54785c77;
 

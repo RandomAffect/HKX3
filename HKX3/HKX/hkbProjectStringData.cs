@@ -18,21 +18,21 @@ namespace HKX3
     public partial class hkbProjectStringData : hkReferencedObject, IEquatable<hkbProjectStringData?>
     {
         [field: HavokValueMember]
-        public IList<string> m_animationFilenames { set; get; } = Array.Empty<string>();
+        public IList<string?> m_animationFilenames { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
-        public IList<string> m_behaviorFilenames { set; get; } = Array.Empty<string>();
+        public IList<string?> m_behaviorFilenames { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
-        public IList<string> m_characterFilenames { set; get; } = Array.Empty<string>();
+        public IList<string?> m_characterFilenames { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
-        public IList<string> m_eventNames { set; get; } = Array.Empty<string>();
+        public IList<string?> m_eventNames { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
-        public string m_animationPath { set; get; } = "";
+        public string? m_animationPath { set; get; } = "";
         [field: HavokValueMember]
-        public string m_behaviorPath { set; get; } = "";
+        public string? m_behaviorPath { set; get; } = "";
         [field: HavokValueMember]
-        public string m_characterPath { set; get; } = "";
+        public string? m_characterPath { set; get; } = "";
         [field: HavokValueMember]
-        public string m_fullPathToSource { set; get; } = "";
+        public string? m_fullPathToSource { set; get; } = "";
         /// \brief Project root path stored as a nullable string pointer.
         [field: HavokValueMember]
         public string? m_rootPath { set; get; } = "";

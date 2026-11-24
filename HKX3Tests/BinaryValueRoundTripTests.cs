@@ -20,9 +20,9 @@ namespace HKX3.Tests
         {
             var source = new hkbProjectStringData
             {
-                m_fullPathToSource = null!,
+                m_fullPathToSource = null,
                 m_rootPath = string.Empty,
-                m_eventNames = new[] { null!, string.Empty, "event" }
+                m_eventNames = new[] { null, string.Empty, "event" }
             };
 
             var restored = RoundTrip(source);
@@ -53,7 +53,7 @@ namespace HKX3.Tests
             }
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("Café")]
         [DataRow("\u2400")]
         [DataRow("prefix\0suffix")]
@@ -67,7 +67,7 @@ namespace HKX3.Tests
             {
                 var packFile = PackFileFixture.Create(source, header);
                 using var output = new MemoryStream();
-                var error = Assert.ThrowsException<InvalidDataException>(() => Util.WriteHKX(packFile, output));
+                var error = Assert.ThrowsExactly<InvalidDataException>(() => Util.WriteHKX(packFile, output));
                 StringAssert.Contains(error.Message, "ASCII text at offset");
                 Assert.AreEqual(0, output.Length);
             }
@@ -82,7 +82,7 @@ namespace HKX3.Tests
             Assert.IsTrue(position >= 0);
             binary[position] = 0xE9;
 
-            var error = Assert.ThrowsException<InvalidDataException>(() => Util.ReadHKX(binary));
+            var error = Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(binary));
             StringAssert.Contains(error.Message, "Non-ASCII byte 0xE9");
         }
 
@@ -102,7 +102,7 @@ namespace HKX3.Tests
             using var output = new MemoryStream();
 
             var packFile = PackFileFixture.Create(root, HKXHeader.SkyrimSE());
-            var error = Assert.ThrowsException<InvalidDataException>(() => Util.WriteHKX(packFile, output));
+            var error = Assert.ThrowsExactly<InvalidDataException>(() => Util.WriteHKX(packFile, output));
 
             StringAssert.Contains(error.Message, nameof(hkSimpleLocalFrame));
             StringAssert.Contains(error.Message, "0x11223344 and 0x55667788");
@@ -142,7 +142,7 @@ namespace HKX3.Tests
         {
             var texture = new hkxTextureInplace { m_fileType = "DDS10" };
 
-            Assert.ThrowsException<ArgumentException>(() => PackFileFixture.WriteHKX(texture, HKXHeader.SkyrimSE()));
+            Assert.ThrowsExactly<ArgumentException>(() => PackFileFixture.WriteHKX(texture, HKXHeader.SkyrimSE()));
         }
 
         [TestMethod]

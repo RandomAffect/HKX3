@@ -12,7 +12,7 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpCollisionFilter> m_collisionFilters { set; get; } = Array.Empty<hkpCollisionFilter>();
+        public IList<hkpCollisionFilter?> m_collisionFilters { set; get; } = Array.Empty<hkpCollisionFilter?>();
 
         public override uint Signature { set; get; } = 0x2603bf04;
 

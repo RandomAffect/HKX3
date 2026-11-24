@@ -18,7 +18,7 @@ namespace HKX3
     public partial class hkClass : IHavokObject, IEquatable<hkClass?>
     {
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkClass? m_parent { set; get; }
@@ -46,11 +46,6 @@ namespace HKX3
             m_objectSize = br.ReadInt32();
             m_numImplementedInterfaces = br.ReadInt32();
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
-            throw new NotImplementedException("TPYE_SIMPLEARRAY");
-            des.ReadEmptyPointer(br);
-            m_attributes = des.ReadClassPointer<hkCustomAttributes>(br);
-            m_flags = br.ReadUInt32();
-            m_describedVersion = br.ReadInt32();
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -60,11 +55,6 @@ namespace HKX3
             bw.WriteInt32(m_objectSize);
             bw.WriteInt32(m_numImplementedInterfaces);
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
-            throw new NotImplementedException("TPYE_SIMPLEARRAY");
-            s.WriteVoidPointer(bw);
-            s.WriteClassPointer(bw, m_attributes);
-            bw.WriteUInt32(m_flags);
-            bw.WriteInt32(m_describedVersion);
         }
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)
@@ -74,11 +64,6 @@ namespace HKX3
             m_objectSize = xd.ReadInt32(xe, nameof(m_objectSize));
             m_numImplementedInterfaces = xd.ReadInt32(xe, nameof(m_numImplementedInterfaces));
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
-            throw new NotImplementedException("TPYE_SIMPLEARRAY");
-            xd.ReadEmptyPointer(xe, nameof(m_defaults));
-            xd.ReadEmptyPointer(xe, nameof(m_attributes));
-            m_flags = xd.ReadFlag<FlagValues, uint>(xe, nameof(m_flags));
-            m_describedVersion = xd.ReadInt32(xe, nameof(m_describedVersion));
         }
 
         public virtual void WriteXML(XMLSerializer xs, XElement xe)
@@ -88,11 +73,6 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_objectSize), m_objectSize);
             xs.WriteNumber(xe, nameof(m_numImplementedInterfaces), m_numImplementedInterfaces);
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
-            throw new NotImplementedException("TPYE_SIMPLEARRAY");
-            xs.WriteEmptyPointer(xe, nameof(m_defaults));
-            xs.WriteEmptyPointer(xe, nameof(m_attributes));
-            xs.WriteFlag<FlagValues, uint>(xe, nameof(m_flags), m_flags);
-            xs.WriteNumber(xe, nameof(m_describedVersion), m_describedVersion);
         }
 
         public override bool Equals(object? obj)

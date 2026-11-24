@@ -18,9 +18,9 @@ namespace HKX3
     public partial class hkPackfileSectionHeader : IHavokObject, IEquatable<hkPackfileSectionHeader?>
     {
         [field: HavokValueMember]
-        public string m_sectionTag { set; get; } = "";
+        public string? m_sectionTag { set; get; } = "";
         [field: HavokValueMember]
-        public string m_nullByte { set; get; } = "";
+        public string? m_nullByte { set; get; } = "";
         [field: HavokValueMember]
         public int m_absoluteDataStart { set; get; }
         [field: HavokValueMember]

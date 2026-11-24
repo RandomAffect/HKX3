@@ -20,11 +20,11 @@ namespace HKX3
         [field: HavokValueMember]
         public ulong m_characterId { set; get; }
         [field: HavokValueMember]
-        public string m_instanceName { set; get; } = "";
+        public string? m_instanceName { set; get; } = "";
         [field: HavokValueMember]
-        public string m_templateName { set; get; } = "";
+        public string? m_templateName { set; get; } = "";
         [field: HavokValueMember]
-        public string m_fullPathToProject { set; get; } = "";
+        public string? m_fullPathToProject { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkaSkeleton? m_skeleton { set; get; }

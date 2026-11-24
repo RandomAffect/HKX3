@@ -15,10 +15,10 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpRigidBody> m_rigidBodies { set; get; } = Array.Empty<hkpRigidBody>();
+        public IList<hkpRigidBody?> m_rigidBodies { set; get; } = Array.Empty<hkpRigidBody?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpConstraintInstance> m_constraints { set; get; } = Array.Empty<hkpConstraintInstance>();
+        public IList<hkpConstraintInstance?> m_constraints { set; get; } = Array.Empty<hkpConstraintInstance?>();
         [field: HavokValueMember]
         public IList<int> m_boneToRigidBodyMap { set; get; } = Array.Empty<int>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]

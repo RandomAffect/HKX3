@@ -25,7 +25,7 @@ namespace HKX3
         public bool m_useCachedAabb { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpConvexShape> m_childShapes { set; get; } = Array.Empty<hkpConvexShape>();
+        public IList<hkpConvexShape?> m_childShapes { set; get; } = Array.Empty<hkpConvexShape?>();
 
         public override uint Signature { set; get; } = 0x450b26e8;
 

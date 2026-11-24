@@ -15,7 +15,7 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_real { set; get; }
         [field: HavokValueMember]
-        public string m_string { set; get; } = "";
+        public string? m_string { set; get; } = "";
 
         public override uint Signature { set; get; } = 0xc0fcc436;
 

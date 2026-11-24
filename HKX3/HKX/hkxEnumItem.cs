@@ -12,7 +12,7 @@ namespace HKX3
         [field: HavokValueMember]
         public int m_value { set; get; }
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
 
         public virtual uint Signature { set; get; } = 0xdf4cf1e9;
 

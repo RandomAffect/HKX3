@@ -16,7 +16,7 @@ namespace HKX3
         [field: HavokValueMember]
         public hkbGeneratorSyncInfo m_syncInfo { set; get; } = new();
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkReferencedObject? m_internalState { set; get; }

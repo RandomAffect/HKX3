@@ -7,7 +7,7 @@ namespace HKX3.Tests
     [TestClass]
     public class PackFileHeaderTests
     {
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(8, "hk_2010.2.0-r1")]
         [DataRow(11, "0123456789abcdef")]
         public void BinaryHeaderMetadataSurvivesXML(int classVersion, string contentsVersion)
@@ -47,7 +47,7 @@ namespace HKX3.Tests
             Assert.AreEqual(header.MaxPredicate, restored.MaxPredicate);
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("classversion=\"9\"", "classversion")]
         [DataRow("contentsversion=\"0123456789abcdef0\"", "contentsversion")]
         [DataRow("contentsversion=\"hk_2010.2.0-ré\"", "contentsversion")]
@@ -55,7 +55,7 @@ namespace HKX3.Tests
         {
             using var xml = LegacyXML(attribute);
 
-            var error = Assert.ThrowsException<InvalidDataException>(
+            var error = Assert.ThrowsExactly<InvalidDataException>(
                 () => Util.ReadXML(xml, HKXHeader.SkyrimSE()));
 
             StringAssert.Contains(error.Message, field);

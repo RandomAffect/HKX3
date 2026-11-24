@@ -16,19 +16,19 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkaSkeleton> m_skeletons { set; get; } = Array.Empty<hkaSkeleton>();
+        public IList<hkaSkeleton?> m_skeletons { set; get; } = Array.Empty<hkaSkeleton?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkaAnimation> m_animations { set; get; } = Array.Empty<hkaAnimation>();
+        public IList<hkaAnimation?> m_animations { set; get; } = Array.Empty<hkaAnimation?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkaAnimationBinding> m_bindings { set; get; } = Array.Empty<hkaAnimationBinding>();
+        public IList<hkaAnimationBinding?> m_bindings { set; get; } = Array.Empty<hkaAnimationBinding?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkaBoneAttachment> m_attachments { set; get; } = Array.Empty<hkaBoneAttachment>();
+        public IList<hkaBoneAttachment?> m_attachments { set; get; } = Array.Empty<hkaBoneAttachment?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkaMeshBinding> m_skins { set; get; } = Array.Empty<hkaMeshBinding>();
+        public IList<hkaMeshBinding?> m_skins { set; get; } = Array.Empty<hkaMeshBinding?>();
 
         public override uint Signature { set; get; } = 0x8dc20333;
 

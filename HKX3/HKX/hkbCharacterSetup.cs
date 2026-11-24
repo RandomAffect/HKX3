@@ -19,7 +19,7 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkaSkeletonMapper> m_retargetingSkeletonMappers { set; get; } = Array.Empty<hkaSkeletonMapper>();
+        public IList<hkaSkeletonMapper?> m_retargetingSkeletonMappers { set; get; } = Array.Empty<hkaSkeletonMapper?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkaSkeleton? m_animationSkeleton { set; get; }

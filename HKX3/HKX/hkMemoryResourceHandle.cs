@@ -16,7 +16,7 @@ namespace HKX3
         [field: HavokValueMember]
         public hkReferencedObject? m_variant { set; get; }
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
         public IList<hkMemoryResourceHandleExternalLink> m_references { set; get; } = Array.Empty<hkMemoryResourceHandleExternalLink>();
@@ -36,7 +36,7 @@ namespace HKX3
             base.Write(s, bw);
             s.WriteClassPointer(bw, m_variant);
             s.WriteStringPointer(bw, m_name);
-            s.WriteClassArray(bw, m_references);
+            s.WriteClassArray(bw, m_references, nameof(m_references));
         }
 
         public override void ReadXML(XMLDeserializer xd, XElement xe)

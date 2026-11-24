@@ -10,7 +10,7 @@ namespace HKX3
     public partial class hkTraceStreamTitle : IHavokObject, IEquatable<hkTraceStreamTitle?>
     {
         [field: HavokValueMember]
-        public string m_value { set; get; } = "";
+        public string? m_value { set; get; } = "";
 
         public virtual uint Signature { set; get; } = 0x6a4ca82c;
 

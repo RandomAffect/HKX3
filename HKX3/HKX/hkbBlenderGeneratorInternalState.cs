@@ -54,7 +54,7 @@ namespace HKX3
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            s.WriteClassArray(bw, m_childrenInternalStates);
+            s.WriteClassArray(bw, m_childrenInternalStates, nameof(m_childrenInternalStates));
             s.WriteInt16Array(bw, m_sortedChildren);
             bw.WriteSingle(m_endIntervalWeight);
             bw.WriteInt32(m_numActiveChildren);

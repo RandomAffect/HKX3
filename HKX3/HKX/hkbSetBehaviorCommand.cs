@@ -26,7 +26,7 @@ namespace HKX3
         public hkbGenerator? m_rootGenerator { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkbBehaviorGraph> m_referencedBehaviors { set; get; } = Array.Empty<hkbBehaviorGraph>();
+        public IList<hkbBehaviorGraph?> m_referencedBehaviors { set; get; } = Array.Empty<hkbBehaviorGraph?>();
         [field: HavokValueMember]
         public int m_startStateIndex { set; get; }
         [field: HavokValueMember]

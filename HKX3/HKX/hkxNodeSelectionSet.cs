@@ -13,9 +13,9 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkxNode> m_selectedNodes { set; get; } = Array.Empty<hkxNode>();
+        public IList<hkxNode?> m_selectedNodes { set; get; } = Array.Empty<hkxNode?>();
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
 
         public override uint Signature { set; get; } = 0xd753fc4d;
 

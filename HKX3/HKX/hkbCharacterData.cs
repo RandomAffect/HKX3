@@ -90,7 +90,7 @@ namespace HKX3
             bw.WriteVector4(m_modelUpMS);
             bw.WriteVector4(m_modelForwardMS);
             bw.WriteVector4(m_modelRightMS);
-            s.WriteClassArray(bw, m_characterPropertyInfos);
+            s.WriteClassArray(bw, m_characterPropertyInfos, nameof(m_characterPropertyInfos));
             s.WriteInt32Array(bw, m_numBonesPerLod);
             s.WriteClassPointer(bw, m_characterPropertyValues);
             s.WriteClassPointer(bw, m_footIkDriverInfo);

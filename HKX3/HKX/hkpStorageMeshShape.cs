@@ -12,7 +12,7 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpStorageMeshShapeSubpartStorage> m_storage { set; get; } = Array.Empty<hkpStorageMeshShapeSubpartStorage>();
+        public IList<hkpStorageMeshShapeSubpartStorage?> m_storage { set; get; } = Array.Empty<hkpStorageMeshShapeSubpartStorage?>();
 
         public override uint Signature { set; get; } = 0xbefd8b39;
 

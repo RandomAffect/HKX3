@@ -15,7 +15,7 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpRigidBody> m_overlappingBodies { set; get; } = Array.Empty<hkpRigidBody>();
+        public IList<hkpRigidBody?> m_overlappingBodies { set; get; } = Array.Empty<hkpRigidBody?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
         public IList<hkpTriggerVolumeEventInfo> m_eventQueue { set; get; } = Array.Empty<hkpTriggerVolumeEventInfo>();
@@ -43,7 +43,7 @@ namespace HKX3
             base.Write(s, bw);
             bw.Position += 24;
             s.WriteClassPointerArray(bw, m_overlappingBodies);
-            s.WriteClassArray(bw, m_eventQueue);
+            s.WriteClassArray(bw, m_eventQueue, nameof(m_eventQueue));
             s.WriteClassPointer(bw, m_triggerBody);
             bw.WriteUInt32(m_sequenceNumber);
             bw.Position += 4;

@@ -51,7 +51,7 @@ namespace HKX3
             bw.WriteInt32(m_numberOfTransformTracks);
             bw.WriteInt32(m_numberOfFloatTracks);
             s.WriteClassPointer(bw, m_extractedMotion);
-            s.WriteClassArray(bw, m_annotationTracks);
+            s.WriteClassArray(bw, m_annotationTracks, nameof(m_annotationTracks));
         }
 
         public override void ReadXML(XMLDeserializer xd, XElement xe)

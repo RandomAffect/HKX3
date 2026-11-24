@@ -12,9 +12,9 @@ namespace HKX3
     public partial class hkbBehaviorInfoIdToNamePair : IHavokObject, IEquatable<hkbBehaviorInfoIdToNamePair?>
     {
         [field: HavokValueMember]
-        public string m_behaviorName { set; get; } = "";
+        public string? m_behaviorName { set; get; } = "";
         [field: HavokValueMember]
-        public string m_nodeName { set; get; } = "";
+        public string? m_nodeName { set; get; } = "";
         [field: HavokValueMember]
         public byte m_toolType { set; get; }
         [field: HavokValueMember]

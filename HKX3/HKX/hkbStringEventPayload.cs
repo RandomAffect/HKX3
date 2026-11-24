@@ -9,7 +9,7 @@ namespace HKX3
     public partial class hkbStringEventPayload : hkbEventPayload, IEquatable<hkbStringEventPayload?>
     {
         [field: HavokValueMember]
-        public string m_data { set; get; } = "";
+        public string? m_data { set; get; } = "";
 
         public override uint Signature { set; get; } = 0xed04256a;
 

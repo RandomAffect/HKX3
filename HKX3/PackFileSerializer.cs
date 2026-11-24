@@ -14,7 +14,11 @@ namespace HKX3
 
         private Dictionary<IHavokObject, uint> _globalLookup = new(ReferenceEqualityComparer.Instance);
         internal IReadOnlyDictionary<IHavokObject, uint> ObjectOffsets => _globalLookup;
-        public HKXHeader _header;
+        public HKXHeader? _header;
+
+        /// \brief Gets the initialized header used by model writers.
+        /// \throws InvalidOperationException If there is no header for model data.
+        internal HKXHeader Header => _header ?? throw new InvalidOperationException("A packfile header is required before writing model data.");
 
         private List<LocalFixup> _localFixups = new();
         private List<Queue<Action>> _localWriteQueues = new();
@@ -100,10 +104,10 @@ namespace HKX3
                 _header.Endian == 0, _header.PointerSize == 8, datams);
 
             // Populate class names with some stuff havok always has
-            var hkClass = new HKXClassName { ClassName = "hkClass", Signature = 0x75585EF6 };
-            var hkClassMember = new HKXClassName { ClassName = "hkClassMember", Signature = 0x5C7EA4C2 };
-            var hkClassEnum = new HKXClassName { ClassName = "hkClassEnum", Signature = 0x8A3609CF };
-            var hkClassEnumItem = new HKXClassName { ClassName = "hkClassEnumItem", Signature = 0xCE6F8A6C };
+            var hkClass = new HKXClassName("hkClass", 0x75585EF6);
+            var hkClassMember = new HKXClassName("hkClassMember", 0x5C7EA4C2);
+            var hkClassEnum = new HKXClassName("hkClassEnum", 0x8A3609CF);
+            var hkClassEnumItem = new HKXClassName("hkClassEnumItem", 0xCE6F8A6C);
 
             hkClass.Write(classbw);
             hkClassMember.Write(classbw);
@@ -119,11 +123,7 @@ namespace HKX3
                 uint signature = obj.Signature;
                 if (!classesByName.TryGetValue(className, out var classRecord))
                 {
-                    var classEntry = new HKXClassName
-                    {
-                        ClassName = className,
-                        Signature = signature
-                    };
+                    var classEntry = new HKXClassName(className, signature);
                     classRecord = ((uint)classbw.Position + 5, signature);
                     classEntry.Write(classbw);
                     classesByName.Add(className, classRecord);
@@ -146,7 +146,7 @@ namespace HKX3
                 while (_localWriteQueues.Count > 1 || _localWriteQueues[0].Count > 0)
                 {
                     var q = _localWriteQueues.Last();
-                    while (q != null && q.Count == 0 && _localWriteQueues.Count > 1)
+                    while (q.Count == 0 && _localWriteQueues.Count > 1)
                     {
                         if (_localWriteQueues.Count > 1) _localWriteQueues.RemoveAt(_localWriteQueues.Count - 1);
 
@@ -176,14 +176,9 @@ namespace HKX3
                 throw new InvalidDataException($"The packfile order is missing a standalone definition for '{target.GetType().Name}'.");
             }
 
-            var classNames = new HKXSection()
-            {
-                SectionID = 0,
-                SectionTag = "__classnames__",
-                SectionData = classms.ToArray(),
-                ContentsVersionString = _header.ContentsVersionString
-            };
-            var types = new HKXSection { SectionID = 1, SectionTag = "__types__", SectionData = Array.Empty<byte>(), ContentsVersionString = _header.ContentsVersionString };
+            var outputHeader = Header;
+            var classNames = new HKXSection(0, "__classnames__", classms.ToArray(), outputHeader.ContentsVersionString);
+            var types = new HKXSection(1, "__types__", Array.Empty<byte>(), outputHeader.ContentsVersionString);
             // debugging
             //var ms = new MemoryStream();
             //var tempPosition = datams.Position;
@@ -191,23 +186,19 @@ namespace HKX3
             //datams.CopyTo(ms);
             //datams.Position = tempPosition;
 
-            var data = new HKXSection
+            var data = new HKXSection(2, "__data__", datams.ToArray(), outputHeader.ContentsVersionString)
             {
-                SectionID = 2,
-                SectionTag = "__data__",
-                SectionData = datams.ToArray(),
                 LocalFixups = _localFixups.OrderBy(x => x.Dst).ToList(),
                 GlobalFixups = _globalFixups.OrderBy(x => x.Src).ToList(),
-                VirtualFixups = _virtualFixups,
-                ContentsVersionString = _header.ContentsVersionString
+                VirtualFixups = _virtualFixups
             };
 
-            _header.ContentsSectionIndex = data.SectionID;
-            _header.ContentsSectionOffset = checked((int)_globalLookup[rootObject]);
-            _header.ContentsClassNameSectionIndex = classNames.SectionID;
-            _header.ContentsClassNameSectionOffset = checked((int)classesByName[rootObject.GetType().Name].Offset);
+            outputHeader.ContentsSectionIndex = data.SectionID;
+            outputHeader.ContentsSectionOffset = checked((int)_globalLookup[rootObject]);
+            outputHeader.ContentsClassNameSectionIndex = classNames.SectionID;
+            outputHeader.ContentsClassNameSectionOffset = checked((int)classesByName[rootObject.GetType().Name].Offset);
 
-            _header.Write(bw);
+            outputHeader.Write(bw);
             classNames.WriteHeader(bw);
             types.WriteHeader(bw);
             data.WriteHeader(bw);
@@ -221,7 +212,8 @@ namespace HKX3
 
         private void PadToPointerSizeIfPaddingOption(BinaryWriterEx bw)
         {
-            if (_header.PaddingOption == 1) bw.Pad(_header.PointerSize);
+            var header = Header;
+            if (header.PaddingOption == 1) bw.Pad(header.PointerSize);
         }
 
         public void WriteVoidPointer(BinaryWriterEx bw)
@@ -265,9 +257,25 @@ namespace HKX3
             if (pad) _localWriteQueues[_currentLocalWriteQueue].Enqueue(() => { bw.Pad(16); });
         }
 
-        public void WriteClassArray<T>(BinaryWriterEx bw, IList<T> d) where T : IHavokObject
+        /// \brief Writes an array of inline objects.
+        /// \throws InvalidDataException If an array element is null.
+        public void WriteClassArray<T>(BinaryWriterEx bw, IList<T> d) where T : IHavokObject?
         {
-            WriteArrayBase(bw, d, e => { e.Write(this, bw); }, true);
+            WriteClassArray(bw, d, typeof(T).Name);
+        }
+
+        /// \brief Writes an inline array with its model member name available for diagnostics.
+        internal void WriteClassArray<T>(BinaryWriterEx bw, IList<T> values, string fieldName) where T : IHavokObject?
+        {
+            var index = 0;
+            WriteArrayBase(bw, values, item =>
+            {
+                if (item is null)
+                    throw new InvalidDataException($"Inline object array '{fieldName}' contains a null element at index {index}.");
+
+                item.Write(this, bw);
+                index++;
+            }, true);
         }
 
         public void WriteClassPointer<T>(BinaryWriterEx bw, T? d) where T : IHavokObject
@@ -301,9 +309,10 @@ namespace HKX3
             pointerOffsets.Add(pos);
         }
 
-        public void WriteClassPointerArray<T>(BinaryWriterEx bw, IList<T> d) where T : IHavokObject
+        /// \brief Writes object references in order, including null entries.
+        public void WriteClassPointerArray<T>(BinaryWriterEx bw, IList<T?> d) where T : IHavokObject
         {
-            WriteArrayBase(bw, d, e => WriteClassPointer(bw, e));
+            WriteArrayBase(bw, d, e => WriteClassPointer<T>(bw, e));
         }
 
         /// \brief Writes a local fixup for each present string, including empty strings.
@@ -328,7 +337,8 @@ namespace HKX3
         /// \brief Writes a C-string pointer using the same storage as a string pointer.
         public void WriteCString(BinaryWriterEx bw, string? d, int padding = 16) => WriteStringPointer(bw, d, padding);
 
-        public void WriteStringPointerArray(BinaryWriterEx bw, IList<string> d)
+        /// \brief Writes string pointers in order, distinguishing null and empty entries.
+        public void WriteStringPointerArray(BinaryWriterEx bw, IList<string?> d)
         {
             WriteArrayBase(bw, d, e => { WriteStringPointer(bw, e, 2); });
         }

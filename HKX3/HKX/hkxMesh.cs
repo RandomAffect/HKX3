@@ -13,10 +13,10 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkxMeshSection> m_sections { set; get; } = Array.Empty<hkxMeshSection>();
+        public IList<hkxMeshSection?> m_sections { set; get; } = Array.Empty<hkxMeshSection?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkxMeshUserChannelInfo> m_userChannelInfos { set; get; } = Array.Empty<hkxMeshUserChannelInfo>();
+        public IList<hkxMeshUserChannelInfo?> m_userChannelInfos { set; get; } = Array.Empty<hkxMeshUserChannelInfo?>();
 
         public override uint Signature { set; get; } = 0xf2edcc5f;
 

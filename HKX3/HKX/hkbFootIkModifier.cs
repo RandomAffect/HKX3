@@ -115,7 +115,7 @@ namespace HKX3
         {
             base.Write(s, bw);
             m_gains.Write(s, bw);
-            s.WriteClassArray(bw, m_legs);
+            s.WriteClassArray(bw, m_legs, nameof(m_legs));
             bw.WriteSingle(m_raycastDistanceUp);
             bw.WriteSingle(m_raycastDistanceDown);
             bw.WriteSingle(m_originalGroundHeightMS);
@@ -131,7 +131,7 @@ namespace HKX3
             bw.WriteBoolean(m_lockFeetWhenPlanted);
             bw.WriteBoolean(m_useCharacterUpVector);
             bw.WriteSByte(m_alignMode);
-            s.WriteClassArray(bw, m_internalLegData);
+            s.WriteClassArray(bw, m_internalLegData, nameof(m_internalLegData));
             bw.WriteSingle(m_prevIsFootIkEnabled);
             bw.WriteBoolean(m_isSetUp);
             bw.WriteBoolean(m_isGroundPositionValid);

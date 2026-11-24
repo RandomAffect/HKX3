@@ -13,7 +13,7 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkbNodeInternalStateInfo> m_nodeInternalStateInfos { set; get; } = Array.Empty<hkbNodeInternalStateInfo>();
+        public IList<hkbNodeInternalStateInfo?> m_nodeInternalStateInfos { set; get; } = Array.Empty<hkbNodeInternalStateInfo?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkbVariableValueSet? m_variableValueSet { set; get; }

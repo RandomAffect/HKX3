@@ -10,9 +10,9 @@ namespace HKX3
     public partial class hkxMeshUserChannelInfo : hkxAttributeHolder, IEquatable<hkxMeshUserChannelInfo?>
     {
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HavokValueMember]
-        public string m_className { set; get; } = "";
+        public string? m_className { set; get; } = "";
 
         public override uint Signature { set; get; } = 0x270724a5;
 

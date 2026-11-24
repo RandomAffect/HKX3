@@ -14,13 +14,13 @@ namespace HKX3
     public partial class hkxTextureInplace : hkReferencedObject, IEquatable<hkxTextureInplace?>
     {
         [field: HavokValueMember]
-        public string m_fileType { set; get; } = "";
+        public string? m_fileType { set; get; } = "";
         [field: HavokValueMember]
         public IList<byte> m_data { set; get; } = Array.Empty<byte>();
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HavokValueMember]
-        public string m_originalFilename { set; get; } = "";
+        public string? m_originalFilename { set; get; } = "";
 
         public override uint Signature { set; get; } = 0xd45841d6;
 

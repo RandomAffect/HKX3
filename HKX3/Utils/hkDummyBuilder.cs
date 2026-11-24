@@ -15,9 +15,11 @@ namespace HKX3.Utils
                 return cachedDummy;
 
             AssemblyName aName = new(targetType.Name);
+            string name = aName.Name ??
+                throw new NotSupportedException($"Havok type '{targetType}' has no proxy assembly name.");
             AssemblyBuilder ab = AssemblyBuilder.DefineDynamicAssembly(aName, AssemblyBuilderAccess.Run);
-            ModuleBuilder mb = ab.DefineDynamicModule(aName.Name);
-            TypeBuilder tb = mb.DefineType(aName.Name, TypeAttributes.Public, dummyType);
+            ModuleBuilder mb = ab.DefineDynamicModule(name);
+            TypeBuilder tb = mb.DefineType(name, TypeAttributes.Public, dummyType);
 
             FieldBuilder fbIsDummy = tb.DefineField("m_IsDummy", typeof(bool), FieldAttributes.Public);
             FieldBuilder fbValue = tb.DefineField("m_ConflictValue", typeof(IHavokObject), FieldAttributes.Public);
@@ -28,13 +30,12 @@ namespace HKX3.Utils
                 new[] { replacesBaseFields }, new object[] { true }));
 
             // proxy methods
-            var targetReadHKX = targetType.GetMethod("Read");
-            var targetWriteHKX = targetType.GetMethod("Write");
-            var targetReadXML = targetType.GetMethod(nameof(IHavokObject.ReadXML));
-            var targetWriteXML = targetType.GetMethod(nameof(IHavokObject.WriteXML));
+            var targetReadHKX = RequireProxyMethod(targetType, nameof(IHavokObject.Read));
+            var targetWriteHKX = RequireProxyMethod(targetType, nameof(IHavokObject.Write));
+            var targetReadXML = RequireProxyMethod(targetType, nameof(IHavokObject.ReadXML));
+            var targetWriteXML = RequireProxyMethod(targetType, nameof(IHavokObject.WriteXML));
 
-
-            var mReadHKXInfo = dummyType.GetMethod("Read");
+            var mReadHKXInfo = RequireProxyMethod(dummyType, nameof(IHavokObject.Read));
             var mReadHKXBody = tb.DefineMethod(mReadHKXInfo.Name,
                 MethodAttributes.Public | MethodAttributes.Virtual | MethodAttributes.ReuseSlot | MethodAttributes.HideBySig, mReadHKXInfo.ReturnType, mReadHKXInfo.GetParameters().Select(t => t.ParameterType).ToArray());
 
@@ -48,7 +49,7 @@ namespace HKX3.Utils
             readHKXIl.Emit(OpCodes.Nop);
             readHKXIl.Emit(OpCodes.Ret);
 
-            var mWriteHKXInfo = dummyType.GetMethod("Write");
+            var mWriteHKXInfo = RequireProxyMethod(dummyType, nameof(IHavokObject.Write));
             var mWriteHKXBody = tb.DefineMethod(mWriteHKXInfo.Name,
                 MethodAttributes.Public | MethodAttributes.Virtual | MethodAttributes.ReuseSlot | MethodAttributes.HideBySig, mWriteHKXInfo.ReturnType, mWriteHKXInfo.GetParameters().Select(t => t.ParameterType).ToArray());
 
@@ -62,7 +63,7 @@ namespace HKX3.Utils
             writeHKXIl.Emit(OpCodes.Nop);
             writeHKXIl.Emit(OpCodes.Ret);
 
-            var mReadXMLInfo = dummyType.GetMethod(nameof(IHavokObject.ReadXML));
+            var mReadXMLInfo = RequireProxyMethod(dummyType, nameof(IHavokObject.ReadXML));
             var mReadXMLBody = tb.DefineMethod(mReadXMLInfo.Name,
                 MethodAttributes.Public | MethodAttributes.Virtual | MethodAttributes.ReuseSlot | MethodAttributes.HideBySig, mReadXMLInfo.ReturnType, mReadXMLInfo.GetParameters().Select(t => t.ParameterType).ToArray());
 
@@ -76,7 +77,7 @@ namespace HKX3.Utils
             readXMLIl.Emit(OpCodes.Nop);
             readXMLIl.Emit(OpCodes.Ret);
 
-            var mWriteXMLInfo = dummyType.GetMethod(nameof(IHavokObject.WriteXML));
+            var mWriteXMLInfo = RequireProxyMethod(dummyType, nameof(IHavokObject.WriteXML));
             var mWriteXMLBody = tb.DefineMethod(mWriteXMLInfo.Name,
                 MethodAttributes.Public | MethodAttributes.Virtual | MethodAttributes.ReuseSlot | MethodAttributes.HideBySig, mWriteXMLInfo.ReturnType, mWriteXMLInfo.GetParameters().Select(t => t.ParameterType).ToArray());
 
@@ -96,10 +97,18 @@ namespace HKX3.Utils
             return dummy;
         }
 
+        /// \brief Resolves the public method needed by a Havok proxy.
+        private static MethodInfo RequireProxyMethod(System.Type type, string name)
+        {
+            return type.GetMethod(name) ??
+                throw new NotSupportedException($"Havok type '{type}' does not expose the '{name}' method required by its proxy.");
+        }
+
         public static dynamic CreateDummy<T>(T targetObject, System.Type dummyType) where T : IHavokObject
         {
             var type = CreateDummyType(targetObject.GetType(), dummyType);
-            var dummy = (dynamic)Activator.CreateInstance(type);
+            dynamic dummy = Activator.CreateInstance(type) ??
+                throw new NotSupportedException($"Havok proxy '{type}' could not be instantiated.");
             dummy.m_ConflictValue = targetObject;
             dummy.m_IsDummy = true;
             dummy.Signature = targetObject.Signature;

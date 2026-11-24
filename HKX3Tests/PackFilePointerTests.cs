@@ -42,7 +42,7 @@ namespace HKX3.Tests
             Assert.AreEqual("data", ((hkbStringEventPayload)variant.m_variant!).m_data);
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
         public void ReadHKXRejectsFixupForIgnoredEventSender(bool global)
@@ -54,7 +54,7 @@ namespace HKX3.Tests
 
             WriteWord(bytes, fixupStart, EventSenderOffset);
 
-            Assert.ThrowsException<InvalidDataException>(() => Util.ReadHKX(bytes));
+            Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(bytes));
         }
 
         [TestMethod]
@@ -68,7 +68,7 @@ namespace HKX3.Tests
             WriteWord(bytes, localFixup, EventPayloadOffset);
             WriteWord(bytes, globalFixup, EventSenderOffset);
 
-            Assert.ThrowsException<InvalidDataException>(() => Util.ReadHKX(bytes));
+            Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(bytes));
         }
 
         [TestMethod]
@@ -79,7 +79,7 @@ namespace HKX3.Tests
             int localFixup = dataStart + ReadWord(bytes, LocalFixupsField);
             WriteWord(bytes, localFixup, EventPayloadOffset);
 
-            Assert.ThrowsException<InvalidDataException>(() => Util.ReadHKX(bytes));
+            Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(bytes));
         }
 
         [TestMethod]
@@ -90,10 +90,10 @@ namespace HKX3.Tests
             int globalFixup = dataStart + ReadWord(bytes, GlobalFixupsField);
             WriteWord(bytes, globalFixup + 2 * sizeof(uint), EventSenderOffset);
 
-            Assert.ThrowsException<InvalidDataException>(() => Util.ReadHKX(bytes));
+            Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(bytes));
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(1, 1)]
         [DataRow(2, 0)]
         public void ReadHKXRejectsInvalidVirtualClassNameTarget(int word, int value)
@@ -102,11 +102,11 @@ namespace HKX3.Tests
             int virtualFixup = ReadWord(bytes, DataStartField) + ReadWord(bytes, VirtualFixupsField);
             WriteWord(bytes, virtualFixup + word * sizeof(uint), value);
 
-            var error = Assert.ThrowsException<InvalidDataException>(() => Util.ReadHKX(bytes));
+            var error = Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(bytes));
             StringAssert.Contains(error.Message, "class-name virtual fixup");
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
         public void ReadHKXRejectsNonemptyArrayWithoutBackingStorage(bool ignored)
@@ -119,7 +119,7 @@ namespace HKX3.Tests
             WriteWord(bytes, countOffset, 1);
             WriteWord(bytes, countOffset + sizeof(uint), unchecked((int)0x80000001));
 
-            Assert.ThrowsException<InvalidDataException>(() => Util.ReadHKX(bytes));
+            Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(bytes));
         }
 
         [TestMethod]
@@ -135,7 +135,7 @@ namespace HKX3.Tests
         {
             byte[] bytes = WriteEventFixtureWithImportRegion(0);
 
-            var error = Assert.ThrowsException<NotSupportedException>(() => Util.ReadHKX(bytes));
+            var error = Assert.ThrowsExactly<NotSupportedException>(() => Util.ReadHKX(bytes));
             StringAssert.Contains(error.Message, "import");
         }
 
@@ -156,7 +156,7 @@ namespace HKX3.Tests
             Assert.AreEqual(42, ((hkbEvent)ReadXML(xml)).m_id);
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("null", "anotherField SERIALIZE_IGNORED")]
         [DataRow("#005001", "sender serialize_ignored")]
         public void XMLRejectsIgnoredPointerValueWithoutMatchingMarker(string value, string comment)
@@ -165,7 +165,7 @@ namespace HKX3.Tests
             Definition(xml).Nodes().OfType<XComment>().Single(node => node.Value == "sender SERIALIZE_IGNORED")
                 .ReplaceWith(new XComment(comment), new XElement("hkparam", new XAttribute("name", "sender"), value));
 
-            var error = Assert.ThrowsException<InvalidDataException>(() => ReadXML(xml));
+            var error = Assert.ThrowsExactly<InvalidDataException>(() => ReadXML(xml));
             StringAssert.Contains(error.Message, "sender");
         }
 
@@ -187,7 +187,7 @@ namespace HKX3.Tests
             Assert.AreEqual(3, ((hkbTwistModifier)ReadXML(xml)).m_startBoneIndex);
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(0, "")]
         [DataRow(1, "1")]
         public void XMLRejectsIgnoredArrayValueWithoutMarker(int count, string contents)
@@ -196,7 +196,7 @@ namespace HKX3.Tests
             Definition(xml).Nodes().OfType<XComment>().Single(comment => comment.Value == "boneChainIndices SERIALIZE_IGNORED")
                 .ReplaceWith(new XElement("hkparam", new XAttribute("name", "boneChainIndices"), new XAttribute("numelements", count), contents));
 
-            var error = Assert.ThrowsException<InvalidDataException>(() => ReadXML(xml));
+            var error = Assert.ThrowsExactly<InvalidDataException>(() => ReadXML(xml));
             StringAssert.Contains(error.Message, "boneChainIndices");
         }
 

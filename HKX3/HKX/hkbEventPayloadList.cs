@@ -12,7 +12,7 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkbEventPayload> m_payloads { set; get; } = Array.Empty<hkbEventPayload>();
+        public IList<hkbEventPayload?> m_payloads { set; get; } = Array.Empty<hkbEventPayload?>();
 
         public override uint Signature { set; get; } = 0x3d2dbd34;
 

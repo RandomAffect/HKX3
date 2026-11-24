@@ -190,6 +190,7 @@ namespace HKX3
             WriteFileAtomically(Path.GetFullPath(filePath), stream => WriteXML(packFile, stream));
         }
 
+        /// \brief Compares element multiplicities, including null entries, regardless of order.
         public static bool ScrambledEquals<T>(this IEnumerable<T?>? list1, IEnumerable<T?>? list2)
         {
             if (list1 is null && list2 is null) return true;
@@ -197,44 +198,22 @@ namespace HKX3
             if (!list1.Any() && !list2.Any()) return true;
             if (list1.Count() != list2.Count()) return false;
 
-            //var firstNotSecond = list1.Except(list2);
-            //var secondNotFirst = list2.Except(list1);
-
-            //return !firstNotSecond.Any() && !secondNotFirst.Any();
-
-            var nullCounter = 0;
-            var cnt = new Dictionary<T, int>();
-            foreach (var s in list1)
+            // A tuple key retains the element's equality semantics and can represent null.
+            var counts = new Dictionary<ValueTuple<T?>, int>();
+            foreach (var item in list1)
             {
-                if (s is null)
-                {
-                    nullCounter++;
-                }
-                else if (cnt.ContainsKey(s))
-                {
-                    cnt[s]++;
-                }
-                else
-                {
-                    cnt.Add(s, 1);
-                }
+                var key = ValueTuple.Create<T?>(item);
+                counts.TryGetValue(key, out int count);
+                counts[key] = count + 1;
             }
-            foreach (var s in list2)
+            foreach (var item in list2)
             {
-                if (s is null)
-                {
-                    nullCounter--;
-                }
-                else if (cnt.ContainsKey(s))
-                {
-                    cnt[s]--;
-                }
-                else
-                {
+                var key = ValueTuple.Create<T?>(item);
+                if (!counts.TryGetValue(key, out int count))
                     return false;
-                }
+                counts[key] = count - 1;
             }
-            return nullCounter == 0 && cnt.Values.All(c => c == 0);
+            return counts.Values.All(count => count == 0);
         }
         
         public static void TraverseDepthFirst(IHavokObject? root, Action<IHavokObject> action)

@@ -9,7 +9,7 @@ namespace HKX3
     public partial class hkReflectedFileAttribute : IHavokObject, IEquatable<hkReflectedFileAttribute?>
     {
         [field: HavokValueMember]
-        public string m_value { set; get; } = "";
+        public string? m_value { set; get; } = "";
 
         public virtual uint Signature { set; get; } = 0xedb6b8f7;
 

@@ -16,15 +16,15 @@ namespace HKX3
     public partial class hkxMaterialShader : hkReferencedObject, IEquatable<hkxMaterialShader?>
     {
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HavokValueMember]
         public byte m_type { set; get; }
         [field: HavokValueMember]
-        public string m_vertexEntryName { set; get; } = "";
+        public string? m_vertexEntryName { set; get; } = "";
         [field: HavokValueMember]
-        public string m_geomEntryName { set; get; } = "";
+        public string? m_geomEntryName { set; get; } = "";
         [field: HavokValueMember]
-        public string m_pixelEntryName { set; get; } = "";
+        public string? m_pixelEntryName { set; get; } = "";
         [field: HavokValueMember]
         public IList<byte> m_data { set; get; } = Array.Empty<byte>();
 

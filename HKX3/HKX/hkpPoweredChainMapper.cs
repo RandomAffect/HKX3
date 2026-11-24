@@ -20,7 +20,7 @@ namespace HKX3
         public IList<hkpPoweredChainMapperTarget> m_targets { set; get; } = Array.Empty<hkpPoweredChainMapperTarget>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpConstraintChainInstance> m_chains { set; get; } = Array.Empty<hkpConstraintChainInstance>();
+        public IList<hkpConstraintChainInstance?> m_chains { set; get; } = Array.Empty<hkpConstraintChainInstance?>();
 
         public override uint Signature { set; get; } = 0x7a77ef5;
 
@@ -35,8 +35,8 @@ namespace HKX3
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            s.WriteClassArray(bw, m_links);
-            s.WriteClassArray(bw, m_targets);
+            s.WriteClassArray(bw, m_links, nameof(m_links));
+            s.WriteClassArray(bw, m_targets, nameof(m_targets));
             s.WriteClassPointerArray(bw, m_chains);
         }
 

@@ -14,16 +14,16 @@ namespace HKX3
     public partial class hkMemoryResourceContainer : hkResourceContainer, IEquatable<hkMemoryResourceContainer?>
     {
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         private hkMemoryResourceContainer? m_parent { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkMemoryResourceHandle> m_resourceHandles { set; get; } = Array.Empty<hkMemoryResourceHandle>();
+        public IList<hkMemoryResourceHandle?> m_resourceHandles { set; get; } = Array.Empty<hkMemoryResourceHandle?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkMemoryResourceContainer> m_children { set; get; } = Array.Empty<hkMemoryResourceContainer>();
+        public IList<hkMemoryResourceContainer?> m_children { set; get; } = Array.Empty<hkMemoryResourceContainer?>();
 
         public override uint Signature { set; get; } = 0x4762f92a;
 

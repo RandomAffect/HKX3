@@ -16,7 +16,7 @@ namespace HKX3
         public hkbGenerator? m_pDefaultGenerator { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<BSBoneSwitchGeneratorBoneData> m_ChildrenA { set; get; } = Array.Empty<BSBoneSwitchGeneratorBoneData>();
+        public IList<BSBoneSwitchGeneratorBoneData?> m_ChildrenA { set; get; } = Array.Empty<BSBoneSwitchGeneratorBoneData?>();
 
         public override uint Signature { set; get; } = 0xf33d3eea;
 

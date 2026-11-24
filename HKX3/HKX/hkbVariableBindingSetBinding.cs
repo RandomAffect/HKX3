@@ -19,7 +19,7 @@ namespace HKX3
     public partial class hkbVariableBindingSetBinding : IHavokObject, IEquatable<hkbVariableBindingSetBinding?>
     {
         [field: HavokValueMember]
-        public string m_memberPath { set; get; } = "";
+        public string? m_memberPath { set; get; } = "";
         private object? m_memberClass { set; get; }
         [field: HavokValueMember]
         private int m_offsetInObjectPlusOne { set; get; }

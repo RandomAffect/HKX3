@@ -20,7 +20,7 @@ namespace HKX3
     public partial class hkxMaterial : hkxAttributeHolder, IEquatable<hkxMaterial?>
     {
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
         public IList<hkxMaterialTextureStage> m_stages { set; get; } = Array.Empty<hkxMaterialTextureStage>();
@@ -34,7 +34,7 @@ namespace HKX3
         public Vector4 m_emissiveColor { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkxMaterial> m_subMaterials { set; get; } = Array.Empty<hkxMaterial>();
+        public IList<hkxMaterial?> m_subMaterials { set; get; } = Array.Empty<hkxMaterial?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkReferencedObject? m_extraData { set; get; }
@@ -64,7 +64,7 @@ namespace HKX3
         {
             base.Write(s, bw);
             s.WriteStringPointer(bw, m_name);
-            s.WriteClassArray(bw, m_stages);
+            s.WriteClassArray(bw, m_stages, nameof(m_stages));
             bw.Position += 8;
             bw.WriteVector4(m_diffuseColor);
             bw.WriteVector4(m_ambientColor);
@@ -72,7 +72,7 @@ namespace HKX3
             bw.WriteVector4(m_emissiveColor);
             s.WriteClassPointerArray(bw, m_subMaterials);
             s.WriteClassPointer(bw, m_extraData);
-            s.WriteClassArray(bw, m_properties);
+            s.WriteClassArray(bw, m_properties, nameof(m_properties));
             bw.Position += 8;
         }
 

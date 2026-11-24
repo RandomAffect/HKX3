@@ -29,7 +29,7 @@ namespace HKX3
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            s.WriteClassArray(bw, m_collisionDetails);
+            s.WriteClassArray(bw, m_collisionDetails, nameof(m_collisionDetails));
             bw.WriteBoolean(m_orderDirty);
             bw.Position += 15;
         }

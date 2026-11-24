@@ -8,7 +8,7 @@ namespace HKX3.Tests
     [TestClass]
     public class OpaqueBufferRoundTripTests
     {
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(typeof(hkColor), 0, "D7")]
         [DataRow(typeof(hkpShapeContainer), 0, "001122337F80FAFF")]
         [DataRow(typeof(hkpBvShape), 40, "FEDCBA9876543210")]
@@ -73,7 +73,7 @@ namespace HKX3.Tests
             CollectionAssert.AreEqual(new byte[8], new XMLDeserializer().ReadHexBytes(node, "absent", 8));
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("0G", 1, 1)]
         [DataRow("F", 1, 1)]
         [DataRow("FE FD", 2, 1)]
@@ -83,7 +83,7 @@ namespace HKX3.Tests
             var node = new XElement("hkobject",
                 new XElement("hkparam", new XAttribute("name", "unk0"), new XAttribute("numelements", declaredLength), value));
 
-            Assert.ThrowsException<FormatException>(() => new XMLDeserializer().ReadHexBytes(node, "unk0", expectedLength));
+            Assert.ThrowsExactly<FormatException>(() => new XMLDeserializer().ReadHexBytes(node, "unk0", expectedLength));
         }
     }
 }

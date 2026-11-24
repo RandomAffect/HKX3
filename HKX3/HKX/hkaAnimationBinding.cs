@@ -15,7 +15,7 @@ namespace HKX3
     public partial class hkaAnimationBinding : hkReferencedObject, IEquatable<hkaAnimationBinding?>
     {
         [field: HavokValueMember]
-        public string m_originalSkeletonName { set; get; } = "";
+        public string? m_originalSkeletonName { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkaAnimation? m_animation { set; get; }

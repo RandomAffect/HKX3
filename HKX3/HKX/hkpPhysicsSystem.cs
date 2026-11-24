@@ -18,18 +18,18 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpRigidBody> m_rigidBodies { set; get; } = Array.Empty<hkpRigidBody>();
+        public IList<hkpRigidBody?> m_rigidBodies { set; get; } = Array.Empty<hkpRigidBody?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpConstraintInstance> m_constraints { set; get; } = Array.Empty<hkpConstraintInstance>();
+        public IList<hkpConstraintInstance?> m_constraints { set; get; } = Array.Empty<hkpConstraintInstance?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpAction> m_actions { set; get; } = Array.Empty<hkpAction>();
+        public IList<hkpAction?> m_actions { set; get; } = Array.Empty<hkpAction?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpPhantom> m_phantoms { set; get; } = Array.Empty<hkpPhantom>();
+        public IList<hkpPhantom?> m_phantoms { set; get; } = Array.Empty<hkpPhantom?>();
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HavokValueMember]
         public ulong m_userData { set; get; }
         [field: HavokValueMember]

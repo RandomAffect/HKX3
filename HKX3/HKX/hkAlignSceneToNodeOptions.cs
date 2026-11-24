@@ -33,7 +33,7 @@ namespace HKX3
         [field: HavokValueMember]
         public int m_keyframe { set; get; }
         [field: HavokValueMember]
-        public string m_nodeName { set; get; } = "";
+        public string? m_nodeName { set; get; } = "";
 
         public override uint Signature { set; get; } = 0x207cb01;
 

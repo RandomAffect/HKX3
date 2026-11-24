@@ -98,14 +98,14 @@ namespace HKX3.Tests
             static void AssertHierarchyReferences(hkRootLevelContainer root)
             {
                 var actualModifier = (hkbEvaluateHandleModifier)root.m_namedVariants[0]!.m_variant!;
-                var actualParentFrame = (hkSimpleLocalFrame)root.m_namedVariants[1]!.m_variant!;
-                Assert.AreSame(actualParentFrame, actualModifier.m_handle!.m_frame);
-                Assert.AreSame(actualParentFrame.m_children.Single(), actualModifier.m_oldHandle.m_frame);
+                var parentFrame = (hkSimpleLocalFrame)root.m_namedVariants[1]!.m_variant!;
+                Assert.AreSame(parentFrame, actualModifier.m_handle!.m_frame);
+                Assert.AreSame(parentFrame.m_children.Single(), actualModifier.m_oldHandle.m_frame);
                 Assert.AreEqual((short)17, actualModifier.m_oldHandle.m_animationBoneIndex);
             }
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(true)]
         [DataRow(false)]
         public void HKXThroughXMLPreservesFloatingPointBitsAcrossCultures(bool bigEndian)
@@ -230,7 +230,7 @@ namespace HKX3.Tests
             Assert.AreEqual(0xFFC0_0000u, BitConverter.SingleToUInt32Bits(reader.ReadVector4(node, "vector").X));
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("NaN:7F800000", "NaN:7C00")]
         [DataRow("NaN:3FC00000", "NaN:3E00")]
         [DataRow("NaN:1234", "NaN:12")]
@@ -242,8 +242,8 @@ namespace HKX3.Tests
                 new XElement("hkparam", new XAttribute("name", "half"), halfToken));
             var reader = new XMLDeserializer();
 
-            Assert.ThrowsException<FormatException>(() => reader.ReadSingle(node, "single"));
-            Assert.ThrowsException<FormatException>(() => reader.ReadHalf(node, "half"));
+            Assert.ThrowsExactly<FormatException>(() => reader.ReadSingle(node, "single"));
+            Assert.ThrowsExactly<FormatException>(() => reader.ReadHalf(node, "half"));
         }
 
         [TestMethod]
@@ -291,7 +291,7 @@ namespace HKX3.Tests
             var root = new hkSimpleLocalFrame
             {
                 m_name = "root",
-                m_children = new hkLocalFrame[] { second, null!, first, second }
+                m_children = new hkLocalFrame?[] { second, null, first, second }
             };
             var header = HKXHeader.SkyrimSE();
             var packFile = new PackFile(header, root, new Dictionary<uint, IHavokObject>
@@ -325,11 +325,13 @@ namespace HKX3.Tests
             var actual = (hkSimpleLocalFrame)Util.ReadXML(xml, header).Root;
             Assert.AreEqual("root", actual.m_name);
             Assert.IsNull(actual.m_children[1]);
-            var actualSecond = (hkSimpleLocalFrame)actual.m_children[0];
-            var actualFirst = (hkSimpleLocalFrame)actual.m_children[2];
-            Assert.AreSame(actualSecond, actual.m_children[3]);
-            Assert.AreSame(actualFirst, actualSecond.m_parentFrame);
-            Assert.AreSame(actualSecond, actualFirst.m_parentFrame);
+            var secondDefinition = actual.m_children[0] as hkSimpleLocalFrame;
+            var firstDefinition = actual.m_children[2] as hkSimpleLocalFrame;
+            Assert.IsNotNull(secondDefinition);
+            Assert.IsNotNull(firstDefinition);
+            Assert.AreSame(secondDefinition, actual.m_children[3]);
+            Assert.AreSame(firstDefinition, secondDefinition.m_parentFrame);
+            Assert.AreSame(secondDefinition, firstDefinition.m_parentFrame);
         }
 
         [TestMethod]
@@ -382,8 +384,10 @@ namespace HKX3.Tests
             normalizedXML.Position = 0;
             var packFile = Util.ReadXML(normalizedXML, header);
             var root = (hkSimpleLocalFrame)packFile.Root;
-            var integerChild = (hkSimpleLocalFrame)root.m_children[0];
-            var uriChild = (hkSimpleLocalFrame)root.m_children[1];
+            var integerChild = root.m_children[0] as hkSimpleLocalFrame;
+            var uriChild = root.m_children[1] as hkSimpleLocalFrame;
+            Assert.IsNotNull(integerChild);
+            Assert.IsNotNull(uriChild);
             Assert.AreEqual("integer", integerChild.m_name);
             Assert.AreEqual("existing", uriChild.m_name);
             Assert.AreSame(root, integerChild.m_parentFrame);
@@ -494,29 +498,30 @@ namespace HKX3.Tests
             int originalVersion = template.FileVersion;
             string originalContentsVersion = template.ContentsVersionString;
             var actual = Util.ReadXML(xml, template);
-            var actualRoot = (hkSimpleLocalFrame)actual.Root;
-            var actualChild = (hkSimpleLocalFrame)actualRoot.m_children.Single();
+            var rootDefinition = (hkSimpleLocalFrame)actual.Root;
+            var childDefinition = rootDefinition.m_children.Single() as hkSimpleLocalFrame;
+            Assert.IsNotNull(childDefinition);
 
             Assert.AreEqual(header.FileVersion, actual.Header.FileVersion);
             Assert.AreEqual(header.ContentsVersionString, actual.Header.ContentsVersionString);
             Assert.AreEqual(template.Endian, actual.Header.Endian);
             Assert.AreEqual(originalVersion, template.FileVersion);
             Assert.AreEqual(originalContentsVersion, template.ContentsVersionString);
-            Assert.AreEqual(root.Signature, actualRoot.Signature);
-            Assert.AreEqual(child.Signature, actualChild.Signature);
-            Assert.AreEqual(root.m_name, actualRoot.m_name);
-            Assert.AreEqual(child.m_name, actualChild.m_name);
-            Assert.AreSame(actualChild, actual.SortedObjects[0]);
-            Assert.AreSame(actualRoot, actual.SortedObjects[1]);
+            Assert.AreEqual(root.Signature, rootDefinition.Signature);
+            Assert.AreEqual(child.Signature, childDefinition.Signature);
+            Assert.AreEqual(root.m_name, rootDefinition.m_name);
+            Assert.AreEqual(child.m_name, childDefinition.m_name);
+            Assert.AreSame(childDefinition, actual.SortedObjects[0]);
+            Assert.AreSame(rootDefinition, actual.SortedObjects[1]);
 
             using var binary = new MemoryStream();
-            var error = Assert.ThrowsException<InvalidDataException>(() => Util.WriteHKX(actual, binary));
+            var error = Assert.ThrowsExactly<InvalidDataException>(() => Util.WriteHKX(actual, binary));
             StringAssert.Contains(error.Message, nameof(hkSimpleLocalFrame));
             StringAssert.Contains(error.Message, "0x000001C8 and 0x0000007B");
             Assert.AreEqual(0L, binary.Length);
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("late", "root", "early")]
         [DataRow("root", "early", "late")]
         public void XMLPackFilePreservesDocumentOrderWithOutOfOrderIds(string first, string second, string third)
@@ -543,17 +548,18 @@ namespace HKX3.Tests
 
             CollectionAssert.AreEqual(new[] { first, second, third }, sortedObjects.Select(frame => frame.m_name).ToArray());
             Assert.AreSame(root, sortedObjects.Single(frame => frame.m_name == "root"));
-            Assert.AreSame(root.m_children[0], sortedObjects.Single(frame => frame.m_name == "late"));
+            var late = sortedObjects.Single(frame => frame.m_name == "late");
+            Assert.AreSame(root.m_children[0], late);
             Assert.AreSame(root.m_children[1], sortedObjects.Single(frame => frame.m_name == "early"));
             Assert.AreSame(root.m_children[0], root.m_children[2]);
-            Assert.AreSame(root.m_children[1], ((hkSimpleLocalFrame)root.m_children[0]).m_parentFrame);
+            Assert.AreSame(root.m_children[1], late.m_parentFrame);
 
             static XElement Frame(string id, string name, params XElement[] fields) =>
                 new XElement("hkobject", new XAttribute("name", id), new XAttribute("class", nameof(hkSimpleLocalFrame)),
                     new XElement("hkparam", new XAttribute("name", "name"), name), fields);
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
         public void WriteHKXPreservesXMLDefinitionOrderWithRootInTheMiddle(bool includeSidecar)
@@ -644,7 +650,7 @@ namespace HKX3.Tests
             }
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(1, 0)]
         [DataRow(2, -1)]
         [DataRow(2, 1)]
@@ -658,7 +664,7 @@ namespace HKX3.Tests
             headerWriter.WriteInt32(rootOffset);
             hkx.Position = 0;
 
-            Assert.ThrowsException<InvalidDataException>(() => Util.ReadHKX(hkx));
+            Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(hkx));
         }
 
         [TestMethod]
@@ -668,7 +674,7 @@ namespace HKX3.Tests
                 new Dictionary<uint, IHavokObject>());
             using var hkx = new MemoryStream();
 
-            Assert.ThrowsException<InvalidDataException>(() =>
+            Assert.ThrowsExactly<InvalidDataException>(() =>
                 new PackFileSerializer().Serialize(packFile, new BinaryWriterEx(hkx)));
             Assert.AreEqual(0L, hkx.Length);
         }
@@ -693,7 +699,7 @@ namespace HKX3.Tests
                 new[] { roundTrip.m_rotationA.M14, roundTrip.m_rotationA.M24, roundTrip.m_rotationA.M34 }.Select(BitConverter.SingleToInt32Bits).ToArray());
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
         public void HKXThroughXMLPreservesTransformWComponents(bool bigEndian)
@@ -774,7 +780,7 @@ namespace HKX3.Tests
             Assert.AreEqual(int.MinValue, BitConverter.SingleToInt32Bits(quaternion.M24));
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
         public void SanitizeHKXNormalizesTransformsAndOrdersGlobalFixups(bool bigEndian)
@@ -885,7 +891,7 @@ namespace HKX3.Tests
         [TestMethod]
         public void XMLRoundTripPreservesNullAndLiteralStringValues()
         {
-            var strings = new[] { null!, string.Empty, "null", "\u2400" };
+            var strings = new[] { null, string.Empty, "null", "\u2400" };
             var root = new hkbProjectStringData
             {
                 m_rootPath = strings[0],
@@ -920,7 +926,7 @@ namespace HKX3.Tests
             CollectionAssert.AreEqual(strings, actual.m_eventNames.ToArray());
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("<!--rootPath SERIALIZE_IGNORED-->", true)]
         [DataRow("<hkparam name=\"rootPath\">&#x2400;</hkparam>", true)]
         [DataRow("<hkparam name=\"rootPath\" null=\"true\" />", true)]
@@ -942,13 +948,13 @@ namespace HKX3.Tests
             Assert.AreEqual(nullRootPath ? null : string.Empty, model.m_rootPath);
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("<hkparam name=\"rootPath\" null=\"yes\" />")]
         [DataRow("<hkparam name=\"rootPath\" null=\"true\">unexpected path</hkparam>")]
         [DataRow("<hkparam name=\"eventNames\" numelements=\"1\"><hkcstring null=\"true\">unexpected name</hkcstring></hkparam>")]
         public void ReadXMLRejectsInvalidStringNullMarkers(string parameter)
         {
-            Assert.ThrowsException<FormatException>(() => ReadXMLProjectStrings(parameter));
+            Assert.ThrowsExactly<FormatException>(() => ReadXMLProjectStrings(parameter));
         }
 
         private static hkbProjectStringData ReadXMLProjectStrings(string parameters)

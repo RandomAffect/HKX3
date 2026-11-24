@@ -14,7 +14,7 @@ namespace HKX3
     public partial class hkbExpressionData : IHavokObject, IEquatable<hkbExpressionData?>
     {
         [field: HavokValueMember]
-        public string m_expression { set; get; } = "";
+        public string? m_expression { set; get; } = "";
         [field: HavokValueMember]
         public int m_assignmentVariableIndex { set; get; }
         [field: HavokValueMember]

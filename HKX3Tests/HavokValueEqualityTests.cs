@@ -28,8 +28,8 @@ namespace HKX3.Tests
         [TestMethod]
         public void NullStringsAreHashableAndDistinctFromStoredEmptyStrings()
         {
-            var first = new hkbProjectStringData { m_eventNames = new[] { "start", null! }, m_rootPath = null };
-            var second = new hkbProjectStringData { m_eventNames = new List<string> { "start", null! }, m_rootPath = null };
+            var first = new hkbProjectStringData { m_eventNames = new[] { "start", null }, m_rootPath = null };
+            var second = new hkbProjectStringData { m_eventNames = new List<string?> { "start", null }, m_rootPath = null };
             Assert.AreEqual(first, second);
             Assert.AreEqual(first.GetHashCode(), second.GetHashCode());
 
@@ -167,9 +167,9 @@ namespace HKX3.Tests
         public void PointerCyclesHashAndPreserveSharing()
         {
             var first = new hkbModifierList();
-            first.m_modifiers = new hkbModifier[] { first, null!, first };
+            first.m_modifiers = new hkbModifier?[] { first, null, first };
             var second = new hkbModifierList();
-            second.m_modifiers = new hkbModifier[] { second, null!, second };
+            second.m_modifiers = new hkbModifier?[] { second, null, second };
 
             Assert.IsTrue(new HashSet<hkbModifier> { first }.Contains(second));
 

@@ -12,7 +12,7 @@ namespace HKX3
     public partial class hkxAttributeGroup : IHavokObject, IEquatable<hkxAttributeGroup?>
     {
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
         public IList<hkxAttribute> m_attributes { set; get; } = Array.Empty<hkxAttribute>();
@@ -28,7 +28,7 @@ namespace HKX3
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteStringPointer(bw, m_name);
-            s.WriteClassArray(bw, m_attributes);
+            s.WriteClassArray(bw, m_attributes, nameof(m_attributes));
         }
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)

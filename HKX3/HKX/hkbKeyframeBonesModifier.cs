@@ -30,7 +30,7 @@ namespace HKX3
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            s.WriteClassArray(bw, m_keyframeInfo);
+            s.WriteClassArray(bw, m_keyframeInfo, nameof(m_keyframeInfo));
             s.WriteClassPointer(bw, m_keyframedBonesList);
         }
 

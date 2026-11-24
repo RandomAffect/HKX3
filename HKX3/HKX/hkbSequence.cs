@@ -26,16 +26,16 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkbEventSequencedData> m_eventSequencedData { set; get; } = Array.Empty<hkbEventSequencedData>();
+        public IList<hkbEventSequencedData?> m_eventSequencedData { set; get; } = Array.Empty<hkbEventSequencedData?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkbRealVariableSequencedData> m_realVariableSequencedData { set; get; } = Array.Empty<hkbRealVariableSequencedData>();
+        public IList<hkbRealVariableSequencedData?> m_realVariableSequencedData { set; get; } = Array.Empty<hkbRealVariableSequencedData?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkbBoolVariableSequencedData> m_boolVariableSequencedData { set; get; } = Array.Empty<hkbBoolVariableSequencedData>();
+        public IList<hkbBoolVariableSequencedData?> m_boolVariableSequencedData { set; get; } = Array.Empty<hkbBoolVariableSequencedData?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkbIntVariableSequencedData> m_intVariableSequencedData { set; get; } = Array.Empty<hkbIntVariableSequencedData>();
+        public IList<hkbIntVariableSequencedData?> m_intVariableSequencedData { set; get; } = Array.Empty<hkbIntVariableSequencedData?>();
         [field: HavokValueMember]
         public int m_enableEventId { set; get; }
         [field: HavokValueMember]

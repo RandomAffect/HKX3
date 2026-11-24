@@ -18,13 +18,13 @@ namespace HKX3
         public hkxVertexBuffer? m_vertexBuffer { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkxIndexBuffer> m_indexBuffers { set; get; } = Array.Empty<hkxIndexBuffer>();
+        public IList<hkxIndexBuffer?> m_indexBuffers { set; get; } = Array.Empty<hkxIndexBuffer?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkxMaterial? m_material { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkReferencedObject> m_userChannels { set; get; } = Array.Empty<hkReferencedObject>();
+        public IList<hkReferencedObject?> m_userChannels { set; get; } = Array.Empty<hkReferencedObject?>();
 
         public override uint Signature { set; get; } = 0xe2286cf8;
 

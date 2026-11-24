@@ -19,7 +19,7 @@ namespace HKX3
         [field: HavokValueMember]
         public hkxMesh? m_mesh { set; get; }
         [field: HavokValueMember]
-        public string m_originalSkeletonName { set; get; } = "";
+        public string? m_originalSkeletonName { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkaSkeleton? m_skeleton { set; get; }
@@ -47,7 +47,7 @@ namespace HKX3
             s.WriteClassPointer(bw, m_mesh);
             s.WriteStringPointer(bw, m_originalSkeletonName);
             s.WriteClassPointer(bw, m_skeleton);
-            s.WriteClassArray(bw, m_mappings);
+            s.WriteClassArray(bw, m_mappings, nameof(m_mappings));
             s.WriteTransformArray(bw, m_boneFromSkinMeshTransforms);
         }
 

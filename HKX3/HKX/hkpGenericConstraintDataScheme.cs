@@ -25,7 +25,7 @@ namespace HKX3
         private IList<object> m_modifiers { set; get; } = Array.Empty<object>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpConstraintMotor> m_motors { set; get; } = Array.Empty<hkpConstraintMotor>();
+        public IList<hkpConstraintMotor?> m_motors { set; get; } = Array.Empty<hkpConstraintMotor?>();
 
         public virtual uint Signature { set; get; } = 0x11fd6f6c;
 

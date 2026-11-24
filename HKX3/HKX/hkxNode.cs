@@ -18,7 +18,7 @@ namespace HKX3
     public partial class hkxNode : hkxAttributeHolder, IEquatable<hkxNode?>
     {
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkReferencedObject? m_object { set; get; }
@@ -26,12 +26,12 @@ namespace HKX3
         public IList<Matrix4x4> m_keyFrames { set; get; } = Array.Empty<Matrix4x4>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkxNode> m_children { set; get; } = Array.Empty<hkxNode>();
+        public IList<hkxNode?> m_children { set; get; } = Array.Empty<hkxNode?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
         public IList<hkxNodeAnnotationData> m_annotations { set; get; } = Array.Empty<hkxNodeAnnotationData>();
         [field: HavokValueMember]
-        public string m_userProperties { set; get; } = "";
+        public string? m_userProperties { set; get; } = "";
         [field: HavokValueMember]
         public bool m_selected { set; get; }
 
@@ -57,7 +57,7 @@ namespace HKX3
             s.WriteClassPointer(bw, m_object);
             s.WriteMatrix4Array(bw, m_keyFrames);
             s.WriteClassPointerArray(bw, m_children);
-            s.WriteClassArray(bw, m_annotations);
+            s.WriteClassArray(bw, m_annotations, nameof(m_annotations));
             s.WriteStringPointer(bw, m_userProperties);
             bw.WriteBoolean(m_selected);
             bw.Position += 7;

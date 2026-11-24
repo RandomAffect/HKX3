@@ -92,7 +92,7 @@ namespace HKX3
             bw.Position += 14;
             m_atom.Write(s, bw);
             s.WriteByteArray(bw, m_propertiesStream);
-            s.WriteClassArray(bw, m_contactPoints);
+            s.WriteClassArray(bw, m_contactPoints, nameof(m_contactPoints));
             s.WriteByteArray(bw, m_cpIdMgr);
             s.WriteByteCStyleArray(bw, m_nnEntryData);
             m_trackInfo.Write(s, bw);

@@ -23,31 +23,31 @@ namespace HKX3
     public partial class hkbCharacterStringData : hkReferencedObject, IEquatable<hkbCharacterStringData?>
     {
         [field: HavokValueMember]
-        public IList<string> m_deformableSkinNames { set; get; } = Array.Empty<string>();
+        public IList<string?> m_deformableSkinNames { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
-        public IList<string> m_rigidSkinNames { set; get; } = Array.Empty<string>();
+        public IList<string?> m_rigidSkinNames { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
-        public IList<string> m_animationNames { set; get; } = Array.Empty<string>();
+        public IList<string?> m_animationNames { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
-        public IList<string> m_animationFilenames { set; get; } = Array.Empty<string>();
+        public IList<string?> m_animationFilenames { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
-        public IList<string> m_characterPropertyNames { set; get; } = Array.Empty<string>();
+        public IList<string?> m_characterPropertyNames { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
-        public IList<string> m_retargetingSkeletonMapperFilenames { set; get; } = Array.Empty<string>();
+        public IList<string?> m_retargetingSkeletonMapperFilenames { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
-        public IList<string> m_lodNames { set; get; } = Array.Empty<string>();
+        public IList<string?> m_lodNames { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
-        public IList<string> m_mirroredSyncPointSubstringsA { set; get; } = Array.Empty<string>();
+        public IList<string?> m_mirroredSyncPointSubstringsA { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
-        public IList<string> m_mirroredSyncPointSubstringsB { set; get; } = Array.Empty<string>();
+        public IList<string?> m_mirroredSyncPointSubstringsB { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HavokValueMember]
-        public string m_rigName { set; get; } = "";
+        public string? m_rigName { set; get; } = "";
         [field: HavokValueMember]
-        public string m_ragdollName { set; get; } = "";
+        public string? m_ragdollName { set; get; } = "";
         [field: HavokValueMember]
-        public string m_behaviorFilename { set; get; } = "";
+        public string? m_behaviorFilename { set; get; } = "";
 
         public override uint Signature { set; get; } = 0x655b42bc;
 

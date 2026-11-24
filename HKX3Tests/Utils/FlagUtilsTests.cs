@@ -23,7 +23,7 @@ namespace HKX3.Tests
         public void StringToEnumNumberNotExist()
         {
             var test = "NOT_EXIST";
-            Assert.ThrowsException<KeyNotFoundException>(() =>
+            Assert.ThrowsExactly<KeyNotFoundException>(() =>
             {
                 test.ToEnumValue<VariableType, uint>();
             });
@@ -112,7 +112,7 @@ namespace HKX3.Tests
             Assert.AreEqual(4 | 2 | 1 | 192, flagString.ToFlagValue<RoleFlags, short>());
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("VARIABLE_TYPE_INVALID")]
         [DataRow("4294967295")]
         [DataRow("-1")]
@@ -122,13 +122,13 @@ namespace HKX3.Tests
             Assert.AreEqual((sbyte)-1, token.ToEnumValue<VariableType, sbyte>());
         }
 
-        [DataTestMethod]
+        [TestMethod]
         [DataRow("256")]
         [DataRow("0x100")]
         [DataRow("0xGG")]
         public void InvalidFieldWidthNumbersAreRejected(string token)
         {
-            Assert.ThrowsException<KeyNotFoundException>(() => token.ToEnumValue<VariableType, byte>());
+            Assert.ThrowsExactly<KeyNotFoundException>(() => token.ToEnumValue<VariableType, byte>());
         }
 
         [TestMethod]

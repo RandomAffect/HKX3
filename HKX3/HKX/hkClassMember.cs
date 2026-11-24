@@ -17,7 +17,7 @@ namespace HKX3
     public partial class hkClassMember : IHavokObject, IEquatable<hkClassMember?>
     {
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkClass? m_class { set; get; }

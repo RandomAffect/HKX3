@@ -37,7 +37,7 @@ namespace HKX3
     public partial class hkbClipGenerator : hkbGenerator, IEquatable<hkbClipGenerator?>
     {
         [field: HavokValueMember]
-        public string m_animationName { set; get; } = "";
+        public string? m_animationName { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkbClipTriggerArray? m_triggers { set; get; }

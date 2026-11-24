@@ -73,7 +73,7 @@ public class ConversionCommandTests
         CollectionAssert.AreEqual(expected, File.ReadAllBytes(output));
     });
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
     public Task FailedConversionKeepsExistingOutput(bool sidecarIsDirectory) => WithScratchDirectory(async directory =>

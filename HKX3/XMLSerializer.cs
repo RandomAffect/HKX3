@@ -81,22 +81,34 @@ namespace HKX3
             hkparam.Add(new XText(string.Join(" ", values.Select(value => WriteReference(value)))));
         }
 
+        /// \brief Writes one inline object.
+        /// \throws InvalidDataException If the inline object is null.
         public void WriteClass<T>(XElement xe, string paramName, T value) where T : IHavokObject
         {
+            if (value is null)
+                throw new InvalidDataException($"Inline object field '{paramName}' is null.");
+
             var hkobject = new XElement("hkobject");
             WriteObject(xe, paramName, hkobject);
             value.WriteXML(this, hkobject);
         }
 
-        public void WriteClassArray<T>(XElement xe, string paramName, IList<T> values) where T : IHavokObject
+        /// \brief Writes an array of inline objects.
+        /// \throws InvalidDataException If an array element is null.
+        public void WriteClassArray<T>(XElement xe, string paramName, IList<T> values) where T : IHavokObject?
         {
             var hkparam = WriteParam(xe, paramName);
             hkparam.Add(new XAttribute("numelements", values.Count));
+            var index = 0;
             foreach (var item in values)
             {
+                if (item is null)
+                    throw new InvalidDataException($"Inline object array '{paramName}' contains a null element at index {index}.");
+
                 var hkobject = new XElement("hkobject");
                 hkparam.Add(hkobject);
                 item.WriteXML(this, hkobject);
+                index++;
             }
         }
 
@@ -412,8 +424,8 @@ namespace HKX3
             return parameter;
         }
 
-        /// \brief Writes string array entries with an explicit attribute for null elements.
-        public XElement WriteStringArray(XElement xe, string paramName, IList<string> values)
+        /// \brief Writes string array entries in order with an explicit attribute for null elements.
+        public XElement WriteStringArray(XElement xe, string paramName, IList<string?> values)
         {
             var hkparam = WriteParam(xe, paramName);
             hkparam.Add(new XAttribute("numelements", values.Count));

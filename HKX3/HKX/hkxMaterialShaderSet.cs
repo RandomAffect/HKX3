@@ -12,7 +12,7 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkxMaterialShader> m_shaders { set; get; } = Array.Empty<hkxMaterialShader>();
+        public IList<hkxMaterialShader?> m_shaders { set; get; } = Array.Empty<hkxMaterialShader?>();
 
         public override uint Signature { set; get; } = 0x154650f3;
 

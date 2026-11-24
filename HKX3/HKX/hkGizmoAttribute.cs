@@ -13,7 +13,7 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_visible { set; get; }
         [field: HavokValueMember]
-        public string m_label { set; get; } = "";
+        public string? m_label { set; get; } = "";
         [field: HavokValueMember]
         public sbyte m_type { set; get; }
 

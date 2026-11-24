@@ -47,7 +47,7 @@ namespace HKX3
         {
             base.Write(s, bw);
             m_atoms.Write(s, bw);
-            s.WriteClassArray(bw, m_infos);
+            s.WriteClassArray(bw, m_infos, nameof(m_infos));
             bw.WriteSingle(m_tau);
             bw.WriteSingle(m_damping);
             bw.WriteSingle(m_cfm);

@@ -13,10 +13,10 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpAgent1nSector> m_sectors { set; get; } = Array.Empty<hkpAgent1nSector>();
+        public IList<hkpAgent1nSector?> m_sectors { set; get; } = Array.Empty<hkpAgent1nSector?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpSerializedSubTrack1nInfo> m_subTracks { set; get; } = Array.Empty<hkpSerializedSubTrack1nInfo>();
+        public IList<hkpSerializedSubTrack1nInfo?> m_subTracks { set; get; } = Array.Empty<hkpSerializedSubTrack1nInfo?>();
 
         public virtual uint Signature { set; get; } = 0xf12d48d9;
 

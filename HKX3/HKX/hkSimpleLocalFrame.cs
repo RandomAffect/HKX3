@@ -19,7 +19,7 @@ namespace HKX3
         public Matrix4x4 m_transform { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkLocalFrame> m_children { set; get; } = Array.Empty<hkLocalFrame>();
+        public IList<hkLocalFrame?> m_children { set; get; } = Array.Empty<hkLocalFrame?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkLocalFrame? m_parentFrame { set; get; }
@@ -27,7 +27,7 @@ namespace HKX3
         [field: HavokValueMember]
         public hkLocalFrameGroup? m_group { set; get; }
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
 
         public override uint Signature { set; get; } = 0xe758f63c;
 

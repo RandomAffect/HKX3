@@ -13,7 +13,7 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpDisplayBindingDataRigidBody> m_bindings { set; get; } = Array.Empty<hkpDisplayBindingDataRigidBody>();
+        public IList<hkpDisplayBindingDataRigidBody?> m_bindings { set; get; } = Array.Empty<hkpDisplayBindingDataRigidBody?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkpPhysicsSystem? m_system { set; get; }

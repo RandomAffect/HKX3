@@ -58,7 +58,7 @@ namespace HKX3
             bw.Position += 8;
             bw.WriteVector4(m_aabbHalfExtents);
             bw.WriteVector4(m_aabbCenter);
-            s.WriteClassArray(bw, m_rotatedVertices);
+            s.WriteClassArray(bw, m_rotatedVertices, nameof(m_rotatedVertices));
             bw.WriteInt32(m_numVertices);
             bw.Position += 4;
             s.WriteVoidPointer(bw);

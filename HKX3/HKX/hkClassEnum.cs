@@ -12,7 +12,7 @@ namespace HKX3
     public partial class hkClassEnum : IHavokObject, IEquatable<hkClassEnum?>
     {
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         public object? m_items { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
@@ -26,34 +26,24 @@ namespace HKX3
         {
             m_name = des.ReadCString(br);
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
-            m_attributes = des.ReadClassPointer<hkCustomAttributes>(br);
-            m_flags = br.ReadUInt32();
-            br.Position += 4;
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteCString(bw, m_name);
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
-            s.WriteClassPointer(bw, m_attributes);
-            bw.WriteUInt32(m_flags);
-            bw.Position += 4;
         }
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_name = xd.ReadString(xe, nameof(m_name));
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
-            xd.ReadEmptyPointer(xe, nameof(m_attributes));
-            m_flags = xd.ReadFlag<FlagValues, uint>(xe, nameof(m_flags));
         }
 
         public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_name), m_name);
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
-            xs.WriteEmptyPointer(xe, nameof(m_attributes));
-            xs.WriteFlag<FlagValues, uint>(xe, nameof(m_flags), m_flags);
         }
 
         public override bool Equals(object? obj)

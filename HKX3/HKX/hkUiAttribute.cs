@@ -20,11 +20,11 @@ namespace HKX3
         [field: HavokValueMember]
         public sbyte m_hideInModeler { set; get; }
         [field: HavokValueMember]
-        public string m_label { set; get; } = "";
+        public string? m_label { set; get; } = "";
         [field: HavokValueMember]
-        public string m_group { set; get; } = "";
+        public string? m_group { set; get; } = "";
         [field: HavokValueMember]
-        public string m_hideBaseClassMembers { set; get; } = "";
+        public string? m_hideBaseClassMembers { set; get; } = "";
         [field: HavokValueMember]
         public bool m_endGroup { set; get; }
         [field: HavokValueMember]

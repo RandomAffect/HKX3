@@ -9,7 +9,7 @@ namespace HKX3
     public partial class hkDocumentationAttribute : IHavokObject, IEquatable<hkDocumentationAttribute?>
     {
         [field: HavokValueMember]
-        public string m_docsSectionTag { set; get; } = "";
+        public string? m_docsSectionTag { set; get; } = "";
 
         public virtual uint Signature { set; get; } = 0x630edd9e;
 

@@ -12,7 +12,7 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkaFootstepAnalysisInfo> m_previewInfo { set; get; } = Array.Empty<hkaFootstepAnalysisInfo>();
+        public IList<hkaFootstepAnalysisInfo?> m_previewInfo { set; get; } = Array.Empty<hkaFootstepAnalysisInfo?>();
 
         public override uint Signature { set; get; } = 0x1d81207c;
 

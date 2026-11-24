@@ -13,7 +13,7 @@ namespace HKX3
 
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
-        public IList<hkRootLevelContainerNamedVariant?> m_namedVariants { get; set; } = Array.Empty<hkRootLevelContainerNamedVariant?>();
+        public IList<hkRootLevelContainerNamedVariant> m_namedVariants { get; set; } = Array.Empty<hkRootLevelContainerNamedVariant>();
 
         public uint Signature { set; get; } = 0x2772c11e;
 
@@ -24,7 +24,7 @@ namespace HKX3
 
         public void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            s.WriteClassArray(bw, m_namedVariants);
+            s.WriteClassArray(bw, m_namedVariants, nameof(m_namedVariants));
         }
 
         public void ReadXML(XMLDeserializer xd, XElement xe)

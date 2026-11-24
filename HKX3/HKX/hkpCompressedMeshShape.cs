@@ -135,9 +135,9 @@ namespace HKX3
             s.WriteByteArray(bw, m_materials8);
             s.WriteQSTransformArray(bw, m_transforms);
             s.WriteVector4Array(bw, m_bigVertices);
-            s.WriteClassArray(bw, m_bigTriangles);
-            s.WriteClassArray(bw, m_chunks);
-            s.WriteClassArray(bw, m_convexPieces);
+            s.WriteClassArray(bw, m_bigTriangles, nameof(m_bigTriangles));
+            s.WriteClassArray(bw, m_chunks, nameof(m_chunks));
+            s.WriteClassArray(bw, m_convexPieces, nameof(m_convexPieces));
             bw.WriteSingle(m_error);
             bw.Position += 4;
             m_bounds.Write(s, bw);
@@ -147,7 +147,7 @@ namespace HKX3
             bw.WriteUInt16(m_materialStriding);
             bw.WriteUInt16(m_numMaterials);
             bw.Position += 4;
-            s.WriteClassArray(bw, m_namedMaterials);
+            s.WriteClassArray(bw, m_namedMaterials, nameof(m_namedMaterials));
             bw.Position += 8;
             bw.WriteVector4(m_scaling);
         }

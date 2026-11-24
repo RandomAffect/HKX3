@@ -16,7 +16,7 @@ namespace HKX3
         public hkpWorldCinfo? m_worldCinfo { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpPhysicsSystem> m_systems { set; get; } = Array.Empty<hkpPhysicsSystem>();
+        public IList<hkpPhysicsSystem?> m_systems { set; get; } = Array.Empty<hkpPhysicsSystem?>();
 
         public override uint Signature { set; get; } = 0xc2a461e4;
 

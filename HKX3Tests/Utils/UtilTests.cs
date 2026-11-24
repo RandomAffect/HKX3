@@ -26,7 +26,7 @@ namespace HKX3Tests.Utils
                 byte[] published = File.ReadAllBytes(path);
 
                 root.m_name = "\0";
-                Assert.ThrowsException<ArgumentException>(() => Util.WriteXML(pack, path));
+                Assert.ThrowsExactly<ArgumentException>(() => Util.WriteXML(pack, path));
                 CollectionAssert.AreEqual(published, File.ReadAllBytes(path));
                 CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(directory.FullName));
             }
@@ -39,7 +39,7 @@ namespace HKX3Tests.Utils
         [TestMethod]
         public void TraverseDepthFirstRejectsNullAction()
         {
-            var exception = Assert.ThrowsException<ArgumentNullException>(() =>
+            var exception = Assert.ThrowsExactly<ArgumentNullException>(() =>
                 Util.TraverseDepthFirst(new hkRootLevelContainer(), null!));
 
             Assert.AreEqual("action", exception.ParamName);
@@ -68,7 +68,7 @@ namespace HKX3Tests.Utils
             var emptyVariant = new hkRootLevelContainerNamedVariant();
             var root = new hkRootLevelContainer
             {
-                m_namedVariants = new hkRootLevelContainerNamedVariant?[] { animationVariant, null, emptyVariant }
+                m_namedVariants = new hkRootLevelContainerNamedVariant[] { animationVariant, null!, emptyVariant }
             };
 
             AssertVisitOrder(root, root, animationVariant, animation, motion, emptyVariant);

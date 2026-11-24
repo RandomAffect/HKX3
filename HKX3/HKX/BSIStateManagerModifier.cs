@@ -37,7 +37,7 @@ namespace HKX3
             base.Write(s, bw);
             bw.WriteInt32(m_iStateVar);
             bw.Position += 4;
-            s.WriteClassArray(bw, m_stateData);
+            s.WriteClassArray(bw, m_stateData, nameof(m_stateData));
             m_myStateListener.Write(s, bw);
         }
 

@@ -41,7 +41,7 @@ namespace HKX3
         public bool m_subtractLastChild { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkbBlenderGeneratorChild> m_children { set; get; } = Array.Empty<hkbBlenderGeneratorChild>();
+        public IList<hkbBlenderGeneratorChild?> m_children { set; get; } = Array.Empty<hkbBlenderGeneratorChild?>();
         private IList<object> m_childrenInternalStates { set; get; } = Array.Empty<object>();
         private IList<object> m_sortedChildren { set; get; } = Array.Empty<object>();
         [field: HavokValueMember]

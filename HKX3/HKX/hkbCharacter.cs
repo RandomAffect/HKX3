@@ -30,13 +30,13 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkbCharacter> m_nearbyCharacters { set; get; } = Array.Empty<hkbCharacter>();
+        public IList<hkbCharacter?> m_nearbyCharacters { set; get; } = Array.Empty<hkbCharacter?>();
         [field: HavokValueMember]
         public short m_currentLod { set; get; }
         [field: HavokValueMember]
         private short m_numTracksInLod { set; get; }
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         private object? m_ragdollDriver { set; get; }
         private object? m_characterControllerDriver { set; get; }
         private object? m_footIkDriver { set; get; }
@@ -84,8 +84,6 @@ namespace HKX3
             des.ReadEmptyPointer(br);
             des.ReadEmptyPointer(br);
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
-            m_deleteWorldFromModel = br.ReadBoolean();
-            m_deletePoseLocal = br.ReadBoolean();
         }
 
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -109,8 +107,6 @@ namespace HKX3
             s.WriteVoidPointer(bw);
             s.WriteVoidPointer(bw);
             throw new NotImplementedException("TPYE_SIMPLEARRAY");
-            bw.WriteBoolean(m_deleteWorldFromModel);
-            bw.WriteBoolean(m_deletePoseLocal);
         }
 
         public override void ReadXML(XMLDeserializer xd, XElement xe)

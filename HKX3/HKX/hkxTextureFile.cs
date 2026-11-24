@@ -11,11 +11,11 @@ namespace HKX3
     public partial class hkxTextureFile : hkReferencedObject, IEquatable<hkxTextureFile?>
     {
         [field: HavokValueMember]
-        public string m_filename { set; get; } = "";
+        public string? m_filename { set; get; } = "";
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HavokValueMember]
-        public string m_originalFilename { set; get; } = "";
+        public string? m_originalFilename { set; get; } = "";
 
         public override uint Signature { set; get; } = 0x1e289259;
 

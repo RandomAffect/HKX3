@@ -32,8 +32,9 @@ namespace HKX3
         public uint Unk4C;
         public int UserTag;
 
-        private HKXHeader()
+        private HKXHeader(string contentsVersionString)
         {
+            ContentsVersionString = contentsVersionString;
         }
 
         internal HKXHeader Copy() => (HKXHeader)MemberwiseClone();
@@ -118,7 +119,7 @@ namespace HKX3
 
         public static HKXHeader BotwWiiu()
         {
-            return new HKXHeader
+            return new HKXHeader("hk_2014.2.0-r1")
             {
                 Magic0 = 0x57E0E057,
                 Magic1 = 0x10C0C010,
@@ -133,7 +134,6 @@ namespace HKX3
                 ContentsSectionOffset = 0,
                 ContentsClassNameSectionIndex = 0,
                 ContentsClassNameSectionOffset = 0x4B,
-                ContentsVersionString = "hk_2014.2.0-r1",
                 Flags = 0,
                 MaxPredicate = 21,
                 SectionOffset = 0,
@@ -147,7 +147,7 @@ namespace HKX3
 
         public static HKXHeader BotwNx()
         {
-            return new HKXHeader
+            return new HKXHeader("hk_2014.2.0-r1")
             {
                 Magic0 = 0x57E0E057,
                 Magic1 = 0x10C0C010,
@@ -162,7 +162,6 @@ namespace HKX3
                 ContentsSectionOffset = 0,
                 ContentsClassNameSectionIndex = 0,
                 ContentsClassNameSectionOffset = 0x4B,
-                ContentsVersionString = "hk_2014.2.0-r1",
                 Flags = 0,
                 MaxPredicate = 21,
                 SectionOffset = 0,
@@ -176,7 +175,7 @@ namespace HKX3
 
         public static HKXHeader SkyrimSE()
         {
-            return new HKXHeader
+            return new HKXHeader("hk_2010.2.0-r1")
             {
                 Magic0 = 0x57E0E057,
                 Magic1 = 0x10C0C010,
@@ -191,7 +190,6 @@ namespace HKX3
                 ContentsSectionOffset = 0,
                 ContentsClassNameSectionIndex = 0,
                 ContentsClassNameSectionOffset = 0x4B,
-                ContentsVersionString = "hk_2010.2.0-r1",
                 Flags = 0,
                 MaxPredicate = -1,
                 SectionOffset = -1,
@@ -234,9 +232,9 @@ namespace HKX3
             return Src == other.Src && Dst == other.Dst;
         }
 
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
-            if (ReferenceEquals(null, obj)) return false;
+            if (obj is null) return false;
             if (ReferenceEquals(this, obj)) return true;
             return obj.GetType() == GetType() && Equals((LocalFixup)obj);
         }
@@ -278,9 +276,9 @@ namespace HKX3
             return Src == other.Src && DstSectionIndex == other.DstSectionIndex && Dst == other.Dst;
         }
 
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
-            if (ReferenceEquals(null, obj)) return false;
+            if (obj is null) return false;
             if (ReferenceEquals(this, obj)) return true;
             return obj.GetType() == GetType() && Equals((GlobalFixup)obj);
         }
@@ -320,9 +318,9 @@ namespace HKX3
             return Src == other.Src && DstSectionIndex == other.DstSectionIndex && Dst == other.Dst;
         }
 
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
-            if (ReferenceEquals(null, obj)) return false;
+            if (obj is null) return false;
             if (ReferenceEquals(this, obj)) return true;
             return obj.GetType() == GetType() && Equals((VirtualFixup)obj);
         }
@@ -338,8 +336,10 @@ namespace HKX3
         public string ClassName;
         public uint Signature;
 
-        internal HKXClassName()
+        internal HKXClassName(string className, uint signature)
         {
+            ClassName = className;
+            Signature = signature;
         }
 
         internal HKXClassName(BinaryReaderEx br)
@@ -360,13 +360,11 @@ namespace HKX3
     // Class names data found in the __classnames__ section of the hkx
     internal class HKXClassNames
     {
-        private List<HKXClassName> ClassNames;
-        public Dictionary<uint, HKXClassName> OffsetClassNamesMap;
+        public Dictionary<uint, HKXClassName> OffsetClassNamesMap = new();
 
         public void Read(BinaryReaderEx br, bool validate = false)
         {
-            ClassNames = new List<HKXClassName>();
-            OffsetClassNamesMap = new Dictionary<uint, HKXClassName>();
+            OffsetClassNamesMap.Clear();
             while (true)
             {
                 if (br.Position >= br.Length || br.Position + 5 >= br.Length)
@@ -387,7 +385,6 @@ namespace HKX3
                 var className = new HKXClassName(br);
                 if (validate && className.ClassName.Length == 0)
                     throw new InvalidDataException($"Empty HKX class name at __classnames__+0x{stringStart:X}.");
-                ClassNames.Add(className);
                 OffsetClassNamesMap.Add(stringStart, className);
                 if (br.Position == br.Length) break;
             }
@@ -415,12 +412,17 @@ namespace HKX3
 
         public string ContentsVersionString;
 
-        internal HKXSection()
+        internal HKXSection(int sectionId, string sectionTag, byte[] sectionData, string contentsVersionString)
         {
+            SectionID = sectionId;
+            SectionTag = sectionTag;
+            SectionData = sectionData;
+            ContentsVersionString = contentsVersionString;
         }
 
-        internal HKXSection(BinaryReaderEx br, string ContentsVersionString, bool validate = false)
+        internal HKXSection(BinaryReaderEx br, string contentsVersionString, bool validate = false)
         {
+            ContentsVersionString = contentsVersionString;
             HeaderOffset = br.Position;
             SectionTag = br.ReadFixStr(19);
             br.AssertByte(0xFF);

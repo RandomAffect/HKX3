@@ -13,9 +13,9 @@ namespace HKX3
     {
 
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HavokValueMember]
-        public string m_className { set; get; } = "";
+        public string? m_className { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkReferencedObject? m_variant { set; get; } = default;

@@ -204,7 +204,7 @@ namespace HKX3
         public uint m_lastConstraintUid { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpPhantom> m_phantoms { set; get; } = Array.Empty<hkpPhantom>();
+        public IList<hkpPhantom?> m_phantoms { set; get; } = Array.Empty<hkpPhantom?>();
         private IList<object> m_actionListeners { set; get; } = Array.Empty<object>();
         private IList<object> m_entityListeners { set; get; } = Array.Empty<object>();
         private IList<object> m_phantomListeners { set; get; } = Array.Empty<object>();

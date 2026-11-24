@@ -67,10 +67,10 @@ namespace HKX3
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            s.WriteClassArray(bw, m_activeTransitions);
+            s.WriteClassArray(bw, m_activeTransitions, nameof(m_activeTransitions));
             s.WriteByteArray(bw, m_transitionFlags);
             s.WriteByteArray(bw, m_wildcardTransitionFlags);
-            s.WriteClassArray(bw, m_delayedTransitions);
+            s.WriteClassArray(bw, m_delayedTransitions, nameof(m_delayedTransitions));
             bw.WriteSingle(m_timeInState);
             bw.WriteSingle(m_lastLocalTime);
             bw.WriteInt32(m_currentStateId);

@@ -13,10 +13,10 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpDisplayBindingDataRigidBody> m_rigidBodyBindings { set; get; } = Array.Empty<hkpDisplayBindingDataRigidBody>();
+        public IList<hkpDisplayBindingDataRigidBody?> m_rigidBodyBindings { set; get; } = Array.Empty<hkpDisplayBindingDataRigidBody?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpDisplayBindingDataPhysicsSystem> m_physicsSystemBindings { set; get; } = Array.Empty<hkpDisplayBindingDataPhysicsSystem>();
+        public IList<hkpDisplayBindingDataPhysicsSystem?> m_physicsSystemBindings { set; get; } = Array.Empty<hkpDisplayBindingDataPhysicsSystem?>();
 
         public override uint Signature { set; get; } = 0xdc46c906;
 

@@ -20,7 +20,7 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkbStateListener> m_listeners { set; get; } = Array.Empty<hkbStateListener>();
+        public IList<hkbStateListener?> m_listeners { set; get; } = Array.Empty<hkbStateListener?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkbStateMachineEventPropertyArray? m_enterNotifyEvents { set; get; }
@@ -34,7 +34,7 @@ namespace HKX3
         [field: HavokValueMember]
         public hkbGenerator? m_generator { set; get; }
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HavokValueMember]
         public int m_stateId { set; get; }
         [field: HavokValueMember]

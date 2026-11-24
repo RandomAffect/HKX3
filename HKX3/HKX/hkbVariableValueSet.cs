@@ -20,7 +20,7 @@ namespace HKX3
         public IList<Vector4> m_quadVariableValues { set; get; } = Array.Empty<Vector4>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkReferencedObject> m_variantVariableValues { set; get; } = Array.Empty<hkReferencedObject>();
+        public IList<hkReferencedObject?> m_variantVariableValues { set; get; } = Array.Empty<hkReferencedObject?>();
 
         public override uint Signature { set; get; } = 0x27812d8d;
 
@@ -35,7 +35,7 @@ namespace HKX3
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            s.WriteClassArray(bw, m_wordVariableValues);
+            s.WriteClassArray(bw, m_wordVariableValues, nameof(m_wordVariableValues));
             s.WriteVector4Array(bw, m_quadVariableValues);
             s.WriteClassPointerArray(bw, m_variantVariableValues);
         }

@@ -9,7 +9,7 @@ namespace HKX3
     public partial class hkDescriptionAttribute : IHavokObject, IEquatable<hkDescriptionAttribute?>
     {
         [field: HavokValueMember]
-        public string m_string { set; get; } = "";
+        public string? m_string { set; get; } = "";
 
         public virtual uint Signature { set; get; } = 0xe9f9578a;
 

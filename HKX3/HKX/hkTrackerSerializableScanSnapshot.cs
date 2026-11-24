@@ -50,8 +50,8 @@ namespace HKX3
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            s.WriteClassArray(bw, m_allocations);
-            s.WriteClassArray(bw, m_blocks);
+            s.WriteClassArray(bw, m_allocations, nameof(m_allocations));
+            s.WriteClassArray(bw, m_blocks, nameof(m_blocks));
             s.WriteInt32Array(bw, m_refs);
             s.WriteByteArray(bw, m_typeNames);
             s.WriteByteArray(bw, m_traceText);

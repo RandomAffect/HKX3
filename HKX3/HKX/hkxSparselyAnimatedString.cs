@@ -12,7 +12,7 @@ namespace HKX3
     public partial class hkxSparselyAnimatedString : hkReferencedObject, IEquatable<hkxSparselyAnimatedString?>
     {
         [field: HavokValueMember]
-        public IList<string> m_strings { set; get; } = Array.Empty<string>();
+        public IList<string?> m_strings { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
         public IList<float> m_times { set; get; } = Array.Empty<float>();
 

@@ -56,7 +56,7 @@ namespace HKX3
             bw.WriteVector4(m_scaling);
             bw.WriteInt32(m_numBitsForSubpartIndex);
             bw.Position += 4;
-            s.WriteClassArray(bw, m_subparts);
+            s.WriteClassArray(bw, m_subparts, nameof(m_subparts));
             s.WriteUInt16Array(bw, m_weldingInfo);
             bw.WriteByte(m_weldingType);
             bw.Position += 3;

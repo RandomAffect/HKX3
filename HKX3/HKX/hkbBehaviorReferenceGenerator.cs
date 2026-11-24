@@ -10,7 +10,7 @@ namespace HKX3
     public partial class hkbBehaviorReferenceGenerator : hkbGenerator, IEquatable<hkbBehaviorReferenceGenerator?>
     {
         [field: HavokValueMember]
-        public string m_behaviorName { set; get; } = "";
+        public string? m_behaviorName { set; get; } = "";
         private object? m_behavior { set; get; }
 
         public override uint Signature { set; get; } = 0xfcb5423;

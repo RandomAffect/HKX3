@@ -25,7 +25,7 @@ namespace HKX3
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            s.WriteClassArray(bw, m_variables);
+            s.WriteClassArray(bw, m_variables, nameof(m_variables));
         }
 
         public override void ReadXML(XMLDeserializer xd, XElement xe)

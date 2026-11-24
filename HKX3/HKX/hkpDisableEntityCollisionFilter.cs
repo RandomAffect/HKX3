@@ -12,7 +12,7 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpEntity> m_disabledEntities { set; get; } = Array.Empty<hkpEntity>();
+        public IList<hkpEntity?> m_disabledEntities { set; get; } = Array.Empty<hkpEntity?>();
 
         public override uint Signature { set; get; } = 0xfac3351c;
 

@@ -39,7 +39,7 @@ namespace HKX3
         [field: HavokValueMember]
         public int m_contentsClassNameSectionOffset { set; get; }
         [field: HavokValueMember]
-        public string m_contentsVersion { set; get; } = "";
+        public string? m_contentsVersion { set; get; } = "";
         [field: HavokValueMember]
         public int m_flags { set; get; }
         [HavokValueMember]

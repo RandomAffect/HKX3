@@ -49,7 +49,7 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_enforceEndRotation { set; get; }
         [field: HavokValueMember]
-        public string m_localFrameName { set; get; } = "";
+        public string? m_localFrameName { set; get; } = "";
 
         public virtual uint Signature { set; get; } = 0x14dfe1dd;
 

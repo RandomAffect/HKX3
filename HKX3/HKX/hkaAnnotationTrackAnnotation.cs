@@ -12,7 +12,7 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_time { set; get; }
         [field: HavokValueMember]
-        public string m_text { set; get; } = "";
+        public string? m_text { set; get; } = "";
 
         public virtual uint Signature { set; get; } = 0x623bf34f;
 

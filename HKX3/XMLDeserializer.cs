@@ -1,6 +1,7 @@
 ﻿using HKX3.Utils;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -13,10 +14,11 @@ namespace HKX3
 {
     public class XMLDeserializer
     {
-        public XDocument _xdoc;
+        /// \brief The XML document is available after a document has been loaded.
+        public XDocument? _xdoc;
         // store deserialized
-        private Dictionary<string, IHavokObject> _objectsNameMap;
-        private Dictionary<string, XElement> _nameXEleMap;
+        private readonly Dictionary<string, IHavokObject> _objectsNameMap = new();
+        private readonly Dictionary<string, XElement> _nameXEleMap = new();
         private Dictionary<XElement, bool>? _referenceParameters;
 
         private bool _ignoreNonFatalError;
@@ -51,7 +53,7 @@ namespace HKX3
             {
                 var (root, section) = DeserializeObjects(stream, ignoreNonFatalError: false);
                 foreach (var definition in section.Elements("hkobject"))
-                    ReadDefinition<IHavokObject>((string)definition.Attribute("name")!, definition, "name");
+                    ReadDefinition<IHavokObject>(RequireAttribute(definition, "name").Value, definition, "name");
 
                 var packFile = CreatePackFile(HKXHeader.SkyrimSE(), root, section);
                 var replacements = new Dictionary<string, string>();
@@ -61,7 +63,7 @@ namespace HKX3
                     if (name == id) continue;
 
                     replacements.Add(name, id);
-                    _nameXEleMap[name].Attribute("name")!.Value = id;
+                    RequireAttribute(_nameXEleMap[name], "name").Value = id;
                 }
 
                 if (section.Parent!.Attribute("toplevelobject") is { } topLevel
@@ -125,7 +127,7 @@ namespace HKX3
             // Seed the order from the definitions in the document. Pointer traversal can load them in a different order.
             var definitions = new Dictionary<uint, IHavokObject>();
             foreach (var element in section.Elements("hkobject"))
-                if (_objectsNameMap.TryGetValue((string)element.Attribute("name")!, out var definition))
+                if (_objectsNameMap.TryGetValue(RequireAttribute(element, "name").Value, out var definition))
                     definitions.Add((uint)definitions.Count, definition);
 
             var packFile = new PackFile(header, root, definitions);
@@ -139,16 +141,17 @@ namespace HKX3
             return packFile;
         }
 
+        [MemberNotNull(nameof(_xdoc))]
         private (IHavokObject Root, XElement Section) DeserializeObjects(Stream stream, bool ignoreNonFatalError)
         {
-            _xdoc = XDocument.Load(stream, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace);
-            _objectsNameMap = new Dictionary<string, IHavokObject>();
-
-            _nameXEleMap = new Dictionary<string, XElement>();
+            var document = XDocument.Load(stream, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace);
+            _xdoc = document;
+            _objectsNameMap.Clear();
+            _nameXEleMap.Clear();
 
             _ignoreNonFatalError = ignoreNonFatalError;
 
-            var packfile = _xdoc.Element("hkpackfile");
+            var packfile = document.Element("hkpackfile");
             var hksection = packfile?.Elements("hksection").FirstOrDefault(section => (string?)section.Attribute("name") == "__data__")
                 ?? packfile?.Element("hksection");
             if (hksection is null)
@@ -157,7 +160,7 @@ namespace HKX3
             // collect nodes
             foreach (var item in hksection.Elements("hkobject"))
             {
-                var name = item.Attribute("name").Value;
+                var name = RequireAttribute(item, "name").Value;
                 _nameXEleMap.Add(name, item);
             }
 
@@ -186,12 +189,12 @@ namespace HKX3
 
         private IHavokObject ConstructVirtualClass<T>(XElement xElement) where T : IHavokObject
         {
-            var hkClassName = xElement.Attribute("class").Value;
+            var hkClassName = RequireAttribute(xElement, "class").Value;
             var hkClass = System.Type.GetType($@"HKX3.{hkClassName}");
             if (hkClass is null) throw new Exception($@"Havok class type '{hkClassName}' not found!");
 
-            var ret = (IHavokObject)Activator.CreateInstance(hkClass);
-            if (ret is null) throw new Exception($@"Failed to Activator.CreateInstance({hkClass})");
+            if (Activator.CreateInstance(hkClass) is not IHavokObject ret)
+                throw new FormatException($"Havok class '{hkClassName}' did not produce a Havok object.");
 
             if (xElement.Attribute("signature") is { } signature)
             {
@@ -211,18 +214,24 @@ namespace HKX3
 
             return hkDummyBuilder.CreateDummy(ret, typeof(T));
         }
+        /// \brief Validates an attribute on the element that requires it.
+        private static XAttribute RequireAttribute(XElement element, string name)
+        {
+            if (element.Attribute(name) is { } attribute)
+                return attribute;
+
+            var lineInfo = (IXmlLineInfo)element;
+            string location = lineInfo.HasLineInfo() ? $" at line {lineInfo.LineNumber}" : "";
+            throw new FormatException($"Missing required XML attribute '{name}' on <{element.Name}>{location}.");
+        }
+
         private static XElement? GetPropertyElement(XContainer element, string name)
         {
             if (name.StartsWith("m_"))
             {
                 name = name[2..];
             }
-            var eles = element.Elements("hkparam").Where(e => e.Attribute("name").Value == name);
-            if (!eles.Any())
-            {
-                return null;
-            }
-            return eles.First();
+            return element.Elements("hkparam").FirstOrDefault(e => RequireAttribute(e, "name").Value == name);
         }
 
         public void ReadEmptyPointer(XElement element, string name) => ReadSerializeIgnored(element, name);
@@ -238,7 +247,7 @@ namespace HKX3
             if (parameter is null)
                 return;
 
-            string fieldName = (string)parameter.Attribute("name")!;
+            string fieldName = RequireAttribute(parameter, "name").Value;
             foreach (var comment in element.Nodes().OfType<XComment>())
             {
                 var marker = comment.Value.AsSpan().Trim();
@@ -320,13 +329,14 @@ namespace HKX3
             return ReadDefinition<T>(refName, element, name);
         }
 
-        public IList<T> ReadClassPointerArray<T>(XElement element, string name) where T : IHavokObject, new()
+        /// \brief Reads object references in order, including null entries.
+        public IList<T?> ReadClassPointerArray<T>(XElement element, string name) where T : IHavokObject, new()
         {
             var ele = GetPropertyElement(element, name);
             if (ele is null)
-                return Array.Empty<T>();
+                return Array.Empty<T?>();
 
-            var result = new List<T>();
+            var result = new List<T?>();
 
             if (!int.TryParse(ele.Attribute("numelements")?.Value, out int count))
                 throw new Exception($"numelemnets is not vaild number at Line: {((IXmlLineInfo)element)?.LineNumber ?? -1}, Property: {name}");
@@ -337,7 +347,7 @@ namespace HKX3
             _referenceParameters?.TryAdd(ele, false);
             var refNames = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             foreach (var refName in refNames)
-                result.Add(refName == "null" ? default! : ReadDefinition<T>(refName, element, name));
+                result.Add(refName == "null" ? default : ReadDefinition<T>(refName, element, name));
             return result;
         }
 

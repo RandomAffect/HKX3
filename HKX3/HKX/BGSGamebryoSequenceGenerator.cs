@@ -16,7 +16,7 @@ namespace HKX3
     public partial class BGSGamebryoSequenceGenerator : hkbGenerator, IEquatable<BGSGamebryoSequenceGenerator?>
     {
         [field: HavokValueMember]
-        public string m_pSequence { set; get; } = "";
+        public string? m_pSequence { set; get; } = "";
         [field: HavokValueMember]
         public sbyte m_eBlendModeFunction { set; get; }
         [field: HavokValueMember]

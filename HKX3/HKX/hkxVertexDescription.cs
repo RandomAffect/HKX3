@@ -23,7 +23,7 @@ namespace HKX3
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            s.WriteClassArray(bw, m_decls);
+            s.WriteClassArray(bw, m_decls, nameof(m_decls));
         }
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)

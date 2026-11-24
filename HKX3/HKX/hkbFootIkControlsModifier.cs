@@ -40,7 +40,7 @@ namespace HKX3
         {
             base.Write(s, bw);
             m_controlData.Write(s, bw);
-            s.WriteClassArray(bw, m_legs);
+            s.WriteClassArray(bw, m_legs, nameof(m_legs));
             bw.WriteVector4(m_errorOutTranslation);
             s.WriteQuaternion(bw, m_alignWithGroundRotation);
         }

@@ -64,7 +64,7 @@ namespace HKX3
         {
             base.Write(s, bw);
             s.WriteQSTransform(bw, m_extractedMotion);
-            s.WriteClassArray(bw, m_echos);
+            s.WriteClassArray(bw, m_echos, nameof(m_echos));
             bw.WriteSingle(m_localTime);
             bw.WriteSingle(m_time);
             bw.WriteSingle(m_previousUserControlledTimeFraction);

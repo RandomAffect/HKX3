@@ -9,7 +9,7 @@ namespace HKX3
     public partial class hkpNamedMeshMaterial : hkpMeshMaterial, IEquatable<hkpNamedMeshMaterial?>
     {
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
 
         public override uint Signature { set; get; } = 0x66b42df1;
 

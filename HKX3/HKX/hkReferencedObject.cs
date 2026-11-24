@@ -25,7 +25,7 @@ namespace HKX3
             m_memSizeAndFlags = br.ReadUInt16();
             m_referenceCount = br.ReadInt16();
 
-            if (des._header.PointerSize == 8) br.Pad(8);
+            if (des.Header.PointerSize == 8) br.Pad(8);
         }
 
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -35,7 +35,7 @@ namespace HKX3
             bw.WriteUInt16(m_memSizeAndFlags);
             bw.WriteInt16(m_referenceCount);
 
-            if (s._header.PointerSize == 8) bw.Pad(8);
+            if (s.Header.PointerSize == 8) bw.Pad(8);
         }
 
         public override void ReadXML(XMLDeserializer xd, XElement xe)

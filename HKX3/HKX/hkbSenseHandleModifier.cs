@@ -44,9 +44,9 @@ namespace HKX3
         [field: HavokValueMember]
         public hkbHandle? m_handleIn { set; get; }
         [field: HavokValueMember]
-        public string m_localFrameName { set; get; } = "";
+        public string? m_localFrameName { set; get; } = "";
         [field: HavokValueMember]
-        public string m_sensorLocalFrameName { set; get; } = "";
+        public string? m_sensorLocalFrameName { set; get; } = "";
         [field: HavokValueMember]
         public float m_minDistance { set; get; }
         [field: HavokValueMember]
@@ -103,7 +103,7 @@ namespace HKX3
             base.Write(s, bw);
             m_handle.Write(s, bw);
             bw.WriteVector4(m_sensorLocalOffset);
-            s.WriteClassArray(bw, m_ranges);
+            s.WriteClassArray(bw, m_ranges, nameof(m_ranges));
             s.WriteClassPointer(bw, m_handleOut);
             s.WriteClassPointer(bw, m_handleIn);
             s.WriteStringPointer(bw, m_localFrameName);

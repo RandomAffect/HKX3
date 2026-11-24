@@ -40,7 +40,7 @@ namespace HKX3
         [field: HavokValueMember]
         public hkpConstraintInstanceSmallArraySerializeOverrideType m_listeners { set; get; } = new();
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HavokValueMember]
         public ulong m_userData { set; get; }
         private object? m_internal { set; get; }

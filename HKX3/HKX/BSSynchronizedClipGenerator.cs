@@ -31,7 +31,7 @@ namespace HKX3
         [field: HavokValueMember]
         public hkbGenerator? m_pClipGenerator { set; get; }
         [field: HavokValueMember]
-        public string m_SyncAnimPrefix { set; get; } = "";
+        public string? m_SyncAnimPrefix { set; get; } = "";
         [field: HavokValueMember]
         public bool m_bSyncClipIgnoreMarkPlacement { set; get; }
         [field: HavokValueMember]

@@ -15,7 +15,7 @@ namespace HKX3
         [field: HavokValueMember]
         public ulong m_characterId { set; get; }
         [field: HavokValueMember]
-        public string m_eventName { set; get; } = "";
+        public string? m_eventName { set; get; } = "";
         [field: HavokValueMember]
         public bool m_raisedBySdk { set; get; }
         [field: HavokValueMember]

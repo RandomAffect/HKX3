@@ -14,13 +14,13 @@ namespace HKX3
     public partial class hkbBehaviorGraphStringData : hkReferencedObject, IEquatable<hkbBehaviorGraphStringData?>
     {
         [field: HavokValueMember]
-        public IList<string> m_eventNames { set; get; } = Array.Empty<string>();
+        public IList<string?> m_eventNames { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
-        public IList<string> m_attributeNames { set; get; } = Array.Empty<string>();
+        public IList<string?> m_attributeNames { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
-        public IList<string> m_variableNames { set; get; } = Array.Empty<string>();
+        public IList<string?> m_variableNames { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
-        public IList<string> m_characterPropertyNames { set; get; } = Array.Empty<string>();
+        public IList<string?> m_characterPropertyNames { set; get; } = Array.Empty<string?>();
 
         public override uint Signature { set; get; } = 0xc713064e;
 

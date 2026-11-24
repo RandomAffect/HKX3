@@ -26,7 +26,7 @@ namespace HKX3
         [field: HavokValueMember]
         public hkMultiThreadCheck m_multiThreadCheck { set; get; } = new();
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
         public IList<hkpProperty> m_properties { set; get; } = Array.Empty<hkpProperty>();
@@ -56,7 +56,7 @@ namespace HKX3
             m_multiThreadCheck.Write(s, bw);
             bw.Position += 4;
             s.WriteStringPointer(bw, m_name);
-            s.WriteClassArray(bw, m_properties);
+            s.WriteClassArray(bw, m_properties, nameof(m_properties));
             s.WriteVoidPointer(bw);
         }
 

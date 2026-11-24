@@ -29,7 +29,7 @@ namespace HKX3
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteVector4Array(bw, m_vertices);
-            s.WriteClassArray(bw, m_triangles);
+            s.WriteClassArray(bw, m_triangles, nameof(m_triangles));
         }
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)

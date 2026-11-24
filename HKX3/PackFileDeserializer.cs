@@ -12,16 +12,19 @@ namespace HKX3
 {
     public class PackFileDeserializer
     {
-        private HKXClassNames _classnames;
-        private HKXSection _classSection;
-        private HKXSection _dataSection;
+        private sealed record ReadSections(HKXSection Class, HKXSection Type, HKXSection Data, HKXClassNames ClassNames);
 
-        private Dictionary<uint, IHavokObject> _deserializedObjects;
+        private ReadSections? _sections;
+        private ReadSections Sections => _sections ??
+            throw new InvalidOperationException("Read the HKX packfile sections before reading their contents.");
+        private readonly Dictionary<uint, IHavokObject> _deserializedObjects = new();
         private Dictionary<uint, string>? _objectFingerprints;
         private IncrementalHash? _objectFingerprint;
         private HashSet<int>? _transformOffsets;
-        public HKXHeader _header;
-        private HKXSection _typeSection;
+        /// \brief The active packfile header, available after its sections have been read.
+        public HKXHeader? _header;
+        internal HKXHeader Header => _header ??
+            throw new InvalidOperationException("Read the HKX packfile header before reading its contents.");
 
         private bool _ignoreNonFatalError;
         private (string ClassName, uint Offset)? _validationObject;
@@ -54,33 +57,35 @@ namespace HKX3
         private void AppendFingerprintBytes(FingerprintPart part, uint start, long end)
         {
             if (_objectFingerprint is not null)
-                AppendFingerprintPart(part, _dataSection.SectionData.AsSpan((int)start, checked((int)(end - start))));
+                AppendFingerprintPart(part, Sections.Data.SectionData.AsSpan((int)start, checked((int)(end - start))));
         }
 
         private IHavokObject ConstructVirtualClass(BinaryReaderEx br, uint offset)
         {
             if (_deserializedObjects.ContainsKey(offset)) return _deserializedObjects[offset];
 
-            if (!_dataSection._virtualMap.TryGetValue(offset, out var fixup)
-                || fixup.DstSectionIndex != _classSection.SectionID
-                || !_classnames.OffsetClassNamesMap.TryGetValue(fixup.Dst, out var className))
-                throw new InvalidDataException($"Object at {_dataSection.SectionTag}+0x{offset:X} has no valid class-name virtual fixup.");
+            var sections = Sections;
+            var dataSection = sections.Data;
+            if (!dataSection._virtualMap.TryGetValue(offset, out var fixup)
+                || fixup.DstSectionIndex != sections.Class.SectionID
+                || !sections.ClassNames.OffsetClassNamesMap.TryGetValue(fixup.Dst, out var className))
+                throw new InvalidDataException($"Object at {dataSection.SectionTag}+0x{offset:X} has no valid class-name virtual fixup.");
 
             var hkClassName = className.ClassName;
 
             bool validate = br.ValidationIssue is not null;
             if (validate && !RuntimeHelpers.TryEnsureSufficientExecutionStack())
-                throw new NotSupportedException($"Object nesting is too deep to check at {_dataSection.SectionTag}+0x{offset:X}.");
+                throw new NotSupportedException($"Object nesting is too deep to check at {dataSection.SectionTag}+0x{offset:X}.");
 
             string typeName = $"HKX3.{hkClassName}";
             var hkClass = validate ? typeof(IHavokObject).Assembly.GetType(typeName) : System.Type.GetType(typeName);
             if (validate && (hkClass is null || hkClass.IsAbstract || !typeof(IHavokObject).IsAssignableFrom(hkClass)
                 || hkClass.GetConstructor(System.Type.EmptyTypes) is null))
-                throw new NotSupportedException($"Unsupported Havok class '{hkClassName}' at {_dataSection.SectionTag}+0x{offset:X} (file offset 0x{(long)_dataSection.AbsoluteDataStart + offset:X}).");
+                throw new NotSupportedException($"Unsupported Havok class '{hkClassName}' at {dataSection.SectionTag}+0x{offset:X} (file offset 0x{(long)dataSection.AbsoluteDataStart + offset:X}).");
             if (hkClass is null) throw new Exception($@"Havok class type '{hkClassName}' not found!");
 
-            var ret = (IHavokObject)Activator.CreateInstance(hkClass);
-            if (ret is null) throw new Exception($@"Failed to Activator.CreateInstance({hkClass})");
+            if (Activator.CreateInstance(hkClass) is not IHavokObject ret)
+                throw new InvalidDataException($"Havok class '{hkClassName}' did not produce a Havok object.");
 
             ret.Signature = className.Signature;
             // Register the instance before reading fields so cyclic references resolve to it.
@@ -104,7 +109,7 @@ namespace HKX3
 
                 ret.Read(this, br);
                 if (validate && br.Position > br.Length)
-                    throw new InvalidDataException($"Object '{hkClassName}' at {_dataSection.SectionTag}+0x{offset:X} extends past the data section.");
+                    throw new InvalidDataException($"Object '{hkClassName}' at {dataSection.SectionTag}+0x{offset:X} extends past the data section.");
 
                 if (fingerprint is not null)
                 {
@@ -114,11 +119,11 @@ namespace HKX3
             }
             catch (EndOfStreamException error) when (validate)
             {
-                throw new InvalidDataException($"Object '{hkClassName}' at {_dataSection.SectionTag}+0x{offset:X} (file offset 0x{(long)_dataSection.AbsoluteDataStart + offset:X}) is truncated.", error);
+                throw new InvalidDataException($"Object '{hkClassName}' at {dataSection.SectionTag}+0x{offset:X} (file offset 0x{(long)dataSection.AbsoluteDataStart + offset:X}) is truncated.", error);
             }
             catch (NotImplementedException error) when (validate)
             {
-                throw new NotSupportedException($"Unsupported layout for '{hkClassName}' at {_dataSection.SectionTag}+0x{offset:X} (file offset 0x{(long)_dataSection.AbsoluteDataStart + offset:X}): {error.Message}", error);
+                throw new NotSupportedException($"Unsupported layout for '{hkClassName}' at {dataSection.SectionTag}+0x{offset:X} (file offset 0x{(long)dataSection.AbsoluteDataStart + offset:X}): {error.Message}", error);
             }
             finally
             {
@@ -131,6 +136,7 @@ namespace HKX3
             return ret;
         }
 
+        /// \brief Reads the header and sections for one packfile before replacing the active section state.
         public void DeserializePartially(BinaryReaderEx br)
         {
             bool validate = br.ValidationIssue is not null;
@@ -141,33 +147,37 @@ namespace HKX3
             br.BigEndian = br.ReadByte() == 0x0;
             br.StepOut();
 
-            _header = new HKXHeader(br, validate);
+            var header = new HKXHeader(br, validate);
 
             // Read the 3 sections in the file
-            if (_header.SectionOffset == -1)
+            if (header.SectionOffset == -1)
             {
                 br.Position = 0x40;
             }
             else
             {
-                br.Position = _header.SectionOffset + 0x40;
+                br.Position = header.SectionOffset + 0x40;
             }
 
-            _classSection = new HKXSection(br, _header.ContentsVersionString, validate) { SectionID = 0 };
-            _typeSection = new HKXSection(br, _header.ContentsVersionString, validate) { SectionID = 1 };
-            _dataSection = new HKXSection(br, _header.ContentsVersionString, validate) { SectionID = 2 };
+            var classSection = new HKXSection(br, header.ContentsVersionString, validate) { SectionID = 0 };
+            var typeSection = new HKXSection(br, header.ContentsVersionString, validate) { SectionID = 1 };
+            var dataSection = new HKXSection(br, header.ContentsVersionString, validate) { SectionID = 2 };
 
             // Process the class names
             long sectionHeadersEnd = validate ? br.Position : 0;
-            _classnames = _classSection.ReadClassnames(br, validate);
+            var classNames = classSection.ReadClassnames(br, validate);
             if (br.ValidationIssue is { } report)
             {
                 Action<long, uint>? repairUInt32 = _proposeRepair is { } proposeRepair
                     ? (offset, value) => proposeRepair(offset, sizeof(uint), value)
                     : null;
-                HKXSection.ValidatePackFileSections(_header, sectionHeadersEnd, _classnames,
-                    _classSection, _typeSection, _dataSection, report, repairUInt32);
+                HKXSection.ValidatePackFileSections(header, sectionHeadersEnd, classNames,
+                    classSection, typeSection, dataSection, report, repairUInt32);
             }
+            _header = header;
+            _sections = new ReadSections(classSection, typeSection, dataSection, classNames);
+            _deserializedObjects.Clear();
+            _objectFingerprints?.Clear();
         }
 
         private IHavokObject DeserializeImplementation(BinaryReaderEx br, bool ignoreNonFatalError = false)
@@ -176,34 +186,35 @@ namespace HKX3
 
             DeserializePartially(br);
 
-            int rootOffset = _header.ContentsSectionOffset;
-            if (_header.ContentsSectionIndex != _dataSection.SectionID
-                || rootOffset < 0 || rootOffset >= _dataSection.SectionData.Length)
-                throw new InvalidDataException($"Invalid HKX root location in section {_header.ContentsSectionIndex} at offset 0x{rootOffset:X}.");
+            var header = Header;
+            var dataSection = Sections.Data;
+            int rootOffset = header.ContentsSectionOffset;
+            if (header.ContentsSectionIndex != dataSection.SectionID
+                || rootOffset < 0 || rootOffset >= dataSection.SectionData.Length)
+                throw new InvalidDataException($"Invalid HKX root location in section {header.ContentsSectionIndex} at offset 0x{rootOffset:X}.");
 
             // Deserialize the objects
-            _deserializedObjects = new Dictionary<uint, IHavokObject>();
-            var br2 = new BinaryReaderEx(_header.Endian == 0, _header.PointerSize == 8, _dataSection.SectionData);
+            var br2 = new BinaryReaderEx(header.Endian == 0, header.PointerSize == 8, dataSection.SectionData);
             if (br.ValidationIssue is { } report)
             {
                 br2.ValidationIssue = (offset, issue, message) =>
                 {
-                    string location = $"{_dataSection.SectionTag}+0x{offset:X}";
+                    string location = $"{dataSection.SectionTag}+0x{offset:X}";
                     if (_validationObject is { } owner)
-                        location += $" in {owner.ClassName} at {_dataSection.SectionTag}+0x{owner.Offset:X}";
-                    report((long)_dataSection.AbsoluteDataStart + offset, issue, $"{location}: {message}");
+                        location += $" in {owner.ClassName} at {dataSection.SectionTag}+0x{owner.Offset:X}";
+                    report((long)dataSection.AbsoluteDataStart + offset, issue, $"{location}: {message}");
                 };
             }
             if (_proposeRepair is { } proposeRepair)
                 br2.ProposeRepair = (offset, width, bits) =>
-                    proposeRepair((long)_dataSection.AbsoluteDataStart + offset, width, bits);
+                    proposeRepair((long)dataSection.AbsoluteDataStart + offset, width, bits);
             var root = ConstructVirtualClass(br2, (uint)rootOffset);
             // Validation, sidecar snapshots and sanitization also cover disconnected definitions.
             if (br.ValidationIssue is not null || _objectFingerprints is not null || _transformOffsets is not null)
-                foreach (uint offset in _dataSection._virtualMap.Keys)
+                foreach (uint offset in dataSection._virtualMap.Keys)
                 {
-                    if (offset >= _dataSection.SectionData.Length)
-                        throw new InvalidDataException($"Object at {_dataSection.SectionTag}+0x{offset:X} is outside the section.");
+                    if (offset >= dataSection.SectionData.Length)
+                        throw new InvalidDataException($"Object at {dataSection.SectionTag}+0x{offset:X} is outside the section.");
                     ConstructVirtualClass(br2, offset);
                 }
             return root;
@@ -219,7 +230,7 @@ namespace HKX3
             _objectFingerprints = captureObjectFingerprints ? new Dictionary<uint, string>() : null;
             var root = DeserializeImplementation(br, ignoreNonFatalError);
 
-            return new PackFile(_header, root, _deserializedObjects, _objectFingerprints);
+            return new PackFile(Header, root, _deserializedObjects, _objectFingerprints);
         }
 
         /// \brief Checks all definitions and reports each value issue once at its physical file offset.
@@ -275,7 +286,7 @@ namespace HKX3
             deserializer.DeserializeImplementation(reader);
 
             var bytes = binary.GetBuffer().AsSpan(0, checked((int)binary.Length));
-            ApplyRepairs(bytes, repairs, deserializer._header.Endian == 0);
+            ApplyRepairs(bytes, repairs, deserializer.Header.Endian == 0);
             deserializer.NormalizeTransformsAndFixups(binary);
 
             binary.Position = 0;
@@ -316,8 +327,9 @@ namespace HKX3
         /// \brief Normalizes known W lanes and sorts existing global fixup records in place.
         private void NormalizeTransformsAndFixups(MemoryStream binary)
         {
-            int dataStart = checked((int)_dataSection.AbsoluteDataStart);
-            bool bigEndian = _header.Endian == 0;
+            var sections = Sections;
+            int dataStart = checked((int)sections.Data.AbsoluteDataStart);
+            bool bigEndian = Header.Endian == 0;
             var bytes = binary.GetBuffer().AsSpan(0, checked((int)binary.Length));
             foreach (int offset in _transformOffsets!)
             {
@@ -332,27 +344,29 @@ namespace HKX3
             }
 
             var writer = new BinaryWriterEx(binary) { BigEndian = bigEndian };
-            _classSection.SortStoredGlobalFixups(writer);
-            _typeSection.SortStoredGlobalFixups(writer);
-            _dataSection.SortStoredGlobalFixups(writer);
+            sections.Class.SortStoredGlobalFixups(writer);
+            sections.Type.SortStoredGlobalFixups(writer);
+            sections.Data.SortStoredGlobalFixups(writer);
         }
         
         #region Read methods
 
         private void PadToPointerSizeIfPaddingOption(BinaryReaderEx br)
         {
-            if (_header.PaddingOption == 1) br.Pad(_header.PointerSize);
+            var header = Header;
+            if (header.PaddingOption == 1) br.Pad(header.PointerSize);
         }
 
         /// \brief Reads the zero word and checks the relocation tables for its section-relative offset.
         private (uint Offset, LocalFixup? Local, GlobalFixup? Global) ReadPointerSlot(BinaryReaderEx br)
         {
+            var dataSection = Sections.Data;
             PadToPointerSizeIfPaddingOption(br);
             var offset = checked((uint)br.Position);
             br.AssertUSize(0);
 
-            _dataSection._localMap.TryGetValue(offset, out var local);
-            _dataSection._globalMap.TryGetValue(offset, out var global);
+            dataSection._localMap.TryGetValue(offset, out var local);
+            dataSection._globalMap.TryGetValue(offset, out var global);
             if (local is not null && global is not null)
                 throw PointerError(offset, "has both local and global fixups");
 
@@ -364,8 +378,9 @@ namespace HKX3
 
         private InvalidDataException PointerError(uint offset, string detail)
         {
-            return new InvalidDataException($"Pointer slot {_dataSection.SectionTag}+0x{offset:X} " +
-                $"(file offset 0x{(long)_dataSection.AbsoluteDataStart + offset:X}) {detail}.");
+            var dataSection = Sections.Data;
+            return new InvalidDataException($"Pointer slot {dataSection.SectionTag}+0x{offset:X} " +
+                $"(file offset 0x{(long)dataSection.AbsoluteDataStart + offset:X}) {detail}.");
         }
 
         public void ReadEmptyPointer(BinaryReaderEx br)
@@ -390,7 +405,7 @@ namespace HKX3
             offset = source;
             if (global is not null)
                 throw PointerError(offset, "expects a local fixup but has a global fixup");
-            if (local is not null && local.Dst >= _dataSection.SectionData.Length)
+            if (local is not null && local.Dst >= Sections.Data.SectionData.Length)
                 throw PointerError(offset, $"has a local fixup outside the section at 0x{local.Dst:X}");
             return local;
         }
@@ -434,16 +449,18 @@ namespace HKX3
             }, br);
         }
 
-        public T ReadClassPointer<T>(BinaryReaderEx br) where T : IHavokObject
+        /// \brief Returns a null object reference when the pointer has no fixup.
+        public T? ReadClassPointer<T>(BinaryReaderEx br) where T : IHavokObject
         {
             var (offset, local, global) = ReadPointerSlot(br);
             if (local is not null)
                 throw PointerError(offset, "expects a global fixup but has a local fixup");
             if (global is null)
                 return default;
-            if (global.DstSectionIndex != _dataSection.SectionID)
+            var dataSection = Sections.Data;
+            if (global.DstSectionIndex != dataSection.SectionID)
                 throw PointerError(offset, $"references unsupported section {global.DstSectionIndex} at 0x{global.Dst:X}");
-            if (global.Dst >= _dataSection.SectionData.Length || !_dataSection._virtualMap.ContainsKey(global.Dst))
+            if (global.Dst >= dataSection.SectionData.Length || !dataSection._virtualMap.ContainsKey(global.Dst))
                 throw PointerError(offset, $"does not reference an object definition at 0x{global.Dst:X}");
 
             var klass = ConstructVirtualClass(br, global.Dst);
@@ -461,7 +478,8 @@ namespace HKX3
             return hkDummyBuilder.CreateDummy(klass, typeof(T));
         }
 
-        public List<T> ReadClassPointerArray<T>(BinaryReaderEx br) where T : IHavokObject
+        /// \brief Reads object references in order, including null entries.
+        public List<T?> ReadClassPointerArray<T>(BinaryReaderEx br) where T : IHavokObject
         {
             return ReadArrayBase(ReadClassPointer<T>, br);
         }
@@ -812,7 +830,8 @@ namespace HKX3
             return ReadCStyleArrayBase(ReadTransform, br, length);
         }
 
-        public T[] ReadClassPointerCStyleArray<T>(BinaryReaderEx br, short length) where T : IHavokObject, new()
+        /// \brief Reads a fixed-length array of object references, including null entries.
+        public T?[] ReadClassPointerCStyleArray<T>(BinaryReaderEx br, short length) where T : IHavokObject, new()
         {
             return ReadCStyleArrayBase(ReadClassPointer<T>, br, length);
         }

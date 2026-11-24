@@ -10,9 +10,9 @@ namespace HKX3
     public partial class hkMemoryResourceHandleExternalLink : IHavokObject, IEquatable<hkMemoryResourceHandleExternalLink?>
     {
         [field: HavokValueMember]
-        public string m_memberName { set; get; } = "";
+        public string? m_memberName { set; get; } = "";
         [field: HavokValueMember]
-        public string m_externalId { set; get; } = "";
+        public string? m_externalId { set; get; } = "";
 
         public virtual uint Signature { set; get; } = 0x3144d17c;
 

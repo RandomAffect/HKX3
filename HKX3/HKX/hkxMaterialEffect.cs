@@ -13,7 +13,7 @@ namespace HKX3
     public partial class hkxMaterialEffect : hkReferencedObject, IEquatable<hkxMaterialEffect?>
     {
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HavokValueMember]
         public byte m_type { set; get; }
         [field: HavokValueMember]

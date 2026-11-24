@@ -10,9 +10,9 @@ namespace HKX3
     public partial class hkxEnvironmentVariable : IHavokObject, IEquatable<hkxEnvironmentVariable?>
     {
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HavokValueMember]
-        public string m_value { set; get; } = "";
+        public string? m_value { set; get; } = "";
 
         public virtual uint Signature { set; get; } = 0xa6815115;
 

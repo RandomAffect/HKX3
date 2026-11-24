@@ -10,7 +10,7 @@ namespace HKX3
     public partial class hkaBone : IHavokObject, IEquatable<hkaBone?>
     {
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HavokValueMember]
         public bool m_lockTranslation { set; get; }
 

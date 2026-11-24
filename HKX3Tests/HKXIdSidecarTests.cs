@@ -112,7 +112,7 @@ namespace HKX3.Tests
 
                 File.WriteAllBytes(hkxPath, PackFileFixture.WriteHKX(CreateRoot("identical"), header));
 
-                Assert.ThrowsException<InvalidDataException>(() => Util.UpdateHKXIdSidecar(hkxPath, sidecarPath));
+                Assert.ThrowsExactly<InvalidDataException>(() => Util.UpdateHKXIdSidecar(hkxPath, sidecarPath));
                 CollectionAssert.AreEqual(savedSidecar, File.ReadAllBytes(sidecarPath));
             }
             finally
@@ -170,7 +170,7 @@ namespace HKX3.Tests
                 string duplicatedSidecar = sidecar.ToJsonString();
                 File.WriteAllText(sidecarPath, duplicatedSidecar);
 
-                Assert.ThrowsException<InvalidDataException>(() => Util.UpdateHKXIdSidecar(hkxPath));
+                Assert.ThrowsExactly<InvalidDataException>(() => Util.UpdateHKXIdSidecar(hkxPath));
                 Assert.AreEqual(duplicatedSidecar, File.ReadAllText(sidecarPath));
             }
             finally
@@ -220,8 +220,8 @@ namespace HKX3.Tests
             var reloadedRoot = (hkSimpleLocalFrame)reloaded.Root;
             Assert.AreNotSame(reloadedRoot.m_children[0], reloadedRoot.m_children[1]);
             Assert.AreSame(reloadedRoot.m_children[0], reloadedRoot.m_children[2]);
-            Assert.AreSame(reloadedRoot, ((hkSimpleLocalFrame)reloadedRoot.m_children[0]).m_parentFrame);
-            Assert.AreSame(reloadedRoot, ((hkSimpleLocalFrame)reloadedRoot.m_children[1]).m_parentFrame);
+            Assert.AreSame(reloadedRoot, (reloadedRoot.m_children[0] as hkSimpleLocalFrame)?.m_parentFrame);
+            Assert.AreSame(reloadedRoot, (reloadedRoot.m_children[1] as hkSimpleLocalFrame)?.m_parentFrame);
 
             var document = WriteXML(reloaded);
             var definitions = Definitions(document);

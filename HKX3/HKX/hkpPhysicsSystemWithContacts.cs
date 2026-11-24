@@ -12,7 +12,7 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkpSerializedAgentNnEntry> m_contacts { set; get; } = Array.Empty<hkpSerializedAgentNnEntry>();
+        public IList<hkpSerializedAgentNnEntry?> m_contacts { set; get; } = Array.Empty<hkpSerializedAgentNnEntry?>();
 
         public override uint Signature { set; get; } = 0xd0fd4bbe;
 

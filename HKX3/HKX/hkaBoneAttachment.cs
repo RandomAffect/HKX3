@@ -14,14 +14,14 @@ namespace HKX3
     public partial class hkaBoneAttachment : hkReferencedObject, IEquatable<hkaBoneAttachment?>
     {
         [field: HavokValueMember]
-        public string m_originalSkeletonName { set; get; } = "";
+        public string? m_originalSkeletonName { set; get; } = "";
         [field: HavokValueMember]
         public Matrix4x4 m_boneFromAttachment { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkReferencedObject? m_attachment { set; get; }
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HavokValueMember]
         public short m_boneIndex { set; get; }
 

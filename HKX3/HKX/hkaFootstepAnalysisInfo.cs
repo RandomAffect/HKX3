@@ -24,15 +24,15 @@ namespace HKX3
     public partial class hkaFootstepAnalysisInfo : hkReferencedObject, IEquatable<hkaFootstepAnalysisInfo?>
     {
         [field: HavokValueMember]
-        public string m_name { set; get; } = "";
+        public string? m_name { set; get; } = "";
         [field: HavokValueMember]
-        public string m_nameStrike { set; get; } = "";
+        public string? m_nameStrike { set; get; } = "";
         [field: HavokValueMember]
-        public string m_nameLift { set; get; } = "";
+        public string? m_nameLift { set; get; } = "";
         [field: HavokValueMember]
-        public string m_nameLock { set; get; } = "";
+        public string? m_nameLock { set; get; } = "";
         [field: HavokValueMember]
-        public string m_nameUnlock { set; get; } = "";
+        public string? m_nameUnlock { set; get; } = "";
         [field: HavokValueMember]
         public IList<float> m_minPos { set; get; } = Array.Empty<float>();
         [field: HavokValueMember]
@@ -74,14 +74,15 @@ namespace HKX3
             br.Position += 4;
         }
 
+        /// \details Terminated inline text uses an empty byte string for missing XML values.
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            bw.WriteASCII(m_name, true);
-            bw.WriteASCII(m_nameStrike, true);
-            bw.WriteASCII(m_nameLift, true);
-            bw.WriteASCII(m_nameLock, true);
-            bw.WriteASCII(m_nameUnlock, true);
+            bw.WriteASCII(m_name ?? string.Empty, true);
+            bw.WriteASCII(m_nameStrike ?? string.Empty, true);
+            bw.WriteASCII(m_nameLift ?? string.Empty, true);
+            bw.WriteASCII(m_nameLock ?? string.Empty, true);
+            bw.WriteASCII(m_nameUnlock ?? string.Empty, true);
             s.WriteSingleArray(bw, m_minPos);
             s.WriteSingleArray(bw, m_maxPos);
             s.WriteSingleArray(bw, m_minVel);

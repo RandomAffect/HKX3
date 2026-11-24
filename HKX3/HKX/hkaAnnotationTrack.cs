@@ -12,7 +12,7 @@ namespace HKX3
     public partial class hkaAnnotationTrack : IHavokObject, IEquatable<hkaAnnotationTrack?>
     {
         [field: HavokValueMember]
-        public string m_trackName { set; get; } = "";
+        public string? m_trackName { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
         public IList<hkaAnnotationTrackAnnotation> m_annotations { set; get; } = Array.Empty<hkaAnnotationTrackAnnotation>();
@@ -28,7 +28,7 @@ namespace HKX3
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteStringPointer(bw, m_trackName);
-            s.WriteClassArray(bw, m_annotations);
+            s.WriteClassArray(bw, m_annotations, nameof(m_annotations));
         }
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)

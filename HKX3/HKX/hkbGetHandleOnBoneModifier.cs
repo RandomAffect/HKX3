@@ -15,7 +15,7 @@ namespace HKX3
         [field: HavokValueMember]
         public hkbHandle? m_handleOut { set; get; }
         [field: HavokValueMember]
-        public string m_localFrameName { set; get; } = "";
+        public string? m_localFrameName { set; get; } = "";
         [field: HavokValueMember]
         public short m_ragdollBoneIndex { set; get; }
         [field: HavokValueMember]

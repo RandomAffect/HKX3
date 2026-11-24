@@ -24,9 +24,9 @@ namespace HKX3
     public partial class hkxScene : hkReferencedObject, IEquatable<hkxScene?>
     {
         [field: HavokValueMember]
-        public string m_modeller { set; get; } = "";
+        public string? m_modeller { set; get; } = "";
         [field: HavokValueMember]
-        public string m_asset { set; get; } = "";
+        public string? m_asset { set; get; } = "";
         [field: HavokValueMember]
         public float m_sceneLength { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
@@ -34,28 +34,28 @@ namespace HKX3
         public hkxNode? m_rootNode { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkxNodeSelectionSet> m_selectionSets { set; get; } = Array.Empty<hkxNodeSelectionSet>();
+        public IList<hkxNodeSelectionSet?> m_selectionSets { set; get; } = Array.Empty<hkxNodeSelectionSet?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkxCamera> m_cameras { set; get; } = Array.Empty<hkxCamera>();
+        public IList<hkxCamera?> m_cameras { set; get; } = Array.Empty<hkxCamera?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkxLight> m_lights { set; get; } = Array.Empty<hkxLight>();
+        public IList<hkxLight?> m_lights { set; get; } = Array.Empty<hkxLight?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkxMesh> m_meshes { set; get; } = Array.Empty<hkxMesh>();
+        public IList<hkxMesh?> m_meshes { set; get; } = Array.Empty<hkxMesh?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkxMaterial> m_materials { set; get; } = Array.Empty<hkxMaterial>();
+        public IList<hkxMaterial?> m_materials { set; get; } = Array.Empty<hkxMaterial?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkxTextureInplace> m_inplaceTextures { set; get; } = Array.Empty<hkxTextureInplace>();
+        public IList<hkxTextureInplace?> m_inplaceTextures { set; get; } = Array.Empty<hkxTextureInplace?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkxTextureFile> m_externalTextures { set; get; } = Array.Empty<hkxTextureFile>();
+        public IList<hkxTextureFile?> m_externalTextures { set; get; } = Array.Empty<hkxTextureFile?>();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
-        public IList<hkxSkinBinding> m_skinBindings { set; get; } = Array.Empty<hkxSkinBinding>();
+        public IList<hkxSkinBinding?> m_skinBindings { set; get; } = Array.Empty<hkxSkinBinding?>();
         [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public Matrix4x4 m_appliedTransform { set; get; }
 

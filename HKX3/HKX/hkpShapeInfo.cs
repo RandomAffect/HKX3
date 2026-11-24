@@ -24,7 +24,7 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_hkdShapesCollected { set; get; }
         [field: HavokValueMember]
-        public IList<string> m_childShapeNames { set; get; } = Array.Empty<string>();
+        public IList<string?> m_childShapeNames { set; get; } = Array.Empty<string?>();
         [field: HavokValueMember]
         public IList<Matrix4x4> m_childTransforms { set; get; } = Array.Empty<Matrix4x4>();
         [field: HavokValueMember]

@@ -18,7 +18,7 @@ This fork modified classes for Skyrim SE hkx file.
 
 ### Command-line usage
 
-Use the .NET 8 SDK from the solution directory. Build `HKX3.sln` to produce `hkx-to-xml`, `xml-to-hkx`, `check-hkx`, and `sanitize-hkx` in the respective project output directories. Run each project with one input path.
+Use .NET SDK 10.0.113 or a newer .NET 10 SDK from the solution directory. Build `HKX3.sln` to produce `hkx-to-xml`, `xml-to-hkx`, `check-hkx`, and `sanitize-hkx` in the respective project output directories. Run each project with one input path.
 
 ```sh
 dotnet run --project hkx-to-xml -- "path/to/skeleton.hkx"
@@ -75,7 +75,7 @@ The sidecar records every standalone binary definition, including disconnected o
 ### Technical details
 
 - `./HKX3/HKX/` contains the Havok model classes for Skyrim SE.
-- [`hkxBinaryMember`](HKX3/HKX/hkxBinaryMember.cs) records whether an object-valued field or array element is a pointer, an inline value, or ignored by the binary writer. `PackFile.SortedObjects` reads these roles to determine which objects have standalone binary definitions.
+- [`hkxBinaryMember`](HKX3/HKX/hkxBinaryMember.cs) records whether an object-valued field or array element is a pointer, an inline value, or ignored by the binary writer. `PackFile.SortedObjects` reads these roles to determine which objects have standalone binary definitions. Object pointers can be null, including in arrays. Inline arrays require an object in each slot, and the writers report the field and index for null entries.
 - Model equality and `GetHashCode` use the stored values, concrete types, signatures, and collection order. Pointer targets preserve sharing and cycles. Inline occurrences compare by value. Null and empty strings compare differently. Floating-point comparison uses .NET value semantics, which treat signed zeros alike and NaNs with different payload bits alike. Havok `hkHalf` values are decoded as the upper 16 bits of a single-precision float before comparison. Keep model graphs unchanged while using them as keys, and use the resulting hash codes only within the current process.
 - HKX3 XML emits named standalone definitions in `PackFile.SortedObjects` order. Definitions, pointer fields, and `toplevelobject` use the same persistent URIs. Inline objects remain embedded in their owning definitions.
 - For fields HKX3 treats as serialization-ignored, it emits a `SERIALIZE_IGNORED` comment and requires the matching comment if an XML value is supplied.
@@ -91,6 +91,14 @@ The sidecar records every standalone binary definition, including disconnected o
 Use a sanitized HKX as the baseline when checking a byte-for-byte round trip. Sanitize a copy before converting it, then compare the regenerated HKX with that sanitized copy. Sanitization accounts for the transform defaults and global fixup ordering described above. Any remaining differences still fail the byte comparison.
 
 `CompareTests` sanitizes each fixture into a temporary HKX before conversion. It compares regenerated HKX files with those sanitized inputs and initial XML files with final XML files byte for byte in the test process. The tests also check decoded hierarchies and report all failed fixtures for each path before failing.
+
+#### Test runner dependencies
+
+Run `dotnet test HKX3.sln` with the .NET 10 SDK and its default VSTest runner. The test-runner dependency versions below were verified with SDK 10.0.113 targeting `net10.0`. NuGet package manifests declare MIT for each listed version. The standard MIT terms are GPLv3-compatible. [VSTest runner selection](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test#choose-a-test-runner) · [MIT license compatibility](https://www.gnu.org/licenses/license-list.html#Expat)
+
+- `Microsoft.NET.Test.Sdk`, `Microsoft.TestPlatform.TestHost`, `Microsoft.TestPlatform.ObjectModel`, and `Microsoft.CodeCoverage` 18.12.0 supply test build targets, the execution host, test platform contracts, and coverage integration. [VSTest source](https://github.com/microsoft/vstest/tree/v18.12.0) · [CodeCoverage package](https://www.nuget.org/packages/Microsoft.CodeCoverage/18.12.0)
+- `MSTest.TestAdapter`, `MSTest.TestFramework`, and `MSTest.Analyzers` 4.5.3 supply test discovery, attributes, assertions, and compile-time checks. [TestFX source and license](https://github.com/microsoft/testfx/tree/v4.5.3)
+- `Microsoft.Testing.Platform`, `Microsoft.Testing.Platform.MSBuild`, `Microsoft.Testing.Extensions.Telemetry`, and `Microsoft.Testing.Extensions.TrxReport.Abstractions` 2.5.3 supply the adapter's platform support, build integration, telemetry, and report contracts. The extensions resolve `Microsoft.ApplicationInsights` 2.23.0 for telemetry. [Platform package](https://www.nuget.org/packages/Microsoft.Testing.Platform/2.5.3) · [Telemetry dependencies](https://www.nuget.org/packages/Microsoft.Testing.Extensions.Telemetry/2.5.3#dependencies-body-tab) · [Application Insights package](https://www.nuget.org/packages/Microsoft.ApplicationInsights/2.23.0)
 
 ### TODO
 
