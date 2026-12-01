@@ -94,10 +94,12 @@ dotnet run --project sanitize-hkx -- --auto-correct "skeleton-copy.hkx"
 
 `sanitize-hkx` repairs the supplied file in place, so point it at a copy when you want to retain the original. It normalizes the stored `hkTransform` W components to `(0, 0, 0, 1)`, sorts global fixups by source offset, normalizes nonzero boolean bytes to `1`, and repairs a redundant root-class reference when the root virtual fixup is intact. Use `-a` or `--auto-correct` to also replace other NaNs with zero, infinities with the largest finite value of the same sign and storage type, and unrepresentable payload string bytes with `?`. The tool validates the repaired bytes before replacing the input. It preserves the original on an unrepairable finding, such as an invalid rotation or an unsupported layout. Any change to the HKX bytes makes an existing sidecar stale.
 
+Recursive object traversal is limited to 10,000 levels, with the root at level 1. HKX3 can stop sooner if the current thread has insufficient stack space. The library raises `HKXObjectDepthException` with the attempted depth and object location. The command-line tools report that error on standard error and return `1`.
+
 | Exit status | Converters, `hkx-id-sidecar`, and `sanitize-hkx` | `check-hkx` |
 | --- | --- | --- |
 | `0` | Success or help | Clean scan or help |
-| `1` | Processing or file error | Findings, including an incomplete structural scan, or unsupported format |
+| `1` | Processing or file error | Findings, unsupported format, or object depth error |
 | `2` | Invalid arguments | Invalid arguments |
 | `3` | | File access error |
 
@@ -136,13 +138,15 @@ Run the self-contained tests without Skyrim fixtures using the default VSTest ru
 dotnet test HKX3.sln --filter 'TestCategory!=Corpus'
 ```
 
-Set `HKX3_TEST_CORPUS` to a local fixture directory containing Skyrim SE packfiles. The `Corpus` category runs the four corpus round trips. Omit the filter with the variable set to run the full suite. With the variable unset, an unfiltered run marks the corpus tests as skipped.
+Set `HKX3_TEST_CORPUS` to a local fixture directory containing Skyrim SE packfiles. The `Corpus` category runs the four corpus round trips and measures graph depth during binary reads. Omit the filter with the variable set to run the full suite. With the variable unset, an unfiltered run marks the corpus tests as skipped.
 
 ```sh
 HKX3_TEST_CORPUS=/absolute/path/to/data dotnet test HKX3.sln --filter 'TestCategory=Corpus'
 ```
 
-The corpus tests scan the configured directory and its subdirectories for `.hkx` case-insensitively, skipping symlinks and other reparse points beneath the root. They read fixture HKX streams directly and write round-trip outputs separately. The HKX → XML → HKX test generates an input sidecar in the scratch directory and compares it byte-for-byte with the rebuilt sidecar. The XML → HKX → XML test uses the sidecar written with the intermediate HKX. Known legacy binary tagfiles are excluded from the round trips. A self-contained header test verifies their rejection and checks the diagnostic. Byte mismatch diagnostics report the first differing offset or a length mismatch.
+The corpus tests scan the configured directory and its subdirectories for `.hkx` case-insensitively, skipping symlinks and other reparse points beneath the root. They read fixture HKX streams directly and write round-trip outputs separately. The HKX → XML → HKX test generates an input sidecar in the scratch directory and compares it byte-for-byte with the rebuilt sidecar. The XML → HKX → XML test uses the sidecar written with the intermediate HKX. Known legacy binary tagfiles are excluded from the corpus tests. A self-contained header test verifies their rejection and checks the diagnostic. Byte mismatch diagnostics report the first differing offset or a length mismatch. `ReportLargestBinaryReadDepth` prints the deepest chain of first visits during ordinary binary reads, including the fixture path, object class, and `__data__` offset.
+
+With VSTest, add `--logger 'console;verbosity=detailed'` to display the depth report from a passing corpus run.
 
 ### Test runner dependencies
 

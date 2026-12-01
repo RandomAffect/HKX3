@@ -13,6 +13,35 @@ namespace HKX3.Tests
 
         [TestMethod]
         [TestCategory("Corpus")]
+        public void ReportLargestBinaryReadDepth()
+        {
+            var paths = GetFixturePaths(out var dataDirectory);
+            var deepest = (Path: string.Empty, Level: 0, ClassName: string.Empty, Offset: 0u);
+            foreach (var path in paths)
+            {
+                var reader = new PackFileDeserializer();
+                try
+                {
+                    using var stream = File.OpenRead(path);
+                    reader.Deserialize(new BinaryReaderEx(stream));
+                }
+                catch (Exception error)
+                {
+                    throw new InvalidDataException(
+                        $"Could not measure binary read depth in '{Path.GetRelativePath(dataDirectory, path)}'. {error.Message}", error);
+                }
+
+                var reached = reader.DeepestObject ?? throw new AssertFailedException($"No object was read from '{path}'.");
+                if (reached.Level > deepest.Level)
+                    deepest = (path, reached.Level, reached.ClassName, reached.Offset);
+            }
+
+            Console.WriteLine($"Largest binary read first-visit depth was {deepest.Level} across {paths.Length} HKX packfiles. " +
+                $"Object '{deepest.ClassName}' at __data__+0x{deepest.Offset:X} in '{Path.GetRelativePath(dataDirectory, deepest.Path)}'.");
+        }
+
+        [TestMethod]
+        [TestCategory("Corpus")]
         public void XMLToXMLDeepCompare()
         {
             CheckFixtures("XML to XML", (path, directory, failures) =>
@@ -118,8 +147,7 @@ namespace HKX3.Tests
         /// \brief Reports all failed fixtures before failing the test.
         private static void CheckFixtures(string route, Action<string, string, List<string>> check)
         {
-            var paths = GetFixturePaths().Where(path => !HasLegacyBinaryTagfileSignature(path)).ToArray();
-            Assert.IsTrue(paths.Length > 0, "No HKX packfile fixtures found.");
+            var paths = GetFixturePaths(out _);
             var directory = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, $"compare-{Guid.NewGuid():N}")).FullName;
             int failed = 0;
             try
@@ -171,13 +199,13 @@ namespace HKX3.Tests
                 && signature.SequenceEqual(expected);
         }
 
-        private static string[] GetFixturePaths()
+        private static string[] GetFixturePaths(out string dataDirectory)
         {
             var configuredRoot = Environment.GetEnvironmentVariable(CorpusRootVariable);
             if (string.IsNullOrWhiteSpace(configuredRoot))
                 Assert.Inconclusive($"Set {CorpusRootVariable} to the HKX fixture corpus directory to run corpus tests.");
 
-            var dataDirectory = Path.GetFullPath(configuredRoot);
+            dataDirectory = Path.GetFullPath(configuredRoot);
             Assert.IsTrue(Directory.Exists(dataDirectory),
                 $"The HKX fixture corpus directory configured by {CorpusRootVariable} does not exist: '{dataDirectory}'.");
 
@@ -187,8 +215,8 @@ namespace HKX3.Tests
                 MatchCasing = MatchCasing.CaseInsensitive,
                 IgnoreInaccessible = false,
                 AttributesToSkip = FileAttributes.ReparsePoint,
-            }).OrderBy(path => path, StringComparer.Ordinal).ToArray();
-            Assert.IsTrue(paths.Length > 0, $"No HKX fixtures found under '{dataDirectory}'.");
+            }).Where(path => !HasLegacyBinaryTagfileSignature(path)).OrderBy(path => path, StringComparer.Ordinal).ToArray();
+            Assert.IsTrue(paths.Length > 0, $"No HKX packfile fixtures found under '{dataDirectory}'.");
             return paths;
         }
 

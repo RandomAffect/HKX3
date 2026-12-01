@@ -69,6 +69,7 @@ public class PackFile
 
     /// \brief Returns a read-only snapshot of standalone definitions reachable from the root or an imported disconnected definition.
     /// Definitions from the input retain their relative order. Other definitions follow in depth-first order.
+    /// \throws HKXObjectDepthException If the next object would exceed the allowed depth or stack reserve.
     public IReadOnlyList<IHavokObject> SortedObjects
     {
         get
@@ -90,12 +91,12 @@ public class PackFile
     {
         var order = new List<IHavokObject>();
         var scanned = new HashSet<IHavokObject>(ReferenceEqualityComparer.Instance);
-        Visit(Root, true);
+        Visit(Root, true, 1);
         foreach (var definition in _importedDisconnected)
-            Visit(definition, true);
+            Visit(definition, true, 1);
         return order;
 
-        void Visit(IHavokObject? obj, bool isStandalone)
+        void Visit(IHavokObject? obj, bool isStandalone, int depth)
         {
             if (obj is null) return;
 
@@ -104,6 +105,11 @@ public class PackFile
 
             // A later pointer can promote an instance whose fields were already scanned inline.
             if (!scanned.Add(obj)) return;
+            if (!HKXGraphDepth.CanEnter(depth))
+            {
+                string location = _objectIds.TryGetValue(obj, out var id) ? $"UUID '{id}'" : $"depth-first visit #{scanned.Count}";
+                throw new HKXObjectDepthException(depth, $"'{obj.GetType().Name}' ({location})");
+            }
 
             foreach (var (field, isPointer) in s_binaryMembers.GetOrAdd(obj.GetType(), GetBinaryMembers))
             {
@@ -111,11 +117,11 @@ public class PackFile
                 if (value is IEnumerable<IHavokObject?> children)
                 {
                     foreach (var child in children)
-                        Visit(child, isPointer);
+                        Visit(child, isPointer, depth + 1);
                 }
                 else
                 {
-                    Visit((IHavokObject?)value, isPointer);
+                    Visit((IHavokObject?)value, isPointer, depth + 1);
                 }
             }
         }

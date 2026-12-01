@@ -626,6 +626,34 @@ public class ConversionCommandTests
         CollectionAssert.AreEqual(new[] { path }, Directory.GetFileSystemEntries(directory));
     });
 
+    [TestMethod]
+    [DataRow("hkx-to-xml")]
+    [DataRow("xml-to-hkx")]
+    [DataRow("check-hkx")]
+    [DataRow("sanitize-hkx")]
+    [DataRow("hkx-id-sidecar")]
+    public Task CommandsReportTheObjectThatExceededSafeDepth(string command) => WithScratchDirectory(async directory =>
+    {
+        bool xmlInput = command == "xml-to-hkx";
+        string path = Path.Combine(directory, xmlInput ? "deep.xml" : "deep.hkx");
+        using (var input = File.Create(path))
+        {
+            if (xmlInput)
+                PackFileFixture.WriteParentChainXML(input, 10_001);
+            else
+                PackFileFixture.WriteParentChainHKX(input, 10_001);
+        }
+
+        var result = await Run(command, directory, path);
+
+        Assert.AreEqual(1, result.Code, result.Error);
+        Assert.AreEqual(string.Empty, result.Output);
+        StringAssert.Contains(result.Error, "depth");
+        StringAssert.Contains(result.Error, nameof(hkSimpleLocalFrame));
+        StringAssert.Contains(result.Error, xmlInput ? "urn:uuid:" : "__data__+");
+        CollectionAssert.AreEqual(new[] { path }, Directory.GetFileSystemEntries(directory));
+    });
+
     private static async Task WithScratchDirectory(Func<string, Task> test)
     {
         string directory = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N"))).FullName;

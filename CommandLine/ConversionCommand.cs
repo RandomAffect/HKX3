@@ -107,7 +107,7 @@ internal static class ConversionCommand
             Console.WriteLine($"  Structural problems: {counts[(int)HKXIssueKind.Structure]}");
             return total == 0 ? 0 : 1;
         }
-        catch (HKXUnsupportedFormatException error)
+        catch (Exception error) when (error is HKXUnsupportedFormatException or HKXObjectDepthException)
         {
             Console.Error.WriteLine($"{command}: {input}: {error.Message}");
             return 1;

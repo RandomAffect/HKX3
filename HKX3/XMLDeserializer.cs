@@ -22,7 +22,9 @@ namespace HKX3
         private Dictionary<XElement, bool>? _referenceParameters;
 
         private bool _ignoreNonFatalError;
+        private int _objectDepth;
 
+        /// \throws HKXObjectDepthException If an object reference chain cannot be read safely.
         public IHavokObject Deserialize(Stream stream, HKXHeader header, bool ignoreNonFatalError = false)
         {
             var packfile = LoadPackfile(stream);
@@ -33,11 +35,13 @@ namespace HKX3
 
         /// \brief Retains named definitions in XML document order and applies XML metadata to a copy of the supplied header.
         /// \throws HKXUnsupportedFormatException If the XML declares a packfile layout outside Skyrim SE.
+        /// \throws HKXObjectDepthException If an object reference chain cannot be read safely.
         public PackFile DeserializePackFile(Stream stream, HKXHeader header, bool ignoreNonFatalError = false) =>
             DeserializePackFile(stream, header, inputPath: null, ignoreNonFatalError: ignoreNonFatalError);
 
         /// \brief Imports the packfile and includes the supplied input path in object UUID diagnostics.
         /// \throws FormatException If a tracked definition lacks a valid UUID or the XML contains UUID collisions.
+        /// \throws HKXObjectDepthException If an object reference chain cannot be read safely.
         public PackFile DeserializePackFile(Stream stream, HKXHeader header, string? inputPath, bool ignoreNonFatalError = false)
         {
             var packfile = LoadPackfile(stream);
@@ -277,10 +281,22 @@ namespace HKX3
             if (!_nameXEleMap.TryGetValue(refName, out var definition))
                 throw new FormatException($"Reference symbol '{refName}' not found. Line {((IXmlLineInfo)element).LineNumber}, property {name}.");
 
-            var instance = (T)ConstructVirtualClass<T>(definition);
-            _objectsNameMap.Add(refName, instance);
-            instance.ReadXML(this, definition);
-            return instance;
+            int depth = _objectDepth + 1;
+            if (!HKXGraphDepth.CanEnter(depth))
+                throw new HKXObjectDepthException(depth, $"XML object '{refName}' at {DescribeDefinition(definition)}");
+
+            _objectDepth = depth;
+            try
+            {
+                var instance = (T)ConstructVirtualClass<T>(definition);
+                _objectsNameMap.Add(refName, instance);
+                instance.ReadXML(this, definition);
+                return instance;
+            }
+            finally
+            {
+                _objectDepth--;
+            }
         }
 
         private IHavokObject ConstructVirtualClass<T>(XElement xElement) where T : IHavokObject

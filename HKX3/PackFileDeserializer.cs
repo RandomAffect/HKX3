@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -26,6 +25,12 @@ namespace HKX3
         private HashSet<uint>? _stringFieldOffsets;
         private uint[]? _dataAllocationOffsets;
         private IHavokObject[]? _importedDisconnected;
+        private int _objectDepth;
+
+        /// \brief The deepest standalone object first visited during the most recent binary read, with its section-relative offset.
+        /// \details Reading a root or a disconnected component starts at level 1. Previously visited objects do not deepen the read.
+        public (int Level, string ClassName, uint Offset)? DeepestObject { get; private set; }
+
         /// \brief The active packfile header, available after its sections have been read.
         public HKXHeader? _header;
         internal HKXHeader Header => _header ??
@@ -78,11 +83,12 @@ namespace HKX3
                 throw new InvalidDataException($"Object at {dataSection.SectionTag}+0x{offset:X} has no valid class-name virtual fixup.");
 
             var hkClassName = className.ClassName;
+            int depth = _objectDepth + 1;
+            if (!HKXGraphDepth.CanEnter(depth))
+                throw new HKXObjectDepthException(depth,
+                    $"'{hkClassName}' at {dataSection.SectionTag}+0x{offset:X} (file offset 0x{(long)dataSection.AbsoluteDataStart + offset:X})");
 
             bool validate = br.ValidationIssue is not null;
-            if (validate && !RuntimeHelpers.TryEnsureSufficientExecutionStack())
-                throw new NotSupportedException($"Object nesting is too deep to check at {dataSection.SectionTag}+0x{offset:X}.");
-
             string typeName = $"HKX3.{hkClassName}";
             var hkClass = validate ? typeof(IHavokObject).Assembly.GetType(typeName) : System.Type.GetType(typeName);
             if (validate && (hkClass is null || hkClass.IsAbstract || !typeof(IHavokObject).IsAssignableFrom(hkClass)
@@ -105,6 +111,10 @@ namespace HKX3
                 _validationObject = (hkClassName, offset);
             try
             {
+                _objectDepth = depth;
+                if (depth > (DeepestObject?.Level ?? 0))
+                    DeepestObject = (depth, hkClassName, offset);
+
                 if (fingerprint is not null)
                 {
                     AppendFingerprintPart(FingerprintPart.ClassName, Encoding.ASCII.GetBytes(hkClassName));
@@ -134,6 +144,7 @@ namespace HKX3
             }
             finally
             {
+                _objectDepth = depth - 1;
                 if (validate)
                     _validationObject = previousValidationObject;
                 _objectFingerprint = previousFingerprint;
@@ -147,6 +158,8 @@ namespace HKX3
         /// \throws HKXUnsupportedFormatException If the input uses a different binary format or packfile layout.
         public void DeserializePartially(BinaryReaderEx br)
         {
+            _objectDepth = 0;
+            DeepestObject = null;
             RequirePackfileSignature(br);
             bool validate = br.ValidationIssue is not null;
 
@@ -289,6 +302,8 @@ namespace HKX3
             br.PreservePadding(end);
         }
 
+        /// \brief Reads the packfile and its standalone object definitions.
+        /// \throws HKXObjectDepthException If the graph is too deep to read safely.
         public PackFile Deserialize(BinaryReaderEx br, bool ignoreNonFatalError = false)
         {
             return Deserialize(br, ignoreNonFatalError, captureObjectFingerprints: false);

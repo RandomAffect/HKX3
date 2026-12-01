@@ -11,6 +11,7 @@ namespace HKX3
     {
         /// \brief Reads a Skyrim SE binary HKX packfile and leaves the stream open.
         /// \throws HKXUnsupportedFormatException If the binary format or packfile layout is unsupported.
+        /// \throws HKXObjectDepthException If the next object would exceed the allowed depth or stack reserve.
         public static PackFile ReadHKX(Stream stream)
         {
             var des = new PackFileDeserializer();
@@ -46,6 +47,7 @@ namespace HKX3
         /// \returns True if the check finished scanning the supported data, including when it found problems.
         /// Returns false with a structural finding if the reader cannot continue.
         /// \throws HKXUnsupportedFormatException If the binary format or packfile layout is unsupported.
+        /// \throws HKXObjectDepthException If the next object would exceed the allowed depth or stack reserve.
         public static bool CheckHKX(Stream input, Action<HKXIssueKind, string> report)
         {
             ArgumentNullException.ThrowIfNull(input);
@@ -58,7 +60,7 @@ namespace HKX3
                 PackFileDeserializer.ValidatePackFile(input, report);
                 return true;
             }
-            catch (Exception error) when (error is not HKXUnsupportedFormatException
+            catch (Exception error) when (error is not (HKXUnsupportedFormatException or HKXObjectDepthException)
                 && error is (InvalidDataException or EndOfStreamException or NotSupportedException or NotImplementedException))
             {
                 report(HKXIssueKind.Structure, error.Message);
@@ -227,20 +229,24 @@ namespace HKX3
             return counts.Values.All(count => count == 0);
         }
         
+        /// \brief Visits each object instance once in depth-first order.
+        /// \throws HKXObjectDepthException If the next object would exceed the allowed depth or stack reserve.
         public static void TraverseDepthFirst(IHavokObject? root, Action<IHavokObject> action)
         {
             ArgumentNullException.ThrowIfNull(action);
 
             var visited = new HashSet<IHavokObject>(ReferenceEqualityComparer.Instance);
 
-            Visit(root);
+            Visit(root, 1);
 
             return;
 
-            void Visit(IHavokObject? obj)
+            void Visit(IHavokObject? obj, int depth)
             {
                 if (obj is null || !visited.Add(obj))
                     return;
+                if (!HKXGraphDepth.CanEnter(depth))
+                    throw new HKXObjectDepthException(depth, $"'{obj.GetType().Name}' (depth-first visit #{visited.Count})");
 
                 action(obj);
 
@@ -256,13 +262,13 @@ namespace HKX3
                     {
                         if (typeof(IHavokObject).IsAssignableFrom(field.FieldType))
                         {
-                            Visit((IHavokObject?)field.GetValue(obj));
+                            Visit((IHavokObject?)field.GetValue(obj), depth + 1);
                         }
                         else if (typeof(IEnumerable<IHavokObject>).IsAssignableFrom(field.FieldType)
                                  && field.GetValue(obj) is IEnumerable<IHavokObject?> children)
                         {
                             foreach (var child in children)
-                                Visit(child);
+                                Visit(child, depth + 1);
                         }
                     }
                 }
