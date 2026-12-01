@@ -12,6 +12,8 @@ namespace HKX3
 {
     public class XMLSerializer
     {
+        internal const string PackfileElement = "hkx3packfile";
+
         private readonly Dictionary<IHavokObject, string> _objectIds = new(ReferenceEqualityComparer.Instance);
 
         private static string FormatSignature(uint signature)
@@ -40,7 +42,7 @@ namespace HKX3
 
             var document = new XDocument(
                 new XDeclaration("1.0", "ascii", null),
-                new XElement("hkpackfile",
+                new XElement(PackfileElement,
                     new XAttribute("classversion", packFile.Header.FileVersion),
                     new XAttribute("contentsversion", packFile.Header.ContentsVersionString),
                     new XAttribute("usertag", packFile.Header.UserTag),
@@ -417,7 +419,7 @@ namespace HKX3
             if (bytes.Length == 0)
                 return parameter;
 
-            // Named definitions are attached to hkpackfile/hksection after writing their fields.
+            // Named definitions are attached to the packfile section after writing their fields.
             string fieldIndent = new(' ', 2 * (3 + xe.Ancestors().Count()));
             var rows = bytes.Chunk(32).Select(row => fieldIndent + "  " + string.Join(" ",
                 row.Select(value => value.ToString("X2", CultureInfo.InvariantCulture))));

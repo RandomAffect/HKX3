@@ -31,6 +31,7 @@ namespace HKX3.Tests
             Util.WriteXML(packFile, xml);
             xml.Position = 0;
             var document = XDocument.Load(xml);
+            Assert.AreEqual(XName.Get("hkx3packfile"), document.Root?.Name);
             Assert.AreEqual((int?)header.FileVersion, (int?)document.Root!.Attribute("classversion"));
             Assert.AreEqual(header.ContentsVersionString, (string?)document.Root.Attribute("contentsversion"));
 
@@ -106,15 +107,12 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
-        [DataRow(true)]
-        [DataRow(false)]
-        public void HKXThroughXMLPreservesFloatingPointBitsAcrossCultures(bool bigEndian)
+        public void HKXThroughXMLPreservesFloatingPointBitsAcrossCultures()
         {
             static hkaInterleavedUncompressedAnimation GetAnimation(IHavokObject root) =>
                 (hkaInterleavedUncompressedAnimation)((hkRootLevelContainer)root).m_namedVariants[2]!.m_variant!;
 
             var header = HKXHeader.SkyrimSE();
-            header.Endian = bigEndian ? (byte)0 : (byte)1;
             var root = CreateRoot();
             var animation = GetAnimation(root);
             const int negativeQuietNaNBits = unchecked((int)0xFFC54321);
@@ -173,6 +171,36 @@ namespace HKX3.Tests
             CollectionAssert.AreEqual(new[] { expectedBits[0], expectedBits[1], negativeQuietNaNBits, expectedBits[4], expectedBits[9] },
                 new[] { actualTransform.M11, actualTransform.M12, actualTransform.M13, actualTransform.M14, actualTransform.M34 }
                     .Select(BitConverter.SingleToInt32Bits).ToArray());
+        }
+
+        [TestMethod]
+        public void BigEndianPrimitiveCodecPreservesBits()
+        {
+            const uint offset = 0x0123_4567;
+            const ulong pointer = 0x89AB_CDEF_0123_4567;
+            const int singleBits = unchecked((int)0xFFC5_4321);
+            const ushort halfBits = 0x8000;
+            byte[] expected =
+            [
+                0x01, 0x23, 0x45, 0x67,
+                0x89, 0xAB, 0xCD, 0xEF, 0x01, 0x23, 0x45, 0x67,
+                0xFF, 0xC5, 0x43, 0x21,
+                0x80, 0x00
+            ];
+            using var stream = new MemoryStream();
+            var writer = new BinaryWriterEx(bigEndian: true, uSizeLong: true, stream: stream);
+            writer.WriteUInt32(offset);
+            writer.WriteUSize(pointer);
+            writer.WriteSingle(BitConverter.Int32BitsToSingle(singleBits));
+            writer.WriteHalf(BitConverter.UInt16BitsToHalf(halfBits));
+
+            CollectionAssert.AreEqual(expected, stream.ToArray());
+
+            var reader = new BinaryReaderEx(bigEndian: true, uSizeLong: true, input: expected);
+            Assert.AreEqual(offset, reader.ReadUInt32());
+            Assert.AreEqual(pointer, reader.ReadUSize());
+            Assert.AreEqual(singleBits, BitConverter.SingleToInt32Bits(reader.ReadSingle()));
+            Assert.AreEqual(halfBits, BitConverter.HalfToUInt16Bits(reader.ReadHalf()));
         }
 
         [TestMethod]
@@ -339,7 +367,7 @@ namespace HKX3.Tests
         {
             const string uri = "urn:uuid:179ca8bd-a09f-41a3-92c9-fde69e7ddf31";
             string input = $$"""
-                <hkpackfile toplevelobject="#0042">
+                <hkx3packfile toplevelobject="#0042">
                   <hksection name="__data__">
                     <hkobject name="{{uri}}" class="hkSimpleLocalFrame">
                       <hkparam name="name">existing</hkparam>
@@ -358,13 +386,13 @@ namespace HKX3.Tests
                       <hkparam name="parentFrame">7</hkparam>
                     </hkobject>
                   </hksection>
-                </hkpackfile>
+                </hkx3packfile>
                 """;
             var header = HKXHeader.SkyrimSE();
-            using var legacyXML = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(input));
+            using var sourceXML = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(input));
             using var normalizedXML = new MemoryStream();
 
-            Util.NormalizeXMLObjectIds(legacyXML, normalizedXML);
+            Util.NormalizeXMLObjectIds(sourceXML, normalizedXML);
 
             normalizedXML.Position = 0;
             var documentRoot = XDocument.Load(normalizedXML).Root!;
@@ -465,14 +493,14 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
-        public void ReadXMLSupportsLegacyRootWithoutToplevelObject()
+        public void ReadXMLUsesRootLevelContainerWhenToplevelObjectIsOmitted()
         {
             const string xmlText = """
-                <hkpackfile>
+                <hkx3packfile>
                   <hksection name="__data__">
                     <hkobject name="#0050" class="hkRootLevelContainer" signature="0x2772c11e" />
                   </hksection>
-                </hkpackfile>
+                </hkx3packfile>
                 """;
             using var xml = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xmlText));
 
@@ -487,16 +515,18 @@ namespace HKX3.Tests
             var child = new hkSimpleLocalFrame { m_name = "  \t\r\n  ", Signature = 456 };
             var root = new hkSimpleLocalFrame { m_name = "  root  ", Signature = 123, m_children = new[] { child } };
             var header = HKXHeader.SkyrimSE();
-            header.FileVersion = 11;
-            header.ContentsVersionString = "hk_2014.1.0-r1";
+            header.UserTag = 29;
+            header.Flags = 0x200;
+            header.MaxPredicate = 7;
             var input = new PackFile(header, root, new Dictionary<uint, IHavokObject> { [0] = child, [16] = root });
             using var xml = new MemoryStream();
             Util.WriteXML(input, xml);
 
             xml.Position = 0;
             var template = HKXHeader.SkyrimSE();
-            int originalVersion = template.FileVersion;
-            string originalContentsVersion = template.ContentsVersionString;
+            int originalUserTag = template.UserTag;
+            int originalFlags = template.Flags;
+            short originalMaxPredicate = template.MaxPredicate;
             var actual = Util.ReadXML(xml, template);
             var rootDefinition = (hkSimpleLocalFrame)actual.Root;
             var childDefinition = rootDefinition.m_children.Single() as hkSimpleLocalFrame;
@@ -505,8 +535,12 @@ namespace HKX3.Tests
             Assert.AreEqual(header.FileVersion, actual.Header.FileVersion);
             Assert.AreEqual(header.ContentsVersionString, actual.Header.ContentsVersionString);
             Assert.AreEqual(template.Endian, actual.Header.Endian);
-            Assert.AreEqual(originalVersion, template.FileVersion);
-            Assert.AreEqual(originalContentsVersion, template.ContentsVersionString);
+            Assert.AreEqual(header.UserTag, actual.Header.UserTag);
+            Assert.AreEqual(header.Flags, actual.Header.Flags);
+            Assert.AreEqual(header.MaxPredicate, actual.Header.MaxPredicate);
+            Assert.AreEqual(originalUserTag, template.UserTag);
+            Assert.AreEqual(originalFlags, template.Flags);
+            Assert.AreEqual(originalMaxPredicate, template.MaxPredicate);
             Assert.AreEqual(root.Signature, rootDefinition.Signature);
             Assert.AreEqual(child.Signature, childDefinition.Signature);
             Assert.AreEqual(root.m_name, rootDefinition.m_name);
@@ -536,7 +570,7 @@ namespace HKX3.Tests
                     new XAttribute("numelements", 3), $"{lateId} {earlyId} {lateId}")),
                 ["late"] = Frame(lateId, "late", new XElement("hkparam", new XAttribute("name", "parentFrame"), earlyId))
             };
-            var document = new XDocument(new XElement("hkpackfile", new XAttribute("toplevelobject", rootId),
+            var document = new XDocument(new XElement("hkx3packfile", new XAttribute("toplevelobject", rootId),
                 new XElement("hksection", new XAttribute("name", "__data__"), definitions[first], definitions[second], definitions[third])));
             using var xml = new MemoryStream();
             document.Save(xml);
@@ -565,7 +599,7 @@ namespace HKX3.Tests
         public void WriteHKXPreservesXMLDefinitionOrderWithRootInTheMiddle(bool includeSidecar)
         {
             const string input = """
-                <hkpackfile toplevelobject="urn:hkx:root">
+                <hkx3packfile toplevelobject="urn:hkx:root">
                   <hksection name="__data__">
                     <hkobject name="urn:hkx:first" class="hkSimpleLocalFrame">
                       <hkparam name="name">first</hkparam>
@@ -590,7 +624,7 @@ namespace HKX3.Tests
                       <hkparam name="parentFrame">urn:hkx:first</hkparam>
                     </hkobject>
                   </hksection>
-                </hkpackfile>
+                </hkx3packfile>
                 """;
             using var xml = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(input));
             var packFile = Util.ReadXML(xml, HKXHeader.SkyrimSE());
@@ -604,7 +638,7 @@ namespace HKX3.Tests
             else
                 Util.WriteHKX(packFile, hkx);
 
-            var definitions = ReadHKXDefinitionsByOffset(hkx);
+            var definitions = BinaryWriterOracle.ReadDefinitionsByOffset(hkx);
             CollectionAssert.AreEqual(new[] { nameof(hkSimpleLocalFrame), nameof(hkRootLevelContainer), nameof(hkSimpleLocalFrame) },
                 definitions.Select(definition => definition.ClassName).ToArray());
             var headerReader = new BinaryReaderEx(hkx) { Position = 0x18 };
@@ -700,9 +734,7 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
-        [DataRow(false)]
-        [DataRow(true)]
-        public void HKXThroughXMLPreservesTransformWComponents(bool bigEndian)
+        public void HKXThroughXMLPreservesTransformWComponents()
         {
             var scalarBits = new[] { 0x40E8_0000, int.MinValue, 0x7F81_2345, 0 };
             var childBits = new[] { 0x3F00_0000, 0, unchecked((int)0xC020_0000), 0x3E80_0000 };
@@ -713,7 +745,6 @@ namespace HKX3.Tests
                 m_childTransforms = new[] { Matrix4x4.Identity, TransformFromWBits(childBits) }
             };
             var header = HKXHeader.SkyrimSE();
-            header.Endian = bigEndian ? (byte)0 : (byte)1;
             byte[] hkx = PackFileFixture.WriteHKX(shape, header);
             var original = Util.ReadHKX(hkx);
             AssertStoredWBits((hkpShapeInfo)original.Root);
@@ -781,9 +812,7 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
-        [DataRow(false)]
-        [DataRow(true)]
-        public void SanitizeHKXNormalizesTransformsAndOrdersGlobalFixups(bool bigEndian)
+        public void SanitizeHKXNormalizesTransformsAndOrdersGlobalFixups()
         {
             var shape = new hkpShapeInfo
             {
@@ -800,13 +829,12 @@ namespace HKX3.Tests
             };
             var root = new hkRootLevelContainer { m_namedVariants = new[] { Variant(shape), Variant(attachment), Variant(skeleton) } };
             var header = HKXHeader.SkyrimSE();
-            header.Endian = bigEndian ? (byte)0 : (byte)1;
             byte[] expected = PackFileFixture.WriteHKX(root, header);
             using var fixture = new MemoryStream(expected);
-            var definitions = ReadHKXDefinitionsByOffset(fixture, bigEndian);
+            var definitions = BinaryWriterOracle.ReadDefinitionsByOffset(fixture);
             var shapeDefinition = definitions.Single(entry => entry.ClassName == nameof(hkpShapeInfo));
             var attachmentDefinition = definitions.Single(entry => entry.ClassName == nameof(hkaBoneAttachment));
-            var reader = new BinaryReaderEx(fixture) { BigEndian = bigEndian, Position = 0xB4 };
+            var reader = new BinaryReaderEx(fixture) { Position = 0xB4 };
             uint dataStart = reader.ReadUInt32();
             uint localFixupsStart = dataStart + reader.ReadUInt32();
             uint globalFixupsStart = dataStart + reader.ReadUInt32();
@@ -825,7 +853,7 @@ namespace HKX3.Tests
             uint childArray = childArrayOffset ?? throw new AssertFailedException("Missing child-transform array fixup.");
 
             // Re-root the fixture to make the shape unreachable from the top-level object.
-            var headerWriter = new BinaryWriterEx(fixture) { BigEndian = bigEndian, Position = 0x1C };
+            var headerWriter = new BinaryWriterEx(fixture) { Position = 0x1C };
             headerWriter.WriteUInt32(attachmentDefinition.Offset);
             headerWriter.Position = 0x24;
             headerWriter.WriteUInt32(attachmentDefinition.ClassOffset);
@@ -850,7 +878,7 @@ namespace HKX3.Tests
             savedFixup.CopyTo(secondFixup);
 
             using var input = new MemoryStream(unsanitized);
-            var writer = new BinaryWriterEx(input) { BigEndian = bigEndian };
+            var writer = new BinaryWriterEx(input);
             var incorrectW = new[] { unchecked((int)0xFF80_0000), int.MinValue, 0x7F81_2345, 0 };
             foreach (uint offset in new[] { shapeDefinition.Offset + 64, childArray, childArray + 64 })
                 for (int lane = 0; lane < incorrectW.Length; lane++)
@@ -969,13 +997,13 @@ namespace HKX3.Tests
         private static hkbProjectStringData ReadXMLProjectStrings(string parameters)
         {
             string xmlText = $"""
-                <hkpackfile toplevelobject="#0050">
+                <hkx3packfile toplevelobject="#0050">
                   <hksection name="__data__">
                     <hkobject name="#0050" class="hkbProjectStringData" signature="0x076ad60a">
                       {parameters}
                     </hkobject>
                   </hksection>
-                </hkpackfile>
+                </hkx3packfile>
                 """;
             using var xml = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xmlText));
             return (hkbProjectStringData)Util.ReadXML(xml, HKXHeader.SkyrimSE()).Root;
@@ -1028,40 +1056,8 @@ namespace HKX3.Tests
             };
         }
 
-        private static string[] ReadHKXObjectOrder(Stream hkx) => ReadHKXDefinitionsByOffset(hkx)
+        private static string[] ReadHKXObjectOrder(Stream hkx) => BinaryWriterOracle.ReadDefinitionsByOffset(hkx)
             .Select(definition => definition.ClassName).ToArray();
-
-        private static (uint Offset, uint ClassOffset, string ClassName)[] ReadHKXDefinitionsByOffset(Stream hkx, bool bigEndian = false)
-        {
-            // Read physical object offsets from the fixture's Skyrim SE virtual fixup table.
-            const int classSectionHeader = 0x40;
-            const int dataSectionHeader = classSectionHeader + 2 * 0x30;
-            const int sectionDataStart = 0x14;
-            const int virtualFixupSize = 3 * sizeof(uint);
-            var reader = new BinaryReaderEx(hkx) { BigEndian = bigEndian, Position = classSectionHeader + sectionDataStart };
-            var classStart = reader.ReadUInt32();
-            reader.Position = dataSectionHeader + sectionDataStart;
-            var dataStart = reader.ReadUInt32();
-            reader.Position += 2 * sizeof(uint);
-            var virtualFixupsStart = dataStart + reader.ReadUInt32();
-            var exportsStart = dataStart + reader.ReadUInt32();
-
-            var classesByOffset = new SortedDictionary<uint, (uint ClassOffset, string ClassName)>();
-            for (reader.Position = virtualFixupsStart; reader.Position + virtualFixupSize <= exportsStart;)
-            {
-                var objectOffset = reader.ReadUInt32();
-                var classSection = reader.ReadUInt32();
-                var classOffset = reader.ReadUInt32();
-                if (objectOffset == uint.MaxValue)
-                    continue;
-
-                Assert.AreEqual(0u, classSection);
-                reader.StepIn(classStart + classOffset);
-                classesByOffset.Add(objectOffset, (classOffset, reader.ReadASCII()));
-                reader.StepOut();
-            }
-            return classesByOffset.Select(entry => (entry.Key, entry.Value.ClassOffset, entry.Value.ClassName)).ToArray();
-        }
 
         private sealed class FrameWithUnannotatedPointer : hkSimpleLocalFrame
         {

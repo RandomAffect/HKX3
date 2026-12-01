@@ -1,7 +1,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Diagnostics;
 using System.Globalization;
-using System.Reflection;
 using System.Xml;
 
 namespace HKX3.Tests
@@ -10,7 +9,10 @@ namespace HKX3.Tests
     [TestClass]
     public class CompareTests
     {
+        private const string CorpusRootVariable = "HKX3_TEST_CORPUS";
+
         [TestMethod]
+        [TestCategory("Corpus")]
         public void XMLToXMLDeepCompare()
         {
             CheckFixtures("XML to XML", (path, directory, failures) =>
@@ -26,6 +28,7 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
+        [TestCategory("Corpus")]
         public void HKXToHKXDeepCompare()
         {
             CheckFixtures("HKX to HKX", (path, directory, failures) =>
@@ -34,11 +37,12 @@ namespace HKX3.Tests
                 var resultHKX = Path.Combine(directory, "result.hkx");
                 WriteHKX(input, resultHKX);
                 CheckFile(path, resultHKX, failures);
-                CheckHierarchy(expected, Util.ReadHKX(resultHKX), "HKX to HKX", failures);
+                CheckHierarchy(expected, ReadHKX(resultHKX), "HKX to HKX", failures);
             });
         }
 
         [TestMethod]
+        [TestCategory("Corpus")]
         public void HKXToXMLToHKXDeepCompare()
         {
             CheckFixtures("HKX to XML to HKX", (path, directory, failures) =>
@@ -48,11 +52,12 @@ namespace HKX3.Tests
                 var resultHKX = Path.Combine(directory, "result.hkx");
                 WriteHKX(fromXML, resultHKX);
                 CheckFile(path, resultHKX, failures);
-                CheckHierarchy(expected, Util.ReadHKX(resultHKX), "HKX to XML to HKX", failures);
+                CheckHierarchy(expected, ReadHKX(resultHKX), "HKX to XML to HKX", failures);
             });
         }
 
         [TestMethod]
+        [TestCategory("Corpus")]
         public void XMLToHKXToXMLDeepCompare()
         {
             CheckFixtures("XML to HKX to XML", (path, directory, failures) =>
@@ -63,26 +68,12 @@ namespace HKX3.Tests
                 var resultXML = Path.Combine(directory, "result.xml");
                 var fromXML = RoundTripXML(input, expected, originalXML, failures);
                 WriteHKX(fromXML, intermediateHKX, preserveXMLIds: true);
-                var fromHKX = Util.ReadHKX(intermediateHKX);
+                var fromHKX = ReadHKX(intermediateHKX, preserveXMLIds: true);
                 CheckHierarchy(expected, fromHKX, "XML to HKX", failures);
                 WriteXML(fromHKX, resultXML);
                 CheckFile(originalXML, resultXML, failures);
                 CheckHierarchy(expected, Util.ReadXML(resultXML, input.Header), "XML to HKX to XML", failures);
             });
-        }
-
-        [TestMethod]
-        public void LegacyBinaryTagfileFixturesAreRejectedByThePackfileReader()
-        {
-            var paths = GetFixturePaths().Where(HasLegacyBinaryTagfileSignature).ToArray();
-            Assert.IsTrue(paths.Length > 0, "No legacy Havok binary tagfile fixtures found.");
-            foreach (string path in paths)
-            {
-                var exception = Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(path), path);
-                StringAssert.Contains(exception.Message, "0xCAB00D1E", path);
-                StringAssert.Contains(exception.Message, "0x57E0E057", path);
-            }
-            Trace.WriteLine($"Packfile reader rejected all {paths.Length} legacy Havok binary tagfile fixtures.");
         }
 
         [TestMethod]
@@ -177,12 +168,13 @@ namespace HKX3.Tests
 
         private static string[] GetFixturePaths()
         {
-            var dataDirectory = Path.GetFullPath("data");
-            if (!Directory.Exists(dataDirectory))
-            {
-                dataDirectory = typeof(CompareTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-                    .Single(attribute => attribute.Key == "WorkspaceDataDirectory").Value!;
-            }
+            var configuredRoot = Environment.GetEnvironmentVariable(CorpusRootVariable);
+            if (string.IsNullOrWhiteSpace(configuredRoot))
+                Assert.Inconclusive($"Set {CorpusRootVariable} to the HKX fixture corpus directory to run corpus tests.");
+
+            var dataDirectory = Path.GetFullPath(configuredRoot);
+            Assert.IsTrue(Directory.Exists(dataDirectory),
+                $"The HKX fixture corpus directory configured by {CorpusRootVariable} does not exist: '{dataDirectory}'.");
 
             var paths = Directory.EnumerateFiles(dataDirectory, "*.hkx", new EnumerationOptions
             {
@@ -196,7 +188,15 @@ namespace HKX3.Tests
         }
 
         /// \brief Loads an independent expected packfile so a writer cannot change the comparison baseline.
-        private static (PackFile Expected, PackFile Input) ReadFixture(string path) => (Util.ReadHKX(path), Util.ReadHKX(path));
+        private static (PackFile Expected, PackFile Input) ReadFixture(string path) => (ReadHKX(path), ReadHKX(path));
+
+        /// \brief Opens a sidecar only for the round trip that explicitly writes one.
+        private static PackFile ReadHKX(string path, bool preserveXMLIds = false)
+        {
+            using var stream = File.OpenRead(path);
+            using var sidecar = preserveXMLIds ? File.OpenRead(path + ".ids.json") : null;
+            return Util.ReadHKX(stream, sidecar);
+        }
 
         private static void WriteHKX(PackFile packFile, string path, bool preserveXMLIds = false)
         {

@@ -1,6 +1,6 @@
 # HKX3
 
-HKX3 reads, writes, checks, and repairs Skyrim Special Edition Havok packfiles, including behaviors, skeletons, and animations. It converts binary HKX to editable XML and rebuilds HKX from that XML. The repository includes a .NET 10 library and five command-line tools.
+HKX3 reads, writes, checks, and repairs Skyrim Special Edition Havok packfiles, including behaviors, skeletons, and animations. It converts binary HKX to editable HKX3 XML and rebuilds HKX from that XML. The repository includes a .NET 10 library and five command-line tools.
 
 ## Changes since HKX2Library
 
@@ -23,6 +23,8 @@ The run recorded at `cfb3911` passed 184 tests. Both binary-output routes reprod
 
 HKX2Library's XML reader could handle only a small part of the packfile content that HKX3 supports. Its XML writer was also incomplete. For example, the binary path handled `hkbProjectStringData.rootPath`, while the XML writer emitted only an ignored-field comment for it. HKX3 reads and writes complete packfiles for the supported Skyrim SE layouts.
 
+HKX3 uses `<hkx3packfile>` as the root of its XML format. It reports Havok XML documents with an `<hkpackfile>` root as unsupported.
+
 - The reader indexes named objects in `__data__` and uses `toplevelobject` to select the root. It registers each object before reading its fields, which lets it resolve forward references, shared targets, and cycles. It keeps standalone definitions in document order, including definitions disconnected from the root. Inline objects stay embedded in their owners.
 - The reader copies the supplied binary header and applies `classversion`, `contentsversion`, `usertag`, `flags`, and `maxpredicate` from XML wherever present. The supplied header selects the binary layout. Class signatures are retained, and a binary write rejects conflicting signatures for the same class.
 - The writer uses persistent URI names for standalone definitions, pointer targets, and `toplevelobject`. The reader also recognizes individual legacy conventions, including numeric names such as `#0050`, a root container when `toplevelobject` is absent, and a missing `rootPath` as null.
@@ -38,7 +40,7 @@ See the [XML reader](HKX3/XMLDeserializer.cs), [XML writer](HKX3/XMLSerializer.c
 - Optional `hkx3:layout` XML metadata records noncanonical local, global, and virtual fixup order in `__data__`. A binary write reuses that order when the source slots match and computes the destinations from the current object graph. Changed source slots use deterministic ordering.
 - The same layout metadata can retain noncanonical boolean bytes, malformed payload string bytes, nonzero padding, and a redundant root-class reference that disagrees with the root virtual fixup. The XML values expose the decoded forms, such as `true` and replacement `?` characters. For an edit that makes the preserved byte locations ambiguous, the writer reports a layout error. To rebuild intentionally with canonical values, remove the preserved `hkx3:byte` elements, both root-class attributes if present, and `dataLayoutSha256`. Remove the entire layout element to also discard its fixup ordering.
 
-The supported target is Skyrim SE binary packfiles. The reader rejects legacy binary tagfiles, unknown Havok classes, external pointer imports, and fixup tables outside `__data__`. Compressed animation data and other opaque payloads are carried as bytes. See the [binary reader](HKX3/PackFileDeserializer.cs) and [binary writer](HKX3/PackFileSerializer.cs).
+The reader supports Skyrim SE packfiles with class version 8, contents version `hk_2010.2.0-r1`, and 64-bit little-endian layout. Legacy binary tagfiles, Havok `TAG0` tagfiles, other packfile layouts, and XML declaring a different packfile version raise `HKXUnsupportedFormatException`. The reader also rejects unknown Havok classes, external pointer imports, and fixup tables outside `__data__`. Compressed animation data and other opaque payloads are carried as bytes. See the [binary reader](HKX3/PackFileDeserializer.cs) and [binary writer](HKX3/PackFileSerializer.cs).
 
 ### Projects and tools
 
@@ -54,7 +56,7 @@ dotnet run --project hkx-to-xml -- "skeleton.hkx"
 dotnet run --project xml-to-hkx -- "skeleton-edited.xml"
 ```
 
-The first conversion writes `skeleton.xml`. Copy or edit it as `skeleton-edited.xml` to build `skeleton-edited.hkx` separately from the original. Each converter changes the input extension and writes beside the input. A successful conversion replaces any existing destination and prints its absolute path. The XML importer uses the Skyrim SE binary layout.
+The first conversion writes `skeleton.xml`. Copy or edit it as `skeleton-edited.xml` to build `skeleton-edited.hkx` separately from the original. Each converter changes the input extension and writes beside the input. A successful conversion replaces any existing destination and prints its absolute path. The XML importer expects HKX3 XML with an `<hkx3packfile>` root and uses the Skyrim SE binary layout.
 
 Each tool takes one input path, with any option before the path. Pass `-h` or `--help` for usage. For a filename that begins with a dash, pass a second `--` to end the tool's own options, for example `dotnet run --project hkx-to-xml -- -- "-skeleton.hkx"`.
 
@@ -93,11 +95,11 @@ dotnet run --project sanitize-hkx -- --auto-correct "skeleton-copy.hkx"
 | Exit status | Converters, `hkx-id-sidecar`, and `sanitize-hkx` | `check-hkx` |
 | --- | --- | --- |
 | `0` | Success or help | Clean scan or help |
-| `1` | Processing or file error | Findings, including an incomplete structural scan |
+| `1` | Processing or file error | Findings, including an incomplete structural scan, or unsupported format |
 | `2` | Invalid arguments | Invalid arguments |
 | `3` | | File access error |
 
-Results go to standard output and command errors go to standard error.
+Results go to standard output and command errors go to standard error. Unsupported formats report their reason on standard error, including when `check-hkx` runs without `--diagnostic`.
 
 ## Use HKX3 from C#
 
@@ -129,10 +131,16 @@ See [the library API](HKX3/Utils/Util.cs) for overloads.
 Run the self-contained tests without Skyrim fixtures using the default VSTest runner.
 
 ```sh
-dotnet test HKX3.sln --filter 'FullyQualifiedName!~CompareTests|FullyQualifiedName~FileComparisonReportsLengthAndByteMismatches'
+dotnet test HKX3.sln --filter 'TestCategory!=Corpus'
 ```
 
-For the full suite, supply a local fixture corpus containing Skyrim SE packfiles and at least one legacy binary tagfile, then run `dotnet test HKX3.sln`. The corpus tests look for a `data` directory relative to the test process's working directory, then a `data` directory next to the repository checkout. They scan subdirectories for `.hkx` case-insensitively, skip symlinks and other reparse points, and write round-trip outputs separately from the fixtures. Byte mismatch diagnostics report the first differing offset or a length mismatch.
+Set `HKX3_TEST_CORPUS` to a local fixture directory containing Skyrim SE packfiles. The `Corpus` category runs the four corpus round trips. Omit the filter with the variable set to run the full suite. With the variable unset, an unfiltered run marks the corpus tests as skipped.
+
+```sh
+HKX3_TEST_CORPUS=/absolute/path/to/data dotnet test HKX3.sln --filter 'TestCategory=Corpus'
+```
+
+The corpus tests scan the configured directory and its subdirectories for `.hkx` case-insensitively, skipping symlinks and other reparse points beneath the root. They read fixture HKX streams directly, write round-trip outputs separately, and use the generated sidecar during the XML → HKX → XML test. Known legacy binary tagfiles are excluded from the round trips. A self-contained header test verifies their rejection and checks the diagnostic. Byte mismatch diagnostics report the first differing offset or a length mismatch.
 
 ### Test runner dependencies
 
@@ -143,6 +151,10 @@ The test runner versions below were verified with SDK 10.0.113 and target `net10
 | 18.12.0 | `Microsoft.NET.Test.Sdk`, `Microsoft.TestPlatform.TestHost`, `Microsoft.TestPlatform.ObjectModel`, and `Microsoft.CodeCoverage` provide build targets, the test host, contracts, and coverage integration. [VSTest source](https://github.com/microsoft/vstest/tree/v18.12.0) · [CodeCoverage package](https://www.nuget.org/packages/Microsoft.CodeCoverage/18.12.0) |
 | 4.5.3 | `MSTest.TestAdapter`, `MSTest.TestFramework`, and `MSTest.Analyzers` provide discovery, assertions, and compile-time checks. [TestFX source and license](https://github.com/microsoft/testfx/tree/v4.5.3) |
 | 2.5.3 | `Microsoft.Testing.Platform`, `Microsoft.Testing.Platform.MSBuild`, `Microsoft.Testing.Extensions.Telemetry`, and `Microsoft.Testing.Extensions.TrxReport.Abstractions` supply platform support, telemetry, and report contracts. The extensions resolve `Microsoft.ApplicationInsights` 2.23.0. [Platform package](https://www.nuget.org/packages/Microsoft.Testing.Platform/2.5.3) · [Telemetry dependencies](https://www.nuget.org/packages/Microsoft.Testing.Extensions.Telemetry/2.5.3#dependencies-body-tab) · [Application Insights package](https://www.nuget.org/packages/Microsoft.ApplicationInsights/2.23.0) |
+
+## Project reviews
+
+- [HKX3 code quality review](docs/hkx3-code-quality-review.md)
 
 ## License
 

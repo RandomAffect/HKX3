@@ -1,7 +1,6 @@
 ﻿using HKX3.Utils;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -25,24 +24,32 @@ namespace HKX3
 
         public IHavokObject Deserialize(Stream stream, HKXHeader header, bool ignoreNonFatalError = false)
         {
-            return DeserializeObjects(stream, ignoreNonFatalError).Root;
+            var packfile = LoadPackfile(stream);
+            ReadHeader(packfile, header);
+            return DeserializeObjects(packfile, ignoreNonFatalError).Root;
         }
 
         /// \brief Retains named definitions in XML document order and applies XML metadata to a copy of the supplied header.
+        /// \throws HKXUnsupportedFormatException If the XML declares a packfile layout outside Skyrim SE.
         public PackFile DeserializePackFile(Stream stream, HKXHeader header, bool ignoreNonFatalError = false)
         {
-            var (root, section) = DeserializeObjects(stream, ignoreNonFatalError);
-            var packfile = section.Parent!;
+            var packfile = LoadPackfile(stream);
+            var xmlHeader = ReadHeader(packfile, header);
+            var (root, section) = DeserializeObjects(packfile, ignoreNonFatalError);
+            return CreatePackFile(xmlHeader, root, section, PackFileLayoutXml.Read(packfile));
+        }
+
+        private static HKXHeader ReadHeader(XElement packfile, HKXHeader header)
+        {
             var xmlHeader = header.Copy();
             xmlHeader.FileVersion = (int?)packfile.Attribute("classversion") ?? header.FileVersion;
             xmlHeader.ContentsVersionString = (string?)packfile.Attribute("contentsversion") ?? header.ContentsVersionString;
-            xmlHeader.ValidateVersionMetadata();
+            xmlHeader.RequireSkyrimSELayout();
             xmlHeader.UserTag = (int?)packfile.Attribute("usertag") ?? header.UserTag;
             xmlHeader.Flags = (int?)packfile.Attribute("flags") ?? header.Flags;
             if (packfile.Attribute("maxpredicate") is { } maxPredicate)
                 xmlHeader.MaxPredicate = XmlConvert.ToInt16(maxPredicate.Value);
-
-            return CreatePackFile(xmlHeader, root, section, PackFileLayoutXml.Read(packfile));
+            return xmlHeader;
         }
 
         /// \brief Links every standalone definition before changing its ID and references in the source document.
@@ -51,8 +58,10 @@ namespace HKX3
             _referenceParameters = new Dictionary<XElement, bool>();
             try
             {
-                var (root, section) = DeserializeObjects(stream, ignoreNonFatalError: false);
-                var packFile = CreatePackFile(HKXHeader.SkyrimSE(), root, section);
+                var packfile = LoadPackfile(stream);
+                var header = ReadHeader(packfile, HKXHeader.SkyrimSE());
+                var (root, section) = DeserializeObjects(packfile, ignoreNonFatalError: false);
+                var packFile = CreatePackFile(header, root, section);
                 var replacements = new Dictionary<string, string>();
                 foreach (var (name, instance) in _objectsNameMap)
                 {
@@ -63,7 +72,7 @@ namespace HKX3
                     RequireAttribute(_nameXEleMap[name], "name").Value = id;
                 }
 
-                if (section.Parent!.Attribute("toplevelobject") is { } topLevel
+                if (packfile.Attribute("toplevelobject") is { } topLevel
                     && replacements.TryGetValue(topLevel.Value, out string? rootId))
                     topLevel.Value = rootId;
 
@@ -71,7 +80,7 @@ namespace HKX3
                     foreach (var (parameter, singleReference) in _referenceParameters)
                         RewriteReferenceParameter(parameter, singleReference, replacements);
 
-                return _xdoc;
+                return packfile.Document!;
             }
             finally
             {
@@ -145,21 +154,27 @@ namespace HKX3
             return packFile;
         }
 
-        [MemberNotNull(nameof(_xdoc))]
-        private (IHavokObject Root, XElement Section) DeserializeObjects(Stream stream, bool ignoreNonFatalError)
+        private XElement LoadPackfile(Stream stream)
         {
-            var document = XDocument.Load(stream, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace);
-            _xdoc = document;
+            _xdoc = XDocument.Load(stream, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace);
+            var root = _xdoc.Root;
+            if (root is null || root.Name != XMLSerializer.PackfileElement)
+                throw new HKXUnsupportedFormatException(
+                    $"Unsupported XML root <{root?.Name}>. Expected an HKX3 <{XMLSerializer.PackfileElement}> document.");
+            return root;
+        }
+
+        private (IHavokObject Root, XElement Section) DeserializeObjects(XElement packfile, bool ignoreNonFatalError)
+        {
             _objectsNameMap.Clear();
             _nameXEleMap.Clear();
 
             _ignoreNonFatalError = ignoreNonFatalError;
 
-            var packfile = document.Element("hkpackfile");
-            var hksection = packfile?.Elements("hksection").FirstOrDefault(section => (string?)section.Attribute("name") == "__data__")
-                ?? packfile?.Element("hksection");
+            var hksection = packfile.Elements("hksection").FirstOrDefault(section => (string?)section.Attribute("name") == "__data__")
+                ?? packfile.Element("hksection");
             if (hksection is null)
-                throw new Exception("XML missing hkpackfile and hksection tag");
+                throw new FormatException("HKX XML is missing an <hksection> element.");
 
             // collect nodes
             foreach (var item in hksection.Elements("hkobject"))
@@ -168,7 +183,7 @@ namespace HKX3
                 _nameXEleMap.Add(name, item);
             }
 
-            var rootName = (string?)packfile?.Attribute("toplevelobject")
+            var rootName = (string?)packfile.Attribute("toplevelobject")
                 ?? _nameXEleMap.FirstOrDefault(item => (string?)item.Value.Attribute("class") == "hkRootLevelContainer").Key;
             if (rootName is null)
                 throw new FormatException("XML has no toplevelobject or hkRootLevelContainer definition.");

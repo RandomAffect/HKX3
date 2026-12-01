@@ -13,8 +13,8 @@ namespace HKX3.Tests
         {
             var frame = new hkSimpleLocalFrame();
             var handle = new hkbHandle { m_frame = frame };
-            var inlineOwner = new hkbEvaluateHandleModifier { m_oldHandle = handle };
-            var pointerOwner = new hkbEvaluateHandleModifier { m_handle = handle };
+            var inlineOwner = new hkbEvaluateHandleModifier { m_name = "inline owner", m_oldHandle = handle };
+            var pointerOwner = new hkbEvaluateHandleModifier { m_name = "pointer owner", m_handle = handle };
             var root = new hkRootLevelContainer
             {
                 m_namedVariants = new[]
@@ -24,8 +24,14 @@ namespace HKX3.Tests
                 }
             };
             var packFile = new PackFile(HKXHeader.SkyrimSE(), root, new Dictionary<uint, IHavokObject>());
+            using var hkx = new MemoryStream();
 
-            AssertDefinitions(packFile, root, inlineOwner, frame, pointerOwner, handle);
+            AssertDefinitions(packFile, hkx, root, inlineOwner, frame, pointerOwner, handle);
+
+            hkx.Position = 0;
+            var modifiers = Util.ReadHKX(hkx).SortedObjects.OfType<hkbEvaluateHandleModifier>();
+            CollectionAssert.AreEqual(new[] { "inline owner", "pointer owner" },
+                modifiers.Select(modifier => modifier.m_name).ToArray());
         }
 
         [TestMethod]
@@ -40,10 +46,11 @@ namespace HKX3.Tests
             Assert.IsNotNull(ignoredProperty);
             ignoredProperty.SetValue(body, new[] { ignored });
             var root = new hkpConstraintInstance { m_entities = new hkpEntity?[] { body, null } };
-            var originalDefinitions = new Dictionary<uint, IHavokObject> { [0] = root, [16] = ignored };
+            var originalDefinitions = new Dictionary<uint, IHavokObject> { [0] = body, [16] = root, [32] = ignored };
             var packFile = new PackFile(HKXHeader.SkyrimSE(), root, originalDefinitions);
+            using var hkx = new MemoryStream();
 
-            AssertDefinitions(packFile, root, body, frame);
+            AssertDefinitions(packFile, hkx, body, root, frame);
         }
 
         [TestMethod]
@@ -61,20 +68,21 @@ namespace HKX3.Tests
             Assert.IsTrue(conflict.ReplacesBaseFields);
 
             var packFile = new PackFile(HKXHeader.SkyrimSE(), dummy, new Dictionary<uint, IHavokObject>());
-            AssertDefinitions(packFile, dummy, actualFrame);
+            using var hkx = new MemoryStream();
+            AssertDefinitions(packFile, hkx, dummy, actualFrame);
         }
 
-        private static void AssertDefinitions(PackFile packFile, params IHavokObject[] expected)
+        private static void AssertDefinitions(PackFile packFile, Stream hkx, params IHavokObject[] expected)
         {
             var sorted = packFile.SortedObjects;
             Assert.AreEqual(expected.Length, sorted.Count);
             for (var i = 0; i < expected.Length; i++)
                 Assert.AreSame(expected[i], sorted[i], $"Definition at index {i}");
 
-            var emitted = BinaryWriterOracle.GetStandaloneDefinitions(packFile.Root, packFile.Header);
-            Assert.AreEqual(sorted.Count, emitted.Count);
-            foreach (var obj in sorted)
-                Assert.IsTrue(emitted.ContainsKey(obj), $"Binary writer omitted {obj.GetType().Name}.");
+            Util.WriteHKX(packFile, hkx);
+            var emitted = BinaryWriterOracle.ReadDefinitionsByOffset(hkx);
+            CollectionAssert.AreEqual(expected.Select(value => value.GetType().Name).ToArray(),
+                emitted.Select(definition => definition.ClassName).ToArray());
         }
     }
 }

@@ -8,6 +8,7 @@ namespace HKX3
     public class HKXHeader
     {
         private const int ContentsVersionSize = 16;
+        private const string SkyrimSEContentsVersion = "hk_2010.2.0-r1";
 
         public byte BaseClass;
         public int ContentsClassNameSectionIndex;
@@ -46,31 +47,49 @@ namespace HKX3
         }
 
         /// \brief Checks whether the versions can be written to a supported binary packfile header.
-        internal void ValidateVersionMetadata()
+        private void ValidateVersionMetadata()
         {
             ValidateFileVersion();
+            ValidateContentsVersion();
+        }
+
+        private void ValidateContentsVersion()
+        {
             if (ContentsVersionString is null || ContentsVersionString.Length > ContentsVersionSize
                 || ContentsVersionString.Any(character => character is '\0' or > '\x7F'))
                 throw new InvalidDataException($"HKX contentsversion must fit in {ContentsVersionSize} ASCII bytes and contain no NUL characters.");
         }
 
+        /// \brief Rejects packfile layouts outside the Skyrim SE reader's supported format.
+        internal void RequireSkyrimSELayout()
+        {
+            ValidateContentsVersion();
+            if (FileVersion != 8 || ContentsVersionString != SkyrimSEContentsVersion || PointerSize != 8
+                || Endian != 1 || PaddingOption != 0 || BaseClass != 1 || SectionCount != 3)
+                throw new HKXUnsupportedFormatException(
+                    $"Unsupported HKX packfile layout. Expected Skyrim SE with classversion 8, contentsversion '{SkyrimSEContentsVersion}', "
+                    + "8-byte little-endian pointers, padding option 0, base class 1, and 3 sections. "
+                    + $"Found classversion {FileVersion}, contentsversion '{ContentsVersionString}', pointer size {PointerSize}, "
+                    + $"endian marker {Endian}, padding option {PaddingOption}, base class {BaseClass}, and {SectionCount} sections.");
+        }
+
         internal HKXHeader(BinaryReaderEx br, bool validate = false)
         {
-            Magic0 = br.AssertUInt32(0x57E0E057);
-            Magic1 = br.AssertUInt32(0x10C0C010);
+            Magic0 = br.ReadUInt32();
+            Magic1 = br.ReadUInt32();
             UserTag = br.ReadInt32();
             FileVersion = br.ReadInt32();
-            ValidateFileVersion();
-            PointerSize = br.AssertByte(4, 8);
-            Endian = br.AssertByte(0, 1);
-            PaddingOption = br.AssertByte(0, 1);
-            BaseClass = br.AssertByte(1);
-            SectionCount = br.AssertInt32(3);
+            PointerSize = br.ReadByte();
+            Endian = br.ReadByte();
+            PaddingOption = br.ReadByte();
+            BaseClass = br.ReadByte();
+            SectionCount = br.ReadInt32();
             ContentsSectionIndex = br.ReadInt32();
             ContentsSectionOffset = br.ReadInt32();
             ContentsClassNameSectionIndex = br.ReadInt32();
             ContentsClassNameSectionOffset = br.ReadInt32();
             ContentsVersionString = br.ReadFixStr(ContentsVersionSize);
+            RequireSkyrimSELayout();
             Flags = br.ReadInt32();
             MaxPredicate = br.ReadInt16();
             SectionOffset = br.ReadInt16();
@@ -175,7 +194,7 @@ namespace HKX3
 
         public static HKXHeader SkyrimSE()
         {
-            return new HKXHeader("hk_2010.2.0-r1")
+            return new HKXHeader(SkyrimSEContentsVersion)
             {
                 Magic0 = 0x57E0E057,
                 Magic1 = 0x10C0C010,

@@ -9,6 +9,8 @@ namespace HKX3
 {
     public static class Util
     {
+        /// \brief Reads a Skyrim SE binary HKX packfile and leaves the stream open.
+        /// \throws HKXUnsupportedFormatException If the binary format or packfile layout is unsupported.
         public static PackFile ReadHKX(Stream stream)
         {
             var des = new PackFileDeserializer();
@@ -42,6 +44,7 @@ namespace HKX3
         /// The input stream stays open.
         /// \returns True if the check finished scanning the supported data, including when it found problems.
         /// Returns false with a structural finding if the reader cannot continue.
+        /// \throws HKXUnsupportedFormatException If the binary format or packfile layout is unsupported.
         public static bool CheckHKX(Stream input, Action<HKXIssueKind, string> report)
         {
             ArgumentNullException.ThrowIfNull(input);
@@ -54,8 +57,8 @@ namespace HKX3
                 PackFileDeserializer.ValidatePackFile(input, report);
                 return true;
             }
-            catch (Exception error) when (error is InvalidDataException or EndOfStreamException or NotSupportedException
-                or NotImplementedException)
+            catch (Exception error) when (error is not HKXUnsupportedFormatException
+                && error is (InvalidDataException or EndOfStreamException or NotSupportedException or NotImplementedException))
             {
                 report(HKXIssueKind.Structure, error.Message);
                 return false;

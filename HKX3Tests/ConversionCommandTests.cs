@@ -12,12 +12,15 @@ namespace HKX3.Tests;
 [TestClass]
 public class ConversionCommandTests
 {
+    private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan ProcessCleanupTimeout = TimeSpan.FromSeconds(5);
+
     private const string SampleXML = """
-        <hkpackfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="17" toplevelobject="urn:hkx:root">
+        <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="17" toplevelobject="urn:hkx:root">
           <hksection name="__data__">
             <hkobject name="urn:hkx:root" class="hkRootLevelContainer"/>
           </hksection>
-        </hkpackfile>
+        </hkx3packfile>
         """;
 
     [TestMethod]
@@ -38,6 +41,7 @@ public class ConversionCommandTests
         Assert.AreEqual(0, toXML.Code, toXML.Error);
         Assert.AreEqual(xml, toXML.Output.TrimEnd());
         var packfile = XDocument.Load(xml).Root!;
+        Assert.AreEqual(XName.Get("hkx3packfile"), packfile.Name);
         Assert.AreEqual("urn:hkx:root", (string?)packfile.Attribute("toplevelobject"));
         Assert.AreEqual("urn:hkx:root", (string?)packfile.Descendants("hkobject").Single().Attribute("name"));
         Assert.AreEqual(17, (int?)packfile.Attribute("usertag"));
@@ -466,6 +470,56 @@ public class ConversionCommandTests
         StringAssert.Contains(missing.Error, "missing.hkx");
     });
 
+    [TestMethod]
+    [DataRow("hkx-to-xml", false)]
+    [DataRow("check-hkx", false)]
+    [DataRow("check-hkx", true)]
+    [DataRow("sanitize-hkx", false)]
+    [DataRow("hkx-id-sidecar", false)]
+    public Task BinaryCommandsRejectTagfilesWithoutWritingOutput(string command, bool diagnostic) =>
+        WithScratchDirectory(async directory =>
+        {
+            const string fileName = "tagfile.hkx";
+            string path = Path.Combine(directory, fileName);
+            byte[] input = [0, 0, 0, 8, (byte)'T', (byte)'A', (byte)'G', (byte)'0'];
+            File.WriteAllBytes(path, input);
+
+            string[] args = diagnostic ? ["--diagnostic", fileName] : [fileName];
+            var result = await Run(command, directory, args);
+
+            Assert.AreEqual(1, result.Code, $"{result.Output}\n{result.Error}");
+            Assert.AreEqual(string.Empty, result.Output);
+            StringAssert.Contains(result.Error, "TAG0");
+            StringAssert.Contains(result.Error, "unsupported", StringComparison.OrdinalIgnoreCase);
+            CollectionAssert.AreEqual(input, File.ReadAllBytes(path));
+            CollectionAssert.AreEqual(new[] { path }, Directory.GetFileSystemEntries(directory));
+        });
+
+    [TestMethod]
+    [DataRow("hkx3packfile", 11, "hk_2014.1.0-r1", DisplayName = "Rejects a non-Skyrim layout in HKX3 XML")]
+    [DataRow("hkpackfile", 8, "hk_2010.2.0-r1", DisplayName = "Rejects generic Havok XML with Skyrim SE version attributes")]
+    public Task XmlConverterRejectsUnsupportedDocumentsWithoutWritingOutput(string rootName, int classVersion,
+        string contentsVersion) => WithScratchDirectory(async directory =>
+    {
+        const string fileName = "source.xml";
+        string path = Path.Combine(directory, fileName);
+        var document = XDocument.Parse(SampleXML);
+        XElement packfile = document.Root!;
+        packfile.Name = rootName;
+        packfile.SetAttributeValue("classversion", classVersion);
+        packfile.SetAttributeValue("contentsversion", contentsVersion);
+        document.Save(path);
+        byte[] input = File.ReadAllBytes(path);
+
+        var result = await Run("xml-to-hkx", directory, "--sidecar", fileName);
+
+        Assert.AreEqual(1, result.Code, $"{result.Output}\n{result.Error}");
+        Assert.AreEqual(string.Empty, result.Output);
+        StringAssert.Contains(result.Error, "unsupported", StringComparison.OrdinalIgnoreCase);
+        CollectionAssert.AreEqual(input, File.ReadAllBytes(path));
+        CollectionAssert.AreEqual(new[] { path }, Directory.GetFileSystemEntries(directory));
+    });
+
     private static async Task WithScratchDirectory(Func<string, Task> test)
     {
         string directory = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N"))).FullName;
@@ -493,9 +547,55 @@ public class ConversionCommandTests
             start.ArgumentList.Add(arg);
 
         using var process = Process.Start(start) ?? throw new InvalidOperationException($"Could not start {command}.");
-        var output = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync();
+        using var stdout = process.StandardOutput;
+        using var stderr = process.StandardError;
+        var output = stdout.ReadToEndAsync();
+        var error = stderr.ReadToEndAsync();
+        var completion = Task.WhenAll(process.WaitForExitAsync(), output, error);
+        try
+        {
+            await completion.WaitAsync(CommandTimeout);
+        }
+        catch (TimeoutException timeout)
+        {
+            throw await StopTimedOutProcess(process, completion, output, error, timeout);
+        }
         return (process.ExitCode, await output, await error);
+    }
+
+    /// \brief Terminates a timed-out command and reports any output collected during bounded cleanup.
+    private static async Task<TimeoutException> StopTimedOutProcess(Process process, Task completion,
+        Task<string> output, Task<string> error, TimeoutException timeout)
+    {
+        var failures = new List<Exception> { timeout };
+        try
+        {
+            if (!process.HasExited)
+                process.Kill(entireProcessTree: true);
+        }
+        catch (InvalidOperationException) when (process.HasExited)
+        {
+            // The command may exit between the status check and the kill request.
+        }
+        catch (Exception killFailure)
+        {
+            failures.Add(killFailure);
+        }
+
+        try
+        {
+            await completion.WaitAsync(ProcessCleanupTimeout);
+        }
+        catch (Exception cleanupFailure)
+        {
+            failures.Add(cleanupFailure);
+        }
+
+        string command = string.Join(' ', process.StartInfo.ArgumentList);
+        string stdout = output.IsCompletedSuccessfully ? output.Result : "(capture incomplete)";
+        string stderr = error.IsCompletedSuccessfully ? error.Result : "(capture incomplete)";
+        return new TimeoutException($"CLI invocation '{command}' exceeded {CommandTimeout.TotalSeconds} seconds.\n"
+            + $"Standard output\n{stdout}\nStandard error\n{stderr}",
+            failures.Count == 1 ? timeout : new AggregateException(failures));
     }
 }

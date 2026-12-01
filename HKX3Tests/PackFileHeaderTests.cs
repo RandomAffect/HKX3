@@ -8,13 +8,68 @@ namespace HKX3.Tests
     public class PackFileHeaderTests
     {
         [TestMethod]
-        [DataRow(8, "hk_2010.2.0-r1")]
-        [DataRow(11, "0123456789abcdef")]
-        public void BinaryHeaderMetadataSurvivesXML(int classVersion, string contentsVersion)
+        [DataRow("1E0DB0CACEFA11D0", "legacy Havok binary tagfile")]
+        [DataRow("4000000854414730", "Havok TAG0 tagfile")]
+        [DataRow("54414730", "Havok TAG0 tagfile")]
+        [DataRow("DEADBEEF00000000", "binary format")]
+        public void UnsupportedBinarySignatureHasSpecificDiagnostic(string signature, string format)
+        {
+            using var stream = new MemoryStream(Convert.FromHexString(signature));
+
+            var readError = Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => Util.ReadHKX(stream));
+            stream.Position = 0;
+            var checkError = Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => Util.CheckHKX(stream,
+                (_, _) => Assert.Fail("Unsupported formats are rejected before structural validation.")));
+
+            StringAssert.Contains(readError.Message, $"Unsupported {format}");
+            StringAssert.Contains(readError.Message, "Skyrim SE");
+            Assert.AreEqual(readError.Message, checkError.Message);
+        }
+
+        [TestMethod]
+        [DataRow(0x0C, (byte)11, "classversion 11")]
+        [DataRow(0x10, (byte)4, "pointer size 4")]
+        [DataRow(0x11, (byte)0, "endian marker 0")]
+        [DataRow(0x12, (byte)1, "padding option 1")]
+        [DataRow(0x13, (byte)0, "base class 0")]
+        [DataRow(0x14, (byte)4, "4 sections")]
+        public void UnsupportedBinaryLayoutReportsDeclaredField(int offset, byte value, string field)
+        {
+            var bytes = PackFileFixture.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE());
+            bytes[offset] = value;
+
+            var error = Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => Util.ReadHKX(bytes));
+
+            StringAssert.Contains(error.Message, "Unsupported HKX packfile layout");
+            StringAssert.Contains(error.Message, field);
+        }
+
+        [TestMethod]
+        public void BinaryPackfileWithForeignHavokVersionIsUnsupported()
+        {
+            var bytes = PackFileFixture.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE());
+            "hk_2014.1.0-r1"u8.CopyTo(bytes.AsSpan(0x28));
+
+            var error = Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => Util.ReadHKX(bytes));
+
+            StringAssert.Contains(error.Message, "Unsupported HKX packfile layout");
+            StringAssert.Contains(error.Message, "contentsversion 'hk_2014.1.0-r1'");
+        }
+
+        [TestMethod]
+        public void TruncatedPackfileWithSupportedSignatureIsInvalidData()
+        {
+            using var stream = new MemoryStream(Convert.FromHexString("57E0E05710C0C010"));
+
+            var error = Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(stream));
+
+            StringAssert.Contains(error.Message, "Truncated HKX header");
+        }
+
+        [TestMethod]
+        public void BinaryHeaderMetadataSurvivesXML()
         {
             var originalHeader = HKXHeader.SkyrimSE();
-            originalHeader.FileVersion = classVersion;
-            originalHeader.ContentsVersionString = contentsVersion;
             originalHeader.UserTag = 17;
             originalHeader.Flags = unchecked((int)0x8000_0100);
             originalHeader.MaxPredicate = 12;
@@ -32,13 +87,13 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
-        public void LegacyXMLUsesSuppliedHeaderMetadata()
+        public void XMLWithOmittedMetadataUsesSuppliedHeader()
         {
             var header = HKXHeader.SkyrimSE();
             header.UserTag = 17;
             header.Flags = 0x100;
             header.MaxPredicate = 12;
-            using var xml = LegacyXML();
+            using var xml = CreateXML();
 
             var restored = Util.ReadXML(xml, header).Header;
 
@@ -48,12 +103,11 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
-        [DataRow("classversion=\"9\"", "classversion")]
         [DataRow("contentsversion=\"0123456789abcdef0\"", "contentsversion")]
         [DataRow("contentsversion=\"hk_2010.2.0-ré\"", "contentsversion")]
         public void UnrepresentableXMLHeaderIsRejected(string attribute, string field)
         {
-            using var xml = LegacyXML(attribute);
+            using var xml = CreateXML(attribute);
 
             var error = Assert.ThrowsExactly<InvalidDataException>(
                 () => Util.ReadXML(xml, HKXHeader.SkyrimSE()));
@@ -61,14 +115,54 @@ namespace HKX3.Tests
             StringAssert.Contains(error.Message, field);
         }
 
-        private static MemoryStream LegacyXML(string attributes = "")
+        [TestMethod]
+        [DataRow("classversion=\"9\"", "classversion 9")]
+        [DataRow("classversion=\"11\" contentsversion=\"hk_2014.1.0-r1\"", "hk_2014.1.0-r1")]
+        public void UnsupportedXMLLayoutIsRejectedBeforeReadingObjects(string attributes, string diagnostic)
         {
-            return new MemoryStream(Encoding.UTF8.GetBytes($"""
-                <hkpackfile {attributes}>
+            using var xml = new MemoryStream(Encoding.UTF8.GetBytes($"<hkx3packfile {attributes} />"));
+            var header = HKXHeader.SkyrimSE();
+
+            var readError = Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => Util.ReadXML(xml, header));
+            xml.Position = 0;
+            var deserializeError = Assert.ThrowsExactly<HKXUnsupportedFormatException>(
+                () => new XMLDeserializer().Deserialize(xml, header));
+            xml.Position = 0;
+            using var normalized = new MemoryStream();
+            var normalizeError = Assert.ThrowsExactly<HKXUnsupportedFormatException>(
+                () => Util.NormalizeXMLObjectIds(xml, normalized));
+
+            StringAssert.Contains(readError.Message, "Unsupported HKX packfile layout");
+            StringAssert.Contains(readError.Message, diagnostic);
+            Assert.AreEqual(readError.Message, deserializeError.Message);
+            Assert.AreEqual(readError.Message, normalizeError.Message);
+            Assert.AreEqual(0L, normalized.Length);
+        }
+
+        [TestMethod]
+        public void GenericHavokXMLRootIsUnsupportedWithSkyrimSEMetadata()
+        {
+            using var xml = new MemoryStream(Encoding.UTF8.GetBytes("""
+                <hkpackfile classversion="8" contentsversion="hk_2010.2.0-r1" toplevelobject="#0001">
                   <hksection name="__data__">
                     <hkobject name="#0001" class="hkRootLevelContainer" />
                   </hksection>
                 </hkpackfile>
+                """));
+
+            var error = Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => Util.ReadXML(xml, HKXHeader.SkyrimSE()));
+
+            StringAssert.Contains(error.Message, "hkx3packfile");
+        }
+
+        private static MemoryStream CreateXML(string attributes = "")
+        {
+            return new MemoryStream(Encoding.UTF8.GetBytes($"""
+                <hkx3packfile {attributes}>
+                  <hksection name="__data__">
+                    <hkobject name="#0001" class="hkRootLevelContainer" />
+                  </hksection>
+                </hkx3packfile>
                 """));
         }
     }

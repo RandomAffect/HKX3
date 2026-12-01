@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="23" toplevelobject="urn:hkx3:fixture:skeleton">
+  <hksection name="__data__">
+    <hkobject name="urn:hkx3:fixture:skeleton" class="hkaSkeleton" signature="0x366e8220">
+      <hkparam name="name">Test rig</hkparam>
+      <hkparam name="parentIndices" numelements="2">-1 0</hkparam>
+      <hkparam name="bones" numelements="2">
+        <hkobject>
+          <hkparam name="name">Base</hkparam>
+          <hkparam name="lockTranslation">false</hkparam>
+        </hkobject>
+        <hkobject>
+          <hkparam name="name">Joint</hkparam>
+          <hkparam name="lockTranslation">true</hkparam>
+        </hkobject>
+      </hkparam>
+      <hkparam name="referencePose" numelements="2">
+        (0 0 0)(0 0 0 1)(1 1 1)
+        (1.25 -2 3)(0 0 0 1)(1 1 1)
+      </hkparam>
+      <hkparam name="referenceFloats" numelements="2">0.25 -0.5</hkparam>
+      <hkparam name="floatSlots" numelements="2"><hkcstring>Weight</hkcstring><hkcstring null="true" /></hkparam>
+    </hkobject>
+  </hksection>
+</hkx3packfile>

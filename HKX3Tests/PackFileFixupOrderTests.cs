@@ -8,12 +8,9 @@ namespace HKX3.Tests;
 public class PackFileFixupOrderTests
 {
     [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public void ImportedFixupTableOrderSurvivesBothRoundTrips(bool bigEndian)
+    public void ImportedFixupTableOrderSurvivesBothRoundTrips()
     {
         var header = HKXHeader.SkyrimSE();
-        header.Endian = bigEndian ? (byte)0 : (byte)1;
         byte[] source = WriteUnsortedFixture(header);
 
         var packFile = Util.ReadHKX(source);
@@ -64,9 +61,7 @@ public class PackFileFixupOrderTests
         SwapFirstTwoRecords(virtualStart, exportsStart, 3 * sizeof(uint));
         return bytes;
 
-        int ReadWord(int offset) => header.Endian == 0
-            ? BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(offset))
-            : BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(offset));
+        int ReadWord(int offset) => BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(offset));
 
         void SwapFirstTwoRecords(int start, int end, int recordSize)
         {

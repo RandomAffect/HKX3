@@ -13,11 +13,11 @@ public class XMLMetadataTests
     public void ReadXMLReportsMissingRequiredMetadata(string definition, string attribute, string element, int line)
     {
         var source = $"""
-            <hkpackfile toplevelobject="#0050">
+            <hkx3packfile toplevelobject="#0050">
               <hksection name="__data__">
                 {definition}
               </hksection>
-            </hkpackfile>
+            </hkx3packfile>
             """;
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(source));
 

@@ -188,7 +188,7 @@ namespace HKX3.Tests
             const string firstId = "urn:uuid:7957877d-de0e-4d59-b319-cef0afb07415";
             const string secondId = "urn:uuid:45a5af90-fdf4-46e6-8e78-1f740d555a5f";
             string input = $$"""
-                <hkpackfile toplevelobject="{{rootId}}">
+                <hkx3packfile toplevelobject="{{rootId}}">
                   <hksection name="__data__">
                     <hkobject name="{{rootId}}" class="hkSimpleLocalFrame">
                       <hkparam name="children" numelements="2">{{firstId}} {{secondId}}</hkparam>
@@ -202,7 +202,7 @@ namespace HKX3.Tests
                       <hkparam name="parentFrame">{{rootId}}</hkparam>
                     </hkobject>
                   </hksection>
-                </hkpackfile>
+                </hkx3packfile>
                 """;
             using var xml = new MemoryStream(Encoding.UTF8.GetBytes(input));
             var packFile = Util.ReadXML(xml, HKXHeader.SkyrimSE());

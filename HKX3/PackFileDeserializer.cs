@@ -143,11 +143,11 @@ namespace HKX3
         }
 
         /// \brief Reads the header and sections for one packfile before replacing the active section state.
+        /// \throws HKXUnsupportedFormatException If the input uses a different binary format or packfile layout.
         public void DeserializePartially(BinaryReaderEx br)
         {
+            RequirePackfileSignature(br);
             bool validate = br.ValidationIssue is not null;
-            if (validate && br.Length < 0x40)
-                throw new InvalidDataException($"Truncated HKX header at file offset 0x{br.Length:X}. Expected at least 0x40 bytes.");
 
             br.StepIn(0x11);
             br.BigEndian = br.ReadByte() == 0x0;
@@ -184,6 +184,25 @@ namespace HKX3
             _sections = new ReadSections(classSection, typeSection, dataSection, classNames);
             _deserializedObjects.Clear();
             _objectFingerprints?.Clear();
+        }
+
+        /// \brief Identifies unsupported binaries before accessing packfile header fields.
+        private static void RequirePackfileSignature(BinaryReaderEx br)
+        {
+            Span<byte> signature = stackalloc byte[8];
+            var start = br.Position;
+            var count = br.Stream.ReadAtLeast(signature, signature.Length, false);
+            br.Position = start;
+
+            if ((count == signature.Length && signature[4..].SequenceEqual("TAG0"u8))
+                || (count >= 4 && signature[..4].SequenceEqual("TAG0"u8)))
+                throw new HKXUnsupportedFormatException("Unsupported Havok TAG0 tagfile. Expected a Skyrim SE HKX packfile.");
+            if (count == signature.Length && signature.SequenceEqual<byte>([0x1E, 0x0D, 0xB0, 0xCA, 0xCE, 0xFA, 0x11, 0xD0]))
+                throw new HKXUnsupportedFormatException("Unsupported legacy Havok binary tagfile. Expected a Skyrim SE HKX packfile.");
+            if (count == signature.Length && !signature.SequenceEqual<byte>([0x57, 0xE0, 0xE0, 0x57, 0x10, 0xC0, 0xC0, 0x10]))
+                throw new HKXUnsupportedFormatException("Unsupported binary format. Expected a Skyrim SE HKX packfile.");
+            if (br.Length - start < 0x40)
+                throw new InvalidDataException($"Truncated HKX header at file offset 0x{br.Length:X}. Expected at least 0x40 bytes.");
         }
 
         private IHavokObject DeserializeImplementation(BinaryReaderEx br, bool ignoreNonFatalError = false)

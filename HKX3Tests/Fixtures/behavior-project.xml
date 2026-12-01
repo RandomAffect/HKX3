@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" toplevelobject="urn:hkx3:fixture:project-root">
+  <hksection name="__data__">
+    <hkobject name="urn:hkx3:fixture:project-root" class="hkRootLevelContainer" signature="0x2772c11e">
+      <hkparam name="namedVariants" numelements="2">
+        <hkobject>
+          <hkparam name="name">Project strings</hkparam>
+          <hkparam name="className">hkbProjectStringData</hkparam>
+          <hkparam name="variant">urn:hkx3:fixture:project-strings</hkparam>
+        </hkobject>
+        <hkobject>
+          <hkparam name="name">Shared strings</hkparam>
+          <hkparam name="className">hkbProjectStringData</hkparam>
+          <hkparam name="variant">urn:hkx3:fixture:project-strings</hkparam>
+        </hkobject>
+      </hkparam>
+    </hkobject>
+    <hkobject name="urn:hkx3:fixture:project-strings" class="hkbProjectStringData" signature="0x076ad60a">
+      <hkparam name="animationFilenames" numelements="1"><hkcstring>sample.hkx</hkcstring></hkparam>
+      <hkparam name="eventNames" numelements="2"><hkcstring>Activate</hkcstring><hkcstring /></hkparam>
+      <hkparam name="animationPath">Animations</hkparam>
+      <hkparam name="behaviorPath" null="true" />
+    </hkobject>
+  </hksection>
+</hkx3packfile>
