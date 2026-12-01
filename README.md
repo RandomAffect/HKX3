@@ -1,6 +1,6 @@
 # HKX3
 
-HKX3 reads, writes, checks, and repairs Skyrim Special Edition Havok packfiles, including behaviors, skeletons, and animations. It converts binary HKX to editable XML and rebuilds HKX from that XML. The repository includes a .NET 10 library and four command-line tools.
+HKX3 reads, writes, checks, and repairs Skyrim Special Edition Havok packfiles, including behaviors, skeletons, and animations. It converts binary HKX to editable XML and rebuilds HKX from that XML. The repository includes a .NET 10 library and five command-line tools.
 
 ## Changes since HKX2Library
 
@@ -42,7 +42,7 @@ The supported target is Skyrim SE binary packfiles. The reader rejects legacy bi
 
 ### Projects and tools
 
-`HKX3.sln` replaces the .NET 7 HKX2Library solution. It builds the `HKX3` library, the four tools below, and the MSTest suite. The class definitions live in `HKX3/HKX/`. The library has no external runtime package dependencies. [Havok classes](HKX3/HKX/)
+`HKX3.sln` replaces the .NET 7 HKX2Library solution. It builds the `HKX3` library, the five tools below, and the MSTest suite. The class definitions live in `HKX3/HKX/`. The library has no external runtime package dependencies. [Havok classes](HKX3/HKX/)
 
 ## Build and use the command-line tools
 
@@ -60,12 +60,23 @@ Each tool takes one input path, with any option before the path. Pass `-h` or `-
 
 ### Preserve XML object IDs through HKX
 
+Create an object-ID sidecar for an existing Skyrim SE HKX, then use it during XML export.
+
+```sh
+dotnet run --project hkx-id-sidecar -- "skeleton.hkx"
+dotnet run --project hkx-to-xml -- --sidecar "skeleton.hkx"
+```
+
+`hkx-id-sidecar` opens the HKX read-only and appends `.ids.json` to the full input path, so `skeleton.hkx` produces `skeleton.hkx.ids.json` beside it. On success, it replaces any existing sidecar with newly generated object IDs and prints the sidecar's absolute path.
+
+When rebuilding edited XML, use the converter to write the matching HKX and sidecar together.
+
 ```sh
 dotnet run --project xml-to-hkx -- --sidecar "skeleton-edited.xml"
 dotnet run --project hkx-to-xml -- --sidecar "skeleton-edited.hkx"
 ```
 
-Use a copy of the XML for this sequence because the second command replaces `skeleton-edited.xml`. With `-s` or `--sidecar`, the first command writes `skeleton-edited.hkx.ids.json` beside the binary and the second requires it. Without that flag, the CLI reads the binary by itself and assigns new XML object names. Keep the sidecar beside its HKX and wait for the writer to finish before using the pair. If an interrupted conversion leaves an `.hkx.ids.json.lock` file, confirm that the writer has stopped, remove the stale lock, and rerun the conversion to refresh both outputs.
+Use a copy of the XML for this sequence because the second command replaces `skeleton-edited.xml`. With `-s` or `--sidecar`, the first command writes `skeleton-edited.hkx.ids.json` beside the binary and the second requires it. Without that flag, the CLI reads the binary by itself and assigns new XML object names. Keep the sidecar beside its HKX, use one writer at a time for each pair, and wait for it to finish before using the pair.
 
 ### Check and repair a packfile
 
@@ -79,7 +90,7 @@ dotnet run --project sanitize-hkx -- --auto-correct "skeleton-copy.hkx"
 
 `sanitize-hkx` repairs the supplied file in place, so point it at a copy when you want to retain the original. It normalizes the stored `hkTransform` W components to `(0, 0, 0, 1)`, sorts global fixups by source offset, normalizes nonzero boolean bytes to `1`, and repairs a redundant root-class reference when the root virtual fixup is intact. Use `-a` or `--auto-correct` to also replace other NaNs with zero, infinities with the largest finite value of the same sign and storage type, and unrepresentable payload string bytes with `?`. The tool validates the repaired bytes before replacing the input. It preserves the original on an unrepairable finding, such as an invalid rotation or an unsupported layout. Repair can affect ID matching against an existing sidecar.
 
-| Exit status | Converters and `sanitize-hkx` | `check-hkx` |
+| Exit status | Converters, `hkx-id-sidecar`, and `sanitize-hkx` | `check-hkx` |
 | --- | --- | --- |
 | `0` | Success or help | Clean scan or help |
 | `1` | Processing or file error | Findings, including an incomplete structural scan |

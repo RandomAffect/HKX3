@@ -74,7 +74,14 @@ namespace HKX3
         }
 
         /// \brief Reconciles standalone IDs and atomically replaces the sidecar, defaulting to the HKX path plus .ids.json.
-        public static PackFile UpdateHKXIdSidecar(string hkxPath, string? sidecarPath = null)
+        public static PackFile UpdateHKXIdSidecar(string hkxPath, string? sidecarPath = null) =>
+            WriteHKXIdSidecar(hkxPath, sidecarPath, keepExistingIds: true);
+
+        /// \brief Generates new standalone object IDs from the HKX and atomically replaces the sidecar.
+        public static void WriteHKXIdSidecar(string hkxPath, string sidecarPath) =>
+            WriteHKXIdSidecar(hkxPath, sidecarPath, keepExistingIds: false);
+
+        private static PackFile WriteHKXIdSidecar(string hkxPath, string? sidecarPath, bool keepExistingIds)
         {
             sidecarPath = Path.GetFullPath(sidecarPath ?? hkxPath + ".ids.json");
             var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
@@ -83,9 +90,12 @@ namespace HKX3
 
             using var hkx = File.OpenRead(hkxPath);
             var (pack, hash) = HKXIdSidecar.ReadSnapshot(hkx);
-            using (var previous = OpenOptionalSidecar(sidecarPath))
+            if (keepExistingIds)
+            {
+                using var previous = OpenOptionalSidecar(sidecarPath);
                 if (previous is not null)
                     HKXIdSidecar.Apply(pack, hash, previous);
+            }
 
             WriteFileAtomically(sidecarPath, output => HKXIdSidecar.Write(pack, hash, output));
             return pack;

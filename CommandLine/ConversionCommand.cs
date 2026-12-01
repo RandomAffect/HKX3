@@ -24,6 +24,46 @@ internal static class ConversionCommand
             (input, _) => read(input, autoCorrect), (data, output, _) => write(data, output));
     }
 
+    /// \brief Generates the XML object ID sidecar beside one binary HKX input.
+    internal static int RunIdSidecar(string[] args, string command)
+    {
+        string usage = $"Usage: {command} [--] FILE";
+        if (args is ["-h"] or ["--help"])
+        {
+            Console.WriteLine(usage);
+            Console.WriteLine("Read a Skyrim SE HKX and write fresh XML object IDs to FILE.ids.json.");
+            Console.WriteLine("  -h, --help  Show this help.");
+            Console.WriteLine("Exit statuses: 0 success or help, 1 processing or file error, 2 invalid arguments.");
+            return 0;
+        }
+
+        string? input = ReadInputPath(args, command, usage);
+        if (input is null)
+            return 2;
+
+        try
+        {
+            string requestedInput = Path.GetFullPath(input);
+            string requestedSidecar = requestedInput + ".ids.json";
+            string inputPath = ResolveFileTarget(ResolveEntry(requestedInput));
+            string outputPath = ResolveEntry(requestedSidecar);
+            if (AliasesInput(outputPath, inputPath))
+            {
+                Console.Error.WriteLine($"{command}: An output path refers to an input file.");
+                return 2;
+            }
+
+            Util.WriteHKXIdSidecar(inputPath, outputPath);
+            Console.WriteLine(requestedSidecar);
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine($"{command}: {input}: {error.Message}");
+            return 1;
+        }
+    }
+
     /// \brief Checks one input file and prints counts, optionally preceded by individual findings.
     internal static int RunCheck(string[] args, string command, Func<Stream, Action<HKXIssueKind, string>, bool> check)
     {
@@ -235,9 +275,6 @@ internal static class ConversionCommand
     /// \brief Publishes both staged files, restoring the previous sidecar if the HKX rename fails.
     private static void PublishPair(string stagedHKX, string hkx, string stagedSidecar, string sidecar)
     {
-        // Both writers stage independently, but only one may replace or roll back this pair.
-        using var publicationLock = new FileStream(sidecar + ".lock", FileMode.CreateNew, FileAccess.Write, FileShare.None,
-            bufferSize: 1, FileOptions.DeleteOnClose);
         string backup = TemporaryPath(sidecar);
         bool hadSidecar = MovePreviousSidecar(sidecar, backup);
         bool publishedSidecar = false;

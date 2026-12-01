@@ -23,6 +23,7 @@
     <ProjectReference Include="..\xml-to-hkx\xml-to-hkx.csproj" />
     <ProjectReference Include="..\check-hkx\check-hkx.csproj" />
     <ProjectReference Include="..\sanitize-hkx\sanitize-hkx.csproj" />
+    <ProjectReference Include="..\hkx-id-sidecar\hkx-id-sidecar.csproj" />
   </ItemGroup>
 
 </Project>

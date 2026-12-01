@@ -3,6 +3,8 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Numerics;
+using System.Security.Cryptography;
+using System.Text.Json;
 using System.Xml.Linq;
 
 namespace HKX3.Tests;
@@ -43,6 +45,192 @@ public class ConversionCommandTests
         toHKX = await Run("xml-to-hkx", directory, "--sidecar", "--", "-skeleton.xml");
         Assert.AreEqual(0, toHKX.Code, toHKX.Error);
         CollectionAssert.AreEqual(firstHKX, File.ReadAllBytes(hkx));
+    });
+
+    [TestMethod]
+    public Task XmlConverterPublishesBothOutputsWithoutUsingTheFormerLockPath() => WithScratchDirectory(async directory =>
+    {
+        string xml = Path.Combine(directory, "skeleton.xml");
+        string hkx = Path.ChangeExtension(xml, ".hkx");
+        string sidecar = hkx + ".ids.json";
+        string formerLock = sidecar + ".lock";
+        File.WriteAllText(xml, SampleXML);
+        File.WriteAllText(formerLock, "existing file");
+
+        var result = await Run("xml-to-hkx", directory, "--sidecar", xml);
+
+        Assert.AreEqual(0, result.Code, result.Error);
+        Assert.AreEqual(17, Util.ReadHKX(hkx).Header.UserTag);
+        StringAssert.Contains(File.ReadAllText(sidecar), "urn:hkx:root");
+        Assert.AreEqual("existing file", File.ReadAllText(formerLock));
+    });
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public Task SidecarCommandCreatesIdsThatTheXmlConverterUses(bool replaceInvalidSidecar) => WithScratchDirectory(async directory =>
+    {
+        const string fileName = "-shared frames.HKX";
+        string hkx = Path.Combine(directory, fileName);
+        string sidecar = hkx + ".ids.json";
+        string xml = Path.ChangeExtension(hkx, ".xml");
+        var root = new hkSimpleLocalFrame { m_name = "parent", m_transform = Matrix4x4.Identity };
+        var child = new hkSimpleLocalFrame { m_name = "child", m_transform = Matrix4x4.Identity, m_parentFrame = root };
+        root.m_children = new[] { child, child };
+        byte[] binary = PackFileFixture.WriteHKX(root, HKXHeader.SkyrimSE());
+        File.WriteAllBytes(hkx, binary);
+        File.WriteAllText(xml, "existing XML");
+        if (replaceInvalidSidecar)
+            File.WriteAllText(sidecar, "{broken JSON");
+
+        var created = await Run("hkx-id-sidecar", directory, "--", fileName);
+
+        Assert.AreEqual(0, created.Code, created.Error);
+        Assert.AreEqual(sidecar + Environment.NewLine, created.Output);
+        Assert.AreEqual(string.Empty, created.Error);
+        Assert.AreEqual("existing XML", File.ReadAllText(xml));
+        CollectionAssert.AreEqual(binary, File.ReadAllBytes(hkx));
+        CollectionAssert.AreEquivalent(new[] { hkx, sidecar, xml }, Directory.GetFileSystemEntries(directory));
+
+        using var document = JsonDocument.Parse(File.ReadAllBytes(sidecar));
+        Assert.AreEqual(Convert.ToHexStringLower(SHA256.HashData(binary)),
+            document.RootElement.GetProperty("hkxSha256").GetString());
+        string[] ids = document.RootElement.GetProperty("objects").EnumerateArray()
+            .Select(entry => entry.GetProperty("id").GetString()!).ToArray();
+        Assert.AreEqual(2, ids.Length);
+        Assert.AreNotEqual(ids[0], ids[1]);
+        Assert.IsTrue(ids.All(id => Uri.TryCreate(id, UriKind.Absolute, out _)));
+
+        var exported = await Run("hkx-to-xml", directory, "--sidecar", hkx);
+        Assert.AreEqual(0, exported.Code, exported.Error);
+        XElement packfile = XDocument.Load(xml).Root!;
+        XElement[] objects = packfile.Element("hksection")!.Elements("hkobject").ToArray();
+        CollectionAssert.AreEquivalent(ids, objects.Select(obj => obj.Attribute("name")!.Value).ToArray());
+        string topLevelId = packfile.Attribute("toplevelobject")!.Value;
+        string childId = ids.Single(id => id != topLevelId);
+        XElement rootObject = objects.Single(obj => obj.Attribute("name")!.Value == topLevelId);
+        Assert.AreEqual($"{childId} {childId}", rootObject.Elements("hkparam")
+            .Single(param => (string?)param.Attribute("name") == "children").Value);
+    });
+
+    [TestMethod]
+    public Task SidecarCommandReplacesIdsFromAPreviousXmlConversion() => WithScratchDirectory(async directory =>
+    {
+        string xml = Path.Combine(directory, "skeleton.xml");
+        string hkx = Path.ChangeExtension(xml, ".hkx");
+        string sidecar = hkx + ".ids.json";
+        File.WriteAllText(xml, SampleXML);
+        var converted = await Run("xml-to-hkx", directory, "--sidecar", xml);
+        Assert.AreEqual(0, converted.Code, converted.Error);
+        StringAssert.Contains(File.ReadAllText(sidecar), "urn:hkx:root");
+
+        var generated = await Run("hkx-id-sidecar", directory, hkx);
+
+        Assert.AreEqual(0, generated.Code, generated.Error);
+        using var document = JsonDocument.Parse(File.ReadAllBytes(sidecar));
+        string? generatedId = document.RootElement.GetProperty("objects").EnumerateArray().Single().GetProperty("id").GetString();
+        Assert.AreNotEqual("urn:hkx:root", generatedId);
+    });
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public Task SidecarCommandWritesNothingWhenInputIsMalformed(bool hasSidecar) =>
+        WithScratchDirectory(async directory =>
+        {
+            const string fileName = "skeleton.hkx";
+            string hkx = Path.Combine(directory, fileName);
+            string sidecar = hkx + ".ids.json";
+            byte[] input = PackFileFixture.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE())[..16];
+            File.WriteAllBytes(hkx, input);
+            if (hasSidecar)
+                File.WriteAllText(sidecar, "existing sidecar");
+
+            var result = await Run("hkx-id-sidecar", directory, fileName);
+
+            Assert.AreEqual(1, result.Code, result.Error);
+            Assert.AreEqual(string.Empty, result.Output);
+            StringAssert.Contains(result.Error, fileName);
+            CollectionAssert.AreEqual(input, File.ReadAllBytes(hkx));
+            if (hasSidecar)
+                Assert.AreEqual("existing sidecar", File.ReadAllText(sidecar));
+            CollectionAssert.AreEquivalent(hasSidecar ? new[] { hkx, sidecar } : new[] { hkx },
+                Directory.GetFileSystemEntries(directory));
+        });
+
+    [TestMethod]
+    public Task SidecarCommandReportsHelpUsageAndFileErrors() => WithScratchDirectory(async directory =>
+    {
+        const string fileName = "skeleton.hkx";
+        foreach (string option in new[] { "-h", "--help" })
+        {
+            var help = await Run("hkx-id-sidecar", directory, option);
+            Assert.AreEqual(0, help.Code, help.Error);
+            StringAssert.Contains(help.Output, "Usage: hkx-id-sidecar [--] FILE");
+            StringAssert.Contains(help.Output, ".ids.json");
+            Assert.AreEqual(string.Empty, help.Error);
+        }
+
+        foreach (string[] args in new[] { Array.Empty<string>(), new[] { "--unknown" }, new[] { "--" }, new[] { fileName, fileName } })
+        {
+            var usage = await Run("hkx-id-sidecar", directory, args);
+            Assert.AreEqual(2, usage.Code, usage.Error);
+            Assert.AreEqual(string.Empty, usage.Output);
+            StringAssert.Contains(usage.Error, "Usage:");
+        }
+
+        var missing = await Run("hkx-id-sidecar", directory, fileName);
+        Assert.AreEqual(1, missing.Code, missing.Error);
+        Assert.AreEqual(string.Empty, missing.Output);
+        StringAssert.Contains(missing.Error, fileName);
+        Assert.AreEqual(0, Directory.GetFileSystemEntries(directory).Length);
+    });
+
+    [TestMethod]
+    public Task SidecarCommandLeavesBlockedDestinationAlone() => WithScratchDirectory(async directory =>
+    {
+        const string fileName = "skeleton.hkx";
+        string hkx = Path.Combine(directory, fileName);
+        string sidecar = hkx + ".ids.json";
+        byte[] binary = PackFileFixture.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE());
+        File.WriteAllBytes(hkx, binary);
+        Directory.CreateDirectory(sidecar);
+        File.WriteAllText(Path.Combine(sidecar, "sentinel"), "existing data");
+
+        var result = await Run("hkx-id-sidecar", directory, fileName);
+
+        Assert.AreEqual(1, result.Code, result.Error);
+        Assert.AreEqual(string.Empty, result.Output);
+        StringAssert.Contains(result.Error, fileName);
+        Assert.AreEqual("existing data", File.ReadAllText(Path.Combine(sidecar, "sentinel")));
+        CollectionAssert.AreEqual(binary, File.ReadAllBytes(hkx));
+        CollectionAssert.AreEquivalent(new[] { hkx, sidecar }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
+    public Task SidecarCommandRejectsAnInputLinkToItsDestination() => WithScratchDirectory(async directory =>
+    {
+        string hkx = Path.Combine(directory, "skeleton.hkx");
+        string sidecar = hkx + ".ids.json";
+        byte[] binary = PackFileFixture.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE());
+        File.WriteAllBytes(sidecar, binary);
+        try
+        {
+            File.CreateSymbolicLink(hkx, sidecar);
+        }
+        catch (IOException error) when (OperatingSystem.IsWindows() && (error.HResult & 0xFFFF) == 1314)
+        {
+            Assert.Inconclusive("Creating symbolic links requires privileges on this Windows setup.");
+        }
+
+        var result = await Run("hkx-id-sidecar", directory, hkx);
+
+        Assert.AreEqual(2, result.Code, result.Error);
+        Assert.AreEqual(string.Empty, result.Output);
+        StringAssert.Contains(result.Error, "output path refers to an input file");
+        Assert.AreEqual(sidecar, new FileInfo(hkx).LinkTarget);
+        CollectionAssert.AreEqual(binary, File.ReadAllBytes(sidecar));
+        CollectionAssert.AreEquivalent(new[] { hkx, sidecar }, Directory.GetFileSystemEntries(directory));
     });
 
     [TestMethod]

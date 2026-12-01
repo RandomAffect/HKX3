@@ -12,6 +12,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "sanitize-hkx", "sanitize-hk
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "check-hkx", "check-hkx\check-hkx.csproj", "{94327EA1-84B1-4140-A90F-83B696213BA0}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "hkx-id-sidecar", "hkx-id-sidecar\hkx-id-sidecar.csproj", "{146725AE-BA14-4F79-A525-295DBDF814A3}"
+EndProject
 Global
 		GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -42,5 +44,9 @@ Global
 		{94327EA1-84B1-4140-A90F-83B696213BA0}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{94327EA1-84B1-4140-A90F-83B696213BA0}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{94327EA1-84B1-4140-A90F-83B696213BA0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{146725AE-BA14-4F79-A525-295DBDF814A3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{146725AE-BA14-4F79-A525-295DBDF814A3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{146725AE-BA14-4F79-A525-295DBDF814A3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{146725AE-BA14-4F79-A525-295DBDF814A3}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
