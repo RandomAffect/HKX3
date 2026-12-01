@@ -47,6 +47,7 @@ namespace HKX3
             GlobalPointer
         }
 
+        /// \brief Frames the serialized byte ranges and pointer destinations observed in reader traversal order.
         private void AppendFingerprintPart(FingerprintPart part, ReadOnlySpan<byte> data = default)
         {
             if (_objectFingerprint is null)
@@ -441,9 +442,20 @@ namespace HKX3
             if (local is not null && global is not null)
                 throw PointerError(offset, "has both local and global fixups");
 
-            // Record the kind of pointer without including its target offset or the target object's payload.
-            AppendFingerprintPart(local is not null ? FingerprintPart.LocalPointer
-                : global is not null ? FingerprintPart.GlobalPointer : FingerprintPart.NullPointer);
+            if (_objectFingerprint is not null)
+            {
+                if (global is not null)
+                {
+                    Span<byte> destination = stackalloc byte[2 * sizeof(uint)];
+                    BinaryPrimitives.WriteUInt32LittleEndian(destination, global.DstSectionIndex);
+                    BinaryPrimitives.WriteUInt32LittleEndian(destination[sizeof(uint)..], global.Dst);
+                    AppendFingerprintPart(FingerprintPart.GlobalPointer, destination);
+                }
+                else
+                {
+                    AppendFingerprintPart(local is not null ? FingerprintPart.LocalPointer : FingerprintPart.NullPointer);
+                }
+            }
             return (offset, local, global);
         }
 
@@ -488,7 +500,11 @@ namespace HKX3
             br.AssertUInt32(size | 0x8000_0000); // Capacity and flags
             var result = new List<T>();
             if (size == 0)
+            {
+                if (fixup is not null)
+                    AppendFingerprintPart(FingerprintPart.Array);
                 return result;
+            }
             if (fixup is null)
                 throw PointerError(offset, "has a nonempty array with no local storage fixup");
             if (br.ValidationIssue is not null && size > br.Length - fixup.Dst)

@@ -22,8 +22,9 @@ namespace HKX3
         public static PackFile ReadHKX(string filePath)
         {
             using FileStream stream = File.OpenRead(filePath);
-            using var sidecar = OpenOptionalSidecar(filePath + ".ids.json");
-            return ReadHKX(stream, sidecar);
+            string sidecarPath = filePath + ".ids.json";
+            using var sidecar = OpenOptionalSidecar(sidecarPath);
+            return ReadHKX(stream, sidecar, filePath, sidecarPath);
         }
 
         public static PackFile ReadHKX(byte[] bytes)
@@ -65,18 +66,16 @@ namespace HKX3
             }
         }
 
-        /// \brief Reads HKX with the IDs from an optional sidecar, leaving both input streams open.
-        public static PackFile ReadHKX(Stream stream, Stream? sidecar)
-        {
-            if (sidecar is null)
-                return ReadHKX(stream);
+        /// \brief Reads HKX with the IDs from an optional sidecar for the same snapshot, leaving both streams open.
+        /// \throws InvalidDataException If the supplied sidecar is stale.
+        public static PackFile ReadHKX(Stream stream, Stream? sidecar) =>
+            ReadHKX(stream, sidecar, (stream as FileStream)?.Name, (sidecar as FileStream)?.Name);
 
-            var (pack, hash) = HKXIdSidecar.ReadSnapshot(stream);
-            HKXIdSidecar.Apply(pack, hash, sidecar);
-            return pack;
-        }
+        private static PackFile ReadHKX(Stream stream, Stream? sidecar, string? hkxPath, string? sidecarPath) =>
+            sidecar is null ? ReadHKX(stream) : HKXIdSidecar.ReadSnapshot(stream, sidecar, hkxPath, sidecarPath).Pack;
 
-        /// \brief Reconciles standalone IDs and atomically replaces the sidecar, defaulting to the HKX path plus .ids.json.
+        /// \brief Creates a missing sidecar or retains IDs for the same HKX snapshot, defaulting to the HKX path plus .ids.json.
+        /// \throws InvalidDataException If the existing sidecar is stale.
         public static PackFile UpdateHKXIdSidecar(string hkxPath, string? sidecarPath = null) =>
             WriteHKXIdSidecar(hkxPath, sidecarPath, keepExistingIds: true);
 
@@ -92,16 +91,12 @@ namespace HKX3
                 throw new ArgumentException("The sidecar and HKX must use different paths.", nameof(sidecarPath));
 
             using var hkx = File.OpenRead(hkxPath);
-            var (pack, hash) = HKXIdSidecar.ReadSnapshot(hkx);
-            if (keepExistingIds)
-            {
-                using var previous = OpenOptionalSidecar(sidecarPath);
-                if (previous is not null)
-                    HKXIdSidecar.Apply(pack, hash, previous);
-            }
+            (PackFile Pack, string Hash) snapshot;
+            using (var previous = keepExistingIds ? OpenOptionalSidecar(sidecarPath) : null)
+                snapshot = HKXIdSidecar.ReadSnapshot(hkx, previous, hkxPath, sidecarPath);
 
-            WriteFileAtomically(sidecarPath, output => HKXIdSidecar.Write(pack, hash, output));
-            return pack;
+            WriteFileAtomically(sidecarPath, output => HKXIdSidecar.Write(snapshot.Pack, snapshot.Hash, output));
+            return snapshot.Pack;
         }
 
         private static void WriteFileAtomically(string filePath, Action<Stream> write)
@@ -151,14 +146,17 @@ namespace HKX3
             using var binary = new MemoryStream();
             var serializer = new PackFileSerializer();
             serializer.Serialize(packFile, new BinaryWriterEx(binary));
-            binary.Position = 0;
-            var (snapshot, hash) = HKXIdSidecar.ReadSnapshot(binary);
+            var (snapshot, hash) = HKXIdSidecar.ReadBufferedSnapshot(binary);
             var writtenObjects = serializer.ObjectOffsets.ToDictionary(entry => entry.Value, entry => entry.Key);
             var definitions = snapshot.BinaryDefinitions!;
             if (definitions.Count != writtenObjects.Count)
                 throw new InvalidDataException("The written HKX definition count does not match its object offsets.");
             foreach (var (offset, value, _) in definitions)
-                snapshot.SetObjectId(value, packFile.GetObjectId(writtenObjects[offset]));
+            {
+                if (!writtenObjects.TryGetValue(offset, out var original))
+                    throw new InvalidDataException($"The written HKX definition at __data__ offset 0x{offset:X} has no corresponding object.");
+                snapshot.SetObjectId(value, packFile.GetObjectId(original));
+            }
 
             using var sidecarData = new MemoryStream();
             HKXIdSidecar.Write(snapshot, hash, sidecarData);
@@ -177,10 +175,10 @@ namespace HKX3
         public static PackFile ReadXML(string filePath, HKXHeader header)
         {
             using FileStream stream = File.OpenRead(filePath);
-            return ReadXML(stream, header);
+            return new XMLDeserializer().DeserializePackFile(stream, header, inputPath: filePath);
         }
 
-        /// \brief Rewrites legacy object names and linked references as persistent URIs in an XML copy.
+        /// \brief Rewrites legacy object names and linked references as UUID URNs in an XML copy.
         public static void NormalizeXMLObjectIds(Stream input, Stream output)
         {
             if (ReferenceEquals(input, output))

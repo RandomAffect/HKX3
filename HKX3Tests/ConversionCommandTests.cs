@@ -16,9 +16,9 @@ public class ConversionCommandTests
     private static readonly TimeSpan ProcessCleanupTimeout = TimeSpan.FromSeconds(5);
 
     private const string SampleXML = """
-        <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="17" toplevelobject="urn:hkx:root">
+        <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="17" toplevelobject="urn:uuid:807e26af-cd72-438f-9ed7-32ee66b096bd">
           <hksection name="__data__">
-            <hkobject name="urn:hkx:root" class="hkRootLevelContainer"/>
+            <hkobject name="urn:uuid:807e26af-cd72-438f-9ed7-32ee66b096bd" class="hkRootLevelContainer"/>
           </hksection>
         </hkx3packfile>
         """;
@@ -26,29 +26,40 @@ public class ConversionCommandTests
     [TestMethod]
     public Task ConvertersRoundTripIdsAndUserTag() => WithScratchDirectory(async directory =>
     {
+        const string rootId = "urn:uuid:807e26af-cd72-438f-9ed7-32ee66b096bd";
+        const string disconnectedId = "urn:uuid:9fa64c14-f04e-4995-b568-efbfd81451c0";
         string xml = Path.Combine(directory, "-skeleton.xml");
         string hkx = Path.ChangeExtension(xml, ".hkx");
-        File.WriteAllText(xml, SampleXML);
+        var sourceXml = XDocument.Parse(SampleXML);
+        sourceXml.Root!.Element("hksection")!.Add(new XElement("hkobject",
+            new XAttribute("name", disconnectedId), new XAttribute("class", nameof(hkRootLevelContainer))));
+        sourceXml.Save(xml);
 
         var toHKX = await Run("xml-to-hkx", directory, "--sidecar", "--", "-skeleton.xml");
         Assert.AreEqual(0, toHKX.Code, toHKX.Error);
         Assert.AreEqual(hkx, toHKX.Output.TrimEnd());
-        Assert.IsTrue(File.Exists(hkx + ".ids.json"));
-        var firstHKX = File.ReadAllBytes(hkx);
-        Assert.AreEqual(17, Util.ReadHKX(firstHKX).Header.UserTag);
+        byte[] originalHkx = File.ReadAllBytes(hkx);
+        byte[] originalSidecar = File.ReadAllBytes(hkx + ".ids.json");
+        Assert.AreEqual(17, Util.ReadHKX(originalHkx).Header.UserTag);
 
         var toXML = await Run("hkx-to-xml", directory, "-s", "--", "-skeleton.hkx");
         Assert.AreEqual(0, toXML.Code, toXML.Error);
         Assert.AreEqual(xml, toXML.Output.TrimEnd());
         var packfile = XDocument.Load(xml).Root!;
         Assert.AreEqual(XName.Get("hkx3packfile"), packfile.Name);
-        Assert.AreEqual("urn:hkx:root", (string?)packfile.Attribute("toplevelobject"));
-        Assert.AreEqual("urn:hkx:root", (string?)packfile.Descendants("hkobject").Single().Attribute("name"));
+        Assert.AreEqual(rootId, (string?)packfile.Attribute("toplevelobject"));
+        CollectionAssert.AreEqual(new[] { rootId, disconnectedId }, packfile.Descendants("hkobject")
+            .Select(definition => (string?)definition.Attribute("name")).ToArray());
         Assert.AreEqual(17, (int?)packfile.Attribute("usertag"));
 
-        toHKX = await Run("xml-to-hkx", directory, "--sidecar", "--", "-skeleton.xml");
+        const string rebuiltFileName = "-rebuilt.xml";
+        string rebuiltXml = Path.Combine(directory, rebuiltFileName);
+        string rebuiltHkx = Path.ChangeExtension(rebuiltXml, ".hkx");
+        File.Copy(xml, rebuiltXml);
+        toHKX = await Run("xml-to-hkx", directory, "--sidecar", "--", rebuiltFileName);
         Assert.AreEqual(0, toHKX.Code, toHKX.Error);
-        CollectionAssert.AreEqual(firstHKX, File.ReadAllBytes(hkx));
+        CollectionAssert.AreEqual(originalHkx, File.ReadAllBytes(rebuiltHkx));
+        CollectionAssert.AreEqual(originalSidecar, File.ReadAllBytes(rebuiltHkx + ".ids.json"));
     });
 
     [TestMethod]
@@ -65,14 +76,14 @@ public class ConversionCommandTests
 
         Assert.AreEqual(0, result.Code, result.Error);
         Assert.AreEqual(17, Util.ReadHKX(hkx).Header.UserTag);
-        StringAssert.Contains(File.ReadAllText(sidecar), "urn:hkx:root");
+        StringAssert.Contains(File.ReadAllText(sidecar), "urn:uuid:807e26af-cd72-438f-9ed7-32ee66b096bd");
         Assert.AreEqual("existing file", File.ReadAllText(formerLock));
     });
 
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
-    public Task SidecarCommandCreatesIdsThatTheXmlConverterUses(bool replaceInvalidSidecar) => WithScratchDirectory(async directory =>
+    public Task SidecarCommandCreatesIdsThatTheConvertersRoundTrip(bool replaceInvalidSidecar) => WithScratchDirectory(async directory =>
     {
         const string fileName = "-shared frames.HKX";
         string hkx = Path.Combine(directory, fileName);
@@ -96,7 +107,8 @@ public class ConversionCommandTests
         CollectionAssert.AreEqual(binary, File.ReadAllBytes(hkx));
         CollectionAssert.AreEquivalent(new[] { hkx, sidecar, xml }, Directory.GetFileSystemEntries(directory));
 
-        using var document = JsonDocument.Parse(File.ReadAllBytes(sidecar));
+        byte[] originalSidecar = File.ReadAllBytes(sidecar);
+        using var document = JsonDocument.Parse(originalSidecar);
         Assert.AreEqual(Convert.ToHexStringLower(SHA256.HashData(binary)),
             document.RootElement.GetProperty("hkxSha256").GetString());
         string[] ids = document.RootElement.GetProperty("objects").EnumerateArray()
@@ -115,6 +127,14 @@ public class ConversionCommandTests
         XElement rootObject = objects.Single(obj => obj.Attribute("name")!.Value == topLevelId);
         Assert.AreEqual($"{childId} {childId}", rootObject.Elements("hkparam")
             .Single(param => (string?)param.Attribute("name") == "children").Value);
+
+        string rebuiltXml = Path.Combine(directory, "rebuilt frames.xml");
+        string rebuiltHkx = Path.ChangeExtension(rebuiltXml, ".hkx");
+        File.Copy(xml, rebuiltXml);
+        var rebuilt = await Run("xml-to-hkx", directory, "--sidecar", rebuiltXml);
+        Assert.AreEqual(0, rebuilt.Code, rebuilt.Error);
+        CollectionAssert.AreEqual(binary, File.ReadAllBytes(rebuiltHkx));
+        CollectionAssert.AreEqual(originalSidecar, File.ReadAllBytes(rebuiltHkx + ".ids.json"));
     });
 
     [TestMethod]
@@ -126,14 +146,71 @@ public class ConversionCommandTests
         File.WriteAllText(xml, SampleXML);
         var converted = await Run("xml-to-hkx", directory, "--sidecar", xml);
         Assert.AreEqual(0, converted.Code, converted.Error);
-        StringAssert.Contains(File.ReadAllText(sidecar), "urn:hkx:root");
+        StringAssert.Contains(File.ReadAllText(sidecar), "urn:uuid:807e26af-cd72-438f-9ed7-32ee66b096bd");
 
         var generated = await Run("hkx-id-sidecar", directory, hkx);
 
         Assert.AreEqual(0, generated.Code, generated.Error);
         using var document = JsonDocument.Parse(File.ReadAllBytes(sidecar));
         string? generatedId = document.RootElement.GetProperty("objects").EnumerateArray().Single().GetProperty("id").GetString();
-        Assert.AreNotEqual("urn:hkx:root", generatedId);
+        Assert.AreNotEqual("urn:uuid:807e26af-cd72-438f-9ed7-32ee66b096bd", generatedId);
+    });
+
+    [TestMethod]
+    public Task HkxConverterRejectsStaleSidecarAndOnlyExplicitReplacementRestartsTracing() => WithScratchDirectory(async directory =>
+    {
+        string xml = Path.Combine(directory, "skeleton.xml");
+        string hkx = Path.ChangeExtension(xml, ".hkx");
+        string sidecar = hkx + ".ids.json";
+        File.WriteAllText(xml, SampleXML);
+        var encoded = await Run("xml-to-hkx", directory, "--sidecar", xml);
+        Assert.AreEqual(0, encoded.Code, encoded.Error);
+        byte[] originalSidecar = File.ReadAllBytes(sidecar);
+        var header = HKXHeader.SkyrimSE();
+        header.UserTag = 18;
+        File.WriteAllBytes(hkx, PackFileFixture.WriteHKX(new hkRootLevelContainer(), header));
+
+        var stale = await Run("hkx-to-xml", directory, "--sidecar", hkx);
+
+        Assert.AreEqual(1, stale.Code, stale.Error);
+        Assert.AreEqual(string.Empty, stale.Output);
+        StringAssert.Contains(stale.Error, hkx);
+        StringAssert.Contains(stale.Error, sidecar);
+        StringAssert.Contains(stale.Error, "stale", StringComparison.OrdinalIgnoreCase);
+        StringAssert.Contains(stale.Error, "SHA-256");
+        StringAssert.Contains(stale.Error, "request a new sidecar", StringComparison.OrdinalIgnoreCase);
+        Assert.AreEqual(SampleXML, File.ReadAllText(xml));
+        CollectionAssert.AreEqual(originalSidecar, File.ReadAllBytes(sidecar));
+        CollectionAssert.AreEquivalent(new[] { hkx, sidecar, xml }, Directory.GetFileSystemEntries(directory));
+
+        var replaced = await Run("hkx-id-sidecar", directory, hkx);
+        Assert.AreEqual(0, replaced.Code, replaced.Error);
+        var decoded = await Run("hkx-to-xml", directory, "--sidecar", hkx);
+        Assert.AreEqual(0, decoded.Code, decoded.Error);
+        var packfile = XDocument.Load(xml).Root!;
+        Assert.AreEqual(18, (int?)packfile.Attribute("usertag"));
+        Assert.AreNotEqual("urn:uuid:807e26af-cd72-438f-9ed7-32ee66b096bd", (string?)packfile.Attribute("toplevelobject"));
+    });
+
+    [TestMethod]
+    public Task XmlConverterReportsEveryCollisionAndKeepsExistingOutputs() => WithScratchDirectory(async directory =>
+    {
+        string xml = Path.Combine(directory, "collisions.xml");
+        string hkx = Path.ChangeExtension(xml, ".hkx");
+        string sidecar = hkx + ".ids.json";
+        File.WriteAllText(xml, XMLMetadataTests.CollidingDefinitions);
+        File.WriteAllText(hkx, "previous HKX");
+        File.WriteAllText(sidecar, "previous sidecar");
+
+        var failed = await Run("xml-to-hkx", directory, "--sidecar", xml);
+
+        Assert.AreEqual(1, failed.Code, failed.Error);
+        Assert.AreEqual(string.Empty, failed.Output);
+        StringAssert.Contains(failed.Error, xml);
+        XMLMetadataTests.AssertCollisionDetails(failed.Error);
+        Assert.AreEqual("previous HKX", File.ReadAllText(hkx));
+        Assert.AreEqual("previous sidecar", File.ReadAllText(sidecar));
+        CollectionAssert.AreEquivalent(new[] { hkx, sidecar, xml }, Directory.GetFileSystemEntries(directory));
     });
 
     [TestMethod]

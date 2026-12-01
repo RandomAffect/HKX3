@@ -9,6 +9,7 @@ namespace HKX3;
 
 public class PackFile
 {
+    private const string ObjectIdPrefix = "urn:uuid:";
     private static readonly ConcurrentDictionary<System.Type, (FieldInfo Field, bool IsPointer)[]> s_binaryMembers = new();
 
     public HKXHeader Header { get; }
@@ -18,38 +19,50 @@ public class PackFile
     private readonly IHavokObject[] _originalOrder;
     private readonly IHavokObject[] _importedDisconnected;
     private readonly Dictionary<IHavokObject, string> _objectIds = new(ReferenceEqualityComparer.Instance);
-    private readonly HashSet<string> _assignedIds = new(StringComparer.Ordinal);
+    private readonly HashSet<Guid> _assignedIds = new();
 
     internal IReadOnlyList<(uint Offset, IHavokObject Object, string Fingerprint)>? BinaryDefinitions { get; }
     internal PackFileLayout? Layout { get; }
 
-    internal static bool IsObjectId(string id) =>
-        !id.Any(char.IsWhiteSpace) && Uri.IsWellFormedUriString(id, UriKind.Absolute);
+    /// \brief Parses a UUID URN without changing the spelling retained for XML output.
+    internal static bool TryParseObjectId(string? id, out Guid uuid)
+    {
+        uuid = default;
+        if (id is null || id.Length != ObjectIdPrefix.Length + 36
+            || !id.StartsWith(ObjectIdPrefix, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var value = id.AsSpan(ObjectIdPrefix.Length);
+        foreach (char character in value)
+            if (character != '-' && !Uri.IsHexDigit(character))
+                return false;
+
+        return Guid.TryParseExact(value, "D", out uuid);
+    }
 
     internal void SetObjectId(IHavokObject value, string id)
     {
-        if (!IsObjectId(id))
-            throw new InvalidDataException($"Invalid HKX object URI '{id}'.");
+        if (!TryParseObjectId(id, out var uuid))
+            throw new InvalidDataException($"Invalid HKX object UUID '{id}'.");
         if (_objectIds.TryGetValue(value, out string? existing) && existing == id)
             return;
-        if (existing is not null || !_assignedIds.Add(id))
-            throw new InvalidDataException($"Conflicting HKX object URI '{id}'.");
+        if (existing is not null || !_assignedIds.Add(uuid))
+            throw new InvalidDataException($"Conflicting HKX object UUID '{id}'.");
         _objectIds.Add(value, id);
     }
-
-    internal void ReserveObjectIds(IEnumerable<string> ids) => _assignedIds.UnionWith(ids);
 
     internal string GetObjectId(IHavokObject value)
     {
         if (_objectIds.TryGetValue(value, out string? existing))
             return existing;
 
-        string id;
+        Guid uuid;
         do
         {
-            id = $"urn:uuid:{Guid.NewGuid():D}";
-        } while (!_assignedIds.Add(id));
+            uuid = Guid.NewGuid();
+        } while (!_assignedIds.Add(uuid));
 
+        string id = $"{ObjectIdPrefix}{uuid:D}";
         _objectIds.Add(value, id);
         return id;
     }

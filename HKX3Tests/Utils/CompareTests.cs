@@ -47,12 +47,17 @@ namespace HKX3.Tests
         {
             CheckFixtures("HKX to XML to HKX", (path, directory, failures) =>
             {
-                var (expected, input) = ReadFixture(path);
+                var expected = ReadHKX(path);
+                var originalSidecar = Path.Combine(directory, "input.hkx.ids.json");
+                Util.WriteHKXIdSidecar(path, originalSidecar);
+                var input = ReadHKX(path, originalSidecar);
                 var fromXML = RoundTripXML(input, expected, Path.Combine(directory, "intermediate.xml"), failures);
                 var resultHKX = Path.Combine(directory, "result.hkx");
-                WriteHKX(fromXML, resultHKX);
+                var resultSidecar = resultHKX + ".ids.json";
+                WriteHKX(fromXML, resultHKX, preserveXMLIds: true);
                 CheckFile(path, resultHKX, failures);
-                CheckHierarchy(expected, ReadHKX(resultHKX), "HKX to XML to HKX", failures);
+                CheckFile(originalSidecar, resultSidecar, failures);
+                CheckHierarchy(expected, ReadHKX(resultHKX, resultSidecar), "HKX to XML to HKX", failures);
             });
         }
 
@@ -68,7 +73,7 @@ namespace HKX3.Tests
                 var resultXML = Path.Combine(directory, "result.xml");
                 var fromXML = RoundTripXML(input, expected, originalXML, failures);
                 WriteHKX(fromXML, intermediateHKX, preserveXMLIds: true);
-                var fromHKX = ReadHKX(intermediateHKX, preserveXMLIds: true);
+                var fromHKX = ReadHKX(intermediateHKX, intermediateHKX + ".ids.json");
                 CheckHierarchy(expected, fromHKX, "XML to HKX", failures);
                 WriteXML(fromHKX, resultXML);
                 CheckFile(originalXML, resultXML, failures);
@@ -190,11 +195,11 @@ namespace HKX3.Tests
         /// \brief Loads an independent expected packfile so a writer cannot change the comparison baseline.
         private static (PackFile Expected, PackFile Input) ReadFixture(string path) => (ReadHKX(path), ReadHKX(path));
 
-        /// \brief Opens a sidecar only for the round trip that explicitly writes one.
-        private static PackFile ReadHKX(string path, bool preserveXMLIds = false)
+        /// \brief Reads the HKX and opens a sidecar only when its path is supplied.
+        private static PackFile ReadHKX(string path, string? sidecarPath = null)
         {
             using var stream = File.OpenRead(path);
-            using var sidecar = preserveXMLIds ? File.OpenRead(path + ".ids.json") : null;
+            using var sidecar = sidecarPath is null ? null : File.OpenRead(sidecarPath);
             return Util.ReadHKX(stream, sidecar);
         }
 

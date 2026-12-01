@@ -18,6 +18,7 @@ namespace HKX3
         // store deserialized
         private readonly Dictionary<string, IHavokObject> _objectsNameMap = new();
         private readonly Dictionary<string, XElement> _nameXEleMap = new();
+        private readonly Dictionary<Guid, string> _uuidDefinitionNames = new();
         private Dictionary<XElement, bool>? _referenceParameters;
 
         private bool _ignoreNonFatalError;
@@ -25,17 +26,24 @@ namespace HKX3
         public IHavokObject Deserialize(Stream stream, HKXHeader header, bool ignoreNonFatalError = false)
         {
             var packfile = LoadPackfile(stream);
+            var section = IndexDefinitions(packfile, (stream as FileStream)?.Name);
             ReadHeader(packfile, header);
-            return DeserializeObjects(packfile, ignoreNonFatalError).Root;
+            return DeserializeObjects(packfile, section, ignoreNonFatalError).Root;
         }
 
         /// \brief Retains named definitions in XML document order and applies XML metadata to a copy of the supplied header.
         /// \throws HKXUnsupportedFormatException If the XML declares a packfile layout outside Skyrim SE.
-        public PackFile DeserializePackFile(Stream stream, HKXHeader header, bool ignoreNonFatalError = false)
+        public PackFile DeserializePackFile(Stream stream, HKXHeader header, bool ignoreNonFatalError = false) =>
+            DeserializePackFile(stream, header, inputPath: null, ignoreNonFatalError: ignoreNonFatalError);
+
+        /// \brief Imports the packfile and includes the supplied input path in object UUID diagnostics.
+        /// \throws FormatException If a tracked definition lacks a valid UUID or the XML contains UUID collisions.
+        public PackFile DeserializePackFile(Stream stream, HKXHeader header, string? inputPath, bool ignoreNonFatalError = false)
         {
             var packfile = LoadPackfile(stream);
+            var dataSection = IndexDefinitions(packfile, inputPath ?? (stream as FileStream)?.Name);
             var xmlHeader = ReadHeader(packfile, header);
-            var (root, section) = DeserializeObjects(packfile, ignoreNonFatalError);
+            var (root, section) = DeserializeObjects(packfile, dataSection, ignoreNonFatalError);
             return CreatePackFile(xmlHeader, root, section, PackFileLayoutXml.Read(packfile));
         }
 
@@ -59,8 +67,9 @@ namespace HKX3
             try
             {
                 var packfile = LoadPackfile(stream);
+                var dataSection = IndexDefinitions(packfile, (stream as FileStream)?.Name, allowLegacyNames: true);
                 var header = ReadHeader(packfile, HKXHeader.SkyrimSE());
-                var (root, section) = DeserializeObjects(packfile, ignoreNonFatalError: false);
+                var (root, section) = DeserializeObjects(packfile, dataSection, ignoreNonFatalError: false);
                 var packFile = CreatePackFile(header, root, section);
                 var replacements = new Dictionary<string, string>();
                 foreach (var (name, instance) in _objectsNameMap)
@@ -144,10 +153,9 @@ namespace HKX3
             }
 
             var packFile = new PackFile(header, root, definitions, fingerprints: null, importedDisconnected: disconnected, layout: layout);
-            // Reserve every original URI before allocating IDs for linked legacy definitions.
-            foreach (var (name, instance) in _objectsNameMap)
-                if (PackFile.IsObjectId(name))
-                    packFile.SetObjectId(instance, name);
+            // Install imported UUIDs before allocating UUIDs for linked legacy definitions.
+            foreach (string name in _uuidDefinitionNames.Values)
+                packFile.SetObjectId(_objectsNameMap[name], name);
             foreach (var instance in definitions.Values)
                 packFile.GetObjectId(instance);
 
@@ -164,36 +172,105 @@ namespace HKX3
             return root;
         }
 
-        private (IHavokObject Root, XElement Section) DeserializeObjects(XElement packfile, bool ignoreNonFatalError)
+        private (IHavokObject Root, XElement Section) DeserializeObjects(XElement packfile, XElement? dataSection,
+            bool ignoreNonFatalError)
         {
-            _objectsNameMap.Clear();
-            _nameXEleMap.Clear();
-
             _ignoreNonFatalError = ignoreNonFatalError;
-
-            var hksection = packfile.Elements("hksection").FirstOrDefault(section => (string?)section.Attribute("name") == "__data__")
-                ?? packfile.Element("hksection");
-            if (hksection is null)
+            if (dataSection is null)
                 throw new FormatException("HKX XML is missing an <hksection> element.");
-
-            // collect nodes
-            foreach (var item in hksection.Elements("hkobject"))
-            {
-                var name = RequireAttribute(item, "name").Value;
-                _nameXEleMap.Add(name, item);
-            }
 
             var rootName = (string?)packfile.Attribute("toplevelobject")
                 ?? _nameXEleMap.FirstOrDefault(item => (string?)item.Value.Attribute("class") == "hkRootLevelContainer").Key;
             if (rootName is null)
                 throw new FormatException("XML has no toplevelobject or hkRootLevelContainer definition.");
 
-            return (ReadDefinition<IHavokObject>(rootName, hksection, "toplevelobject"), hksection);
+            return (ReadDefinition<IHavokObject>(rootName, dataSection, "toplevelobject"), dataSection);
+        }
+
+        /// \brief Collects collisions across all standalone definitions before linking any object references.
+        private XElement? IndexDefinitions(XElement packfile, string? inputPath, bool allowLegacyNames = false)
+        {
+            _objectsNameMap.Clear();
+            _nameXEleMap.Clear();
+            _uuidDefinitionNames.Clear();
+
+            var dataSection = packfile.Elements("hksection").FirstOrDefault(section => (string?)section.Attribute("name") == "__data__")
+                ?? packfile.Element("hksection");
+            if (dataSection is null)
+                return null;
+
+            var firstOccurrences = new Dictionary<Guid, XElement>();
+            var collisions = new Dictionary<Guid, List<XElement>>();
+            var errors = new List<string>();
+            foreach (var element in packfile.Elements("hksection").Elements("hkobject"))
+            {
+                string? name = (string?)element.Attribute("name");
+                bool tracked = element.Parent == dataSection;
+                if (PackFile.TryParseObjectId(name, out var uuid))
+                {
+                    if (!firstOccurrences.TryAdd(uuid, element))
+                    {
+                        if (!collisions.TryGetValue(uuid, out var group))
+                        {
+                            group = new List<XElement> { firstOccurrences[uuid] };
+                            collisions.Add(uuid, group);
+                        }
+                        group.Add(element);
+                    }
+                    else if (tracked)
+                    {
+                        _uuidDefinitionNames.Add(uuid, name!);
+                    }
+                }
+                else if (tracked)
+                {
+                    if (name is null)
+                        errors.Add($"Missing required object UUID in the 'name' attribute at {DescribeDefinition(element)}. Expected 'urn:uuid:<uuid>'.");
+                    else if (!allowLegacyNames)
+                        errors.Add($"Invalid object UUID '{name}' in the 'name' attribute at {DescribeDefinition(element)}. Expected 'urn:uuid:<uuid>'.");
+                    else if (_nameXEleMap.ContainsKey(name))
+                        errors.Add($"Duplicate legacy object name '{name}' at {DescribeDefinition(element)}.");
+                }
+
+                if (tracked && name is not null)
+                    _nameXEleMap.TryAdd(name, element);
+            }
+
+            foreach (var (uuid, occurrences) in collisions)
+            {
+                errors.Add($"Duplicate UUID 'urn:uuid:{uuid:D}' appears in these definitions.");
+                foreach (var element in occurrences)
+                    errors.Add($"  '{(string?)element.Attribute("name")}' at {DescribeDefinition(element)}.");
+            }
+
+            if (errors.Count != 0)
+            {
+                string source = inputPath is null ? "HKX XML" : $"HKX XML '{inputPath}'";
+                throw new FormatException($"{source} has invalid object IDs.{Environment.NewLine}{string.Join(Environment.NewLine, errors)}");
+            }
+
+            return dataSection;
+        }
+
+        private static string DescribeDefinition(XElement element)
+        {
+            string className = (string?)element.Attribute("class") ?? "unknown";
+            string? label = (string?)element.Attribute("label");
+            if (string.IsNullOrWhiteSpace(label))
+                label = element.Elements("hkparam")
+                    .FirstOrDefault(parameter => (string?)parameter.Attribute("name") is "name" or "label"
+                        && !parameter.HasElements && !string.IsNullOrWhiteSpace(parameter.Value))?.Value;
+
+            string description = $"line {((IXmlLineInfo)element).LineNumber}, class '{className}'";
+            return string.IsNullOrWhiteSpace(label) ? description : $"{description}, label '{label.Trim()}'";
         }
 
         /// \brief Registers a named object before reading its fields so back-references resolve to it.
         private T ReadDefinition<T>(string refName, XElement element, string name) where T : IHavokObject
         {
+            if (PackFile.TryParseObjectId(refName, out var uuid) && _uuidDefinitionNames.TryGetValue(uuid, out var definitionName))
+                refName = definitionName;
+
             if (_objectsNameMap.TryGetValue(refName, out var value))
                 return (T)value;
 

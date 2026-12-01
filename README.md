@@ -13,7 +13,7 @@ HKX2Library had no working end-to-end round-trip workflow. Its tests compared de
 | Route | What the test compares |
 | --- | --- |
 | HKX → HKX | Rewritten binary against the untouched input HKX. |
-| HKX → XML → HKX | Rebuilt binary against the untouched input HKX. |
+| HKX → XML → HKX | Rebuilt binary and sidecar against the untouched input HKX and its generated sidecar. |
 | XML → XML | Re-exported XML against the initial HKX3 XML export of the fixture. |
 | XML → HKX → XML | Recovered XML against the initial HKX3 XML export, with an ID sidecar carrying object names through the binary step. |
 
@@ -27,7 +27,7 @@ HKX3 uses `<hkx3packfile>` as the root of its XML format. It reports Havok XML d
 
 - The reader indexes named objects in `__data__` and uses `toplevelobject` to select the root. It registers each object before reading its fields, which lets it resolve forward references, shared targets, and cycles. It keeps standalone definitions in document order, including definitions disconnected from the root. Inline objects stay embedded in their owners.
 - The reader copies the supplied binary header and applies `classversion`, `contentsversion`, `usertag`, `flags`, and `maxpredicate` from XML wherever present. The supplied header selects the binary layout. Class signatures are retained, and a binary write rejects conflicting signatures for the same class.
-- The writer uses persistent URI names for standalone definitions, pointer targets, and `toplevelobject`. The reader also recognizes individual legacy conventions, including numeric names such as `#0050`, a root container when `toplevelobject` is absent, and a missing `rootPath` as null.
+- The writer uses UUID URNs for standalone definitions, pointer targets, and `toplevelobject`. The reader selects the root container when `toplevelobject` is absent and treats a missing `rootPath` as null. Use `Util.NormalizeXMLObjectIds` to migrate legacy numeric names such as `#0050` before import.
 - Scalar and array strings preserve the difference between null and empty. An empty element marked `null="true"` represents null, while an unmarked empty element represents an empty string. The reader accepts the legacy `␀` marker for a null scalar string. Binary strings require ASCII without embedded NUL characters.
 - The XML codecs use culture-independent round-trip formatting for `float` and `Half`. `NaN:<hex>` preserves the exact bits, using eight hexadecimal digits for `float` and four for `Half`. The codecs preserve unknown numeric enum and flag values, store opaque buffers as hexadecimal bytes, and use `wcomponents` for the additional stored lanes of transforms, matrices, and QSTransforms. Fields marked `SERIALIZE_IGNORED` can be omitted. When supplying one of those fields in XML, keep its matching comment.
 
@@ -78,7 +78,9 @@ dotnet run --project xml-to-hkx -- --sidecar "skeleton-edited.xml"
 dotnet run --project hkx-to-xml -- --sidecar "skeleton-edited.hkx"
 ```
 
-Use a copy of the XML for this sequence because the second command replaces `skeleton-edited.xml`. With `-s` or `--sidecar`, the first command writes `skeleton-edited.hkx.ids.json` beside the binary and the second requires it. Without that flag, the CLI reads the binary by itself and assigns new XML object names. Keep the sidecar beside its HKX, use one writer at a time for each pair, and wait for it to finish before using the pair.
+Use a copy of the XML for this sequence because the second command replaces `skeleton-edited.xml`. With `-s` or `--sidecar`, the first command writes `skeleton-edited.hkx.ids.json` beside the binary and preserves each definition's XML UUID. The second checks the fingerprint-rule version, the whole-file SHA-256, and the offset and SHA-256 of every standalone definition before restoring IDs. A stale sidecar stops the conversion. Run `hkx-id-sidecar` to replace it and start a new tracing history. Without `--sidecar`, `hkx-to-xml` assigns fresh UUIDs. Keep the sidecar beside its HKX, use one writer at a time for each pair, and wait for it to finish before using the pair.
+
+Every standalone XML definition, including the root and disconnected definitions, requires a unique `urn:uuid:` in its `name` attribute. If several definitions reuse the same UUID, `xml-to-hkx` reports all collisions so you can correct the XML before retrying. [XML object ID requirements](docs/hkx3-xml-object-id-requirements.md)
 
 ### Check and repair a packfile
 
@@ -90,7 +92,7 @@ dotnet run --project sanitize-hkx -- --auto-correct "skeleton-copy.hkx"
 
 `check-hkx` opens the input read-only. It counts NaNs, infinities, transform problems, unrepresentable string bytes, and structural findings such as unsorted global fixups. It decodes `hkHalf` from the upper 16 bits of a single-precision value and checks whether transform rotations are orthonormal within an absolute tolerance of `0.001`. Use `-d` or `--diagnostic` for individual findings with byte offsets and object information when available. A fatal structural error can leave the scan incomplete.
 
-`sanitize-hkx` repairs the supplied file in place, so point it at a copy when you want to retain the original. It normalizes the stored `hkTransform` W components to `(0, 0, 0, 1)`, sorts global fixups by source offset, normalizes nonzero boolean bytes to `1`, and repairs a redundant root-class reference when the root virtual fixup is intact. Use `-a` or `--auto-correct` to also replace other NaNs with zero, infinities with the largest finite value of the same sign and storage type, and unrepresentable payload string bytes with `?`. The tool validates the repaired bytes before replacing the input. It preserves the original on an unrepairable finding, such as an invalid rotation or an unsupported layout. Repair can affect ID matching against an existing sidecar.
+`sanitize-hkx` repairs the supplied file in place, so point it at a copy when you want to retain the original. It normalizes the stored `hkTransform` W components to `(0, 0, 0, 1)`, sorts global fixups by source offset, normalizes nonzero boolean bytes to `1`, and repairs a redundant root-class reference when the root virtual fixup is intact. Use `-a` or `--auto-correct` to also replace other NaNs with zero, infinities with the largest finite value of the same sign and storage type, and unrepresentable payload string bytes with `?`. The tool validates the repaired bytes before replacing the input. It preserves the original on an unrepairable finding, such as an invalid rotation or an unsupported layout. Any change to the HKX bytes makes an existing sidecar stale.
 
 | Exit status | Converters, `hkx-id-sidecar`, and `sanitize-hkx` | `check-hkx` |
 | --- | --- | --- |
@@ -120,8 +122,8 @@ Util.WriteHKX(imported, binary, ids);
 
 - Use `PackFile.Root` to access the decoded root and `PackFile.SortedObjects` to inspect standalone definitions. For an XML import without a source binary header, pass `HKXHeader.SkyrimSE()` to `Util.ReadXML`.
 - Use `Util.WriteHKX(pack, output)` for binary-only output. The path overload of `Util.WriteXML` publishes the file after serialization succeeds.
-- `Util.ReadHKX(path)` automatically loads an adjacent `.hkx.ids.json` when present. For another sidecar location, pass separate streams to `Util.ReadHKX(hkxStream, sidecarStream)`. To create or reconcile a sidecar for a new binary revision before export, call `Util.UpdateHKXIdSidecar(hkxPath)`. Reconciliation favors a matching section offset and fingerprint, then uses unique unmatched fingerprints. It reports ambiguity and preserves the previous sidecar.
-- To migrate legacy XML object names to persistent URIs, call `Util.NormalizeXMLObjectIds(input, output)` with separate streams. It rewrites named definitions, their linked references, and the top-level identifier.
+- `Util.ReadHKX(path)` automatically loads an adjacent `.hkx.ids.json` when present. For another sidecar location, pass separate streams to `Util.ReadHKX(hkxStream, sidecarStream)`. `Util.UpdateHKXIdSidecar(hkxPath)` creates a missing sidecar or retains the IDs of a valid sidecar for the same snapshot. To explicitly start a new tracing history, call `Util.WriteHKXIdSidecar(hkxPath, sidecarPath)`.
+- To migrate legacy XML object names to UUID URNs, call `Util.NormalizeXMLObjectIds(input, output)` with separate streams. It rewrites named definitions, their linked references, and the top-level identifier.
 - Use `Util.CheckHKX(input, report)` with a readable, seekable stream to receive diagnostic findings through a callback. The return value reports scan completion, including scans that finish with findings. `Util.ReadRepairedHKX(input, autoCorrect)` returns validated repaired bytes and leaves the input unchanged. `Util.ReadSanitizedHKX(input)` is the narrower operation for transform W components and global fixup ordering.
 
 See [the library API](HKX3/Utils/Util.cs) for overloads.
@@ -140,7 +142,7 @@ Set `HKX3_TEST_CORPUS` to a local fixture directory containing Skyrim SE packfil
 HKX3_TEST_CORPUS=/absolute/path/to/data dotnet test HKX3.sln --filter 'TestCategory=Corpus'
 ```
 
-The corpus tests scan the configured directory and its subdirectories for `.hkx` case-insensitively, skipping symlinks and other reparse points beneath the root. They read fixture HKX streams directly, write round-trip outputs separately, and use the generated sidecar during the XML → HKX → XML test. Known legacy binary tagfiles are excluded from the round trips. A self-contained header test verifies their rejection and checks the diagnostic. Byte mismatch diagnostics report the first differing offset or a length mismatch.
+The corpus tests scan the configured directory and its subdirectories for `.hkx` case-insensitively, skipping symlinks and other reparse points beneath the root. They read fixture HKX streams directly and write round-trip outputs separately. The HKX → XML → HKX test generates an input sidecar in the scratch directory and compares it byte-for-byte with the rebuilt sidecar. The XML → HKX → XML test uses the sidecar written with the intermediate HKX. Known legacy binary tagfiles are excluded from the round trips. A self-contained header test verifies their rejection and checks the diagnostic. Byte mismatch diagnostics report the first differing offset or a length mismatch.
 
 ### Test runner dependencies
 
@@ -152,9 +154,10 @@ The test runner versions below were verified with SDK 10.0.113 and target `net10
 | 4.5.3 | `MSTest.TestAdapter`, `MSTest.TestFramework`, and `MSTest.Analyzers` provide discovery, assertions, and compile-time checks. [TestFX source and license](https://github.com/microsoft/testfx/tree/v4.5.3) |
 | 2.5.3 | `Microsoft.Testing.Platform`, `Microsoft.Testing.Platform.MSBuild`, `Microsoft.Testing.Extensions.Telemetry`, and `Microsoft.Testing.Extensions.TrxReport.Abstractions` supply platform support, telemetry, and report contracts. The extensions resolve `Microsoft.ApplicationInsights` 2.23.0. [Platform package](https://www.nuget.org/packages/Microsoft.Testing.Platform/2.5.3) · [Telemetry dependencies](https://www.nuget.org/packages/Microsoft.Testing.Extensions.Telemetry/2.5.3#dependencies-body-tab) · [Application Insights package](https://www.nuget.org/packages/Microsoft.ApplicationInsights/2.23.0) |
 
-## Project reviews
+## Project documentation
 
 - [HKX3 code quality review](docs/hkx3-code-quality-review.md)
+- [HKX3 XML object ID requirements](docs/hkx3-xml-object-id-requirements.md)
 
 ## License
 

@@ -498,7 +498,7 @@ namespace HKX3.Tests
             const string xmlText = """
                 <hkx3packfile>
                   <hksection name="__data__">
-                    <hkobject name="#0050" class="hkRootLevelContainer" signature="0x2772c11e" />
+                    <hkobject name="urn:uuid:74450464-0586-407a-9688-26fc27902181" class="hkRootLevelContainer" signature="0x2772c11e" />
                   </hksection>
                 </hkx3packfile>
                 """;
@@ -560,9 +560,9 @@ namespace HKX3.Tests
         [DataRow("root", "early", "late")]
         public void XMLPackFilePreservesDocumentOrderWithOutOfOrderIds(string first, string second, string third)
         {
-            const string earlyId = "#000009";
-            const string rootId = "#999999";
-            const string lateId = "#1000000";
+            const string earlyId = "urn:uuid:00000000-0000-4000-8000-000000000009";
+            const string rootId = "urn:uuid:99999999-9999-4999-8999-999999999999";
+            const string lateId = "urn:uuid:01000000-0000-4000-8000-000000000000";
             var definitions = new Dictionary<string, XElement>
             {
                 ["early"] = Frame(earlyId, "early"),
@@ -599,29 +599,29 @@ namespace HKX3.Tests
         public void WriteHKXPreservesXMLDefinitionOrderWithRootInTheMiddle(bool includeSidecar)
         {
             const string input = """
-                <hkx3packfile toplevelobject="urn:hkx:root">
+                <hkx3packfile toplevelobject="urn:uuid:807e26af-cd72-438f-9ed7-32ee66b096bd">
                   <hksection name="__data__">
-                    <hkobject name="urn:hkx:first" class="hkSimpleLocalFrame">
+                    <hkobject name="urn:uuid:45bc3c61-6935-40c5-bad5-4b0320f9fd56" class="hkSimpleLocalFrame">
                       <hkparam name="name">first</hkparam>
-                      <hkparam name="children" numelements="2">urn:hkx:last urn:hkx:last</hkparam>
+                      <hkparam name="children" numelements="2">urn:uuid:a58e373b-e179-4f88-ae30-7329c394b7c7 urn:uuid:a58e373b-e179-4f88-ae30-7329c394b7c7</hkparam>
                     </hkobject>
-                    <hkobject name="urn:hkx:root" class="hkRootLevelContainer">
+                    <hkobject name="urn:uuid:807e26af-cd72-438f-9ed7-32ee66b096bd" class="hkRootLevelContainer">
                       <hkparam name="namedVariants" numelements="2">
                         <hkobject>
                           <hkparam name="name">Last variant</hkparam>
                           <hkparam name="className">hkSimpleLocalFrame</hkparam>
-                          <hkparam name="variant">urn:hkx:last</hkparam>
+                          <hkparam name="variant">urn:uuid:a58e373b-e179-4f88-ae30-7329c394b7c7</hkparam>
                         </hkobject>
                         <hkobject>
                           <hkparam name="name">First variant</hkparam>
                           <hkparam name="className">hkSimpleLocalFrame</hkparam>
-                          <hkparam name="variant">urn:hkx:first</hkparam>
+                          <hkparam name="variant">urn:uuid:45bc3c61-6935-40c5-bad5-4b0320f9fd56</hkparam>
                         </hkobject>
                       </hkparam>
                     </hkobject>
-                    <hkobject name="urn:hkx:last" class="hkSimpleLocalFrame">
+                    <hkobject name="urn:uuid:a58e373b-e179-4f88-ae30-7329c394b7c7" class="hkSimpleLocalFrame">
                       <hkparam name="name">last</hkparam>
-                      <hkparam name="parentFrame">urn:hkx:first</hkparam>
+                      <hkparam name="parentFrame">urn:uuid:45bc3c61-6935-40c5-bad5-4b0320f9fd56</hkparam>
                     </hkobject>
                   </hksection>
                 </hkx3packfile>
@@ -677,8 +677,8 @@ namespace HKX3.Tests
                 Util.WriteXML(reloaded, output);
                 output.Position = 0;
                 var document = XDocument.Load(output);
-                Assert.AreEqual("urn:hkx:root", (string?)document.Root!.Attribute("toplevelobject"));
-                CollectionAssert.AreEqual(new[] { "urn:hkx:first", "urn:hkx:root", "urn:hkx:last" },
+                Assert.AreEqual("urn:uuid:807e26af-cd72-438f-9ed7-32ee66b096bd", (string?)document.Root!.Attribute("toplevelobject"));
+                CollectionAssert.AreEqual(new[] { "urn:uuid:45bc3c61-6935-40c5-bad5-4b0320f9fd56", "urn:uuid:807e26af-cd72-438f-9ed7-32ee66b096bd", "urn:uuid:a58e373b-e179-4f88-ae30-7329c394b7c7" },
                     document.Root.Element("hksection")!.Elements("hkobject")
                         .Select(definition => (string?)definition.Attribute("name")).ToArray());
             }
@@ -997,9 +997,9 @@ namespace HKX3.Tests
         private static hkbProjectStringData ReadXMLProjectStrings(string parameters)
         {
             string xmlText = $"""
-                <hkx3packfile toplevelobject="#0050">
+                <hkx3packfile toplevelobject="urn:uuid:74450464-0586-407a-9688-26fc27902181">
                   <hksection name="__data__">
-                    <hkobject name="#0050" class="hkbProjectStringData" signature="0x076ad60a">
+                    <hkobject name="urn:uuid:74450464-0586-407a-9688-26fc27902181" class="hkbProjectStringData" signature="0x076ad60a">
                       {parameters}
                     </hkobject>
                   </hksection>

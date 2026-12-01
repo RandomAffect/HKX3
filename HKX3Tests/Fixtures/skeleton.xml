@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="23" toplevelobject="urn:hkx3:fixture:skeleton">
+<hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="23" toplevelobject="urn:uuid:6e053d85-e71b-4efb-95b9-1ad48720b9af">
   <hksection name="__data__">
-    <hkobject name="urn:hkx3:fixture:skeleton" class="hkaSkeleton" signature="0x366e8220">
+    <hkobject name="urn:uuid:6e053d85-e71b-4efb-95b9-1ad48720b9af" class="hkaSkeleton" signature="0x366e8220">
       <hkparam name="name">Test rig</hkparam>
       <hkparam name="parentIndices" numelements="2">-1 0</hkparam>
       <hkparam name="bones" numelements="2">

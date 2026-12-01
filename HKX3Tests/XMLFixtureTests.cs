@@ -26,8 +26,8 @@ public class XMLFixtureTests
         var root = XDocument.Load(xml).Root!;
         Assert.AreEqual(XName.Get("hkx3packfile"), root.Name);
         var definition = root.Element("hksection")!.Elements("hkobject").Single();
-        Assert.AreEqual("urn:hkx3:fixture:skeleton", (string?)root.Attribute("toplevelobject"));
-        Assert.AreEqual("urn:hkx3:fixture:skeleton", (string?)definition.Attribute("name"));
+        Assert.AreEqual("urn:uuid:6e053d85-e71b-4efb-95b9-1ad48720b9af", (string?)root.Attribute("toplevelobject"));
+        Assert.AreEqual("urn:uuid:6e053d85-e71b-4efb-95b9-1ad48720b9af", (string?)definition.Attribute("name"));
         var pose = definition.Elements("hkparam").Single(field => (string?)field.Attribute("name") == "referencePose");
         Assert.AreEqual(2, (int?)pose.Attribute("numelements"));
         StringAssert.Contains(pose.Value, "(1.25 -2 3)(0 0 0 1)(1 1 1)");

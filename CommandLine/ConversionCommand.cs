@@ -136,7 +136,7 @@ internal static class ConversionCommand
             switch (sidecarMode)
             {
                 case SidecarMode.Read:
-                    Console.WriteLine("  -s, --sidecar  Read object IDs from FILE.ids.json.");
+                    Console.WriteLine("  -s, --sidecar  Read object IDs from FILE.ids.json for this exact HKX snapshot.");
                     break;
                 case SidecarMode.Write:
                     Console.WriteLine("  -s, --sidecar  Write object IDs to the output HKX path plus .ids.json.");

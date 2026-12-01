@@ -160,7 +160,7 @@ namespace HKX3.Tests
             return new MemoryStream(Encoding.UTF8.GetBytes($"""
                 <hkx3packfile {attributes}>
                   <hksection name="__data__">
-                    <hkobject name="#0001" class="hkRootLevelContainer" />
+                    <hkobject name="urn:uuid:74450464-0586-407a-9688-26fc27902181" class="hkRootLevelContainer" />
                   </hksection>
                 </hkx3packfile>
                 """));

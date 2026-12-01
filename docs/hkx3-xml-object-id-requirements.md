@@ -1,0 +1,50 @@
+# HKX3 XML object ID requirements
+
+## Purpose
+
+External tools use an HKX3 XML object's UUID to link that object to a representative in their own data structures. The UUID lets the external tool apply edits made to its representative back to the corresponding XML object. A sidecar preserves those IDs through the HKX → XML → HKX workflow. A direct change to the HKX bytes by another tool invalidates that tracing history.
+
+These requirements supersede the stale-sidecar proposal in recommendation 3 of the [HKX3 code quality review](hkx3-code-quality-review.md).
+
+## UUID assignment and preservation
+
+- Assign UUIDs to named standalone definitions, including the root and definitions disconnected from the root. Inline objects are part of their enclosing definitions.
+- When reading HKX without a sidecar for that operation or handling an explicit new-sidecar request, assign each tracked definition a fresh random UUID. UUIDs must be unique within the resulting set of definitions and must appear as `urn:uuid:` identifiers in XML output.
+- Require a valid `urn:uuid:` identifier in the `name` attribute of every tracked XML definition and preserve that ID on import. Report a missing or invalid ID with the definition's source line and class.
+- When writing HKX and a sidecar from XML, preserve each imported UUID using the serializer's mapping from object instances to their actual offsets in the emitted HKX. A definition keeps its XML UUID through this write even if its output offset changes.
+
+## Duplicate UUIDs in XML
+
+- For a well-formed XML file, collect all UUID occurrences from object definitions across the complete document. Compare the UUID values and report every collision group in one import failure. Several pointer fields may refer to the same definition by UUID.
+- For every occurrence in each collision group, report the UUID, the definition's source line, its class, and any available object label that helps the user identify it. Include the input path in the diagnostic when the caller supplies a path.
+- Finish collecting collisions before failing the import. Complete this validation before resolving UUID references or publishing outputs, so duplicate definitions cannot influence reference resolution. The library must raise an exception that contains all collision details. A CLI must return its documented processing-error status, currently `1` for `xml-to-hkx`, and print the details on standard error. The user resolves the collisions in the source XML and retries the import.
+
+## Binary snapshot and object digest
+
+At the top level of each sidecar, record the SHA-256 of the entire HKX file and a single fingerprint-rule version that applies to every object digest. For each tracked definition, record its UUID, byte offset relative to the start of `__data__`, and per-object SHA-256. The offset and digest form a single match key, conceptually `<offset>:<sha256>`. Use the same binary snapshot to compute the whole-file hash, collect offsets, and compute all object digests.
+
+### Object digest inputs
+
+- The contiguous serialized record, including its inline fields, identified by its class name and signature.
+- The serialized contents of arrays, strings, and other owned out-of-line data, including data owned by inline fields. Follow local fixups to find these bytes. A relocation of an owned allocation by itself leaves this component unchanged when the payload is identical.
+- The destination of each outgoing reference to a standalone definition, including references stored in an owned array. Use the destination section and section-relative offset from the global fixup. Encode null references distinctly. The referenced definition's contents contribute to its own digest independently.
+
+The HKX binary layout defines each object type's fields, field and element order, and encoding. For each object type, the binary reader must read every field the writer writes, and the writer must write every field the reader reads. For fingerprinting, the reader determines component boundaries, byte ranges, and fixup destinations from the actual serialized snapshot.
+
+Use the same reader-based fingerprint calculation to create and validate sidecars. When producing an HKX and sidecar together, re-read the exact emitted HKX bytes from a file or an in-memory buffer to calculate the file and object digests. The writer's object-to-offset map associates preserved XML UUIDs with the definitions found by the reader.
+
+Hash the components in the deterministic field and element order defined by the HKX binary layout, with unambiguous boundaries. The digest must preserve array order and distinguish null payloads from present empty payloads. Reordering fixup table entries leaves the digest unchanged if the same fields resolve to the same destinations.
+
+For example, a frame's fixed record contains its transform, child count, and pointer slots. The name string and child-array contents live elsewhere in `__data__` and are located through local fixups. The parent pointer slot contains zero in the record. Its destination comes from a global fixup. Changing the string bytes or changing the parent fixup's destination changes the frame digest even if the fixed record bytes stay identical. [Array writer](../HKX3/PackFileSerializer.cs#L306) · [Object pointer writer](../HKX3/PackFileSerializer.cs#L355) · [String writer](../HKX3/PackFileSerializer.cs#L392)
+
+## Sidecar validation and replacement
+
+An ordinary read may restore UUIDs from a supplied sidecar only after all checks pass for the same HKX snapshot.
+
+- The sidecar's fingerprint-rule version must match the latest version used by the importing HKX3 build. A missing or different version requires regeneration.
+- The stored whole-file SHA-256 must match the current HKX file's SHA-256.
+- The sidecar entries and current tracked definitions must match one-to-one. An entry matches a definition only when both its `__data__`-relative offset and its per-object SHA-256 match. A missing, extra, or mismatched entry fails this check.
+
+Any failed check makes the sidecar stale. The library must raise an exception before restoring UUIDs or publishing output. The diagnostic must identify the stale sidecar, describe the failed check, include the sidecar and HKX paths when available, and tell the user to request a new sidecar. A version diagnostic must report the required version and the stored version if present. The CLI must print the diagnostic to standard error and return its documented processing-error status, currently `1`.
+
+An explicit new-sidecar request is the only recovery for a stale sidecar. Generate a complete set of fresh UUIDs and write them with the current HKX hash, offsets, and object digests. Publish the replacement after a successful write. The resulting sidecar starts a new tracing history.
