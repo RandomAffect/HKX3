@@ -20,14 +20,14 @@ namespace HKX3
     // m_pad m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 1 offset: 60 flags: FLAGS_NONE enum: 
     public partial class hkPackfileHeader : IHavokObject, IEquatable<hkPackfileHeader?>
     {
-        [HavokValueMember]
-        public int[] m_magic = new int[2];
+        [field: HavokValueMember]
+        public FixedArray<int> m_magic { get; } = new(2);
         [field: HavokValueMember]
         public int m_userTag { set; get; }
         [field: HavokValueMember]
         public int m_fileVersion { set; get; }
-        [HavokValueMember]
-        public byte[] m_layoutRules = new byte[4];
+        [field: HavokValueMember]
+        public FixedArray<byte> m_layoutRules { get; } = new(4);
         [field: HavokValueMember]
         public int m_numSections { set; get; }
         [field: HavokValueMember]
@@ -42,17 +42,17 @@ namespace HKX3
         public string? m_contentsVersion { set; get; } = "";
         [field: HavokValueMember]
         public int m_flags { set; get; }
-        [HavokValueMember]
-        public int[] m_pad = new int[1];
+        [field: HavokValueMember]
+        public FixedArray<int> m_pad { get; } = new(1);
 
         public virtual uint Signature { set; get; } = 0x79f9ffda;
 
         public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_magic = des.ReadInt32CStyleArray(br, 2);
+            m_magic.CopyFrom(des.ReadInt32CStyleArray(br, 2), nameof(m_magic));
             m_userTag = br.ReadInt32();
             m_fileVersion = br.ReadInt32();
-            m_layoutRules = des.ReadByteCStyleArray(br, 4);
+            m_layoutRules.CopyFrom(des.ReadByteCStyleArray(br, 4), nameof(m_layoutRules));
             m_numSections = br.ReadInt32();
             m_contentsSectionIndex = br.ReadInt32();
             m_contentsSectionOffset = br.ReadInt32();
@@ -60,15 +60,15 @@ namespace HKX3
             m_contentsClassNameSectionOffset = br.ReadInt32();
             m_contentsVersion = br.ReadASCII(16).TrimEnd('\0');
             m_flags = br.ReadInt32();
-            m_pad = des.ReadInt32CStyleArray(br, 1);
+            m_pad.CopyFrom(des.ReadInt32CStyleArray(br, 1), nameof(m_pad));
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            s.WriteInt32CStyleArray(bw, m_magic);
+            s.WriteInt32CStyleArray(bw, m_magic.Storage);
             bw.WriteInt32(m_userTag);
             bw.WriteInt32(m_fileVersion);
-            s.WriteByteCStyleArray(bw, m_layoutRules);
+            s.WriteByteCStyleArray(bw, m_layoutRules.Storage);
             bw.WriteInt32(m_numSections);
             bw.WriteInt32(m_contentsSectionIndex);
             bw.WriteInt32(m_contentsSectionOffset);
@@ -76,15 +76,15 @@ namespace HKX3
             bw.WriteInt32(m_contentsClassNameSectionOffset);
             bw.WriteFixedASCII(m_contentsVersion, 16);
             bw.WriteInt32(m_flags);
-            s.WriteInt32CStyleArray(bw, m_pad);
+            s.WriteInt32CStyleArray(bw, m_pad.Storage);
         }
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            m_magic = xd.ReadInt32CStyleArray(xe, nameof(m_magic), 2);
+            m_magic.CopyFrom(xd.ReadInt32CStyleArray(xe, nameof(m_magic), 2), nameof(m_magic));
             m_userTag = xd.ReadInt32(xe, nameof(m_userTag));
             m_fileVersion = xd.ReadInt32(xe, nameof(m_fileVersion));
-            m_layoutRules = xd.ReadByteCStyleArray(xe, nameof(m_layoutRules), 4);
+            m_layoutRules.CopyFrom(xd.ReadByteCStyleArray(xe, nameof(m_layoutRules), 4), nameof(m_layoutRules));
             m_numSections = xd.ReadInt32(xe, nameof(m_numSections));
             m_contentsSectionIndex = xd.ReadInt32(xe, nameof(m_contentsSectionIndex));
             m_contentsSectionOffset = xd.ReadInt32(xe, nameof(m_contentsSectionOffset));
@@ -92,15 +92,15 @@ namespace HKX3
             m_contentsClassNameSectionOffset = xd.ReadInt32(xe, nameof(m_contentsClassNameSectionOffset));
             m_contentsVersion = xd.ReadString(xe, nameof(m_contentsVersion));
             m_flags = xd.ReadInt32(xe, nameof(m_flags));
-            m_pad = xd.ReadInt32CStyleArray(xe, nameof(m_pad), 1);
+            m_pad.CopyFrom(xd.ReadInt32CStyleArray(xe, nameof(m_pad), 1), nameof(m_pad));
         }
 
         public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
-            xs.WriteNumberArray(xe, nameof(m_magic), m_magic);
+            xs.WriteNumberArray(xe, nameof(m_magic), m_magic.Storage, fixedLength: 2);
             xs.WriteNumber(xe, nameof(m_userTag), m_userTag);
             xs.WriteNumber(xe, nameof(m_fileVersion), m_fileVersion);
-            xs.WriteNumberArray(xe, nameof(m_layoutRules), m_layoutRules);
+            xs.WriteNumberArray(xe, nameof(m_layoutRules), m_layoutRules.Storage, fixedLength: 4);
             xs.WriteNumber(xe, nameof(m_numSections), m_numSections);
             xs.WriteNumber(xe, nameof(m_contentsSectionIndex), m_contentsSectionIndex);
             xs.WriteNumber(xe, nameof(m_contentsSectionOffset), m_contentsSectionOffset);
@@ -108,7 +108,7 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_contentsClassNameSectionOffset), m_contentsClassNameSectionOffset);
             xs.WriteString(xe, nameof(m_contentsVersion), m_contentsVersion);
             xs.WriteNumber(xe, nameof(m_flags), m_flags);
-            xs.WriteNumberArray(xe, nameof(m_pad), m_pad);
+            xs.WriteNumberArray(xe, nameof(m_pad), m_pad.Storage, fixedLength: 1);
         }
 
         public override bool Equals(object? obj)

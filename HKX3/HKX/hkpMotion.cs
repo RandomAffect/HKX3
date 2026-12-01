@@ -25,8 +25,8 @@ namespace HKX3
         public byte m_type { set; get; }
         [field: HavokValueMember]
         public byte m_deactivationIntegrateCounter { set; get; }
-        [HavokValueMember]
-        public ushort[] m_deactivationNumInactiveFrames = new ushort[2];
+        [field: HavokValueMember]
+        public FixedArray<ushort> m_deactivationNumInactiveFrames { get; } = new(2);
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
         public hkMotionState m_motionState { set; get; } = new();
@@ -36,10 +36,10 @@ namespace HKX3
         public Vector4 m_linearVelocity { set; get; }
         [field: HavokValueMember]
         public Vector4 m_angularVelocity { set; get; }
-        [HavokValueMember]
-        public Vector4[] m_deactivationRefPosition = new Vector4[2];
-        [HavokValueMember]
-        public uint[] m_deactivationRefOrientation = new uint[2];
+        [field: HavokValueMember]
+        public FixedArray<Vector4> m_deactivationRefPosition { get; } = new(2);
+        [field: HavokValueMember]
+        public FixedArray<uint> m_deactivationRefOrientation { get; } = new(2);
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkpMaxSizeMotion? m_savedMotion { set; get; }
@@ -55,14 +55,14 @@ namespace HKX3
             base.Read(des, br);
             m_type = br.ReadByte();
             m_deactivationIntegrateCounter = br.ReadByte();
-            m_deactivationNumInactiveFrames = des.ReadUInt16CStyleArray(br, 2);
+            m_deactivationNumInactiveFrames.CopyFrom(des.ReadUInt16CStyleArray(br, 2), nameof(m_deactivationNumInactiveFrames));
             br.Position += 10;
             m_motionState.Read(des, br);
             m_inertiaAndMassInv = br.ReadVector4();
             m_linearVelocity = br.ReadVector4();
             m_angularVelocity = br.ReadVector4();
-            m_deactivationRefPosition = des.ReadVector4CStyleArray(br, 2);
-            m_deactivationRefOrientation = des.ReadUInt32CStyleArray(br, 2);
+            m_deactivationRefPosition.CopyFrom(des.ReadVector4CStyleArray(br, 2), nameof(m_deactivationRefPosition));
+            m_deactivationRefOrientation.CopyFrom(des.ReadUInt32CStyleArray(br, 2), nameof(m_deactivationRefOrientation));
             m_savedMotion = des.ReadClassPointer<hkpMaxSizeMotion>(br);
             m_savedQualityTypeIndex = br.ReadUInt16();
             m_gravityFactor = br.ReadHalf();
@@ -74,14 +74,14 @@ namespace HKX3
             base.Write(s, bw);
             bw.WriteByte(m_type);
             bw.WriteByte(m_deactivationIntegrateCounter);
-            s.WriteUInt16CStyleArray(bw, m_deactivationNumInactiveFrames);
+            s.WriteUInt16CStyleArray(bw, m_deactivationNumInactiveFrames.Storage);
             bw.Position += 10;
             m_motionState.Write(s, bw);
             bw.WriteVector4(m_inertiaAndMassInv);
             bw.WriteVector4(m_linearVelocity);
             bw.WriteVector4(m_angularVelocity);
-            s.WriteVector4CStyleArray(bw, m_deactivationRefPosition);
-            s.WriteUInt32CStyleArray(bw, m_deactivationRefOrientation);
+            s.WriteVector4CStyleArray(bw, m_deactivationRefPosition.Storage);
+            s.WriteUInt32CStyleArray(bw, m_deactivationRefOrientation.Storage);
             s.WriteClassPointer(bw, m_savedMotion);
             bw.WriteUInt16(m_savedQualityTypeIndex);
             bw.WriteHalf(m_gravityFactor);
@@ -93,13 +93,13 @@ namespace HKX3
             base.ReadXML(xd, xe);
             m_type = xd.ReadFlag<MotionType, byte>(xe, nameof(m_type));
             m_deactivationIntegrateCounter = xd.ReadByte(xe, nameof(m_deactivationIntegrateCounter));
-            m_deactivationNumInactiveFrames = xd.ReadUInt16CStyleArray(xe, nameof(m_deactivationNumInactiveFrames), 2);
+            m_deactivationNumInactiveFrames.CopyFrom(xd.ReadUInt16CStyleArray(xe, nameof(m_deactivationNumInactiveFrames), 2), nameof(m_deactivationNumInactiveFrames));
             m_motionState = xd.ReadClass<hkMotionState>(xe, nameof(m_motionState));
             m_inertiaAndMassInv = xd.ReadVector4(xe, nameof(m_inertiaAndMassInv));
             m_linearVelocity = xd.ReadVector4(xe, nameof(m_linearVelocity));
             m_angularVelocity = xd.ReadVector4(xe, nameof(m_angularVelocity));
-            m_deactivationRefPosition = xd.ReadVector4CStyleArray(xe, nameof(m_deactivationRefPosition), 2);
-            m_deactivationRefOrientation = xd.ReadUInt32CStyleArray(xe, nameof(m_deactivationRefOrientation), 2);
+            m_deactivationRefPosition.CopyFrom(xd.ReadVector4CStyleArray(xe, nameof(m_deactivationRefPosition), 2), nameof(m_deactivationRefPosition));
+            m_deactivationRefOrientation.CopyFrom(xd.ReadUInt32CStyleArray(xe, nameof(m_deactivationRefOrientation), 2), nameof(m_deactivationRefOrientation));
             m_savedMotion = xd.ReadClassPointer<hkpMaxSizeMotion>(xe, nameof(m_savedMotion));
             m_savedQualityTypeIndex = xd.ReadUInt16(xe, nameof(m_savedQualityTypeIndex));
             m_gravityFactor = xd.ReadHalf(xe, nameof(m_gravityFactor));
@@ -110,13 +110,13 @@ namespace HKX3
             base.WriteXML(xs, xe);
             xs.WriteEnum<MotionType, byte>(xe, nameof(m_type), m_type);
             xs.WriteNumber(xe, nameof(m_deactivationIntegrateCounter), m_deactivationIntegrateCounter);
-            xs.WriteNumberArray(xe, nameof(m_deactivationNumInactiveFrames), m_deactivationNumInactiveFrames);
+            xs.WriteNumberArray(xe, nameof(m_deactivationNumInactiveFrames), m_deactivationNumInactiveFrames.Storage, fixedLength: 2);
             xs.WriteClass<hkMotionState>(xe, nameof(m_motionState), m_motionState);
             xs.WriteVector4(xe, nameof(m_inertiaAndMassInv), m_inertiaAndMassInv);
             xs.WriteVector4(xe, nameof(m_linearVelocity), m_linearVelocity);
             xs.WriteVector4(xe, nameof(m_angularVelocity), m_angularVelocity);
-            xs.WriteVector4Array(xe, nameof(m_deactivationRefPosition), m_deactivationRefPosition);
-            xs.WriteNumberArray(xe, nameof(m_deactivationRefOrientation), m_deactivationRefOrientation);
+            xs.WriteVector4Array(xe, nameof(m_deactivationRefPosition), m_deactivationRefPosition.Storage, fixedLength: 2);
+            xs.WriteNumberArray(xe, nameof(m_deactivationRefOrientation), m_deactivationRefOrientation.Storage, fixedLength: 2);
             xs.WriteClassPointer(xe, nameof(m_savedMotion), m_savedMotion);
             xs.WriteNumber(xe, nameof(m_savedQualityTypeIndex), m_savedQualityTypeIndex);
             xs.WriteFloat(xe, nameof(m_gravityFactor), m_gravityFactor);

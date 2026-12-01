@@ -24,8 +24,8 @@ namespace HKX3
         public float m_maxFrictionForce { set; get; }
         [field: HavokValueMember]
         public sbyte m_angularConstrainedDOF { set; get; }
-        [HavokValueMember]
-        public Matrix4x4[] m_transform_OS_KS = new Matrix4x4[2];
+        [field: HavokValueMember]
+        public FixedArray<Matrix4x4> m_transform_OS_KS { get; } = new(2);
 
         public override uint Signature { set; get; } = 0x8e7cb5da;
 
@@ -37,7 +37,7 @@ namespace HKX3
             m_maxFrictionForce = br.ReadSingle();
             m_angularConstrainedDOF = br.ReadSByte();
             br.Position += 3;
-            m_transform_OS_KS = des.ReadTransformCStyleArray(br, 2);
+            m_transform_OS_KS.CopyFrom(des.ReadTransformCStyleArray(br, 2), nameof(m_transform_OS_KS));
         }
 
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -48,7 +48,7 @@ namespace HKX3
             bw.WriteSingle(m_maxFrictionForce);
             bw.WriteSByte(m_angularConstrainedDOF);
             bw.Position += 3;
-            s.WriteTransformCStyleArray(bw, m_transform_OS_KS);
+            s.WriteTransformCStyleArray(bw, m_transform_OS_KS.Storage);
         }
 
         public override void ReadXML(XMLDeserializer xd, XElement xe)
@@ -58,7 +58,7 @@ namespace HKX3
             m_path = xd.ReadClassPointer<hkpParametricCurve>(xe, nameof(m_path));
             m_maxFrictionForce = xd.ReadSingle(xe, nameof(m_maxFrictionForce));
             m_angularConstrainedDOF = xd.ReadFlag<OrientationConstraintType, sbyte>(xe, nameof(m_angularConstrainedDOF));
-            m_transform_OS_KS = xd.ReadTransformCStyleArray(xe, nameof(m_transform_OS_KS), 2);
+            m_transform_OS_KS.CopyFrom(xd.ReadTransformCStyleArray(xe, nameof(m_transform_OS_KS), 2), nameof(m_transform_OS_KS));
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)
@@ -68,7 +68,7 @@ namespace HKX3
             xs.WriteClassPointer(xe, nameof(m_path), m_path);
             xs.WriteFloat(xe, nameof(m_maxFrictionForce), m_maxFrictionForce);
             xs.WriteEnum<OrientationConstraintType, sbyte>(xe, nameof(m_angularConstrainedDOF), m_angularConstrainedDOF);
-            xs.WriteTransformArray(xe, nameof(m_transform_OS_KS), m_transform_OS_KS);
+            xs.WriteTransformArray(xe, nameof(m_transform_OS_KS), m_transform_OS_KS.Storage, fixedLength: 2);
         }
 
         public override bool Equals(object? obj)

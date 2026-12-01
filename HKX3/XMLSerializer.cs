@@ -78,9 +78,11 @@ namespace HKX3
         }
 
         public void WriteClassPointerArray<T>(XElement xe, string paramName, IList<T?> values) where T : IHavokObject
+            => WriteClassPointerArray(xe, paramName, values, null);
+
+        internal void WriteClassPointerArray<T>(XElement xe, string paramName, IList<T?> values, int? fixedLength) where T : IHavokObject
         {
-            var hkparam = WriteParam(xe, paramName);
-            hkparam.Add(new XAttribute("numelements", values.Count));
+            var hkparam = WriteArrayParam(xe, paramName, values, fixedLength);
             hkparam.Add(new XText(string.Join(" ", values.Select(value => WriteReference(value)))));
         }
 
@@ -99,9 +101,11 @@ namespace HKX3
         /// \brief Writes an array of inline objects.
         /// \throws InvalidDataException If an array element is null.
         public void WriteClassArray<T>(XElement xe, string paramName, IList<T> values) where T : IHavokObject?
+            => WriteClassArray(xe, paramName, values, null);
+
+        internal void WriteClassArray<T>(XElement xe, string paramName, IList<T> values, int? fixedLength) where T : IHavokObject?
         {
-            var hkparam = WriteParam(xe, paramName);
-            hkparam.Add(new XAttribute("numelements", values.Count));
+            var hkparam = WriteArrayParam(xe, paramName, values, fixedLength);
             var index = 0;
             foreach (var item in values)
             {
@@ -152,6 +156,23 @@ namespace HKX3
             return WriteParam(xe, paramName, "");
         }
 
+        internal const string FixedArrayTypePrefix = "hkFixedArray";
+
+        internal static string FixedArrayTypeName(int length) => FixedArrayTypePrefix + length.ToString(CultureInfo.InvariantCulture);
+
+        /// \brief Checks the binary layout length of a fixed array and identifies its type in XML.
+        private XElement WriteArrayParam<T>(XElement xe, string paramName, IList<T> values, int? fixedLength)
+        {
+            if (fixedLength is int length)
+            {
+                FixedArray.ValidateLength(values?.Count, length, paramName);
+                return WriteParam(xe, paramName, new XAttribute("type", FixedArrayTypeName(length)));
+            }
+
+            ArgumentNullException.ThrowIfNull(values);
+            return WriteParam(xe, paramName);
+        }
+
         public XElement WriteObject(XElement xe, string paramName, XElement value)
         {
             return WriteParam(xe, paramName, value);
@@ -163,12 +184,17 @@ namespace HKX3
         }
 
         public XElement WriteBooleanArray(XElement xe, string paramName, IList<bool> value)
+            => WriteBooleanArray(xe, paramName, value, null);
+
+        internal XElement WriteBooleanArray(XElement xe, string paramName, IList<bool> value, int? fixedLength)
         {
+            var parameter = WriteArrayParam(xe, paramName, value, fixedLength);
             var formatted = value.Select(x => x ? "true" : "false")
                                 .Chunk(16)
                                 .Select(x => string.Join(" ", x));
 
-            return WriteParam(xe, paramName, new XText(string.Join(" ", formatted)), new XAttribute("numelements", value.Count));
+            parameter.Add(new XText(string.Join(" ", formatted)));
+            return parameter;
         }
 
         private static string FormatInteger<T>(T value) where T : IBinaryInteger<T>
@@ -182,12 +208,17 @@ namespace HKX3
         }
 
         public XElement WriteNumberArray<T>(XElement xe, string paramName, IList<T> value) where T : IBinaryInteger<T>
+            => WriteNumberArray(xe, paramName, value, null);
+
+        internal XElement WriteNumberArray<T>(XElement xe, string paramName, IList<T> value, int? fixedLength) where T : IBinaryInteger<T>
         {
+            var parameter = WriteArrayParam(xe, paramName, value, fixedLength);
             var formatted = value.Select(FormatInteger)
                                 .Chunk(16)
                                 .Select(x => string.Join(" ", x));
 
-            return WriteParam(xe, paramName, string.Join(" ", formatted), new XAttribute("numelements", value.Count));
+            parameter.Add(string.Join(" ", formatted));
+            return parameter;
         }
 
         /// \brief Uses a tagged raw bit pattern for HKX NaNs because decimal text loses their sign and payload.
@@ -247,12 +278,17 @@ namespace HKX3
         }
 
         public XElement WriteFloatArray<T>(XElement xe, string paramName, IList<T> value) where T : IFloatingPoint<T>
+            => WriteFloatArray(xe, paramName, value, null);
+
+        internal XElement WriteFloatArray<T>(XElement xe, string paramName, IList<T> value, int? fixedLength) where T : IFloatingPoint<T>
         {
+            var parameter = WriteArrayParam(xe, paramName, value, fixedLength);
             var formatted = value.Select(FormatFloat)
                                 .Chunk(16)
                                 .Select(x => string.Join(" ", x));
 
-            return WriteParam(xe, paramName, string.Join(" ", formatted), new XAttribute("numelements", value.Count));
+            parameter.Add(string.Join(" ", formatted));
+            return parameter;
         }
 
         public XElement WriteVector4(XElement xe, string paramName, Vector4 value)
@@ -261,10 +297,15 @@ namespace HKX3
         }
 
         public XElement WriteVector4Array(XElement xe, string paramName, IList<Vector4> value)
+            => WriteVector4Array(xe, paramName, value, null);
+
+        internal XElement WriteVector4Array(XElement xe, string paramName, IList<Vector4> value, int? fixedLength)
         {
+            var parameter = WriteArrayParam(xe, paramName, value, fixedLength);
             var formatted = value.Select(x => FormatTuple(x.X, x.Y, x.Z, x.W))
                                 .Select(x => string.Join(" ", x));
-            return WriteParam(xe, paramName, formatted, new XAttribute("numelements", value.Count));
+            parameter.Add(formatted);
+            return parameter;
         }
 
         public XElement WriteQuaternion(XElement xe, string paramName, Quaternion value)
@@ -276,7 +317,7 @@ namespace HKX3
         {
             var formatted = value.Select(x => FormatTuple(x.X, x.Y, x.Z, x.W))
                                 .Select(x => string.Join(" ", x));
-            return WriteParam(xe, paramName, formatted, new XAttribute("numelements", value.Count));
+            return WriteParam(xe, paramName, formatted);
         }
 
         public XElement WriteMatrix3(XElement xe, string paramName, Matrix4x4 value)
@@ -288,7 +329,7 @@ namespace HKX3
         {
             var formatted = value.Select(FormatMatrix3)
                                 .Select(x => string.Join(" ", x));
-            return WriteMatrixWComponents(WriteParam(xe, paramName, formatted, new XAttribute("numelements", value.Count)),
+            return WriteMatrixWComponents(WriteParam(xe, paramName, formatted),
                 value, includeMiddleW: true);
         }
 
@@ -311,7 +352,7 @@ namespace HKX3
         {
             var formatted = value.Select(FormatQSTransform)
                                 .Select(x => string.Join(" ", x));
-            return WriteMatrixWComponents(WriteParam(xe, paramName, formatted, new XAttribute("numelements", value.Count)),
+            return WriteMatrixWComponents(WriteParam(xe, paramName, formatted),
                 value, includeMiddleW: false);
         }
 
@@ -382,7 +423,7 @@ namespace HKX3
             // TODO: verify
             var formatted = value.Select(FormatMatrix4)
                                 .Select(x => string.Join(" ", x));
-            return WriteParam(xe, paramName, formatted, new XAttribute("numelements", value.Count));
+            return WriteParam(xe, paramName, formatted);
         }
 
         public XElement WriteTransform(XElement xe, string paramName, Matrix4x4 value)
@@ -392,11 +433,15 @@ namespace HKX3
         }
 
         public XElement WriteTransformArray(XElement xe, string paramName, IList<Matrix4x4> value)
+            => WriteTransformArray(xe, paramName, value, null);
+
+        internal XElement WriteTransformArray(XElement xe, string paramName, IList<Matrix4x4> value, int? fixedLength)
         {
+            var parameter = WriteArrayParam(xe, paramName, value, fixedLength);
             var formatted = value.Select(FormatTransform)
                                 .Select(x => string.Join(" ", x));
-            return WriteMatrixWComponents(WriteParam(xe, paramName, formatted, new XAttribute("numelements", value.Count)),
-                value, includeMiddleW: true, includeTranslationW: true);
+            parameter.Add(formatted);
+            return WriteMatrixWComponents(parameter, value, includeMiddleW: true, includeTranslationW: true);
         }
 
         internal const string NullStringAttribute = "null";
@@ -420,8 +465,12 @@ namespace HKX3
         public XElement WriteHexBytes(XElement xe, string paramName, byte[] bytes)
         {
             ArgumentNullException.ThrowIfNull(bytes);
-            var parameter = WriteParam(xe, paramName);
-            parameter.Add(new XAttribute("numelements", bytes.Length));
+            return WriteHexBytes(xe, paramName, bytes, bytes.Length);
+        }
+
+        internal XElement WriteHexBytes(XElement xe, string paramName, byte[] bytes, int fixedLength)
+        {
+            var parameter = WriteArrayParam(xe, paramName, bytes, fixedLength);
             if (bytes.Length == 0)
                 return parameter;
 
@@ -437,7 +486,6 @@ namespace HKX3
         public XElement WriteStringArray(XElement xe, string paramName, IList<string?> values)
         {
             var hkparam = WriteParam(xe, paramName);
-            hkparam.Add(new XAttribute("numelements", values.Count));
             foreach (var item in values)
             {
                 hkparam.Add(WriteStringValue(new XElement("hkcstring"), item));

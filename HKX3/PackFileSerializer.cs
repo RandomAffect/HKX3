@@ -734,8 +734,19 @@ namespace HKX3
 
         public void WriteStructCStyleArray<T>(BinaryWriterEx bw, T[] d) where T : IHavokObject
         {
-            foreach (var item in d)
+            WriteStructCStyleArray(bw, d, typeof(T).Name);
+        }
+
+        /// \brief Writes the inline slots of a fixed array with its field name available for diagnostics.
+        /// \throws InvalidDataException If a slot has no inline object.
+        internal void WriteStructCStyleArray<T>(BinaryWriterEx bw, T[] values, string fieldName) where T : IHavokObject
+        {
+            for (int index = 0; index < values.Length; index++)
             {
+                var item = values[index];
+                if (item is null)
+                    throw new InvalidDataException($"Inline object array '{fieldName}' contains a null element at index {index}.");
+
                 item.Write(this, bw);
             }
         }

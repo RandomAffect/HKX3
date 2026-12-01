@@ -31,7 +31,8 @@ namespace HKX3.Tests
             xml.Position = 0;
             var document = XDocument.Load(xml);
             var field = document.Descendants("hkparam").Single(item => (string?)item.Attribute("name") == "unk0");
-            Assert.AreEqual((int?)expected.Length, (int?)field.Attribute("numelements"));
+            Assert.AreEqual($"hkFixedArray{expected.Length}", (string?)field.Attribute("type"));
+            Assert.IsNull(field.Attribute("numelements"));
             Assert.AreEqual(expectedHex, string.Concat(field.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
 
             xml.Position = 0;
@@ -64,10 +65,10 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
-        public void HexReaderAllowsWhitespaceAndLowercaseAndDefaultsLegacyOmissions()
+        public void HexReaderAllowsWhitespaceAndLowercaseAndDefaultsOmittedBuffers()
         {
             var node = new XElement("hkobject",
-                new XElement("hkparam", new XAttribute("name", "unk0"), new XAttribute("numelements", 2), "  ab\n\tCd  "));
+                new XElement("hkparam", new XAttribute("name", "unk0"), new XAttribute("type", "hkFixedArray2"), "  ab\n\tCd  "));
 
             CollectionAssert.AreEqual(new byte[] { 0xab, 0xcd }, new XMLDeserializer().ReadHexBytes(node, "unk0", 2));
             CollectionAssert.AreEqual(new byte[8], new XMLDeserializer().ReadHexBytes(node, "absent", 8));
@@ -78,10 +79,10 @@ namespace HKX3.Tests
         [DataRow("F", 1, 1)]
         [DataRow("FE FD", 2, 1)]
         [DataRow("FE", 2, 2)]
-        public void HexReaderRejectsInvalidBytesOrLengths(string value, int declaredLength, int expectedLength)
+        public void HexReaderRejectsInvalidBytesOrLengths(string value, int typeLength, int expectedLength)
         {
             var node = new XElement("hkobject",
-                new XElement("hkparam", new XAttribute("name", "unk0"), new XAttribute("numelements", declaredLength), value));
+                new XElement("hkparam", new XAttribute("name", "unk0"), new XAttribute("type", $"hkFixedArray{typeLength}"), value));
 
             Assert.ThrowsExactly<FormatException>(() => new XMLDeserializer().ReadHexBytes(node, "unk0", expectedLength));
         }

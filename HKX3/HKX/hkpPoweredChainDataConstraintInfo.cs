@@ -23,9 +23,9 @@ namespace HKX3
         public Quaternion m_aTc { set; get; }
         [field: HavokValueMember]
         public Quaternion m_bTc { set; get; }
-        [HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
-        [HavokValueMember]
-        public hkpConstraintMotor?[] m_motors = new hkpConstraintMotor?[3];
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
+        public FixedArray<hkpConstraintMotor?> m_motors { get; } = new(3);
         [field: HavokValueMember]
         public bool m_switchBodies { set; get; }
 
@@ -37,7 +37,7 @@ namespace HKX3
             m_pivotInB = br.ReadVector4();
             m_aTc = des.ReadQuaternion(br);
             m_bTc = des.ReadQuaternion(br);
-            m_motors = des.ReadClassPointerCStyleArray<hkpConstraintMotor>(br, 3);
+            m_motors.CopyFrom(des.ReadClassPointerCStyleArray<hkpConstraintMotor>(br, 3), nameof(m_motors));
             m_switchBodies = br.ReadBoolean();
             br.Position += 7;
         }
@@ -48,7 +48,7 @@ namespace HKX3
             bw.WriteVector4(m_pivotInB);
             s.WriteQuaternion(bw, m_aTc);
             s.WriteQuaternion(bw, m_bTc);
-            s.WriteClassPointerCStyleArray(bw, m_motors);
+            s.WriteClassPointerCStyleArray(bw, m_motors.Storage);
             bw.WriteBoolean(m_switchBodies);
             bw.Position += 7;
         }
@@ -59,7 +59,7 @@ namespace HKX3
             m_pivotInB = xd.ReadVector4(xe, nameof(m_pivotInB));
             m_aTc = xd.ReadQuaternion(xe, nameof(m_aTc));
             m_bTc = xd.ReadQuaternion(xe, nameof(m_bTc));
-            m_motors = xd.ReadClassPointerCStyleArray<hkpConstraintMotor>(xe, nameof(m_motors), 3);
+            m_motors.CopyFrom(xd.ReadClassPointerCStyleArray<hkpConstraintMotor>(xe, nameof(m_motors), 3), nameof(m_motors));
             m_switchBodies = xd.ReadBoolean(xe, nameof(m_switchBodies));
         }
 
@@ -69,7 +69,7 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_pivotInB), m_pivotInB);
             xs.WriteQuaternion(xe, nameof(m_aTc), m_aTc);
             xs.WriteQuaternion(xe, nameof(m_bTc), m_bTc);
-            xs.WriteClassPointerArray(xe, nameof(m_motors), m_motors);
+            xs.WriteClassPointerArray(xe, nameof(m_motors), m_motors.Storage, fixedLength: 3);
             xs.WriteBoolean(xe, nameof(m_switchBodies), m_switchBodies);
         }
 

@@ -44,7 +44,7 @@ namespace HKX3.Tests
                 BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.IsNotNull(ignoredProperty);
             ignoredProperty.SetValue(body, new[] { ignored });
-            var root = new hkpConstraintInstance { m_entities = new hkpEntity?[] { body, null } };
+            var root = new hkpConstraintInstance { [0] = body };
             var originalDefinitions = new Dictionary<uint, IHavokObject> { [0] = body, [16] = root, [32] = ignored };
             var packFile = new PackFile(HKXHeader.SkyrimSE(), root, originalDefinitions);
             using var hkx = new MemoryStream();

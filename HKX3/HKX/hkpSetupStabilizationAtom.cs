@@ -15,8 +15,8 @@ namespace HKX3
         public bool m_enabled { set; get; }
         [field: HavokValueMember]
         public float m_maxAngle { set; get; }
-        [HavokValueMember]
-        public byte[] m_padding = new byte[8];
+        [field: HavokValueMember]
+        public FixedArray<byte> m_padding { get; } = new(8);
 
         public override uint Signature { set; get; } = 0xf05d137e;
 
@@ -26,7 +26,7 @@ namespace HKX3
             m_enabled = br.ReadBoolean();
             br.Position += 1;
             m_maxAngle = br.ReadSingle();
-            m_padding = des.ReadByteCStyleArray(br, 8);
+            m_padding.CopyFrom(des.ReadByteCStyleArray(br, 8), nameof(m_padding));
         }
 
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -35,7 +35,7 @@ namespace HKX3
             bw.WriteBoolean(m_enabled);
             bw.Position += 1;
             bw.WriteSingle(m_maxAngle);
-            s.WriteByteCStyleArray(bw, m_padding);
+            s.WriteByteCStyleArray(bw, m_padding.Storage);
         }
 
         public override void ReadXML(XMLDeserializer xd, XElement xe)
@@ -43,7 +43,7 @@ namespace HKX3
             base.ReadXML(xd, xe);
             m_enabled = xd.ReadBoolean(xe, nameof(m_enabled));
             m_maxAngle = xd.ReadSingle(xe, nameof(m_maxAngle));
-            m_padding = xd.ReadByteCStyleArray(xe, nameof(m_padding), 8);
+            m_padding.CopyFrom(xd.ReadByteCStyleArray(xe, nameof(m_padding), 8), nameof(m_padding));
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)
@@ -51,7 +51,7 @@ namespace HKX3
             base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_enabled), m_enabled);
             xs.WriteFloat(xe, nameof(m_maxAngle), m_maxAngle);
-            xs.WriteNumberArray(xe, nameof(m_padding), m_padding);
+            xs.WriteNumberArray(xe, nameof(m_padding), m_padding.Storage, fixedLength: 8);
         }
 
         public override bool Equals(object? obj)

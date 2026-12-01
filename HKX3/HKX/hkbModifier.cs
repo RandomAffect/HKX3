@@ -11,8 +11,8 @@ namespace HKX3
     {
         [field: HavokValueMember]
         public bool m_enable { set; get; }
-        [HavokValueMember]
-        public bool[] m_padModifier = new bool[3];
+        [field: HavokValueMember]
+        public FixedArray<bool> m_padModifier { get; } = new(3);
 
         public override uint Signature { set; get; } = 0x96ec5ced;
 
@@ -20,7 +20,7 @@ namespace HKX3
         {
             base.Read(des, br);
             m_enable = br.ReadBoolean();
-            m_padModifier = des.ReadBooleanCStyleArray(br, 3);
+            m_padModifier.CopyFrom(des.ReadBooleanCStyleArray(br, 3), nameof(m_padModifier));
             br.Position += 4;
         }
 
@@ -28,7 +28,7 @@ namespace HKX3
         {
             base.Write(s, bw);
             bw.WriteBoolean(m_enable);
-            s.WriteBooleanCStyleArray(bw, m_padModifier);
+            s.WriteBooleanCStyleArray(bw, m_padModifier.Storage);
             bw.Position += 4;
         }
 
@@ -36,14 +36,14 @@ namespace HKX3
         {
             base.ReadXML(xd, xe);
             m_enable = xd.ReadBoolean(xe, nameof(m_enable));
-            m_padModifier = xd.ReadBooleanCStyleArray(xe, nameof(m_padModifier), 3);
+            m_padModifier.CopyFrom(xd.ReadBooleanCStyleArray(xe, nameof(m_padModifier), 3, allowOmitted: true), nameof(m_padModifier));
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_enable), m_enable);
-            xs.WriteBooleanArray(xe, nameof(m_padModifier), m_padModifier);
+            xs.WriteBooleanArray(xe, nameof(m_padModifier), m_padModifier.Storage, fixedLength: 3);
         }
 
         public override bool Equals(object? obj)

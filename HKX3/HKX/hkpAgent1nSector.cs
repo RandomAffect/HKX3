@@ -21,8 +21,8 @@ namespace HKX3
         public uint m_pad1 { set; get; }
         [field: HavokValueMember]
         public uint m_pad2 { set; get; }
-        [HavokValueMember]
-        public byte[] m_data = new byte[496];
+        [field: HavokValueMember]
+        public FixedArray<byte> m_data { get; } = new(496);
 
         public virtual uint Signature { set; get; } = 0x626e55a;
 
@@ -32,7 +32,7 @@ namespace HKX3
             m_pad0 = br.ReadUInt32();
             m_pad1 = br.ReadUInt32();
             m_pad2 = br.ReadUInt32();
-            m_data = des.ReadByteCStyleArray(br, 496);
+            m_data.CopyFrom(des.ReadByteCStyleArray(br, 496), nameof(m_data));
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -41,7 +41,7 @@ namespace HKX3
             bw.WriteUInt32(m_pad0);
             bw.WriteUInt32(m_pad1);
             bw.WriteUInt32(m_pad2);
-            s.WriteByteCStyleArray(bw, m_data);
+            s.WriteByteCStyleArray(bw, m_data.Storage);
         }
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)
@@ -50,7 +50,7 @@ namespace HKX3
             m_pad0 = xd.ReadUInt32(xe, nameof(m_pad0));
             m_pad1 = xd.ReadUInt32(xe, nameof(m_pad1));
             m_pad2 = xd.ReadUInt32(xe, nameof(m_pad2));
-            m_data = xd.ReadByteCStyleArray(xe, nameof(m_data), 496);
+            m_data.CopyFrom(xd.ReadByteCStyleArray(xe, nameof(m_data), 496), nameof(m_data));
         }
 
         public virtual void WriteXML(XMLSerializer xs, XElement xe)
@@ -59,7 +59,7 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_pad0), m_pad0);
             xs.WriteNumber(xe, nameof(m_pad1), m_pad1);
             xs.WriteNumber(xe, nameof(m_pad2), m_pad2);
-            xs.WriteNumberArray(xe, nameof(m_data), m_data);
+            xs.WriteNumberArray(xe, nameof(m_data), m_data.Storage, fixedLength: 496);
         }
 
         public override bool Equals(object? obj)

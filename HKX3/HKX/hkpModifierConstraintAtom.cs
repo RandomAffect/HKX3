@@ -19,8 +19,8 @@ namespace HKX3
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkpConstraintAtom? m_child { set; get; }
-        [HavokValueMember]
-        public uint[] m_pad = new uint[2];
+        [field: HavokValueMember]
+        public FixedArray<uint> m_pad { get; } = new(2);
 
         public override uint Signature { set; get; } = 0xb13fef1f;
 
@@ -32,7 +32,7 @@ namespace HKX3
             m_childSize = br.ReadUInt16();
             br.Position += 4;
             m_child = des.ReadClassPointer<hkpConstraintAtom>(br);
-            m_pad = des.ReadUInt32CStyleArray(br, 2);
+            m_pad.CopyFrom(des.ReadUInt32CStyleArray(br, 2), nameof(m_pad));
             br.Position += 8;
         }
 
@@ -44,7 +44,7 @@ namespace HKX3
             bw.WriteUInt16(m_childSize);
             bw.Position += 4;
             s.WriteClassPointer(bw, m_child);
-            s.WriteUInt32CStyleArray(bw, m_pad);
+            s.WriteUInt32CStyleArray(bw, m_pad.Storage);
             bw.Position += 8;
         }
 
@@ -54,7 +54,7 @@ namespace HKX3
             m_modifierAtomSize = xd.ReadUInt16(xe, nameof(m_modifierAtomSize));
             m_childSize = xd.ReadUInt16(xe, nameof(m_childSize));
             m_child = xd.ReadClassPointer<hkpConstraintAtom>(xe, nameof(m_child));
-            m_pad = xd.ReadUInt32CStyleArray(xe, nameof(m_pad), 2);
+            m_pad.CopyFrom(xd.ReadUInt32CStyleArray(xe, nameof(m_pad), 2), nameof(m_pad));
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)
@@ -63,7 +63,7 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_modifierAtomSize), m_modifierAtomSize);
             xs.WriteNumber(xe, nameof(m_childSize), m_childSize);
             xs.WriteClassPointer(xe, nameof(m_child), m_child);
-            xs.WriteNumberArray(xe, nameof(m_pad), m_pad);
+            xs.WriteNumberArray(xe, nameof(m_pad), m_pad.Storage, fixedLength: 2);
         }
 
         public override bool Equals(object? obj)

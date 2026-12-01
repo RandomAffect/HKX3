@@ -14,10 +14,10 @@ namespace HKX3
     {
         [field: HavokValueMember]
         public int m_nextFreeSystemGroup { set; get; }
-        [HavokValueMember]
-        public uint[] m_collisionLookupTable = new uint[32];
-        [HavokValueMember]
-        public Vector4[] m_pad256 = new Vector4[4];
+        [field: HavokValueMember]
+        public FixedArray<uint> m_collisionLookupTable { get; } = new(32);
+        [field: HavokValueMember]
+        public FixedArray<Vector4> m_pad256 { get; } = new(4);
 
         public override uint Signature { set; get; } = 0x65ee88e4;
 
@@ -25,34 +25,34 @@ namespace HKX3
         {
             base.Read(des, br);
             m_nextFreeSystemGroup = br.ReadInt32();
-            m_collisionLookupTable = des.ReadUInt32CStyleArray(br, 32);
+            m_collisionLookupTable.CopyFrom(des.ReadUInt32CStyleArray(br, 32), nameof(m_collisionLookupTable));
             br.Position += 4;
-            m_pad256 = des.ReadVector4CStyleArray(br, 4);
+            m_pad256.CopyFrom(des.ReadVector4CStyleArray(br, 4), nameof(m_pad256));
         }
 
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteInt32(m_nextFreeSystemGroup);
-            s.WriteUInt32CStyleArray(bw, m_collisionLookupTable);
+            s.WriteUInt32CStyleArray(bw, m_collisionLookupTable.Storage);
             bw.Position += 4;
-            s.WriteVector4CStyleArray(bw, m_pad256);
+            s.WriteVector4CStyleArray(bw, m_pad256.Storage);
         }
 
         public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_nextFreeSystemGroup = xd.ReadInt32(xe, nameof(m_nextFreeSystemGroup));
-            m_collisionLookupTable = xd.ReadUInt32CStyleArray(xe, nameof(m_collisionLookupTable), 32);
-            m_pad256 = xd.ReadVector4CStyleArray(xe, nameof(m_pad256), 4);
+            m_collisionLookupTable.CopyFrom(xd.ReadUInt32CStyleArray(xe, nameof(m_collisionLookupTable), 32), nameof(m_collisionLookupTable));
+            m_pad256.CopyFrom(xd.ReadVector4CStyleArray(xe, nameof(m_pad256), 4), nameof(m_pad256));
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_nextFreeSystemGroup), m_nextFreeSystemGroup);
-            xs.WriteNumberArray(xe, nameof(m_collisionLookupTable), m_collisionLookupTable);
-            xs.WriteVector4Array(xe, nameof(m_pad256), m_pad256);
+            xs.WriteNumberArray(xe, nameof(m_collisionLookupTable), m_collisionLookupTable.Storage, fixedLength: 32);
+            xs.WriteVector4Array(xe, nameof(m_pad256), m_pad256.Storage, fixedLength: 4);
         }
 
         public override bool Equals(object? obj)

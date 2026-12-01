@@ -57,6 +57,13 @@ namespace HKX3.Tests
                 if (type != right.GetType())
                     Fail(location, $"changed type from {type.Name} to {right.GetType().Name}");
 
+                if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(FixedArray<>))
+                {
+                    Compare(((IEnumerable)left).Cast<object?>().ToArray(),
+                        ((IEnumerable)right).Cast<object?>().ToArray(), location);
+                    return;
+                }
+
                 if (left is IHavokObject leftObject && right is IHavokObject rightObject)
                 {
                     // Track both directions to detect split and merged references and to terminate cycles.

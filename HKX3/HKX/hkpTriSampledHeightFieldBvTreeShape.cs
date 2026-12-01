@@ -19,8 +19,8 @@ namespace HKX3
         private int m_childSize { set; get; }
         [field: HavokValueMember]
         public bool m_wantAabbRejectionTest { set; get; }
-        [HavokValueMember]
-        public byte[] m_padding = new byte[12];
+        [field: HavokValueMember]
+        public FixedArray<byte> m_padding { get; } = new(12);
 
         public override uint Signature { set; get; } = 0x58e1e585;
 
@@ -30,7 +30,7 @@ namespace HKX3
             m_childContainer.Read(des, br);
             m_childSize = br.ReadInt32();
             m_wantAabbRejectionTest = br.ReadBoolean();
-            m_padding = des.ReadByteCStyleArray(br, 12);
+            m_padding.CopyFrom(des.ReadByteCStyleArray(br, 12), nameof(m_padding));
             br.Position += 7;
         }
 
@@ -40,7 +40,7 @@ namespace HKX3
             m_childContainer.Write(s, bw);
             bw.WriteInt32(m_childSize);
             bw.WriteBoolean(m_wantAabbRejectionTest);
-            s.WriteByteCStyleArray(bw, m_padding);
+            s.WriteByteCStyleArray(bw, m_padding.Storage);
             bw.Position += 7;
         }
 
@@ -50,7 +50,7 @@ namespace HKX3
             m_childContainer = xd.ReadClass<hkpSingleShapeContainer>(xe, nameof(m_childContainer));
             m_childSize = xd.ReadInt32(xe, nameof(m_childSize));
             m_wantAabbRejectionTest = xd.ReadBoolean(xe, nameof(m_wantAabbRejectionTest));
-            m_padding = xd.ReadByteCStyleArray(xe, nameof(m_padding), 12);
+            m_padding.CopyFrom(xd.ReadByteCStyleArray(xe, nameof(m_padding), 12), nameof(m_padding));
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)
@@ -59,7 +59,7 @@ namespace HKX3
             xs.WriteClass<hkpSingleShapeContainer>(xe, nameof(m_childContainer), m_childContainer);
             xs.WriteNumber(xe, nameof(m_childSize), m_childSize);
             xs.WriteBoolean(xe, nameof(m_wantAabbRejectionTest), m_wantAabbRejectionTest);
-            xs.WriteNumberArray(xe, nameof(m_padding), m_padding);
+            xs.WriteNumberArray(xe, nameof(m_padding), m_padding.Storage, fixedLength: 12);
         }
 
         public override bool Equals(object? obj)

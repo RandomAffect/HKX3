@@ -48,7 +48,7 @@ namespace HKX3.Tests
         {
             AssertKind<hkaAnimationContainer>(nameof(hkaAnimationContainer.m_animations), HKXBinaryMemberKind.Pointer);
             AssertKind<hkRootLevelContainer>(nameof(hkRootLevelContainer.m_namedVariants), HKXBinaryMemberKind.Inline);
-            AssertKind<hkpConstraintInstance>(nameof(hkpConstraintInstance.m_entities), HKXBinaryMemberKind.Pointer);
+            AssertKind<hkpConstraintInstance>("m_entities", HKXBinaryMemberKind.Pointer);
             AssertKind<hkbGeneratorSyncInfo>(nameof(hkbGeneratorSyncInfo.m_syncPoints), HKXBinaryMemberKind.Inline);
         }
 

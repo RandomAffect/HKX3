@@ -1,0 +1,188 @@
+using HKX3.Tests.Support;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Globalization;
+using System.Numerics;
+using System.Reflection;
+using System.Xml.Linq;
+
+namespace HKX3.Tests;
+
+[TestClass]
+public partial class FixedArrayTests
+{
+    [TestMethod]
+    public void ConstraintEntitySlotsAllowOnlyInRangeIndexedAccess()
+    {
+        var constraint = new hkpConstraintInstance();
+        var body = new hkpRigidBody();
+        var otherBody = new hkpRigidBody();
+
+        Assert.IsNull(constraint[0]);
+        Assert.IsNull(constraint[1]);
+        Assert.AreEqual(0, typeof(hkpConstraintInstance).GetMember("m_entities").Length);
+        constraint[0] = body;
+        constraint[1] = otherBody;
+        Assert.AreSame(body, constraint[0]);
+        Assert.AreSame(otherBody, constraint[1]);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => _ = constraint[-1]);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => _ = constraint[2]);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => constraint[-1] = body);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => constraint[2] = body);
+    }
+
+    public static IEnumerable<object[]> PublicFixedArrays() => CoreFixedArrayFields().Concat(PhysicsFixedArrayFields())
+        .Select(field => new object[] { field.Model, field.Member, field.Length });
+
+    [TestMethod]
+    public void EveryPublicFixedArrayIsInTheBoundsTestInventory()
+    {
+        var modelTypes = typeof(IHavokObject).Assembly.GetTypes().Where(typeof(IHavokObject).IsAssignableFrom);
+        var members = modelTypes.SelectMany(model => model.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+            .Where(property => property.PropertyType.IsGenericType && property.PropertyType.GetGenericTypeDefinition() == typeof(FixedArray<>))
+            .Select(property => (Model: model, Member: property.Name)));
+        var expected = CoreFixedArrayFields().Concat(PhysicsFixedArrayFields()).Select(field => (field.Model, field.Member));
+
+        CollectionAssert.AreEquivalent(expected.ToArray(), members.ToArray());
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(PublicFixedArrays))]
+    public void PublicFixedArrayChecksBothBoundsAndSupportsIndexedUpdates(System.Type model, string member, int length)
+    {
+        var property = model.GetProperty(member)!;
+        var instance = Activator.CreateInstance(model)!;
+        dynamic slots = property.GetValue(instance)!;
+        System.Type itemType = property.PropertyType.GetGenericArguments()[0];
+        dynamic replacement = CreateSlotValue(itemType);
+
+        Assert.IsNull(property.SetMethod);
+        Assert.AreSame((object)slots, property.GetValue(instance));
+        Assert.AreEqual(length, (int)slots.Count);
+
+        foreach (int index in new[] { -1, length })
+        {
+            Assert.ThrowsExactly<IndexOutOfRangeException>(() => _ = slots[index]);
+            Assert.ThrowsExactly<IndexOutOfRangeException>(() => slots[index] = replacement);
+        }
+
+        foreach (int index in new[] { 0, length - 1 }.Distinct())
+        {
+            object? original = slots[index];
+            slots[index] = replacement;
+            if (itemType.IsValueType)
+                Assert.AreEqual((object)replacement, (object)slots[index]);
+            else
+                Assert.AreSame((object)replacement, (object)slots[index]);
+            slots[index] = (dynamic)original!;
+            Assert.AreEqual(original, (object?)slots[index]);
+        }
+
+        Assert.AreEqual(length, (int)slots.Count);
+    }
+
+    private static object CreateSlotValue(System.Type type)
+    {
+        if (type == typeof(Half)) return (Half)1;
+        if (type == typeof(Vector4)) return Vector4.One;
+        if (type == typeof(Matrix4x4)) return Matrix4x4.Identity;
+        return type.IsValueType ? Convert.ChangeType(1, type, CultureInfo.InvariantCulture)! : Activator.CreateInstance(type)!;
+    }
+
+    [TestMethod]
+    public void FixedPointerArrayWritesBothDefaultSlotsAndRoundTrips()
+    {
+        var header = HKXHeader.SkyrimSE();
+        var constraint = new hkpConstraintInstance();
+        using var xml = new MemoryStream();
+        Util.WriteXML(PackFileFixture.Create(constraint, header), xml);
+        xml.Position = 0;
+        var field = XDocument.Load(xml).Descendants("hkparam").Single(parameter =>
+            (string?)parameter.Attribute("name") == "entities");
+
+        Assert.AreEqual("hkFixedArray2", (string?)field.Attribute("type"));
+        Assert.IsNull(field.Attribute("numelements"));
+        Assert.AreEqual("null null", field.Value.Trim());
+
+        xml.Position = 0;
+        using var binary = new MemoryStream();
+        Util.WriteHKX(Util.ReadXML(xml, header), binary);
+        CollectionAssert.AreEqual(PackFileFixture.WriteHKX(constraint, header), binary.ToArray());
+        binary.Position = 0;
+        var restored = (hkpConstraintInstance)Util.ReadHKX(binary).Root;
+        Assert.IsNull(restored[0]);
+        Assert.IsNull(restored[1]);
+    }
+
+    [TestMethod]
+    [DataRow("", "entities")]
+    [DataRow("<hkparam name=\"entities\" type=\"hkFixedArray4\">null null</hkparam>", "hkFixedArray4")]
+    [DataRow("<hkparam name=\"entities\" type=\"hkFixedArray4\">null null null null</hkparam>", "hkFixedArray4")]
+    [DataRow("<hkparam name=\"entities\" type=\"hkFixedArray2\">null</hkparam>", "entities")]
+    [DataRow("<hkparam name=\"entities\" type=\"hkFixedArray2\">null null null</hkparam>", "entities")]
+    [DataRow("<hkparam name=\"entities\">null null</hkparam>", "hkFixedArray2")]
+    public void ConstraintXMLRejectsMissingOrInconsistentFixedArrays(string parameter, string diagnostic)
+    {
+        var node = XElement.Parse($"<hkobject>{parameter}</hkobject>");
+        var error = Assert.ThrowsExactly<FormatException>(() =>
+            new hkpConstraintInstance().ReadXML(new XMLDeserializer(), node));
+
+        StringAssert.Contains(error.Message, "entities");
+        StringAssert.Contains(error.Message, diagnostic);
+    }
+
+    [TestMethod]
+    public void ConstraintXMLIgnoresDeclaredCount()
+    {
+        var node = XElement.Parse("""
+            <hkobject><hkparam name="entities" type="hkFixedArray2" numelements="0">null null</hkparam></hkobject>
+            """);
+        var constraint = new hkpConstraintInstance();
+
+        constraint.ReadXML(new XMLDeserializer(), node);
+
+        Assert.IsNull(constraint[0]);
+        Assert.IsNull(constraint[1]);
+    }
+
+    [TestMethod]
+    public void FixedInlineArrayWritesAllDefaultSlots()
+    {
+        var header = HKXHeader.SkyrimSE();
+        var syncInfo = new hkbGeneratorSyncInfo();
+        using var xml = new MemoryStream();
+        Util.WriteXML(PackFileFixture.Create(syncInfo, header), xml);
+        xml.Position = 0;
+        var field = XDocument.Load(xml).Descendants("hkparam").Single(parameter =>
+            (string?)parameter.Attribute("name") == "syncPoints");
+
+        Assert.AreEqual("hkFixedArray8", (string?)field.Attribute("type"));
+        Assert.AreEqual(8, field.Elements("hkobject").Count());
+
+        xml.Position = 0;
+        using var binary = new MemoryStream();
+        Util.WriteHKX(Util.ReadXML(xml, header), binary);
+        CollectionAssert.AreEqual(PackFileFixture.WriteHKX(syncInfo, header), binary.ToArray());
+    }
+
+    [TestMethod]
+    public void FixedArrayPropertyExposesOnlyExistingSlotsAndKeepsThemThroughRoundTrips()
+    {
+        var header = HKXHeader.SkyrimSE();
+        var value = new hkHalf8 { m_quad = { [0] = (Half)1, [7] = (Half)(-2) } };
+        var slots = value.m_quad;
+
+        Assert.AreEqual(8, slots.Count);
+        Assert.IsNull(typeof(hkHalf8).GetProperty(nameof(hkHalf8.m_quad))!.SetMethod);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => _ = slots[-1]);
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => slots[8] = (Half)3);
+
+        var binary = Util.ReadHKX(PackFileFixture.WriteHKX(value, header));
+        CollectionAssert.AreEqual(slots.ToArray(), ((hkHalf8)binary.Root).m_quad.ToArray());
+        using var xml = new MemoryStream();
+        Util.WriteXML(binary, xml);
+        xml.Position = 0;
+        var restored = Util.ReadXML(xml, header);
+        CollectionAssert.AreEqual(slots.ToArray(), ((hkHalf8)restored.Root).m_quad.ToArray());
+        PackFileAssert.AreEqual(binary, restored, "Fixed array round trip");
+    }
+}

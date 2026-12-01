@@ -135,7 +135,9 @@ namespace HKX3.Tests
                 readCulture.NumberFormat.NegativeSign = "~";
                 CultureInfo.CurrentCulture = readCulture;
                 var reader = new XMLDeserializer();
-                var fixedLength = reader.ReadInt16CStyleArray(node, "externalEventIds", 4);
+                var fixedParameter = new XElement(array);
+                fixedParameter.SetAttributeValue("type", "hkFixedArray4");
+                var fixedLength = reader.ReadInt16CStyleArray(new XElement("hkobject", fixedParameter), "externalEventIds", 4);
                 CollectionAssert.AreEqual(source.m_externalEventIds.ToArray(), fixedLength);
 
                 xml.Position = 0;
@@ -282,6 +284,8 @@ namespace HKX3.Tests
                 Assert.AreEqual(signalingNaNBits, BitConverter.HalfToInt16Bits(reader.ReadHalf(node, "scalar")));
                 CollectionAssert.AreEqual(expectedBits,
                     reader.ReadHalfArray(node, "array").Select(BitConverter.HalfToInt16Bits).ToArray());
+                node.Elements("hkparam").Single(field => (string?)field.Attribute("name") == "array")
+                    .SetAttributeValue("type", $"hkFixedArray{values.Length}");
                 CollectionAssert.AreEqual(expectedBits,
                     reader.ReadHalfCStyleArray(node, "array", (short)values.Length)
                         .Select(BitConverter.HalfToInt16Bits).ToArray());
@@ -509,7 +513,7 @@ namespace HKX3.Tests
             {
                 m_memSizeAndFlags = 42,
                 m_referenceCount = -3,
-                m_padModifier = new[] { true, false, true },
+                m_padModifier = { [0] = true, [2] = true },
                 m_oldHandle = new hkbHandle
                 {
                     m_animationBoneIndex = 17,
@@ -534,7 +538,7 @@ namespace HKX3.Tests
             var actual = (hkbEvaluateHandleModifier)Util.ReadXML(xml, header).Root;
             Assert.AreEqual((ushort)42, actual.m_memSizeAndFlags);
             Assert.AreEqual((short)-3, actual.m_referenceCount);
-            CollectionAssert.AreEqual(modifier.m_padModifier, actual.m_padModifier);
+            CollectionAssert.AreEqual(modifier.m_padModifier.ToArray(), actual.m_padModifier.ToArray());
             Assert.AreEqual((short)17, actual.m_oldHandle.m_animationBoneIndex);
             Assert.AreEqual("local frame", ((hkSimpleLocalFrame)actual.m_oldHandle.m_frame!).m_name);
         }

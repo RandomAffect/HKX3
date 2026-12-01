@@ -12,8 +12,8 @@ namespace HKX3
     {
         [field: HavokValueMember]
         public bool m_noGroupCollisionEnabled { set; get; }
-        [HavokValueMember]
-        public uint[] m_collisionGroups = new uint[32];
+        [field: HavokValueMember]
+        public FixedArray<uint> m_collisionGroups { get; } = new(32);
 
         public override uint Signature { set; get; } = 0x5cc01561;
 
@@ -22,7 +22,7 @@ namespace HKX3
             base.Read(des, br);
             m_noGroupCollisionEnabled = br.ReadBoolean();
             br.Position += 3;
-            m_collisionGroups = des.ReadUInt32CStyleArray(br, 32);
+            m_collisionGroups.CopyFrom(des.ReadUInt32CStyleArray(br, 32), nameof(m_collisionGroups));
             br.Position += 4;
         }
 
@@ -31,7 +31,7 @@ namespace HKX3
             base.Write(s, bw);
             bw.WriteBoolean(m_noGroupCollisionEnabled);
             bw.Position += 3;
-            s.WriteUInt32CStyleArray(bw, m_collisionGroups);
+            s.WriteUInt32CStyleArray(bw, m_collisionGroups.Storage);
             bw.Position += 4;
         }
 
@@ -39,14 +39,14 @@ namespace HKX3
         {
             base.ReadXML(xd, xe);
             m_noGroupCollisionEnabled = xd.ReadBoolean(xe, nameof(m_noGroupCollisionEnabled));
-            m_collisionGroups = xd.ReadUInt32CStyleArray(xe, nameof(m_collisionGroups), 32);
+            m_collisionGroups.CopyFrom(xd.ReadUInt32CStyleArray(xe, nameof(m_collisionGroups), 32), nameof(m_collisionGroups));
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_noGroupCollisionEnabled), m_noGroupCollisionEnabled);
-            xs.WriteNumberArray(xe, nameof(m_collisionGroups), m_collisionGroups);
+            xs.WriteNumberArray(xe, nameof(m_collisionGroups), m_collisionGroups.Storage, fixedLength: 32);
         }
 
         public override bool Equals(object? obj)

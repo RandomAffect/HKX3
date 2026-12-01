@@ -102,6 +102,9 @@ internal static class HavokValueEquality
                         yield return new Part(PartKind.Signature, obj.Signature);
                         pending.Push(ObjectMembers(obj).GetEnumerator());
                         break;
+                    case FixedArray<byte> fixedBytes:
+                        yield return new Part(PartKind.Bytes, fixedBytes.Storage);
+                        break;
                     case IList<byte> bytes:
                         // Keep large compressed and opaque buffers in their typed representation.
                         yield return new Part(PartKind.Bytes, bytes);

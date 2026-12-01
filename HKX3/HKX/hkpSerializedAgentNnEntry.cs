@@ -47,13 +47,13 @@ namespace HKX3
         public IList<hkContactPoint> m_contactPoints { set; get; } = Array.Empty<hkContactPoint>();
         [field: HavokValueMember]
         public IList<byte> m_cpIdMgr { set; get; } = Array.Empty<byte>();
-        [HavokValueMember]
-        public byte[] m_nnEntryData = new byte[160];
+        [field: HavokValueMember]
+        public FixedArray<byte> m_nnEntryData { get; } = new(160);
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
         public hkpSerializedTrack1nInfo m_trackInfo { set; get; } = new();
-        [HavokValueMember]
-        public byte[] m_endianCheckBuffer = new byte[4];
+        [field: HavokValueMember]
+        public FixedArray<byte> m_endianCheckBuffer { get; } = new(4);
         [field: HavokValueMember]
         public uint m_version { set; get; }
 
@@ -73,9 +73,9 @@ namespace HKX3
             m_propertiesStream = des.ReadByteArray(br);
             m_contactPoints = des.ReadClassArray<hkContactPoint>(br);
             m_cpIdMgr = des.ReadByteArray(br);
-            m_nnEntryData = des.ReadByteCStyleArray(br, 160);
+            m_nnEntryData.CopyFrom(des.ReadByteCStyleArray(br, 160), nameof(m_nnEntryData));
             m_trackInfo.Read(des, br);
-            m_endianCheckBuffer = des.ReadByteCStyleArray(br, 4);
+            m_endianCheckBuffer.CopyFrom(des.ReadByteCStyleArray(br, 4), nameof(m_endianCheckBuffer));
             m_version = br.ReadUInt32();
             br.Position += 8;
         }
@@ -94,9 +94,9 @@ namespace HKX3
             s.WriteByteArray(bw, m_propertiesStream);
             s.WriteClassArray(bw, m_contactPoints, nameof(m_contactPoints));
             s.WriteByteArray(bw, m_cpIdMgr);
-            s.WriteByteCStyleArray(bw, m_nnEntryData);
+            s.WriteByteCStyleArray(bw, m_nnEntryData.Storage);
             m_trackInfo.Write(s, bw);
-            s.WriteByteCStyleArray(bw, m_endianCheckBuffer);
+            s.WriteByteCStyleArray(bw, m_endianCheckBuffer.Storage);
             bw.WriteUInt32(m_version);
             bw.Position += 8;
         }
@@ -114,9 +114,9 @@ namespace HKX3
             m_propertiesStream = xd.ReadByteArray(xe, nameof(m_propertiesStream));
             m_contactPoints = xd.ReadClassArray<hkContactPoint>(xe, nameof(m_contactPoints));
             m_cpIdMgr = xd.ReadByteArray(xe, nameof(m_cpIdMgr));
-            m_nnEntryData = xd.ReadByteCStyleArray(xe, nameof(m_nnEntryData), 160);
+            m_nnEntryData.CopyFrom(xd.ReadByteCStyleArray(xe, nameof(m_nnEntryData), 160), nameof(m_nnEntryData));
             m_trackInfo = xd.ReadClass<hkpSerializedTrack1nInfo>(xe, nameof(m_trackInfo));
-            m_endianCheckBuffer = xd.ReadByteCStyleArray(xe, nameof(m_endianCheckBuffer), 4);
+            m_endianCheckBuffer.CopyFrom(xd.ReadByteCStyleArray(xe, nameof(m_endianCheckBuffer), 4), nameof(m_endianCheckBuffer));
             m_version = xd.ReadUInt32(xe, nameof(m_version));
         }
 
@@ -133,9 +133,9 @@ namespace HKX3
             xs.WriteNumberArray(xe, nameof(m_propertiesStream), m_propertiesStream);
             xs.WriteClassArray(xe, nameof(m_contactPoints), m_contactPoints);
             xs.WriteNumberArray(xe, nameof(m_cpIdMgr), m_cpIdMgr);
-            xs.WriteNumberArray(xe, nameof(m_nnEntryData), m_nnEntryData);
+            xs.WriteNumberArray(xe, nameof(m_nnEntryData), m_nnEntryData.Storage, fixedLength: 160);
             xs.WriteClass<hkpSerializedTrack1nInfo>(xe, nameof(m_trackInfo), m_trackInfo);
-            xs.WriteNumberArray(xe, nameof(m_endianCheckBuffer), m_endianCheckBuffer);
+            xs.WriteNumberArray(xe, nameof(m_endianCheckBuffer), m_endianCheckBuffer.Storage, fixedLength: 4);
             xs.WriteNumber(xe, nameof(m_version), m_version);
         }
 

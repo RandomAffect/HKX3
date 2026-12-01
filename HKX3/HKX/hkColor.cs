@@ -9,28 +9,28 @@ namespace HKX3
     public partial class hkColor : IHavokObject, IEquatable<hkColor?>
     {
         [HavokValueMember]
-        private byte[] unk0 = new byte[1];
+        private readonly FixedArray<byte> unk0 = new(1);
 
         public virtual uint Signature { set; get; } = 0x106b96ce;
 
         public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            unk0 = br.ReadBytes(1);
+            unk0.CopyFrom(br.ReadBytes(1), nameof(unk0));
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            bw.WriteBytes(unk0);
+            bw.WriteBytes(unk0.Storage);
         }
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            unk0 = xd.ReadHexBytes(xe, nameof(unk0), 1);
+            unk0.CopyFrom(xd.ReadHexBytes(xe, nameof(unk0), 1), nameof(unk0));
         }
 
         public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
-            xs.WriteHexBytes(xe, nameof(unk0), unk0);
+            xs.WriteHexBytes(xe, nameof(unk0), unk0.Storage, fixedLength: 1);
         }
 
         public override bool Equals(object? obj)

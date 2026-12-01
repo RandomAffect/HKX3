@@ -24,8 +24,8 @@ namespace HKX3
         public Half m_rollingFrictionMultiplier { set; get; }
         [field: HavokValueMember]
         public Half m_internalData1 { set; get; }
-        [HavokValueMember]
-        public uint[] m_data = new uint[5];
+        [field: HavokValueMember]
+        public FixedArray<uint> m_data { get; } = new(5);
 
         public virtual uint Signature { set; get; } = 0xb59d1734;
 
@@ -36,7 +36,7 @@ namespace HKX3
             m_internalData0 = br.ReadSingle();
             m_rollingFrictionMultiplier = br.ReadHalf();
             m_internalData1 = br.ReadHalf();
-            m_data = des.ReadUInt32CStyleArray(br, 5);
+            m_data.CopyFrom(des.ReadUInt32CStyleArray(br, 5), nameof(m_data));
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -46,7 +46,7 @@ namespace HKX3
             bw.WriteSingle(m_internalData0);
             bw.WriteHalf(m_rollingFrictionMultiplier);
             bw.WriteHalf(m_internalData1);
-            s.WriteUInt32CStyleArray(bw, m_data);
+            s.WriteUInt32CStyleArray(bw, m_data.Storage);
         }
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)
@@ -56,7 +56,7 @@ namespace HKX3
             m_internalData0 = xd.ReadSingle(xe, nameof(m_internalData0));
             m_rollingFrictionMultiplier = xd.ReadHalf(xe, nameof(m_rollingFrictionMultiplier));
             m_internalData1 = xd.ReadHalf(xe, nameof(m_internalData1));
-            m_data = xd.ReadUInt32CStyleArray(xe, nameof(m_data), 5);
+            m_data.CopyFrom(xd.ReadUInt32CStyleArray(xe, nameof(m_data), 5), nameof(m_data));
         }
 
         public virtual void WriteXML(XMLSerializer xs, XElement xe)
@@ -66,7 +66,7 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_internalData0), m_internalData0);
             xs.WriteFloat(xe, nameof(m_rollingFrictionMultiplier), m_rollingFrictionMultiplier);
             xs.WriteFloat(xe, nameof(m_internalData1), m_internalData1);
-            xs.WriteNumberArray(xe, nameof(m_data), m_data);
+            xs.WriteNumberArray(xe, nameof(m_data), m_data.Storage, fixedLength: 5);
         }
 
         public override bool Equals(object? obj)

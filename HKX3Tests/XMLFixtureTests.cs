@@ -29,7 +29,7 @@ public class XMLFixtureTests
         Assert.AreEqual("urn:uuid:6e053d85-e71b-4efb-95b9-1ad48720b9af", (string?)root.Attribute("toplevelobject"));
         Assert.AreEqual("urn:uuid:6e053d85-e71b-4efb-95b9-1ad48720b9af", (string?)definition.Attribute("name"));
         var pose = definition.Elements("hkparam").Single(field => (string?)field.Attribute("name") == "referencePose");
-        Assert.AreEqual(2, (int?)pose.Attribute("numelements"));
+        Assert.IsFalse(root.Descendants("hkparam").Attributes("numelements").Any());
         StringAssert.Contains(pose.Value, "(1.25 -2 3)(0 0 0 1)(1 1 1)");
     }
 

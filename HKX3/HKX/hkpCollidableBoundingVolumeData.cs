@@ -18,16 +18,16 @@ namespace HKX3
     // m_childShapeKeys m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 48 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpCollidableBoundingVolumeData : IHavokObject, IEquatable<hkpCollidableBoundingVolumeData?>
     {
-        [HavokValueMember]
-        public uint[] m_min = new uint[3];
-        [HavokValueMember]
-        public byte[] m_expansionMin = new byte[3];
+        [field: HavokValueMember]
+        public FixedArray<uint> m_min { get; } = new(3);
+        [field: HavokValueMember]
+        public FixedArray<byte> m_expansionMin { get; } = new(3);
         [field: HavokValueMember]
         public byte m_expansionShift { set; get; }
-        [HavokValueMember]
-        public uint[] m_max = new uint[3];
-        [HavokValueMember]
-        public byte[] m_expansionMax = new byte[3];
+        [field: HavokValueMember]
+        public FixedArray<uint> m_max { get; } = new(3);
+        [field: HavokValueMember]
+        public FixedArray<byte> m_expansionMax { get; } = new(3);
         [field: HavokValueMember]
         public byte m_padding { set; get; }
         [field: HavokValueMember]
@@ -41,11 +41,11 @@ namespace HKX3
 
         public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_min = des.ReadUInt32CStyleArray(br, 3);
-            m_expansionMin = des.ReadByteCStyleArray(br, 3);
+            m_min.CopyFrom(des.ReadUInt32CStyleArray(br, 3), nameof(m_min));
+            m_expansionMin.CopyFrom(des.ReadByteCStyleArray(br, 3), nameof(m_expansionMin));
             m_expansionShift = br.ReadByte();
-            m_max = des.ReadUInt32CStyleArray(br, 3);
-            m_expansionMax = des.ReadByteCStyleArray(br, 3);
+            m_max.CopyFrom(des.ReadUInt32CStyleArray(br, 3), nameof(m_max));
+            m_expansionMax.CopyFrom(des.ReadByteCStyleArray(br, 3), nameof(m_expansionMax));
             m_padding = br.ReadByte();
             m_numChildShapeAabbs = br.ReadUInt16();
             m_capacityChildShapeAabbs = br.ReadUInt16();
@@ -56,11 +56,11 @@ namespace HKX3
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            s.WriteUInt32CStyleArray(bw, m_min);
-            s.WriteByteCStyleArray(bw, m_expansionMin);
+            s.WriteUInt32CStyleArray(bw, m_min.Storage);
+            s.WriteByteCStyleArray(bw, m_expansionMin.Storage);
             bw.WriteByte(m_expansionShift);
-            s.WriteUInt32CStyleArray(bw, m_max);
-            s.WriteByteCStyleArray(bw, m_expansionMax);
+            s.WriteUInt32CStyleArray(bw, m_max.Storage);
+            s.WriteByteCStyleArray(bw, m_expansionMax.Storage);
             bw.WriteByte(m_padding);
             bw.WriteUInt16(m_numChildShapeAabbs);
             bw.WriteUInt16(m_capacityChildShapeAabbs);
@@ -71,11 +71,11 @@ namespace HKX3
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            m_min = xd.ReadUInt32CStyleArray(xe, nameof(m_min), 3);
-            m_expansionMin = xd.ReadByteCStyleArray(xe, nameof(m_expansionMin), 3);
+            m_min.CopyFrom(xd.ReadUInt32CStyleArray(xe, nameof(m_min), 3), nameof(m_min));
+            m_expansionMin.CopyFrom(xd.ReadByteCStyleArray(xe, nameof(m_expansionMin), 3), nameof(m_expansionMin));
             m_expansionShift = xd.ReadByte(xe, nameof(m_expansionShift));
-            m_max = xd.ReadUInt32CStyleArray(xe, nameof(m_max), 3);
-            m_expansionMax = xd.ReadByteCStyleArray(xe, nameof(m_expansionMax), 3);
+            m_max.CopyFrom(xd.ReadUInt32CStyleArray(xe, nameof(m_max), 3), nameof(m_max));
+            m_expansionMax.CopyFrom(xd.ReadByteCStyleArray(xe, nameof(m_expansionMax), 3), nameof(m_expansionMax));
             m_padding = xd.ReadByte(xe, nameof(m_padding));
             m_numChildShapeAabbs = xd.ReadUInt16(xe, nameof(m_numChildShapeAabbs));
             m_capacityChildShapeAabbs = xd.ReadUInt16(xe, nameof(m_capacityChildShapeAabbs));
@@ -85,11 +85,11 @@ namespace HKX3
 
         public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
-            xs.WriteNumberArray(xe, nameof(m_min), m_min);
-            xs.WriteNumberArray(xe, nameof(m_expansionMin), m_expansionMin);
+            xs.WriteNumberArray(xe, nameof(m_min), m_min.Storage, fixedLength: 3);
+            xs.WriteNumberArray(xe, nameof(m_expansionMin), m_expansionMin.Storage, fixedLength: 3);
             xs.WriteNumber(xe, nameof(m_expansionShift), m_expansionShift);
-            xs.WriteNumberArray(xe, nameof(m_max), m_max);
-            xs.WriteNumberArray(xe, nameof(m_expansionMax), m_expansionMax);
+            xs.WriteNumberArray(xe, nameof(m_max), m_max.Storage, fixedLength: 3);
+            xs.WriteNumberArray(xe, nameof(m_expansionMax), m_expansionMax.Storage, fixedLength: 3);
             xs.WriteNumber(xe, nameof(m_padding), m_padding);
             xs.WriteNumber(xe, nameof(m_numChildShapeAabbs), m_numChildShapeAabbs);
             xs.WriteNumber(xe, nameof(m_capacityChildShapeAabbs), m_capacityChildShapeAabbs);

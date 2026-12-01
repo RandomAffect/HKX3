@@ -20,8 +20,8 @@ namespace HKX3
         private short m_id { set; get; }
         [field: HavokValueMember]
         private sbyte m_cloneState { set; get; }
-        [HavokValueMember]
-        public bool[] m_padNode = new bool[1];
+        [field: HavokValueMember]
+        public FixedArray<bool> m_padNode { get; } = new(1);
 
         public override uint Signature { set; get; } = 0x6d26f61d;
 
@@ -32,7 +32,7 @@ namespace HKX3
             m_name = des.ReadStringPointer(br);
             m_id = br.ReadInt16();
             m_cloneState = br.ReadSByte();
-            m_padNode = des.ReadBooleanCStyleArray(br, 1);
+            m_padNode.CopyFrom(des.ReadBooleanCStyleArray(br, 1), nameof(m_padNode));
             br.Position += 4;
         }
 
@@ -43,7 +43,7 @@ namespace HKX3
             s.WriteStringPointer(bw, m_name);
             bw.WriteInt16(m_id);
             bw.WriteSByte(m_cloneState);
-            s.WriteBooleanCStyleArray(bw, m_padNode);
+            s.WriteBooleanCStyleArray(bw, m_padNode.Storage);
             bw.Position += 4;
         }
 
@@ -54,7 +54,7 @@ namespace HKX3
             m_name = xd.ReadString(xe, nameof(m_name));
             m_id = xd.ReadInt16(xe, nameof(m_id));
             m_cloneState = xd.ReadSByte(xe, nameof(m_cloneState));
-            m_padNode = xd.ReadBooleanCStyleArray(xe, nameof(m_padNode), 1);
+            m_padNode.CopyFrom(xd.ReadBooleanCStyleArray(xe, nameof(m_padNode), 1, allowOmitted: true), nameof(m_padNode));
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)
@@ -64,7 +64,7 @@ namespace HKX3
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteNumber(xe, nameof(m_id), m_id);
             xs.WriteNumber(xe, nameof(m_cloneState), m_cloneState);
-            xs.WriteBooleanArray(xe, nameof(m_padNode), m_padNode);
+            xs.WriteBooleanArray(xe, nameof(m_padNode), m_padNode.Storage, fixedLength: 1);
         }
 
         public override bool Equals(object? obj)

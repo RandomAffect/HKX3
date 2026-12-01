@@ -30,8 +30,8 @@ namespace HKX3
         public byte m_weldingType { set; get; }
         [field: HavokValueMember]
         public float m_radius { set; get; }
-        [HavokValueMember]
-        public int[] m_pad = new int[3];
+        [field: HavokValueMember]
+        public FixedArray<int> m_pad { get; } = new(3);
 
         public override uint Signature { set; get; } = 0x3bf12c0f;
 
@@ -46,7 +46,7 @@ namespace HKX3
             m_weldingType = br.ReadByte();
             br.Position += 3;
             m_radius = br.ReadSingle();
-            m_pad = des.ReadInt32CStyleArray(br, 3);
+            m_pad.CopyFrom(des.ReadInt32CStyleArray(br, 3), nameof(m_pad));
             br.Position += 4;
         }
 
@@ -61,7 +61,7 @@ namespace HKX3
             bw.WriteByte(m_weldingType);
             bw.Position += 3;
             bw.WriteSingle(m_radius);
-            s.WriteInt32CStyleArray(bw, m_pad);
+            s.WriteInt32CStyleArray(bw, m_pad.Storage);
             bw.Position += 4;
         }
 
@@ -74,7 +74,7 @@ namespace HKX3
             m_weldingInfo = xd.ReadUInt16Array(xe, nameof(m_weldingInfo));
             m_weldingType = xd.ReadFlag<WeldingType, byte>(xe, nameof(m_weldingType));
             m_radius = xd.ReadSingle(xe, nameof(m_radius));
-            m_pad = xd.ReadInt32CStyleArray(xe, nameof(m_pad), 3);
+            m_pad.CopyFrom(xd.ReadInt32CStyleArray(xe, nameof(m_pad), 3), nameof(m_pad));
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)
@@ -86,7 +86,7 @@ namespace HKX3
             xs.WriteNumberArray(xe, nameof(m_weldingInfo), m_weldingInfo);
             xs.WriteEnum<WeldingType, byte>(xe, nameof(m_weldingType), m_weldingType);
             xs.WriteFloat(xe, nameof(m_radius), m_radius);
-            xs.WriteNumberArray(xe, nameof(m_pad), m_pad);
+            xs.WriteNumberArray(xe, nameof(m_pad), m_pad.Storage, fixedLength: 3);
         }
 
         public override bool Equals(object? obj)

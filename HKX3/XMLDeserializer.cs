@@ -392,21 +392,16 @@ namespace HKX3
 
         public IList<T> ReadClassArray<T>(XElement element, string name) where T : IHavokObject, new()
         {
-            var eles = GetPropertyElement(element, name);
-            if (eles is null)
+            var parameter = GetVariableArrayParameter(element, name);
+            if (parameter is null)
                 return Array.Empty<T>();
 
-            var result = new List<T>();
-
-            if (!int.TryParse(eles.Attribute("numelements")?.Value, CultureInfo.InvariantCulture, out int _))
-            {
-                throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
-            }
-
-            foreach (var e in eles.Elements("hkobject"))
+            var entries = ReadArrayElements(parameter, name, "hkobject");
+            var result = new List<T>(entries.Length);
+            foreach (var entry in entries)
             {
                 var cls = new T();
-                cls.ReadXML(this, e);
+                cls.ReadXML(this, entry);
                 result.Add(cls);
             }
             return result;
@@ -414,20 +409,15 @@ namespace HKX3
 
         public T[] ReadClassCStyleArray<T>(XElement element, string name, short length) where T : IHavokObject, new()
         {
-            var eles = GetPropertyElement(element, name);
-            if (eles is null)
-                return Array.Empty<T>();
-
+            var parameter = GetRequiredFixedArrayParameter(element, name, length);
+            var items = ReadArrayElements(parameter, name, "hkobject");
+            ValidateFixedArrayCount(parameter, name, items.Length, length);
             var arr = new T[length];
-
-            if (length != eles.Elements("hkobject").Count())
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {arr.Length}.");
-
-            foreach (var (value, i) in eles.Elements("hkobject").Select((v, i) => (v, i)))
+            for (int index = 0; index < arr.Length; index++)
             {
                 var cls = new T();
-                cls.ReadXML(this, value);
-                arr[i] = cls;
+                cls.ReadXML(this, items[index]);
+                arr[index] = cls;
             }
             return arr;
         }
@@ -450,40 +440,27 @@ namespace HKX3
         /// \brief Reads object references in order, including null entries.
         public IList<T?> ReadClassPointerArray<T>(XElement element, string name) where T : IHavokObject, new()
         {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null)
+            var parameter = GetVariableArrayParameter(element, name);
+            if (parameter is null)
                 return Array.Empty<T?>();
 
-            var result = new List<T?>();
-
-            if (!int.TryParse(ele.Attribute("numelements")?.Value, CultureInfo.InvariantCulture, out int count))
-                throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
-
-            if (count == 0)
-                return result;
-
-            _referenceParameters?.TryAdd(ele, false);
-            var refNames = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            var refNames = ReadArrayTokens(parameter, name);
+            _referenceParameters?.TryAdd(parameter, false);
+            var result = new List<T?>(refNames.Length);
             foreach (var refName in refNames)
-                result.Add(refName == "null" ? default : ReadDefinition<T>(refName, ele, name));
+                result.Add(refName == "null" ? default : ReadDefinition<T>(refName, parameter, name));
             return result;
         }
 
         public T?[] ReadClassPointerCStyleArray<T>(XElement element, string name, short length) where T : IHavokObject, new()
         {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null)
-                return Array.Empty<T>();
-
+            var parameter = GetRequiredFixedArrayParameter(element, name, length);
+            var refNames = ReadArrayTokens(parameter, name);
+            ValidateFixedArrayCount(parameter, name, refNames.Length, length);
+            _referenceParameters?.TryAdd(parameter, false);
             var arr = new T?[length];
-
-            _referenceParameters?.TryAdd(ele, false);
-            var refNames = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            if (refNames.Length != length)
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {arr.Length}.");
-
             foreach (var (refName, i) in refNames.Select((v, i) => (v, i)))
-                arr[i] = refName == "null" ? default : ReadDefinition<T>(refName, ele, name);
+                arr[i] = refName == "null" ? default : ReadDefinition<T>(refName, parameter, name);
             return arr;
         }
 
@@ -510,24 +487,18 @@ namespace HKX3
         /// \brief Reads a fixed-length opaque buffer, allowing arbitrary whitespace between hexadecimal bytes.
         public byte[] ReadHexBytes(XElement element, string name, int expectedLength)
         {
-            if (expectedLength < 0)
-                throw new ArgumentOutOfRangeException(nameof(expectedLength));
-
-            var parameter = GetPropertyElement(element, name);
+            var parameter = GetFixedArrayParameter(element, name, expectedLength, allowOmitted: true);
             if (parameter is null)
                 return new byte[expectedLength];
 
-            var tokens = parameter.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            if (parameter.HasElements || tokens.Length != expectedLength ||
-                (parameter.Attribute("numelements") is { } count &&
-                 (!int.TryParse(count.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int length) || length != expectedLength)))
-                throw new FormatException($"Expected {expectedLength} hexadecimal bytes for '{name}'.");
+            var tokens = ReadArrayText(parameter, name).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            ValidateFixedArrayCount(parameter, name, tokens.Length, expectedLength);
 
             var bytes = new byte[expectedLength];
             for (int i = 0; i < tokens.Length; i++)
             {
                 if (tokens[i].Length != 2 || !byte.TryParse(tokens[i], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out bytes[i]))
-                    throw new FormatException($"Invalid hexadecimal byte '{tokens[i]}' in '{name}'.");
+                    throw ArrayFormatError(parameter, name, $"Invalid hexadecimal byte '{tokens[i]}' at index {i}.");
             }
 
             return bytes;
@@ -765,192 +736,170 @@ namespace HKX3
             return new Quaternion(quant[0], quant[1], quant[2], quant[3]);
         }
 
-        private XElement? ReadBaseArray(XElement element, string name)
+        /// \brief Reports malformed array content with the field name and source location.
+        private static FormatException ArrayFormatError(XElement parameter, string name, string detail, Exception? inner = null)
         {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null)
-                return null;
+            var lineInfo = (IXmlLineInfo)parameter;
+            string location = lineInfo.HasLineInfo() ? $" at line {lineInfo.LineNumber}" : "";
+            return new FormatException($"Invalid XML array '{name}'{location}. {detail}", inner);
+        }
 
-            if (!int.TryParse(ele.Attribute("numelements")?.Value, CultureInfo.InvariantCulture, out var count))
-                throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
+        private static XElement? GetVariableArrayParameter(XElement element, string name)
+        {
+            var parameter = GetPropertyElement(element, name);
+            if (parameter?.Attribute("type") is { } type && type.Value.StartsWith(XMLSerializer.FixedArrayTypePrefix, StringComparison.Ordinal))
+                throw ArrayFormatError(parameter, name, $"Expected a variable-length array, found type '{type.Value}'.");
 
-            if (count == 0)
-                return null;
+            return parameter;
+        }
 
-            return ele;
+        private static string ReadArrayText(XElement parameter, string name)
+        {
+            if (parameter.HasElements)
+                throw ArrayFormatError(parameter, name, "Expected text content.");
+
+            return parameter.Value;
+        }
+
+        private static readonly char[] SplitSpaceList = { ' ', '\n', '\r', '\t' };
+
+        private static string[] ReadArrayTokens(XElement parameter, string name) =>
+            ReadArrayText(parameter, name).Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+        private static XElement[] ReadArrayElements(XElement parameter, string name, XName childName)
+        {
+            if (parameter.Nodes().Any(node => node is XElement child && child.Name != childName ||
+                                              node is XText text && !string.IsNullOrWhiteSpace(text.Value)))
+                throw ArrayFormatError(parameter, name, $"Expected only <{childName}> elements and whitespace.");
+
+            return parameter.Elements(childName).ToArray();
+        }
+
+        private static T ParseArrayToken<T>(XElement parameter, string name, string token, Func<string, T> parse)
+        {
+            try
+            {
+                return parse(token);
+            }
+            catch (Exception ex) when (ex is FormatException or OverflowException)
+            {
+                throw ArrayFormatError(parameter, name, $"Invalid element value '{token}'.", ex);
+            }
+        }
+
+        private static IList<T> ReadScalarArray<T>(XElement element, string name, Func<string, T> parse)
+        {
+            var parameter = GetVariableArrayParameter(element, name);
+            if (parameter is null)
+                return Array.Empty<T>();
+
+            var tokens = ReadArrayTokens(parameter, name);
+            return tokens.Select(token => ParseArrayToken(parameter, name, token, parse)).ToList();
         }
 
         /// \brief Reads string array entries, including explicit null elements.
         public IList<string?> ReadStringArray(XElement element, string name)
         {
-            var ele = ReadBaseArray(element, name);
-            if (ele is null)
+            var parameter = GetVariableArrayParameter(element, name);
+            if (parameter is null)
                 return Array.Empty<string?>();
 
+            var entries = ReadArrayElements(parameter, name, "hkcstring");
             // Legacy array entries always treated the marker character as text.
-            return ele.Elements("hkcstring")
-                      .Select(item => ReadStringValue(item, allowLegacyMarker: false))
-                      .ToList();
-        }
-        private static readonly char[] SplitSpaceList = { ' ', '\n', '\r', '\t' };
-        public IList<bool> ReadBooleanArray(XElement element, string name)
-        {
-            var ele = ReadBaseArray(element, name);
-            if (ele is null)
-                return Array.Empty<bool>();
+            return entries.Select(entry =>
+            {
+                if (entry.HasElements)
+                    throw ArrayFormatError(parameter, name, "Expected text inside <hkcstring>.");
 
-            return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(bool.Parse)
-                            .ToList();
+                return ReadStringValue(entry, allowLegacyMarker: false);
+            }).ToList();
         }
 
+        public IList<bool> ReadBooleanArray(XElement element, string name) => ReadScalarArray<bool>(element, name, bool.Parse);
 
+        public IList<byte> ReadByteArray(XElement element, string name) => ReadScalarArray<byte>(element, name, ParseInteger<byte>);
 
-        public IList<byte> ReadByteArray(XElement element, string name)
+        public IList<sbyte> ReadSByteArray(XElement element, string name) => ReadScalarArray<sbyte>(element, name, ParseInteger<sbyte>);
+
+        public IList<ushort> ReadUInt16Array(XElement element, string name) => ReadScalarArray<ushort>(element, name, ParseInteger<ushort>);
+
+        public IList<short> ReadInt16Array(XElement element, string name) => ReadScalarArray<short>(element, name, ParseInteger<short>);
+
+        public IList<uint> ReadUInt32Array(XElement element, string name) => ReadScalarArray<uint>(element, name, ParseInteger<uint>);
+
+        public IList<int> ReadInt32Array(XElement element, string name) => ReadScalarArray<int>(element, name, ParseInteger<int>);
+
+        public IList<ulong> ReadUInt64Array(XElement element, string name) => ReadScalarArray<ulong>(element, name, ParseInteger<ulong>);
+
+        public IList<long> ReadInt64Array(XElement element, string name) => ReadScalarArray<long>(element, name, ParseInteger<long>);
+
+        public IList<Half> ReadHalfArray(XElement element, string name) => ReadScalarArray<Half>(element, name, ParseHalf);
+
+        public IList<float> ReadSingleArray(XElement element, string name) => ReadScalarArray<float>(element, name, ParseSingle);
+
+        /// \brief Groups components into complete elements while retaining explicitly written tuple boundaries.
+        private static List<float[]> ReadArrayTuples(XElement parameter, string name, params int[] tupleWidths)
         {
-            var ele = ReadBaseArray(element, name);
-            if (ele is null)
-                return Array.Empty<byte>();
+            string text = ReadArrayText(parameter, name);
+            int elementWidth = tupleWidths.Sum();
+            if (!text.Contains('(') && !text.Contains(')'))
+            {
+                // Older input can spell tuple arrays as a flat list of components.
+                var tokens = Normalize(text).ToArray();
+                if (tokens.Length % elementWidth != 0)
+                    throw ArrayFormatError(parameter, name, $"Expected complete elements of {elementWidth} components, found {tokens.Length} components.");
 
-            return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(ParseInteger<byte>)
-                            .ToList();
-        }
+                return tokens.Chunk(elementWidth)
+                    .Select(tuple => tuple.Select(token => ParseArrayToken(parameter, name, token, ParseSingle)).ToArray())
+                    .ToList();
+            }
 
-        public IList<sbyte> ReadSByteArray(XElement element, string name)
-        {
-            var ele = ReadBaseArray(element, name);
-            if (ele is null)
-                return Array.Empty<sbyte>();
+            var items = new List<float[]>();
+            var remaining = text.AsSpan().TrimStart(" \r\n\t,");
+            while (!remaining.IsEmpty)
+            {
+                var item = new float[elementWidth];
+                int component = 0;
+                foreach (int tupleWidth in tupleWidths)
+                {
+                    int end = remaining.IndexOf(')');
+                    if (end < 1 || remaining[0] != '(' || remaining[1..end].Contains('('))
+                        throw ArrayFormatError(parameter, name, $"Expected a parenthesized tuple of {tupleWidth} components in element {items.Count + 1}.");
 
-            return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(ParseInteger<sbyte>)
-                            .ToList();
-        }
+                    var tokens = Normalize(remaining[1..end].ToString()).ToArray();
+                    if (tokens.Length != tupleWidth)
+                        throw ArrayFormatError(parameter, name, $"Expected a tuple of {tupleWidth} components in element {items.Count + 1}, found {tokens.Length}.");
 
-        public IList<ushort> ReadUInt16Array(XElement element, string name)
-        {
-            var ele = ReadBaseArray(element, name);
-            if (ele is null)
-                return Array.Empty<ushort>();
+                    foreach (string token in tokens)
+                        item[component++] = ParseArrayToken(parameter, name, token, ParseSingle);
 
-            return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(ParseInteger<ushort>)
-                            .ToList();
-        }
+                    remaining = remaining[(end + 1)..].TrimStart(" \r\n\t,");
+                }
 
-        public IList<short> ReadInt16Array(XElement element, string name)
-        {
-            var ele = ReadBaseArray(element, name);
-            if (ele is null)
-                return Array.Empty<short>();
+                items.Add(item);
+            }
 
-            return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(ParseInteger<short>)
-                            .ToList();
-        }
-
-        public IList<uint> ReadUInt32Array(XElement element, string name)
-        {
-            var ele = ReadBaseArray(element, name);
-            if (ele is null)
-                return Array.Empty<uint>();
-
-            return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(ParseInteger<uint>)
-                            .ToList();
-        }
-
-        public IList<int> ReadInt32Array(XElement element, string name)
-        {
-            var ele = ReadBaseArray(element, name);
-            if (ele is null)
-                return Array.Empty<int>();
-
-            return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(ParseInteger<int>)
-                            .ToList();
-        }
-
-        public IList<ulong> ReadUInt64Array(XElement element, string name)
-        {
-            var ele = ReadBaseArray(element, name);
-            if (ele is null)
-                return Array.Empty<ulong>();
-
-            return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(ParseInteger<ulong>)
-                            .ToList();
-        }
-
-        public IList<long> ReadInt64Array(XElement element, string name)
-        {
-            var ele = ReadBaseArray(element, name);
-            if (ele is null)
-                return Array.Empty<long>();
-
-            return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(ParseInteger<long>)
-                            .ToList();
-        }
-        public IList<Half> ReadHalfArray(XElement element, string name)
-        {
-            var ele = ReadBaseArray(element, name);
-            if (ele is null)
-                return Array.Empty<Half>();
-
-            return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(ParseHalf)
-                            .ToList();
-        }
-
-        public IList<float> ReadSingleArray(XElement element, string name)
-        {
-            var ele = ReadBaseArray(element, name);
-            if (ele is null)
-                return Array.Empty<float>();
-
-            return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(ParseSingle)
-                            .ToList();
+            return items;
         }
 
         public IList<Vector4> ReadVector4Array(XElement element, string name)
         {
-            var ele = GetPropertyElement(element, name);
+            var ele = GetVariableArrayParameter(element, name);
             if (ele is null)
                 return Array.Empty<Vector4>();
 
-            if (!int.TryParse(ele.Attribute("numelements")?.Value, CultureInfo.InvariantCulture, out var count))
-                throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
-
-            if (count == 0)
-                return Array.Empty<Vector4>();
-
-            var vec4Arr = Normalize(ele.Value).Select(ParseSingle).Chunk(4);
-            if (vec4Arr.Count() != count)
-                throw new Exception($"Vector4 element mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
-
+            var vec4Arr = ReadArrayTuples(ele, name, 4);
             return vec4Arr.Select(vec => new Vector4(vec[0], vec[1], vec[2], vec[3]))
                           .ToList();
         }
 
         public IList<Matrix4x4> ReadMatrix3Array(XElement element, string name)
         {
-            var ele = GetPropertyElement(element, name);
+            var ele = GetVariableArrayParameter(element, name);
             if (ele is null)
                 return Array.Empty<Matrix4x4>();
 
-            if (!int.TryParse(ele.Attribute("numelements")?.Value, CultureInfo.InvariantCulture, out var count))
-                throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
-
-            if (count == 0)
-                return Array.Empty<Matrix4x4>();
-
-            var mat3Arr = Normalize(ele.Value).Select(ParseSingle).Chunk(9);
-            if (mat3Arr.Count() != count)
-                throw new Exception($"Matrix3 element mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
-
+            var mat3Arr = ReadArrayTuples(ele, name, 3, 3, 3);
             var matrices = mat3Arr.Select(vec => new Matrix4x4(vec[0], vec[1], vec[2], 0,
                                                        vec[3], vec[4], vec[5], 0,
                                                        vec[6], vec[7], vec[8], 0,
@@ -960,20 +909,11 @@ namespace HKX3
 
         public IList<Matrix4x4> ReadMatrix4Array(XElement element, string name)
         {
-            var ele = GetPropertyElement(element, name);
+            var ele = GetVariableArrayParameter(element, name);
             if (ele is null)
                 return Array.Empty<Matrix4x4>();
 
-            if (!int.TryParse(ele.Attribute("numelements")?.Value, CultureInfo.InvariantCulture, out var count))
-                throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
-
-            if (count == 0)
-                return Array.Empty<Matrix4x4>();
-
-            var mat4Arr = Normalize(ele.Value).Select(ParseSingle).Chunk(16);
-            if (mat4Arr.Count() != count)
-                throw new Exception($"Matrix4 element mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
-
+            var mat4Arr = ReadArrayTuples(ele, name, 4, 4, 4, 4);
             return mat4Arr.Select(vec => new Matrix4x4(vec[0], vec[1], vec[2], vec[3],
                                                        vec[4], vec[5], vec[6], vec[7],
                                                        vec[8], vec[9], vec[10], vec[11],
@@ -982,20 +922,11 @@ namespace HKX3
 
         public IList<Matrix4x4> ReadTransformArray(XElement element, string name)
         {
-            var ele = GetPropertyElement(element, name);
+            var ele = GetVariableArrayParameter(element, name);
             if (ele is null)
                 return Array.Empty<Matrix4x4>();
 
-            if (!int.TryParse(ele.Attribute("numelements")?.Value, CultureInfo.InvariantCulture, out var count))
-                throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
-
-            if (count == 0)
-                return Array.Empty<Matrix4x4>();
-
-            var transArr = Normalize(ele.Value).Select(ParseSingle).Chunk(12);
-            if (transArr.Count() != count)
-                throw new Exception($"Transform element mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
-
+            var transArr = ReadArrayTuples(ele, name, 3, 3, 3, 3);
             var matrices = transArr.Select(trans => new Matrix4x4(trans[0], trans[1], trans[2], 0,
                                                           trans[3], trans[4], trans[5], 0,
                                                           trans[6], trans[7], trans[8], 0,
@@ -1010,20 +941,11 @@ namespace HKX3
 
         public IList<Matrix4x4> ReadQSTransformArray(XElement element, string name)
         {
-            var ele = GetPropertyElement(element, name);
+            var ele = GetVariableArrayParameter(element, name);
             if (ele == null)
                 return Array.Empty<Matrix4x4>();
 
-            if (!int.TryParse(ele.Attribute("numelements")?.Value, CultureInfo.InvariantCulture, out var count))
-                throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
-
-            if (count == 0)
-                return Array.Empty<Matrix4x4>();
-
-            var qsArr = Normalize(ele.Value).Select(ParseSingle).Chunk(10);
-            if (qsArr.Count() != count)
-                throw new Exception($"QSTransform element mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
-
+            var qsArr = ReadArrayTuples(ele, name, 3, 4, 3);
             var matrices = qsArr.Select(qs => new Matrix4x4(qs[0], qs[1], qs[2], 0,
                                                     qs[3], qs[4], qs[5], qs[6],
                                                     qs[7], qs[8], qs[9], 0,
@@ -1033,20 +955,11 @@ namespace HKX3
 
         public IList<Quaternion> ReadQuaternionArray(XElement element, string name)
         {
-            var ele = GetPropertyElement(element, name);
+            var ele = GetVariableArrayParameter(element, name);
             if (ele == null)
                 return Array.Empty<Quaternion>();
 
-            if (!int.TryParse(ele.Attribute("numelements")?.Value, CultureInfo.InvariantCulture, out var count))
-                throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
-
-            if (count == 0)
-                return Array.Empty<Quaternion>();
-
-            var quantArr = Normalize(ele.Value).Select(ParseSingle).Chunk(4);
-            if (quantArr.Count() != count)
-                throw new Exception($"Quaternion element mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
-
+            var quantArr = ReadArrayTuples(ele, name, 4);
             return quantArr.Select(quant => new Quaternion(quant[0], quant[1], quant[2], quant[3])).ToList();
         }
 
@@ -1068,257 +981,152 @@ namespace HKX3
 
         #region C Style Array
 
-        private XElement? ReadBaseCStyleArray(XElement element, string name, short length)
+        /// \brief Returns a required fixed-length field after checking its type.
+        private static XElement GetRequiredFixedArrayParameter(XElement element, string name, int length)
+            => GetFixedArrayParameter(element, name, length, allowOmitted: false)!;
+
+        /// \brief Checks a fixed-length field's type before reading its values.
+        private static XElement? GetFixedArrayParameter(XElement element, string name, int length, bool allowOmitted)
         {
-            var ele = GetPropertyElement(element, name);
-            return ele;
+            ArgumentOutOfRangeException.ThrowIfNegative(length);
+            var parameter = GetPropertyElement(element, name);
+            string expectedType = XMLSerializer.FixedArrayTypeName(length);
+            if (parameter is null)
+            {
+                if (allowOmitted)
+                    return null;
+                throw ArrayFormatError(element, name, $"Missing required field of type {expectedType}.");
+            }
+
+            string? actualType = (string?)parameter.Attribute("type");
+            if (!string.Equals(actualType, expectedType, StringComparison.Ordinal))
+                throw ArrayFormatError(parameter, name, $"Expected type '{expectedType}', found '{actualType ?? "<missing>"}'.");
+            return parameter;
+        }
+
+        /// \brief Checks the parsed slot count against the binary layout.
+        private static void ValidateFixedArrayCount(XElement parameter, string name, int actualCount, int length)
+        {
+            if (actualCount != length)
+                throw ArrayFormatError(parameter, name, $"Expected {length} elements, found {actualCount}.");
+        }
+
+        private static T[] ReadFixedScalarArray<T>(XElement element, string name, int length, Func<string, T> parse, bool allowOmitted = false)
+        {
+            var parameter = GetFixedArrayParameter(element, name, length, allowOmitted);
+            if (parameter is null)
+                return new T[length];
+
+            var tokens = ReadArrayTokens(parameter, name);
+            ValidateFixedArrayCount(parameter, name, tokens.Length, length);
+            return tokens.Select(token => ParseArrayToken(parameter, name, token, parse)).ToArray();
+        }
+
+        private static List<float[]> ReadFixedArrayTuples(XElement parameter, string name, int length, params int[] tupleWidths)
+        {
+            var tuples = ReadArrayTuples(parameter, name, tupleWidths);
+            ValidateFixedArrayCount(parameter, name, tuples.Count, length);
+            return tuples;
         }
 
         public bool[] ReadBooleanCStyleArray(XElement element, string name, short length)
-        {
-            var ele = ReadBaseCStyleArray(element, name, length);
-            if (ele is null)
-                return new bool[length];
+            => ReadFixedScalarArray<bool>(element, name, length, bool.Parse);
 
-            var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            if (eles.Length != length)
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
-
-            return eles.Select(e => e == "true").ToArray();
-        }
+        internal bool[] ReadBooleanCStyleArray(XElement element, string name, short length, bool allowOmitted)
+            => ReadFixedScalarArray<bool>(element, name, length, bool.Parse, allowOmitted);
 
         public byte[] ReadByteCStyleArray(XElement element, string name, short length)
-        {
-            var ele = ReadBaseCStyleArray(element, name, length);
-            if (ele is null)
-                return new byte[length];
-
-            var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            if (eles.Length != length)
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
-
-
-            return eles.Select(ParseInteger<byte>).ToArray();
-        }
+            => ReadFixedScalarArray<byte>(element, name, length, ParseInteger<byte>);
 
         public sbyte[] ReadSByteCStyleArray(XElement element, string name, short length)
-        {
-            var ele = ReadBaseCStyleArray(element, name, length);
-            if (ele is null)
-                return new sbyte[length];
-
-            var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            if (eles.Length != length)
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
-
-            return eles.Select(ParseInteger<sbyte>).ToArray();
-        }
+            => ReadFixedScalarArray<sbyte>(element, name, length, ParseInteger<sbyte>);
 
         public ushort[] ReadUInt16CStyleArray(XElement element, string name, short length)
-        {
-            var ele = ReadBaseCStyleArray(element, name, length);
-            if (ele is null)
-                return new ushort[length];
-
-            var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            if (eles.Length != length)
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
-
-            return eles.Select(ParseInteger<ushort>).ToArray();
-        }
+            => ReadFixedScalarArray<ushort>(element, name, length, ParseInteger<ushort>);
 
         public short[] ReadInt16CStyleArray(XElement element, string name, short length)
-        {
-            var ele = ReadBaseCStyleArray(element, name, length);
-            if (ele is null)
-                return new short[length];
-
-            var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            if (eles.Length != length)
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
-
-            return eles.Select(ParseInteger<short>).ToArray();
-        }
+            => ReadFixedScalarArray<short>(element, name, length, ParseInteger<short>);
 
         public uint[] ReadUInt32CStyleArray(XElement element, string name, short length)
-        {
-            var ele = ReadBaseCStyleArray(element, name, length);
-            if (ele is null)
-                return new uint[length];
+            => ReadFixedScalarArray<uint>(element, name, length, ParseInteger<uint>);
 
-            var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            if (eles.Length != length)
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
-
-
-            return eles.Select(ParseInteger<uint>).ToArray();
-        }
+        internal uint[] ReadUInt32CStyleArray(XElement element, string name, short length, bool allowOmitted)
+            => ReadFixedScalarArray<uint>(element, name, length, ParseInteger<uint>, allowOmitted);
 
         public int[] ReadInt32CStyleArray(XElement element, string name, short length)
-        {
-            var ele = ReadBaseCStyleArray(element, name, length);
-            if (ele is null)
-                return new int[length];
-
-            var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            if (eles.Length != length)
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
-
-            return eles.Select(ParseInteger<int>).ToArray();
-        }
+            => ReadFixedScalarArray<int>(element, name, length, ParseInteger<int>);
 
         public ulong[] ReadUInt64CStyleArray(XElement element, string name, short length)
-        {
-            var ele = ReadBaseCStyleArray(element, name, length);
-            if (ele is null)
-                return new ulong[length];
-
-            var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            if (eles.Length != length)
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
-
-
-            return eles.Select(ParseInteger<ulong>).ToArray();
-        }
+            => ReadFixedScalarArray<ulong>(element, name, length, ParseInteger<ulong>);
 
         public long[] ReadInt64CStyleArray(XElement element, string name, short length)
-        {
-            var ele = ReadBaseCStyleArray(element, name, length);
-            if (ele is null)
-                return new long[length];
-
-            var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            if (eles.Length != length)
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
-
-            return eles.Select(ParseInteger<long>).ToArray();
-        }
+            => ReadFixedScalarArray<long>(element, name, length, ParseInteger<long>);
 
         public Half[] ReadHalfCStyleArray(XElement element, string name, short length)
-        {
-            var ele = ReadBaseCStyleArray(element, name, length);
-            if (ele is null)
-                return new Half[length];
-
-            var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            if (eles.Length != length)
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
-
-            return eles.Select(ParseHalf).ToArray();
-        }
+            => ReadFixedScalarArray<Half>(element, name, length, ParseHalf);
 
         public float[] ReadSingleCStyleArray(XElement element, string name, short length)
-        {
-            var ele = ReadBaseCStyleArray(element, name, length);
-            if (ele is null)
-                return new float[length];
-
-            var eles = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            if (eles.Length != length)
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
-
-            return eles.Select(ParseSingle).ToArray();
-        }
+            => ReadFixedScalarArray<float>(element, name, length, ParseSingle);
 
         public Vector4[] ReadVector4CStyleArray(XElement element, string name, short length)
         {
-            var ele = ReadBaseCStyleArray(element, name, length);
-            if (ele is null)
-                return new Vector4[length];
-
-            var vec4arr = Normalize(ele.Value).Select(ParseSingle).Chunk(4);
-            if (vec4arr.Count() != length)
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length} elements.");
-
-            return vec4arr.Select(vec => new Vector4(vec[0], vec[1], vec[2], vec[3]))
-                          .ToArray();
+            var parameter = GetRequiredFixedArrayParameter(element, name, length);
+            var entries = ReadFixedArrayTuples(parameter, name, length, 4);
+            return entries.Select(vec => new Vector4(vec[0], vec[1], vec[2], vec[3])).ToArray();
         }
 
         public Matrix4x4[] ReadMatrix3CStyleArray(XElement element, string name, short length)
         {
-            var ele = ReadBaseCStyleArray(element, name, length);
-            if (ele is null)
-                return new Matrix4x4[length];
-
-            var arr = Normalize(ele.Value).Select(ParseSingle).Chunk(9);
-            if (arr.Count() != length)
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {arr.Count()}.");
-
-            var matrices = arr.Select(vec => new Matrix4x4(vec[0], vec[1], vec[2], 0,
-                                                       vec[3], vec[4], vec[5], 0,
-                                                       vec[6], vec[7], vec[8], 0,
-                                                       0, 0, 0, 0)).ToArray();
-            return ReadMatrixWComponents(ele, matrices, false);
+            var parameter = GetRequiredFixedArrayParameter(element, name, length);
+            var entries = ReadFixedArrayTuples(parameter, name, length, 3, 3, 3);
+            var matrices = entries.Select(vec => new Matrix4x4(vec[0], vec[1], vec[2], 0,
+                                                               vec[3], vec[4], vec[5], 0,
+                                                               vec[6], vec[7], vec[8], 0,
+                                                               0, 0, 0, 0)).ToArray();
+            return ReadMatrixWComponents(parameter, matrices, false);
         }
 
         public Matrix4x4[] ReadMatrix4CStyleArray(XElement element, string name, short length)
         {
-            var ele = ReadBaseCStyleArray(element, name, length);
-            if (ele is null)
-                return new Matrix4x4[length];
-
-            var arr = Normalize(ele.Value).Select(ParseSingle).Chunk(16);
-            if (arr.Count() != length)
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {arr.Count()}.");
-
-            return arr.Select(vec => new Matrix4x4(vec[0], vec[1], vec[2], vec[3],
-                                                   vec[4], vec[5], vec[6], vec[7],
-                                                   vec[8], vec[9], vec[10], vec[11],
-                                                   vec[12], vec[13], vec[14], vec[15])).ToArray();
+            var parameter = GetRequiredFixedArrayParameter(element, name, length);
+            var entries = ReadFixedArrayTuples(parameter, name, length, 4, 4, 4, 4);
+            return entries.Select(vec => new Matrix4x4(vec[0], vec[1], vec[2], vec[3],
+                                                       vec[4], vec[5], vec[6], vec[7],
+                                                       vec[8], vec[9], vec[10], vec[11],
+                                                       vec[12], vec[13], vec[14], vec[15])).ToArray();
         }
 
         public Matrix4x4[] ReadTransformCStyleArray(XElement element, string name, short length)
         {
-            var ele = ReadBaseCStyleArray(element, name, length);
-            if (ele is null)
-                return new Matrix4x4[length];
-
-            var arr = Normalize(ele.Value).Select(ParseSingle).Chunk(12);
-            if (arr.Count() != length)
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {arr.Count()}.");
-
-            var matrices = arr.Select(trans => new Matrix4x4(trans[0], trans[1], trans[2], 0,
-                                                          trans[3], trans[4], trans[5], 0,
-                                                          trans[6], trans[7], trans[8], 0,
-                                                          trans[9], trans[10], trans[11], 1)).ToArray();
-            return ReadMatrixWComponents(ele, matrices, hasRotationW: false, includeTranslationW: true);
+            var parameter = GetRequiredFixedArrayParameter(element, name, length);
+            var entries = ReadFixedArrayTuples(parameter, name, length, 3, 3, 3, 3);
+            var matrices = entries.Select(trans => new Matrix4x4(trans[0], trans[1], trans[2], 0,
+                                                                 trans[3], trans[4], trans[5], 0,
+                                                                 trans[6], trans[7], trans[8], 0,
+                                                                 trans[9], trans[10], trans[11], 1)).ToArray();
+            return ReadMatrixWComponents(parameter, matrices, hasRotationW: false, includeTranslationW: true);
         }
 
         public Matrix4x4[] ReadRotationCStyleArray(XElement element, string name, short length)
-        {
-            return ReadMatrix3CStyleArray(element, name, length);
-        }
+            => ReadMatrix3CStyleArray(element, name, length);
 
         public Matrix4x4[] ReadQSTransformCStyleArray(XElement element, string name, short length)
         {
-            var ele = ReadBaseCStyleArray(element, name, length);
-            if (ele is null)
-                return new Matrix4x4[length];
-
-            var arr = Normalize(ele.Value).Select(ParseSingle).Chunk(10);
-            if (arr.Count() != length)
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {arr.Count()}.");
-
-            var matrices = arr.Select(qs => new Matrix4x4(qs[0], qs[1], qs[2], 0,
-                                                    qs[3], qs[4], qs[5], qs[6],
-                                                    qs[7], qs[8], qs[9], 0,
-                                                    0, 0, 0, 0)).ToArray();
-            return ReadMatrixWComponents(ele, matrices, true);
+            var parameter = GetRequiredFixedArrayParameter(element, name, length);
+            var entries = ReadFixedArrayTuples(parameter, name, length, 3, 4, 3);
+            var matrices = entries.Select(qs => new Matrix4x4(qs[0], qs[1], qs[2], 0,
+                                                              qs[3], qs[4], qs[5], qs[6],
+                                                              qs[7], qs[8], qs[9], 0,
+                                                              0, 0, 0, 0)).ToArray();
+            return ReadMatrixWComponents(parameter, matrices, true);
         }
 
         public Quaternion[] ReadQuaternionCStyleArray(XElement element, string name, short length)
         {
-            var ele = ReadBaseCStyleArray(element, name, length);
-            if (ele is null)
-                return new Quaternion[length];
-
-            var arr = Normalize(ele.Value).Select(ParseSingle).Chunk(4);
-            if (arr.Count() != length)
-                throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {arr.Count()}.");
-
-            return arr.Select(quant => new Quaternion(quant[0], quant[1], quant[2], quant[3])).ToArray();
+            var parameter = GetRequiredFixedArrayParameter(element, name, length);
+            var entries = ReadFixedArrayTuples(parameter, name, length, 4);
+            return entries.Select(quant => new Quaternion(quant[0], quant[1], quant[2], quant[3])).ToArray();
         }
-
 
         #endregion
     }

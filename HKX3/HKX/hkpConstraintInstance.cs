@@ -20,6 +20,8 @@ namespace HKX3
     // m_uid m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 104 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     public partial class hkpConstraintInstance : hkReferencedObject, IEquatable<hkpConstraintInstance?>
     {
+        private const int EntityCount = 2;
+
         private object? m_owner { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
@@ -29,7 +31,16 @@ namespace HKX3
         public hkpModifierConstraintAtom? m_constraintModifiers { set; get; }
         [HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [HavokValueMember]
-        public hkpEntity?[] m_entities = new hkpEntity?[2];
+        private readonly hkpEntity?[] m_entities = new hkpEntity?[EntityCount];
+
+        /// \brief Gets or sets the entity pointer in one of the two constraint slots.
+        /// \throws IndexOutOfRangeException If the index is outside the constraint slots.
+        public hkpEntity? this[int index]
+        {
+            get => m_entities[index];
+            set => m_entities[index] = value;
+        }
+
         [field: HavokValueMember]
         public byte m_priority { set; get; }
         [field: HavokValueMember]
@@ -55,7 +66,7 @@ namespace HKX3
             des.ReadEmptyPointer(br);
             m_data = des.ReadClassPointer<hkpConstraintData>(br);
             m_constraintModifiers = des.ReadClassPointer<hkpModifierConstraintAtom>(br);
-            m_entities = des.ReadClassPointerCStyleArray<hkpEntity>(br, 2);
+            des.ReadClassPointerCStyleArray<hkpEntity>(br, EntityCount).CopyTo(m_entities, 0);
             m_priority = br.ReadByte();
             m_wantRuntime = br.ReadBoolean();
             m_destructionRemapInfo = br.ReadByte();
@@ -93,7 +104,7 @@ namespace HKX3
             xd.ReadEmptyPointer(xe, nameof(m_owner));
             m_data = xd.ReadClassPointer<hkpConstraintData>(xe, nameof(m_data));
             m_constraintModifiers = xd.ReadClassPointer<hkpModifierConstraintAtom>(xe, nameof(m_constraintModifiers));
-            m_entities = xd.ReadClassPointerCStyleArray<hkpEntity>(xe, nameof(m_entities), 2);
+            xd.ReadClassPointerCStyleArray<hkpEntity>(xe, nameof(m_entities), EntityCount).CopyTo(m_entities, 0);
             m_priority = xd.ReadFlag<ConstraintPriority, byte>(xe, nameof(m_priority));
             m_wantRuntime = xd.ReadBoolean(xe, nameof(m_wantRuntime));
             m_destructionRemapInfo = xd.ReadFlag<OnDestructionRemapInfo, byte>(xe, nameof(m_destructionRemapInfo));
@@ -110,7 +121,7 @@ namespace HKX3
             xs.WriteEmptyPointer(xe, nameof(m_owner));
             xs.WriteClassPointer(xe, nameof(m_data), m_data);
             xs.WriteClassPointer(xe, nameof(m_constraintModifiers), m_constraintModifiers);
-            xs.WriteClassPointerArray(xe, nameof(m_entities), m_entities);
+            xs.WriteClassPointerArray(xe, nameof(m_entities), m_entities, fixedLength: EntityCount);
             xs.WriteEnum<ConstraintPriority, byte>(xe, nameof(m_priority), m_priority);
             xs.WriteBoolean(xe, nameof(m_wantRuntime), m_wantRuntime);
             xs.WriteEnum<OnDestructionRemapInfo, byte>(xe, nameof(m_destructionRemapInfo), m_destructionRemapInfo);

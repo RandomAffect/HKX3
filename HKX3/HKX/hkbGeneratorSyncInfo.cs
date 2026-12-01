@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Xml.Linq;
 
 namespace HKX3
@@ -16,9 +15,12 @@ namespace HKX3
     // m_isAdditive m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 79 flags: FLAGS_NONE enum: 
     public partial class hkbGeneratorSyncInfo : IHavokObject, IEquatable<hkbGeneratorSyncInfo?>
     {
-        [HKXBinaryMember(HKXBinaryMemberKind.Inline)]
-        [HavokValueMember]
-        public hkbGeneratorSyncInfoSyncPoint[] m_syncPoints = new hkbGeneratorSyncInfoSyncPoint[8];
+        private const int SyncPointCount = 8;
+
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
+        [field: HavokValueMember]
+        public FixedArray<hkbGeneratorSyncInfoSyncPoint> m_syncPoints { get; } =
+            new(SyncPointCount, static () => new hkbGeneratorSyncInfoSyncPoint());
         [field: HavokValueMember]
         public float m_baseFrequency { set; get; }
         [field: HavokValueMember]
@@ -38,7 +40,8 @@ namespace HKX3
 
         public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_syncPoints = des.ReadStructCStyleArray<hkbGeneratorSyncInfoSyncPoint>(br, 8);
+            m_syncPoints.CopyFrom(des.ReadStructCStyleArray<hkbGeneratorSyncInfoSyncPoint>(br, SyncPointCount),
+                nameof(m_syncPoints));
             br.Position += 8;
             m_baseFrequency = br.ReadSingle();
             m_localTime = br.ReadSingle();
@@ -51,7 +54,7 @@ namespace HKX3
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            s.WriteStructCStyleArray(bw, m_syncPoints);
+            s.WriteStructCStyleArray(bw, m_syncPoints.Storage, nameof(m_syncPoints));
             bw.Position += 8;
             bw.WriteSingle(m_baseFrequency);
             bw.WriteSingle(m_localTime);
@@ -64,7 +67,8 @@ namespace HKX3
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            m_syncPoints = xd.ReadClassCStyleArray<hkbGeneratorSyncInfoSyncPoint>(xe, nameof(m_syncPoints), 8);
+            m_syncPoints.CopyFrom(xd.ReadClassCStyleArray<hkbGeneratorSyncInfoSyncPoint>(xe, nameof(m_syncPoints), SyncPointCount),
+                nameof(m_syncPoints));
             m_baseFrequency = xd.ReadSingle(xe, nameof(m_baseFrequency));
             m_localTime = xd.ReadSingle(xe, nameof(m_localTime));
             m_playbackSpeed = xd.ReadSingle(xe, nameof(m_playbackSpeed));
@@ -76,7 +80,7 @@ namespace HKX3
 
         public virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
-            xs.WriteClassArray<hkbGeneratorSyncInfoSyncPoint>(xe, nameof(m_syncPoints), m_syncPoints);
+            xs.WriteClassArray(xe, nameof(m_syncPoints), m_syncPoints.Storage, fixedLength: SyncPointCount);
             xs.WriteFloat(xe, nameof(m_baseFrequency), m_baseFrequency);
             xs.WriteFloat(xe, nameof(m_localTime), m_localTime);
             xs.WriteFloat(xe, nameof(m_playbackSpeed), m_playbackSpeed);

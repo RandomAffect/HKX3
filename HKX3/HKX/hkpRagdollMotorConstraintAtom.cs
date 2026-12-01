@@ -22,9 +22,9 @@ namespace HKX3
         public short m_previousTargetAnglesOffset { set; get; }
         [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public Matrix4x4 m_target_bRca { set; get; }
-        [HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
-        [HavokValueMember]
-        public hkpConstraintMotor?[] m_motors = new hkpConstraintMotor?[3];
+        [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
+        [field: HavokValueMember]
+        public FixedArray<hkpConstraintMotor?> m_motors { get; } = new(3);
 
         public override uint Signature { set; get; } = 0x71013826;
 
@@ -37,7 +37,7 @@ namespace HKX3
             m_previousTargetAnglesOffset = br.ReadInt16();
             br.Position += 8;
             m_target_bRca = des.ReadMatrix3(br);
-            m_motors = des.ReadClassPointerCStyleArray<hkpConstraintMotor>(br, 3);
+            m_motors.CopyFrom(des.ReadClassPointerCStyleArray<hkpConstraintMotor>(br, 3), nameof(m_motors));
             br.Position += 8;
         }
 
@@ -50,7 +50,7 @@ namespace HKX3
             bw.WriteInt16(m_previousTargetAnglesOffset);
             bw.Position += 8;
             s.WriteMatrix3(bw, m_target_bRca);
-            s.WriteClassPointerCStyleArray(bw, m_motors);
+            s.WriteClassPointerCStyleArray(bw, m_motors.Storage);
             bw.Position += 8;
         }
 
@@ -61,7 +61,7 @@ namespace HKX3
             m_initializedOffset = xd.ReadInt16(xe, nameof(m_initializedOffset));
             m_previousTargetAnglesOffset = xd.ReadInt16(xe, nameof(m_previousTargetAnglesOffset));
             m_target_bRca = xd.ReadMatrix3(xe, nameof(m_target_bRca));
-            m_motors = xd.ReadClassPointerCStyleArray<hkpConstraintMotor>(xe, nameof(m_motors), 3);
+            m_motors.CopyFrom(xd.ReadClassPointerCStyleArray<hkpConstraintMotor>(xe, nameof(m_motors), 3), nameof(m_motors));
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)
@@ -71,7 +71,7 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_initializedOffset), m_initializedOffset);
             xs.WriteNumber(xe, nameof(m_previousTargetAnglesOffset), m_previousTargetAnglesOffset);
             xs.WriteMatrix3(xe, nameof(m_target_bRca), m_target_bRca);
-            xs.WriteClassPointerArray(xe, nameof(m_motors), m_motors);
+            xs.WriteClassPointerArray(xe, nameof(m_motors), m_motors.Storage, fixedLength: 3);
         }
 
         public override bool Equals(object? obj)

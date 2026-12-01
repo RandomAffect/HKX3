@@ -13,8 +13,8 @@ namespace HKX3
     {
         [field: HavokValueMember]
         public int m_numSpheres { set; get; }
-        [HavokValueMember]
-        public Vector4[] m_spheres = new Vector4[8];
+        [field: HavokValueMember]
+        public FixedArray<Vector4> m_spheres { get; } = new(8);
 
         public override uint Signature { set; get; } = 0x61a590fc;
 
@@ -23,7 +23,7 @@ namespace HKX3
             base.Read(des, br);
             m_numSpheres = br.ReadInt32();
             br.Position += 12;
-            m_spheres = des.ReadVector4CStyleArray(br, 8);
+            m_spheres.CopyFrom(des.ReadVector4CStyleArray(br, 8), nameof(m_spheres));
         }
 
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -31,21 +31,21 @@ namespace HKX3
             base.Write(s, bw);
             bw.WriteInt32(m_numSpheres);
             bw.Position += 12;
-            s.WriteVector4CStyleArray(bw, m_spheres);
+            s.WriteVector4CStyleArray(bw, m_spheres.Storage);
         }
 
         public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_numSpheres = xd.ReadInt32(xe, nameof(m_numSpheres));
-            m_spheres = xd.ReadVector4CStyleArray(xe, nameof(m_spheres), 8);
+            m_spheres.CopyFrom(xd.ReadVector4CStyleArray(xe, nameof(m_spheres), 8), nameof(m_spheres));
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_numSpheres), m_numSpheres);
-            xs.WriteVector4Array(xe, nameof(m_spheres), m_spheres);
+            xs.WriteVector4Array(xe, nameof(m_spheres), m_spheres.Storage, fixedLength: 8);
         }
 
         public override bool Equals(object? obj)
