@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Numerics;
 
 namespace HKX3.Tests.Support;
@@ -11,6 +12,46 @@ internal static class PackFileFixture
         using var stream = new MemoryStream();
         Util.WriteHKX(Create(root, header), stream);
         return stream.ToArray();
+    }
+
+    /// \brief Adds a region to the empty type data or export table of a Skyrim SE fixture.
+    internal static (byte[] Bytes, int Offset) WriteHKXWithUnmodeledRegion(bool typeSection, byte firstByte)
+    {
+        const int typeHeader = 0x40 + 0x30;
+        const int dataHeader = typeHeader + 0x30;
+        const int absoluteStart = 0x14;
+        const int localFixups = 0x18;
+        const int exports = 0x24;
+        const int imports = 0x28;
+        const int end = 0x2C;
+        const int regionLength = 16;
+
+        byte[] bytes = WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE());
+        int dataStart = ReadWord(dataHeader + absoluteStart);
+        int exportsOffset = ReadWord(dataHeader + exports);
+        int offset = typeSection ? ReadWord(typeHeader + absoluteStart) : dataStart + exportsOffset;
+        int suffixLength = bytes.Length - offset;
+        Array.Resize(ref bytes, bytes.Length + regionLength);
+        Array.Copy(bytes, offset, bytes, offset + regionLength, suffixLength);
+        bytes.AsSpan(offset, regionLength).Fill(0xFF);
+        bytes[offset] = firstByte;
+
+        if (typeSection)
+        {
+            for (int field = localFixups; field <= end; field += sizeof(uint))
+                WriteWord(typeHeader + field, regionLength);
+            WriteWord(dataHeader + absoluteStart, dataStart + regionLength);
+        }
+        else
+        {
+            WriteWord(dataHeader + imports, exportsOffset + regionLength);
+            WriteWord(dataHeader + end, exportsOffset + regionLength);
+        }
+
+        return (bytes, offset);
+
+        int ReadWord(int wordOffset) => BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(wordOffset));
+        void WriteWord(int wordOffset, int value) => BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(wordOffset), value);
     }
 
     internal static hkSimpleLocalFrame CreateParentChain(int length)

@@ -131,12 +131,16 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
-        public void ReadHKXRejectsUnsupportedImportData()
+        public void ReadAndCheckRejectUnsupportedImportData()
         {
             byte[] bytes = WriteEventFixtureWithImportRegion(0);
 
-            var error = Assert.ThrowsExactly<NotSupportedException>(() => Util.ReadHKX(bytes));
+            var error = Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => Util.ReadHKX(bytes));
+            using var stream = new MemoryStream(bytes);
+            var checkError = Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => Util.CheckHKX(stream,
+                (_, _) => Assert.Fail("Unsupported sections are rejected before checking objects.")));
             StringAssert.Contains(error.Message, "import");
+            Assert.AreEqual(error.Message, checkError.Message);
         }
 
         [TestMethod]

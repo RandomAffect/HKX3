@@ -12,7 +12,7 @@ namespace HKX3
 {
     public class PackFileDeserializer
     {
-        private sealed record ReadSections(HKXSection Class, HKXSection Type, HKXSection Data, HKXClassNames ClassNames);
+        private sealed record ReadSections(HKXSection Class, HKXSection Data, HKXClassNames ClassNames);
 
         private ReadSections? _sections;
         private ReadSections Sections => _sections ??
@@ -155,7 +155,7 @@ namespace HKX3
         }
 
         /// \brief Reads the header and sections for one packfile before replacing the active section state.
-        /// \throws HKXUnsupportedFormatException If the input uses a different binary format or packfile layout.
+        /// \throws HKXUnsupportedFormatException If the input uses an unsupported binary format, layout, or section content.
         public void DeserializePartially(BinaryReaderEx br)
         {
             _objectDepth = 0;
@@ -167,35 +167,27 @@ namespace HKX3
             br.BigEndian = br.ReadByte() == 0x0;
             br.StepOut();
 
-            var header = new HKXHeader(br, validate);
-
-            // Read the 3 sections in the file
-            if (header.SectionOffset == -1)
-            {
-                br.Position = 0x40;
-            }
-            else
-            {
-                br.Position = header.SectionOffset + 0x40;
-            }
-
-            var classSection = new HKXSection(br, header.ContentsVersionString, validate) { SectionID = 0 };
-            var typeSection = new HKXSection(br, header.ContentsVersionString, validate) { SectionID = 1 };
-            var dataSection = new HKXSection(br, header.ContentsVersionString, validate) { SectionID = 2 };
+            var header = new HKXHeader(br);
+            br.Position = 0x40 + Math.Max(0, (int)header.SectionOffset);
+            var classSection = new HKXSection(br, header.ContentsVersionString, 0, "__classnames__");
+            var typeSection = new HKXSection(br, header.ContentsVersionString, 1, "__types__");
+            var dataSection = new HKXSection(br, header.ContentsVersionString, 2, "__data__");
+            HKXSection[] sections = { classSection, typeSection, dataSection };
+            HKXSection.ValidateSectionBoundaries(sections, br.Position);
+            foreach (var section in sections)
+                section.ReadContents(br, validate);
 
             // Process the class names
-            long sectionHeadersEnd = validate ? br.Position : 0;
             var classNames = classSection.ReadClassnames(br, validate);
             if (br.ValidationIssue is { } report)
             {
                 Action<long, uint>? repairUInt32 = _proposeRepair is { } proposeRepair
                     ? (offset, value) => proposeRepair(offset, sizeof(uint), value)
                     : null;
-                HKXSection.ValidatePackFileSections(header, sectionHeadersEnd, classNames,
-                    classSection, typeSection, dataSection, report, repairUInt32);
+                HKXSection.ValidatePackFileFixups(header, classNames, sections, dataSection, report, repairUInt32);
             }
             _header = header;
-            _sections = new ReadSections(classSection, typeSection, dataSection, classNames);
+            _sections = new ReadSections(classSection, dataSection, classNames);
             _deserializedObjects.Clear();
             _objectFingerprints?.Clear();
         }
@@ -227,8 +219,6 @@ namespace HKX3
 
             var header = Header;
             var dataSection = Sections.Data;
-            if (_preservedBytes is not null && (HasFixups(Sections.Class) || HasFixups(Sections.Type)))
-                throw new NotSupportedException("HKX round trips do not support fixup tables outside the __data__ section.");
             int rootOffset = header.ContentsSectionOffset;
             if (header.ContentsSectionIndex != dataSection.SectionID
                 || rootOffset < 0 || rootOffset >= dataSection.SectionData.Length)
@@ -268,9 +258,6 @@ namespace HKX3
             _importedDisconnected = reachableOffsets is null ? null : _deserializedObjects
                 .Where(entry => !reachableOffsets.Contains(entry.Key)).Select(entry => entry.Value).ToArray();
             return root;
-
-            static bool HasFixups(HKXSection section) =>
-                section.LocalFixups.Count != 0 || section.GlobalFixups.Count != 0 || section.VirtualFixups.Count != 0;
         }
 
         private void PreserveByte(long offset, PackFileByteKind kind, byte value)
@@ -414,8 +401,8 @@ namespace HKX3
         /// \brief Normalizes known W lanes and sorts existing global fixup records in place.
         private void NormalizeTransformsAndFixups(MemoryStream binary)
         {
-            var sections = Sections;
-            int dataStart = checked((int)sections.Data.AbsoluteDataStart);
+            var data = Sections.Data;
+            int dataStart = checked((int)data.AbsoluteDataStart);
             bool bigEndian = Header.Endian == 0;
             var bytes = binary.GetBuffer().AsSpan(0, checked((int)binary.Length));
             foreach (int offset in _transformOffsets!)
@@ -431,9 +418,7 @@ namespace HKX3
             }
 
             var writer = new BinaryWriterEx(binary) { BigEndian = bigEndian };
-            sections.Class.SortStoredGlobalFixups(writer);
-            sections.Type.SortStoredGlobalFixups(writer);
-            sections.Data.SortStoredGlobalFixups(writer);
+            data.SortStoredGlobalFixups(writer);
         }
         
         #region Read methods

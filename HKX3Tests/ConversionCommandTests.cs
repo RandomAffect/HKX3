@@ -602,6 +602,37 @@ public class ConversionCommandTests
         });
 
     [TestMethod]
+    [DataRow("hkx-to-xml", false, false)]
+    [DataRow("hkx-to-xml", false, true)]
+    [DataRow("check-hkx", false, false)]
+    [DataRow("check-hkx", false, true)]
+    [DataRow("check-hkx", true, false)]
+    [DataRow("check-hkx", true, true)]
+    [DataRow("sanitize-hkx", false, false)]
+    [DataRow("sanitize-hkx", false, true)]
+    [DataRow("hkx-id-sidecar", false, false)]
+    [DataRow("hkx-id-sidecar", false, true)]
+    public Task BinaryCommandsRejectUnmodeledContentWithoutWritingOutput(string command, bool diagnostic,
+        bool typeSection) => WithScratchDirectory(async directory =>
+    {
+        const string fileName = "unmodeled.hkx";
+        string path = Path.Combine(directory, fileName);
+        var (input, offset) = PackFileFixture.WriteHKXWithUnmodeledRegion(typeSection, 0x42);
+        File.WriteAllBytes(path, input);
+
+        string[] args = diagnostic ? ["--diagnostic", fileName] : [fileName];
+        var result = await Run(command, directory, args);
+
+        Assert.AreEqual(1, result.Code, $"{result.Output}\n{result.Error}");
+        Assert.AreEqual(string.Empty, result.Output);
+        StringAssert.Contains(result.Error, typeSection ? "__types__" : "export", StringComparison.OrdinalIgnoreCase);
+        StringAssert.Contains(result.Error, $"0x{offset:X}");
+        StringAssert.Contains(result.Error, "unsupported", StringComparison.OrdinalIgnoreCase);
+        CollectionAssert.AreEqual(input, File.ReadAllBytes(path));
+        CollectionAssert.AreEqual(new[] { path }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
     [DataRow("hkx3packfile", 11, "hk_2014.1.0-r1", DisplayName = "Rejects a non-Skyrim layout in HKX3 XML")]
     [DataRow("hkpackfile", 8, "hk_2010.2.0-r1", DisplayName = "Rejects generic Havok XML with Skyrim SE version attributes")]
     public Task XmlConverterRejectsUnsupportedDocumentsWithoutWritingOutput(string rootName, int classVersion,

@@ -10,7 +10,7 @@ namespace HKX3
     public static class Util
     {
         /// \brief Reads a Skyrim SE binary HKX packfile and leaves the stream open.
-        /// \throws HKXUnsupportedFormatException If the binary format or packfile layout is unsupported.
+        /// \throws HKXUnsupportedFormatException If the binary format, packfile layout, or section content is unsupported.
         /// \throws HKXObjectDepthException If the next object would exceed the allowed depth or stack reserve.
         public static PackFile ReadHKX(Stream stream)
         {
@@ -34,11 +34,13 @@ namespace HKX3
         }
 
         /// \brief Returns HKX bytes with canonical TYPE_TRANSFORM W components and global fixup order, leaving the input stream open.
+        /// \throws HKXUnsupportedFormatException If the binary format, packfile layout, or section content is unsupported.
         public static byte[] ReadSanitizedHKX(Stream input) => PackFileDeserializer.ReadSanitizedPackFile(input);
 
         /// \brief Returns a validated, repaired HKX snapshot and leaves the input stream open.
         /// \param autoCorrect Allows replacement of non-finite values outside stored TYPE_TRANSFORM W components and unrepresentable payload string bytes.
         /// \throws InvalidDataException If the result cannot be repaired and validated.
+        /// \throws HKXUnsupportedFormatException If the binary format, packfile layout, or section content is unsupported.
         public static byte[] ReadRepairedHKX(Stream input, bool autoCorrect) =>
             PackFileDeserializer.ReadRepairedPackFile(input, autoCorrect);
 
@@ -46,7 +48,7 @@ namespace HKX3
         /// The input stream stays open.
         /// \returns True if the check finished scanning the supported data, including when it found problems.
         /// Returns false with a structural finding if the reader cannot continue.
-        /// \throws HKXUnsupportedFormatException If the binary format or packfile layout is unsupported.
+        /// \throws HKXUnsupportedFormatException If the binary format, packfile layout, or section content is unsupported.
         /// \throws HKXObjectDepthException If the next object would exceed the allowed depth or stack reserve.
         public static bool CheckHKX(Stream input, Action<HKXIssueKind, string> report)
         {

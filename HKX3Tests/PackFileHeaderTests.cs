@@ -1,4 +1,5 @@
 using HKX3.Tests.Support;
+using System.Buffers.Binary;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -64,6 +65,72 @@ namespace HKX3.Tests
             var error = Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(stream));
 
             StringAssert.Contains(error.Message, "Truncated HKX header");
+        }
+
+        [TestMethod]
+        [DataRow(false, "exports", "__data__")]
+        [DataRow(true, "type data", "__types__")]
+        public void ReadAndCheckRejectNonPaddingInUnmodeledRegions(bool typeSection, string region, string section)
+        {
+            var (bytes, start) = PackFileFixture.WriteHKXWithUnmodeledRegion(typeSection, 0xFF);
+            int offset = start + 5;
+            bytes[offset] = 0x42;
+
+            var readError = Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => Util.ReadHKX(bytes));
+            using var stream = new MemoryStream(bytes);
+            var checkError = Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => Util.CheckHKX(stream,
+                (_, _) => Assert.Fail("Unsupported sections are rejected before checking objects.")));
+
+            StringAssert.Contains(readError.Message, region);
+            StringAssert.Contains(readError.Message, section);
+            StringAssert.Contains(readError.Message, $"file offset 0x{offset:X}");
+            Assert.AreEqual(readError.Message, checkError.Message);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void ReadAndCheckAcceptPaddingInUnmodeledRegions(bool typeSection)
+        {
+            var (bytes, _) = PackFileFixture.WriteHKXWithUnmodeledRegion(typeSection, 0xFF);
+
+            Assert.IsInstanceOfType<hkRootLevelContainer>(Util.ReadHKX(bytes).Root);
+            using var stream = new MemoryStream(bytes);
+            Assert.IsTrue(Util.CheckHKX(stream, (_, message) => Assert.Fail(message)));
+        }
+
+        [TestMethod]
+        public void ReadAndCheckRejectFixupsOutsideDataSection()
+        {
+            var (bytes, offset) = PackFileFixture.WriteHKXWithUnmodeledRegion(typeSection: true, 0x42);
+            BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(0x40 + 0x30 + 0x18), 0);
+
+            var readError = Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => Util.ReadHKX(bytes));
+            using var stream = new MemoryStream(bytes);
+            var checkError = Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => Util.CheckHKX(stream,
+                (_, _) => Assert.Fail("Unsupported sections are rejected before checking objects.")));
+
+            StringAssert.Contains(readError.Message, "fixup tables outside __data__");
+            StringAssert.Contains(readError.Message, $"file offset 0x{offset:X}");
+            Assert.AreEqual(readError.Message, checkError.Message);
+        }
+
+        [TestMethod]
+        [DataRow(0x40 + 0x14, 0x90, "starts inside the section headers")]
+        [DataRow(0x40 + 0x30 + 0x14, 0xD0, "overlap")]
+        [DataRow(0x40 + 2 * 0x30 + 0x20, 0, "Invalid region bounds")]
+        [DataRow(0x40 + 2 * 0x30 + 0x2C, int.MaxValue, "Invalid region bounds")]
+        public void ReadAndCheckRejectInvalidSectionBoundaries(int field, int value, string diagnostic)
+        {
+            var (bytes, _) = PackFileFixture.WriteHKXWithUnmodeledRegion(typeSection: true, 0xFF);
+            BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(field), value);
+
+            var error = Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(bytes));
+            StringAssert.Contains(error.Message, diagnostic);
+            using var stream = new MemoryStream(bytes);
+            var findings = new List<(HKXIssueKind Kind, string Message)>();
+            Assert.IsFalse(Util.CheckHKX(stream, (kind, message) => findings.Add((kind, message))));
+            Assert.AreEqual((HKXIssueKind.Structure, error.Message), findings.Single());
         }
 
         [TestMethod]
