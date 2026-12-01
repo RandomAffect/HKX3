@@ -1,120 +1,146 @@
 # HKX3
 
-A standalone customized version of Katalash's HKX2 library for Havok packfile deserialization and serialization used in DSMapStudio.
+HKX3 reads, writes, checks, and repairs Skyrim Special Edition Havok packfiles, including behaviors, skeletons, and animations. It converts binary HKX to editable XML and rebuilds HKX from that XML. The repository includes a .NET 10 library and four command-line tools.
 
-This fork modified classes for Skyrim SE hkx file.
+## Changes since HKX2Library
 
-### Differences
+This comparison covers the last HKX2Library commit (`5156f4f`) through the HKX3 working branch tip (`cfb3911`). HKX3 is incompatible with HKX2Library as a replacement library or conversion toolchain. Migration requires updating the project reference, namespace, read and write calls, and any tooling that consumes generated XML.
 
-- **Serialize** and **Deserialize** .hkx file. (include **behaviors**, **skeleton** and **animations**)
-- Convert between Skyrim SE **HKX** and Havok packfile **XML**.
-- ~Supports Breath of the Wild packfiles used on Wii U and Switch (might support other games that use the same classes).~ (Skyrim SE only)
-- ~Supports conversion of packfiles between those two platforms.~ (SE only)
+### Working round trips
 
-See the [PyNifly HKX feature comparison](docs/pynifly-hkx-feature-comparison.md) for the file formats and processing features relevant to extending HKX3.
+HKX2Library had no working end-to-end round-trip workflow. Its tests compared decoded root objects, and its cross-format tests stopped after reading the intermediate format. HKX3 completes each route below, compares the decoded object graphs, and checks the full output file.
 
-The [PyNifly Skyrim SE implementation reference](docs/pynifly-skyrim-se-implementation-reference.md) maps the SE file-processing features to their source functions.
+| Route | What the test compares |
+| --- | --- |
+| HKX → HKX | Rewritten binary against the untouched input HKX. |
+| HKX → XML → HKX | Rebuilt binary against the untouched input HKX. |
+| XML → XML | Re-exported XML against the initial HKX3 XML export of the fixture. |
+| XML → HKX → XML | Recovered XML against the initial HKX3 XML export, with an ID sidecar carrying object names through the binary step. |
 
-The [NiflySharp evaluation](docs/niflysharp-pynifly-evaluation.md) assesses NIF library coverage. The [Skyrim SE NIF implementation reference](docs/pynifly-skyrim-se-nif-implementation-reference.md) maps PyNifly’s file-processing functions, including embedded animation.
+The run recorded at `cfb3911` passed 184 tests. Both binary-output routes reproduced all 7,858 supported fixtures byte-for-byte, including 302 with unsorted global fixups. A separate test verified rejection of six legacy binary tagfiles. Ordinary conversion preserves supported source data and layout without a repair step. See [the corpus tests](HKX3Tests/Utils/CompareTests.cs) for the comparison procedure.
 
-### Known issues
+### XML reader and writer
 
-- ~Ragdoll files (.hkrg) differ from vanilla files because of different fixup ordering. This issue shouldn't affect functionality.~
-- can't deserialize some old FNIS generated hkx files due to malformed(?) `__classnames__` or virtualFixup section or wrong assigned member (`hkbBlendingTransitionEffect` assign to `hkbStateMachineTransitionInfoArray`)
+HKX2Library's XML reader could handle only a small part of the packfile content that HKX3 supports. Its XML writer was also incomplete. For example, the binary path handled `hkbProjectStringData.rootPath`, while the XML writer emitted only an ignored-field comment for it. HKX3 reads and writes complete packfiles for the supported Skyrim SE layouts.
 
-### Command-line usage
+- The reader indexes named objects in `__data__` and uses `toplevelobject` to select the root. It registers each object before reading its fields, which lets it resolve forward references, shared targets, and cycles. It keeps standalone definitions in document order, including definitions disconnected from the root. Inline objects stay embedded in their owners.
+- The reader copies the supplied binary header and applies `classversion`, `contentsversion`, `usertag`, `flags`, and `maxpredicate` from XML wherever present. The supplied header selects the binary layout. Class signatures are retained, and a binary write rejects conflicting signatures for the same class.
+- The writer uses persistent URI names for standalone definitions, pointer targets, and `toplevelobject`. The reader also recognizes individual legacy conventions, including numeric names such as `#0050`, a root container when `toplevelobject` is absent, and a missing `rootPath` as null.
+- Scalar and array strings preserve the difference between null and empty. An empty element marked `null="true"` represents null, while an unmarked empty element represents an empty string. The reader accepts the legacy `␀` marker for a null scalar string. Binary strings require ASCII without embedded NUL characters.
+- The XML codecs use culture-independent round-trip formatting for `float` and `Half`. `NaN:<hex>` preserves the exact bits, using eight hexadecimal digits for `float` and four for `Half`. The codecs preserve unknown numeric enum and flag values, store opaque buffers as hexadecimal bytes, and use `wcomponents` for the additional stored lanes of transforms, matrices, and QSTransforms. Fields marked `SERIALIZE_IGNORED` can be omitted. When supplying one of those fields in XML, keep its matching comment.
 
-Use .NET SDK 10.0.113 or a newer .NET 10 SDK from the solution directory. Build `HKX3.sln` to produce `hkx-to-xml`, `xml-to-hkx`, `check-hkx`, and `sanitize-hkx` in the respective project output directories. Run each project with one input path.
+See the [XML reader](HKX3/XMLDeserializer.cs), [XML writer](HKX3/XMLSerializer.cs), and [XML metadata tests](HKX3Tests/XMLMetadataTests.cs).
+
+### Packfile model and binary fidelity
+
+- Reads now return a [`PackFile`](HKX3/PackFile.cs) containing the header, root, and ordered standalone definitions. HKX and XML writers use `PackFile.SortedObjects`. Surviving imported definitions keep their relative order, including definitions that were already disconnected on import. Newly reachable standalone definitions follow in depth-first order. The root can appear anywhere in that order.
+- [Binary member roles](HKX3/HKX/hkxBinaryMember.cs) identify pointer, inline, and ignored fields. The serializers preserve null pointer slots in arrays and reject null inline array entries with field and index details. [Model equality and hashing](HKX3/HavokValueEquality.cs) account for concrete type, signature, stored values, collection order, and pointer sharing and cycles. Inline objects compare by value. Floating-point equality follows .NET value semantics, while the codecs preserve the serialized bits.
+- Optional `hkx3:layout` XML metadata records noncanonical local, global, and virtual fixup order in `__data__`. A binary write reuses that order when the source slots match and computes the destinations from the current object graph. Changed source slots use deterministic ordering.
+- The same layout metadata can retain noncanonical boolean bytes, malformed payload string bytes, nonzero padding, and a redundant root-class reference that disagrees with the root virtual fixup. The XML values expose the decoded forms, such as `true` and replacement `?` characters. For an edit that makes the preserved byte locations ambiguous, the writer reports a layout error. To rebuild intentionally with canonical values, remove the preserved `hkx3:byte` elements, both root-class attributes if present, and `dataLayoutSha256`. Remove the entire layout element to also discard its fixup ordering.
+
+The supported target is Skyrim SE binary packfiles. The reader rejects legacy binary tagfiles, unknown Havok classes, external pointer imports, and fixup tables outside `__data__`. Compressed animation data and other opaque payloads are carried as bytes. See the [binary reader](HKX3/PackFileDeserializer.cs) and [binary writer](HKX3/PackFileSerializer.cs).
+
+### Projects and tools
+
+`HKX3.sln` replaces the .NET 7 HKX2Library solution. It builds the `HKX3` library, the four tools below, and the MSTest suite. The class definitions live in `HKX3/HKX/`. The library has no external runtime package dependencies. [Havok classes](HKX3/HKX/)
+
+## Build and use the command-line tools
+
+Use .NET SDK 10.0.113 or a newer .NET 10.0 SDK supported by [`global.json`](global.json). Run the commands from the repository root.
 
 ```sh
-dotnet run --project hkx-to-xml -- "path/to/skeleton.hkx"
-dotnet run --project xml-to-hkx -- "path/to/skeleton.xml"
-dotnet run --project check-hkx -- "path/to/skeleton.hkx"
-dotnet run --project check-hkx -- --diagnostic "path/to/skeleton.hkx"
-dotnet run --project sanitize-hkx -- "path/to/skeleton.hkx"
-dotnet run --project sanitize-hkx -- --auto-correct "path/to/skeleton.hkx"
+dotnet build HKX3.sln
+dotnet run --project hkx-to-xml -- "skeleton.hkx"
+dotnet run --project xml-to-hkx -- "skeleton-edited.xml"
 ```
 
-Each converter writes the output beside the input with the same base name and the new extension. A successful conversion replaces any existing destination and prints the output path. XML imports use the Skyrim SE binary layout. Pass `--` before a filename beginning with `-`.
+The first conversion writes `skeleton.xml`. Copy or edit it as `skeleton-edited.xml` to build `skeleton-edited.hkx` separately from the original. Each converter changes the input extension and writes beside the input. A successful conversion replaces any existing destination and prints its absolute path. The XML importer uses the Skyrim SE binary layout.
 
-Pass `-s` or `--sidecar` before the input path to retain object IDs across conversions. With this option, `xml-to-hkx` writes the HKX and its adjacent `.hkx.ids.json` file. `hkx-to-xml` requires and reads that sidecar beside its HKX input. Keep both files together if you move them.
+Each tool takes one input path, with any option before the path. Pass `-h` or `--help` for usage. For a filename that begins with a dash, pass a second `--` to end the tool's own options, for example `dotnet run --project hkx-to-xml -- -- "-skeleton.hkx"`.
 
-The two outputs are replaced separately. Wait for `xml-to-hkx --sidecar` to finish before reading the pair. If an interrupted conversion leaves a `.hkx.ids.json.lock` file, check that the writer has stopped, remove the lock, and rerun the conversion to refresh both outputs.
+### Preserve XML object IDs through HKX
 
-`sanitize-hkx` sets stored `hkTransform` W components to `(0, 0, 0, 1)`, sorts global pointer fixups by source offset, normalizes nonzero `hkBool` values to `1`, and can recover the header's root class reference from an intact root virtual fixup. It checks the repaired bytes before atomically replacing the input and printing the path. Changes to stored values can affect ID matching against an existing sidecar.
+```sh
+dotnet run --project xml-to-hkx -- --sidecar "skeleton-edited.xml"
+dotnet run --project hkx-to-xml -- --sidecar "skeleton-edited.hkx"
+```
 
-Sanitization supplies the canonical values for all four `hkTransform` W components, including W components containing NaN or infinity. Elsewhere, NaNs, infinities, and unrepresentable string bytes require `-a` or `--auto-correct`. This option replaces NaNs with zero, infinities with the largest finite value of the same sign and storage type, and unrepresentable payload string bytes with `?`. If an unsupported layout, an unidentified class, an invalid rotation, or another problem remains, the command reports it and preserves the original file.
+Use a copy of the XML for this sequence because the second command replaces `skeleton-edited.xml`. With `-s` or `--sidecar`, the first command writes `skeleton-edited.hkx.ids.json` beside the binary and the second requires it. Without that flag, the CLI reads the binary by itself and assigns new XML object names. Keep the sidecar beside its HKX and wait for the writer to finish before using the pair. If an interrupted conversion leaves an `.hkx.ids.json.lock` file, confirm that the writer has stopped, remove the stale lock, and rerun the conversion to refresh both outputs.
 
-For the converters and `sanitize-hkx`, exit status `0` indicates success or help (`-h` or `--help`), `1` indicates a processing or file error, and `2` indicates invalid arguments. Errors go to standard error.
+### Check and repair a packfile
 
-`check-hkx` checks Skyrim SE binary packfiles. It reports counts on standard output for NaNs, infinities, transform problems, unrepresentable string bytes, and structural problems including unsorted global fixups. `-d` or `--diagnostic` adds the findings with byte offsets and object information where available. A fatal layout error marks the check incomplete. The checker covers headers, sections, fixups, and fields decoded by HKX3 and treats compressed or opaque buffers as bytes.
+```sh
+dotnet run --project check-hkx -- --diagnostic "skeleton.hkx"
+dotnet run --project sanitize-hkx -- "skeleton-copy.hkx"
+dotnet run --project sanitize-hkx -- --auto-correct "skeleton-copy.hkx"
+```
 
-The float checks interpret `hkHalf` as the high 16 bits of a single-precision float. The transform checks report non-default stored W components and test the rotation for orthonormality with an absolute tolerance of `0.001`. [Havok SDK numeric types](https://github.com/nitaigao/engine-showcase/blob/master/etc/vendor/havok/Source/Common/Base/Types/hkBaseTypes.h#L384-L419) · [Havok SDK transform documentation](https://github.com/nitaigao/engine-showcase/blob/master/etc/vendor/havok/Source/Common/Base/Math/Matrix/hkTransform.h#L12-L17)
+`check-hkx` opens the input read-only. It counts NaNs, infinities, transform problems, unrepresentable string bytes, and structural findings such as unsorted global fixups. It decodes `hkHalf` from the upper 16 bits of a single-precision value and checks whether transform rotations are orthonormal within an absolute tolerance of `0.001`. Use `-d` or `--diagnostic` for individual findings with byte offsets and object information when available. A fatal structural error can leave the scan incomplete.
 
-`check-hkx` exits `0` for a clean check or help, `1` for findings, `2` for invalid arguments, and `3` for file access errors. Argument and file access errors go to standard error. The input is opened read-only.
+`sanitize-hkx` repairs the supplied file in place, so point it at a copy when you want to retain the original. It normalizes the stored `hkTransform` W components to `(0, 0, 0, 1)`, sorts global fixups by source offset, normalizes nonzero boolean bytes to `1`, and repairs a redundant root-class reference when the root virtual fixup is intact. Use `-a` or `--auto-correct` to also replace other NaNs with zero, infinities with the largest finite value of the same sign and storage type, and unrepresentable payload string bytes with `?`. The tool validates the repaired bytes before replacing the input. It preserves the original on an unrepairable finding, such as an invalid rotation or an unsupported layout. Repair can affect ID matching against an existing sidecar.
 
-### Library usage
+| Exit status | Converters and `sanitize-hkx` | `check-hkx` |
+| --- | --- | --- |
+| `0` | Success or help | Clean scan or help |
+| `1` | Processing or file error | Findings, including an incomplete structural scan |
+| `2` | Invalid arguments | Invalid arguments |
+| `3` | | File access error |
 
-`git submodule add https://github.com/ret2end/HKX2Library <your-repo-dir>/some/path/HKX3`
+Results go to standard output and command errors go to standard error.
 
-Then reference it in your solution and project.
+## Use HKX3 from C#
 
-`Util.ReadHKX` and `Util.ReadXML` return a `PackFile`. Pass it to `Util.WriteHKX` or `Util.WriteXML`, or access its root object through `PackFile.Root`.
+Add a reference to `HKX3/HKX3.csproj` from a .NET 10 C# project. The example exports an HKX file and rebuilds it at a separate path with its XML object IDs. To import your own edits, pass the edited XML path to `Util.ReadXML`. [Library project](HKX3/HKX3.csproj)
 
-```C#
+```csharp
 using HKX3;
 using System.IO;
 
-PackFile pack = Util.UpdateHKXIdSidecar("skeleton.hkx");
-using var xml = File.Create("skeleton.xml");
-Util.WriteXML(pack, xml);
+PackFile source = Util.ReadHKX("skeleton.hkx");
+Util.WriteXML(source, "skeleton.xml");
+
+PackFile imported = Util.ReadXML("skeleton.xml", source.Header);
+using var binary = File.Create("skeleton-rebuilt.hkx");
+using var ids = File.Create("skeleton-rebuilt.hkx.ids.json");
+Util.WriteHKX(imported, binary, ids);
 ```
 
-`Util.UpdateHKXIdSidecar` creates or updates `skeleton.hkx.ids.json` and returns the `PackFile` with the reconciled IDs. Pass an explicit second path for a different sidecar location. `Util.ReadHKX(path)` opens the conventional sidecar when present. Use `Util.ReadHKX(hkxStream, sidecarStream)` for a sidecar at a custom location.
+- Use `PackFile.Root` to access the decoded root and `PackFile.SortedObjects` to inspect standalone definitions. For an XML import without a source binary header, pass `HKXHeader.SkyrimSE()` to `Util.ReadXML`.
+- Use `Util.WriteHKX(pack, output)` for binary-only output. The path overload of `Util.WriteXML` publishes the file after serialization succeeds.
+- `Util.ReadHKX(path)` automatically loads an adjacent `.hkx.ids.json` when present. For another sidecar location, pass separate streams to `Util.ReadHKX(hkxStream, sidecarStream)`. To create or reconcile a sidecar for a new binary revision before export, call `Util.UpdateHKXIdSidecar(hkxPath)`. Reconciliation favors a matching section offset and fingerprint, then uses unique unmatched fingerprints. It reports ambiguity and preserves the previous sidecar.
+- To migrate legacy XML object names to persistent URIs, call `Util.NormalizeXMLObjectIds(input, output)` with separate streams. It rewrites named definitions, their linked references, and the top-level identifier.
+- Use `Util.CheckHKX(input, report)` with a readable, seekable stream to receive diagnostic findings through a callback. The return value reports scan completion, including scans that finish with findings. `Util.ReadRepairedHKX(input, autoCorrect)` returns validated repaired bytes and leaves the input unchanged. `Util.ReadSanitizedHKX(input)` is the narrower operation for transform W components and global fixup ordering.
 
-To migrate existing XML, call `Util.NormalizeXMLObjectIds(input, output)` with separate streams. It updates named definitions and their linked references while preserving document order and unrelated fields. `Util.ReadXML` accepts integer IDs with or without `#` and assigns their replacement URIs after linking references.
+See [the library API](HKX3/Utils/Util.cs) for overloads.
 
-`Util.WriteHKX(pack, hkxOutput)` writes standalone definitions in `PackFile.SortedObjects` order. The binary header points to the emitted root, which can follow another definition. Standalone definitions of a class must agree on its signature. The writer rejects conflicting signatures before writing the packfile. To preserve IDs while writing a new HKX revision, use a `PackFile` from `Util.ReadXML` or a sidecar-aware load and call `Util.WriteHKX(pack, hkxOutput, sidecarOutput)` with separate output streams. The sidecar records the emitted offsets and retains the identities of distinct objects with identical data.
+## Run the tests
 
-The sidecar records every standalone binary definition, including disconnected ones. It gives priority to a matching section offset and SHA-256 fingerprint, then restores IDs by fingerprint where exactly one unmatched definition remains in each revision. Each fingerprint covers the object's class, signature, stored bytes, inline arrays and strings. Class pointers contribute their presence and kind. An identical replacement at the old offset keeps the old ID under this policy. If the remaining matches are ambiguous, the updater reports the conflict and leaves the previous sidecar intact.
+Run the self-contained tests without Skyrim fixtures using the default VSTest runner.
 
-### Technical details
+```sh
+dotnet test HKX3.sln --filter 'FullyQualifiedName!~CompareTests|FullyQualifiedName~FileComparisonReportsLengthAndByteMismatches'
+```
 
-- `./HKX3/HKX/` contains the Havok model classes for Skyrim SE.
-- [`hkxBinaryMember`](HKX3/HKX/hkxBinaryMember.cs) records whether an object-valued field or array element is a pointer, an inline value, or ignored by the binary writer. `PackFile.SortedObjects` reads these roles to determine which objects have standalone binary definitions. Object pointers can be null, including in arrays. Inline arrays require an object in each slot, and the writers report the field and index for null entries.
-- Model equality and `GetHashCode` use the stored values, concrete types, signatures, and collection order. Pointer targets preserve sharing and cycles. Inline occurrences compare by value. Null and empty strings compare differently. Floating-point comparison uses .NET value semantics, which treat signed zeros alike and NaNs with different payload bits alike. Havok `hkHalf` values are decoded as the upper 16 bits of a single-precision float before comparison. Keep model graphs unchanged while using them as keys, and use the resulting hash codes only within the current process.
-- HKX3 XML emits named standalone definitions in `PackFile.SortedObjects` order, including definitions that were already disconnected in the input. Definitions, pointer fields, and `toplevelobject` use the same persistent URIs. Inline objects remain embedded in their owning definitions.
-- When an imported `__data__` fixup table uses a different order from a new packfile, the optional `hkx3:layout` XML element records the table's ordered source offsets. The writer reproduces that order when the source slots still match and resolves all destinations from the current object model. Fixup tables in class-name and type sections are unsupported in round trips.
-- For supported payload fields, layout metadata also retains noncanonical `hkBool` bytes, malformed string bytes, nonzero padding, and a redundant root class reference that disagrees with the root virtual fixup. Noncanonical booleans appear as `true` in the model and malformed string bytes appear as `?`. Binary output restores the original bytes when the layout and field values permit it. For an intentional XML edit that changes those byte locations, remove the opaque byte entries, any preserved root-class attributes, and `dataLayoutSha256` before conversion. Otherwise, the writer reports the changed layout as an error.
-- For fields HKX3 treats as serialization-ignored, it emits a `SERIALIZE_IGNORED` comment and requires the matching comment if an XML value is supplied.
-- HKX3 XML uses `null="true"` on an empty `<hkparam>` or `<hkcstring>` to represent a null string pointer. Empty text without the attribute represents an empty string and retains a local fixup when written to HKX. Legacy scalar fields use `␀` for null, and `null="false"` preserves `␀` as literal XML text. Unmarked `␀` in a legacy array entry remains text. Binary NUL-terminated strings accept ASCII text without embedded NUL characters. HKX3 preserves [`hkbProjectStringData.rootPath`](HKX3/HKX/hkbProjectStringData.cs) and reads a legacy omission as null.
-- HKX3 XML uses invariant round-trip formatting for `float` and `Half`. NaN values use `NaN:<hex>` with eight hexadecimal digits for `float` or four for `Half`, preserving the exact bits.
-- Opaque binary buffers use two-digit hexadecimal bytes in XML, with up to 32 bytes per line. Matrix3 and QSTransform parameters use an optional `wcomponents` attribute for binary lanes outside their standard XML tuples.
-- Havok's `hkTransform` represents a rigid rotation and translation. Its stored fourth components may contain arbitrary values, and Havok's rigid-transform math assumes `M14 = M24 = M34 = 0` and `M44 = 1`. Set those defaults on the matrix before using the stored transform directly as an affine 4×4 matrix. HKX and XML reads and writes preserve the model's stored values. Transform XML uses an optional `wcomponents` attribute for the four values outside its XYZ tuples, with the Havok defaults when the attribute is absent. [Havok SDK documentation](https://github.com/nitaigao/engine-showcase/blob/master/etc/vendor/havok/Source/Common/Base/Math/Matrix/hkTransform.h#L13-L18)
-- `Util.ReadXML` restores `classversion`, `contentsversion`, `usertag`, `flags`, and `maxpredicate` on a copy of the supplied binary header and uses the supplied values for any missing attributes. The supplied header selects the binary layout. Named definitions retain document order, and XML IDs resolve references.
-- ~Differences in class structure between games and platforms is dependent on Havok version used and platform's header information (pointer size, endian, padding option).~ no
+For the full suite, supply a local fixture corpus containing Skyrim SE packfiles and at least one legacy binary tagfile, then run `dotnet test HKX3.sln`. The corpus tests look for a `data` directory relative to the test process's working directory, then a `data` directory next to the repository checkout. They scan subdirectories for `.hkx` case-insensitively, skip symlinks and other reparse points, and write round-trip outputs separately from the fixtures. Byte mismatch diagnostics report the first differing offset or a length mismatch.
 
-### Round-trip tests
+### Test runner dependencies
 
-`CompareTests` reads untouched fixtures. It checks decoded hierarchies and compares regenerated HKX with the original input and regenerated XML with the initial export. A separate test verifies that the packfile reader rejects fixtures with the legacy binary tagfile signature. Tests for explicit repair exercise sanitization on their own inputs.
+The test runner versions below were verified with SDK 10.0.113 and target `net10.0`. Their NuGet manifests declare MIT, which is compatible with GPLv3. [VSTest runner selection](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test#choose-a-test-runner) · [MIT license compatibility](https://www.gnu.org/licenses/license-list.html#Expat)
 
-#### Test runner dependencies
+| Version | Packages and purpose |
+| --- | --- |
+| 18.12.0 | `Microsoft.NET.Test.Sdk`, `Microsoft.TestPlatform.TestHost`, `Microsoft.TestPlatform.ObjectModel`, and `Microsoft.CodeCoverage` provide build targets, the test host, contracts, and coverage integration. [VSTest source](https://github.com/microsoft/vstest/tree/v18.12.0) · [CodeCoverage package](https://www.nuget.org/packages/Microsoft.CodeCoverage/18.12.0) |
+| 4.5.3 | `MSTest.TestAdapter`, `MSTest.TestFramework`, and `MSTest.Analyzers` provide discovery, assertions, and compile-time checks. [TestFX source and license](https://github.com/microsoft/testfx/tree/v4.5.3) |
+| 2.5.3 | `Microsoft.Testing.Platform`, `Microsoft.Testing.Platform.MSBuild`, `Microsoft.Testing.Extensions.Telemetry`, and `Microsoft.Testing.Extensions.TrxReport.Abstractions` supply platform support, telemetry, and report contracts. The extensions resolve `Microsoft.ApplicationInsights` 2.23.0. [Platform package](https://www.nuget.org/packages/Microsoft.Testing.Platform/2.5.3) · [Telemetry dependencies](https://www.nuget.org/packages/Microsoft.Testing.Extensions.Telemetry/2.5.3#dependencies-body-tab) · [Application Insights package](https://www.nuget.org/packages/Microsoft.ApplicationInsights/2.23.0) |
 
-Run `dotnet test HKX3.sln` with the .NET 10 SDK and its default VSTest runner. The test-runner dependency versions below were verified with SDK 10.0.113 targeting `net10.0`. NuGet package manifests declare MIT for each listed version. The standard MIT terms are GPLv3-compatible. [VSTest runner selection](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test#choose-a-test-runner) · [MIT license compatibility](https://www.gnu.org/licenses/license-list.html#Expat)
+## License
 
-- `Microsoft.NET.Test.Sdk`, `Microsoft.TestPlatform.TestHost`, `Microsoft.TestPlatform.ObjectModel`, and `Microsoft.CodeCoverage` 18.12.0 supply test build targets, the execution host, test platform contracts, and coverage integration. [VSTest source](https://github.com/microsoft/vstest/tree/v18.12.0) · [CodeCoverage package](https://www.nuget.org/packages/Microsoft.CodeCoverage/18.12.0)
-- `MSTest.TestAdapter`, `MSTest.TestFramework`, and `MSTest.Analyzers` 4.5.3 supply test discovery, attributes, assertions, and compile-time checks. [TestFX source and license](https://github.com/microsoft/testfx/tree/v4.5.3)
-- `Microsoft.Testing.Platform`, `Microsoft.Testing.Platform.MSBuild`, `Microsoft.Testing.Extensions.Telemetry`, and `Microsoft.Testing.Extensions.TrxReport.Abstractions` 2.5.3 supply the adapter's platform support, build integration, telemetry, and report contracts. The extensions resolve `Microsoft.ApplicationInsights` 2.23.0 for telemetry. [Platform package](https://www.nuget.org/packages/Microsoft.Testing.Platform/2.5.3) · [Telemetry dependencies](https://www.nuget.org/packages/Microsoft.Testing.Extensions.Telemetry/2.5.3#dependencies-body-tab) · [Application Insights package](https://www.nuget.org/packages/Microsoft.ApplicationInsights/2.23.0)
+HKX3 is licensed under [GPLv3](LICENSE.HKX3.txt). The [original MIT terms](LICENSE.HKX2Library.txt) continue to apply to code inherited from HKX2Library.
 
-### TODO
+## Credits
 
-- Unit test
-- export animation?
-
-### Credits
-
-- [katalash](https://github.com/katalash) - The original HKX2 library included in [DSMapStudio](https://github.com/katalash/DSMapStudio)
-- [JKAnderson](https://github.com/JKAnderson) - BinaryReaderEx and BinaryWriterEx included in [SoulsFormats](https://github.com/JKAnderson/SoulsFormats)
-- [krenyy](https://gitlab.com/HKX2/HKX2Library) - HKX2 library by krenyy
-- [Dexesttp](https://github.com/Dexesttp/hkxpack/tree/main/doc/hkx%20findings) with hkx research documentary
-- SkyrimSE RE and SkyrimGuild community with valuable skse plugin, hkx, animation, behavior information
+- katalash for the original HKX2 library used in DSMapStudio. [katalash](https://github.com/katalash) · [DSMapStudio](https://github.com/katalash/DSMapStudio)
+- JKAnderson for BinaryReaderEx and BinaryWriterEx from SoulsFormats. [JKAnderson](https://github.com/JKAnderson) · [SoulsFormats](https://github.com/JKAnderson/SoulsFormats)
+- krenyy for HKX2Library. [HKX2Library](https://gitlab.com/HKX2/HKX2Library)
+- Dexesttp for the HKX research notes. [hkxpack research notes](https://github.com/Dexesttp/hkxpack/tree/main/doc/hkx%20findings)
+- The SkyrimSE RE and SkyrimGuild communities for research on SKSE plugins, HKX, animation, and behavior.
