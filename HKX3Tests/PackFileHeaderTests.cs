@@ -128,9 +128,9 @@ namespace HKX3.Tests
             var error = Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(bytes));
             StringAssert.Contains(error.Message, diagnostic);
             using var stream = new MemoryStream(bytes);
-            var findings = new List<(HKXIssueKind Kind, string Message)>();
-            Assert.IsFalse(Util.CheckHKX(stream, (kind, message) => findings.Add((kind, message))));
-            Assert.AreEqual((HKXIssueKind.Structure, error.Message), findings.Single());
+            var checkError = Assert.ThrowsExactly<InvalidDataException>(() => Util.CheckHKX(stream,
+                (_, message) => Assert.Fail(message)));
+            Assert.AreEqual(error.Message, checkError.Message);
         }
 
         [TestMethod]

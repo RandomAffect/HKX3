@@ -1,5 +1,4 @@
-﻿using HKX3.Utils;
-using System;
+﻿using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
@@ -36,7 +35,6 @@ namespace HKX3
         internal HKXHeader Header => _header ??
             throw new InvalidOperationException("Read the HKX packfile header before reading its contents.");
 
-        private bool _ignoreNonFatalError;
         private (string ClassName, uint Offset)? _validationObject;
         private Action<long, int, ulong>? _proposeRepair;
 
@@ -71,9 +69,14 @@ namespace HKX3
                 AppendFingerprintPart(part, Sections.Data.SectionData.AsSpan((int)start, checked((int)(end - start))));
         }
 
-        private IHavokObject ConstructVirtualClass(BinaryReaderEx br, uint offset)
+        private IHavokObject ConstructVirtualClass(BinaryReaderEx br, uint offset,
+            (uint Slot, System.Type ExpectedType)? pointer = null)
         {
-            if (_deserializedObjects.ContainsKey(offset)) return _deserializedObjects[offset];
+            if (_deserializedObjects.TryGetValue(offset, out var existing))
+            {
+                RequireCompatibleType(existing.GetType());
+                return existing;
+            }
 
             var sections = Sections;
             var dataSection = sections.Data;
@@ -95,6 +98,7 @@ namespace HKX3
                 || hkClass.GetConstructor(System.Type.EmptyTypes) is null))
                 throw new NotSupportedException($"Unsupported Havok class '{hkClassName}' at {dataSection.SectionTag}+0x{offset:X} (file offset 0x{(long)dataSection.AbsoluteDataStart + offset:X}).");
             if (hkClass is null) throw new Exception($@"Havok class type '{hkClassName}' not found!");
+            RequireCompatibleType(hkClass);
 
             if (Activator.CreateInstance(hkClass) is not IHavokObject ret)
                 throw new InvalidDataException($"Havok class '{hkClassName}' did not produce a Havok object.");
@@ -152,6 +156,13 @@ namespace HKX3
             }
 
             return ret;
+
+            void RequireCompatibleType(System.Type actualType)
+            {
+                if (pointer is { } reference && !reference.ExpectedType.IsAssignableFrom(actualType))
+                    throw PointerError(reference.Slot,
+                        $"expects '{reference.ExpectedType.Name}' but refers to '{actualType.Name}' at 0x{offset:X}");
+            }
         }
 
         /// \brief Reads the header and sections for one packfile before replacing the active section state.
@@ -211,10 +222,8 @@ namespace HKX3
                 throw new InvalidDataException($"Truncated HKX header at file offset 0x{br.Length:X}. Expected at least 0x40 bytes.");
         }
 
-        private IHavokObject DeserializeImplementation(BinaryReaderEx br, bool ignoreNonFatalError = false)
+        private IHavokObject DeserializeImplementation(BinaryReaderEx br)
         {
-            _ignoreNonFatalError = ignoreNonFatalError;
-
             DeserializePartially(br);
 
             var header = Header;
@@ -290,18 +299,19 @@ namespace HKX3
         }
 
         /// \brief Reads the packfile and its standalone object definitions.
+        /// \throws InvalidDataException If an object reference points to an incompatible Havok class.
         /// \throws HKXObjectDepthException If the graph is too deep to read safely.
-        public PackFile Deserialize(BinaryReaderEx br, bool ignoreNonFatalError = false)
+        public PackFile Deserialize(BinaryReaderEx br)
         {
-            return Deserialize(br, ignoreNonFatalError, captureObjectFingerprints: false);
+            return Deserialize(br, captureObjectFingerprints: false);
         }
 
-        internal PackFile Deserialize(BinaryReaderEx br, bool ignoreNonFatalError, bool captureObjectFingerprints)
+        internal PackFile Deserialize(BinaryReaderEx br, bool captureObjectFingerprints)
         {
             _objectFingerprints = captureObjectFingerprints ? new Dictionary<uint, string>() : null;
             _preservedBytes = new Dictionary<int, PreservedPackFileByte>();
             _stringFieldOffsets = new HashSet<uint>();
-            var root = DeserializeImplementation(br, ignoreNonFatalError);
+            var root = DeserializeImplementation(br);
 
             var layout = PackFileLayout.Capture(Header, Sections.Class, Sections.Data, _preservedBytes, _stringFieldOffsets);
             return new PackFile(Header, root, _deserializedObjects, _objectFingerprints, _importedDisconnected, layout);
@@ -538,6 +548,7 @@ namespace HKX3
         }
 
         /// \brief Returns a null object reference when the pointer has no fixup.
+        /// \throws InvalidDataException If the fixup is invalid or targets an incompatible Havok class.
         public T? ReadClassPointer<T>(BinaryReaderEx br) where T : IHavokObject
         {
             var (offset, local, global) = ReadPointerSlot(br);
@@ -551,19 +562,7 @@ namespace HKX3
             if (global.Dst >= dataSection.SectionData.Length || !dataSection._virtualMap.ContainsKey(global.Dst))
                 throw PointerError(offset, $"does not reference an object definition at 0x{global.Dst:X}");
 
-            var klass = ConstructVirtualClass(br, global.Dst);
-
-            if (klass.GetType().IsAssignableTo(typeof(T)))
-                return (T)klass;
-
-            if (br.ValidationIssue is not null)
-                throw PointerError(offset, $"expects '{typeof(T).Name}' but refers to '{klass.GetType().Name}' at 0x{global.Dst:X}");
-
-            if (!_ignoreNonFatalError)
-                throw new Exception($@"Could not convert '{typeof(T)}' to '{klass.GetType()}'. Is source malformed?");
-
-            // TODO: this assume klass was read on correct block
-            return hkDummyBuilder.CreateDummy(klass, typeof(T));
+            return (T)ConstructVirtualClass(br, global.Dst, (offset, typeof(T)));
         }
 
         /// \brief Reads object references in order, including null entries.

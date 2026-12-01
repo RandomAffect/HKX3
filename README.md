@@ -90,7 +90,7 @@ dotnet run --project sanitize-hkx -- "skeleton-copy.hkx"
 dotnet run --project sanitize-hkx -- --auto-correct "skeleton-copy.hkx"
 ```
 
-`check-hkx` opens the input read-only. It counts NaNs, infinities, transform problems, unrepresentable string bytes, and structural findings such as unsorted global fixups. It decodes `hkHalf` from the upper 16 bits of a single-precision value and checks whether transform rotations are orthonormal within an absolute tolerance of `0.001`. Use `-d` or `--diagnostic` for individual findings with byte offsets and object information when available. A fatal structural error can leave the scan incomplete.
+`check-hkx` opens the input read-only. It counts NaNs, infinities, transform problems, unrepresentable string bytes, and structural findings such as unsorted global fixups. It decodes `hkHalf` from the upper 16 bits of a single-precision value and checks whether transform rotations are orthonormal within an absolute tolerance of `0.001`. Use `-d` or `--diagnostic` for individual findings with byte offsets and object information when available. A reader error stops the scan and is reported on standard error.
 
 `sanitize-hkx` repairs the supplied file in place, so point it at a copy when you want to retain the original. It normalizes the stored `hkTransform` W components to `(0, 0, 0, 1)`, sorts global fixups by source offset, normalizes nonzero boolean bytes to `1`, and repairs a redundant root-class reference when the root virtual fixup is intact. Use `-a` or `--auto-correct` to also replace other NaNs with zero, infinities with the largest finite value of the same sign and storage type, and unrepresentable payload string bytes with `?`. The tool validates the repaired bytes before replacing the input. It preserves the original on an unrepairable finding, such as an invalid rotation or an unsupported layout. Any change to the HKX bytes makes an existing sidecar stale.
 
@@ -99,11 +99,11 @@ Recursive object traversal is limited to 10,000 levels, with the root at level 1
 | Exit status | Converters, `hkx-id-sidecar`, and `sanitize-hkx` | `check-hkx` |
 | --- | --- | --- |
 | `0` | Success or help | Clean scan or help |
-| `1` | Processing or file error | Findings, unsupported format, or object depth error |
+| `1` | Processing or file error | Findings or processing error |
 | `2` | Invalid arguments | Invalid arguments |
 | `3` | | File access error |
 
-Results go to standard output and command errors go to standard error. Unsupported formats report their reason on standard error, including when `check-hkx` runs without `--diagnostic`.
+Results go to standard output and command errors go to standard error, including when `check-hkx` runs without `--diagnostic`. A pointer to an incompatible Havok class stops processing with status `1` and a message naming the expected and actual classes.
 
 ## Use HKX3 from C#
 
@@ -126,7 +126,8 @@ Util.WriteHKX(imported, binary, ids);
 - Use `Util.WriteHKX(pack, output)` for binary-only output. The path overload of `Util.WriteXML` publishes the file after serialization succeeds.
 - `Util.ReadHKX(path)` automatically loads an adjacent `.hkx.ids.json` when present. For another sidecar location, pass separate streams to `Util.ReadHKX(hkxStream, sidecarStream)`. `Util.UpdateHKXIdSidecar(hkxPath)` creates a missing sidecar or retains the IDs of a valid sidecar for the same snapshot. To explicitly start a new tracing history, call `Util.WriteHKXIdSidecar(hkxPath, sidecarPath)`.
 - To migrate legacy XML object names to UUID URNs, call `Util.NormalizeXMLObjectIds(input, output)` with separate streams. It rewrites named definitions, their linked references, and the top-level identifier.
-- Use `Util.CheckHKX(input, report)` with a readable, seekable stream to receive diagnostic findings through a callback. The return value reports scan completion, including scans that finish with findings. `Util.ReadRepairedHKX(input, autoCorrect)` returns validated repaired bytes and leaves the input unchanged. `Util.ReadSanitizedHKX(input)` is the narrower operation for transform W components and global fixup ordering.
+- Use `Util.CheckHKX(input, report)` with a readable, seekable stream to receive diagnostic findings through a callback. It returns `true` on completion and propagates reader exceptions. `Util.ReadRepairedHKX(input, autoCorrect)` returns validated repaired bytes and leaves the input unchanged. `Util.ReadSanitizedHKX(input)` is the narrower operation for transform W components and global fixup ordering.
+- An incompatible pointer target raises `InvalidDataException` when reading binary HKX and `FormatException` when reading HKX3 XML. Both readers accept targets of derived classes assignable to the declared pointer type.
 
 See [the library API](HKX3/Utils/Util.cs) for overloads.
 

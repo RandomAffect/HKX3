@@ -32,23 +32,16 @@ internal static class HavokValueMembers
         var members = new List<HavokValueMember>();
         for (System.Type? current = type; current is not null; current = current.BaseType)
         {
-            bool replacesBaseFields = false;
             foreach (FieldInfo field in current.GetFields(flags))
             {
-                var binaryRole = field.GetCustomAttribute<HKXBinaryMemberAttribute>();
                 var valueMember = field.GetCustomAttribute<HavokValueMemberAttribute>();
-
-                // The emitted dummy type delegates serialization to this value in place of its base fields.
-                bool replacement = binaryRole?.ReplacesBaseFields == true;
-                if (valueMember is null && !replacement)
+                if (valueMember is null)
                     continue;
 
+                var binaryRole = field.GetCustomAttribute<HKXBinaryMemberAttribute>();
                 members.Add(new HavokValueMember(field, binaryRole?.Kind == HKXBinaryMemberKind.Pointer,
-                    valueMember?.Projection ?? HavokValueProjection.Full));
-                replacesBaseFields |= replacement;
+                    valueMember.Projection));
             }
-            if (replacesBaseFields)
-                break;
         }
         return members.ToArray();
     }

@@ -5,6 +5,10 @@ namespace HKX3.Tests.Support;
 
 internal static class PackFileFixture
 {
+    private const string RootEventId = "urn:uuid:00000000-0000-0000-0000-000000000001";
+    private const string OtherEventId = "urn:uuid:00000000-0000-0000-0000-000000000002";
+    private const string StringPayloadId = "urn:uuid:00000000-0000-0000-0000-000000000003";
+
     internal static PackFile Create(IHavokObject root, HKXHeader header) => new(header, root, new());
 
     internal static byte[] WriteHKX(IHavokObject root, HKXHeader header)
@@ -12,6 +16,49 @@ internal static class PackFileFixture
         using var stream = new MemoryStream();
         Util.WriteHKX(Create(root, header), stream);
         return stream.ToArray();
+    }
+
+    internal static byte[] WriteHKXWithIncompatibleEventPayload(bool targetAlreadyRead = true)
+    {
+        const int dataHeader = 0x40 + 2 * 0x30;
+        const int absoluteStart = 0x14;
+        const int globalFixups = 0x1C;
+        using var xml = new MemoryStream();
+        WriteEventXML(xml, StringPayloadId);
+        xml.Position = 0;
+        var pack = Util.ReadXML(xml, HKXHeader.SkyrimSE());
+        using var hkx = new MemoryStream();
+        Util.WriteHKX(pack, hkx);
+        byte[] bytes = hkx.ToArray();
+        var events = BinaryWriterOracle.ReadDefinitionsByOffset(hkx)
+            .Where(definition => definition.ClassName == nameof(hkbEvent)).ToArray();
+        uint target = events[targetAlreadyRead ? 0 : 1].Offset;
+        int dataStart = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(dataHeader + absoluteStart));
+        int globalFixup = dataStart + BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(dataHeader + globalFixups));
+        // Redirect the fixture's sole global fixup from the payload to a valid event definition.
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(globalFixup + 2 * sizeof(uint)), target);
+        return bytes;
+    }
+
+    internal static void WriteXMLWithIncompatibleEventPayload(Stream stream, bool targetAlreadyRead = true) =>
+        WriteEventXML(stream, targetAlreadyRead ? RootEventId : OtherEventId);
+
+    private static void WriteEventXML(Stream stream, string target)
+    {
+        using var writer = new StreamWriter(stream, leaveOpen: true);
+        writer.Write($"""
+            <hkx3packfile toplevelobject="{RootEventId}">
+              <hksection name="__data__">
+                <hkobject name="{RootEventId}" class="hkbEvent">
+                  <hkparam name="payload">{target}</hkparam>
+                </hkobject>
+                <hkobject name="{OtherEventId}" class="hkbEvent" />
+                <hkobject name="{StringPayloadId}" class="hkbStringEventPayload">
+                  <hkparam name="data">payload</hkparam>
+                </hkobject>
+              </hksection>
+            </hkx3packfile>
+            """);
     }
 
     /// \brief Adds a region to the empty type data or export table of a Skyrim SE fixture.

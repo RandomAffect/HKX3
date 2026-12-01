@@ -1,4 +1,3 @@
-using HKX3.Utils;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Numerics;
 using System.Reflection;
@@ -207,19 +206,6 @@ namespace HKX3.Tests
 
             Assert.AreEqual(first, second);
             Assert.AreEqual(first.GetHashCode(), second.GetHashCode());
-        }
-
-        [TestMethod]
-        public void RecoveryProxyUsesItsWrappedValue()
-        {
-            hkSimpleLocalFrame first = hkDummyBuilder.CreateDummy(new hkbHandle { m_animationBoneIndex = 7 }, typeof(hkSimpleLocalFrame));
-            hkSimpleLocalFrame second = hkDummyBuilder.CreateDummy(new hkbHandle { m_animationBoneIndex = 7 }, typeof(hkSimpleLocalFrame));
-            second.m_name = "unused proxy field";
-            Assert.AreEqual(first, second);
-            Assert.AreEqual(first.GetHashCode(), second.GetHashCode());
-
-            hkSimpleLocalFrame changed = hkDummyBuilder.CreateDummy(new hkbHandle { m_animationBoneIndex = 8 }, typeof(hkSimpleLocalFrame));
-            Assert.AreNotEqual(first, changed);
         }
 
         [TestMethod]

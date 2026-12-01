@@ -214,9 +214,7 @@ public class ConversionCommandTests
     });
 
     [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public Task SidecarCommandWritesNothingWhenInputIsMalformed(bool hasSidecar) =>
+    public Task SidecarCommandPreservesExistingSidecarWhenInputIsMalformed() =>
         WithScratchDirectory(async directory =>
         {
             const string fileName = "skeleton.hkx";
@@ -224,23 +222,21 @@ public class ConversionCommandTests
             string sidecar = hkx + ".ids.json";
             byte[] input = PackFileFixture.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE())[..16];
             File.WriteAllBytes(hkx, input);
-            if (hasSidecar)
-                File.WriteAllText(sidecar, "existing sidecar");
+            File.WriteAllText(sidecar, "existing sidecar");
 
             var result = await Run("hkx-id-sidecar", directory, fileName);
 
             Assert.AreEqual(1, result.Code, result.Error);
             Assert.AreEqual(string.Empty, result.Output);
             StringAssert.Contains(result.Error, fileName);
+            StringAssert.Contains(result.Error, "Truncated HKX header");
             CollectionAssert.AreEqual(input, File.ReadAllBytes(hkx));
-            if (hasSidecar)
-                Assert.AreEqual("existing sidecar", File.ReadAllText(sidecar));
-            CollectionAssert.AreEquivalent(hasSidecar ? new[] { hkx, sidecar } : new[] { hkx },
-                Directory.GetFileSystemEntries(directory));
+            Assert.AreEqual("existing sidecar", File.ReadAllText(sidecar));
+            CollectionAssert.AreEquivalent(new[] { hkx, sidecar }, Directory.GetFileSystemEntries(directory));
         });
 
     [TestMethod]
-    public Task SidecarCommandReportsHelpUsageAndFileErrors() => WithScratchDirectory(async directory =>
+    public Task SidecarCommandReportsHelpAndUsage() => WithScratchDirectory(async directory =>
     {
         const string fileName = "skeleton.hkx";
         foreach (string option in new[] { "-h", "--help" })
@@ -260,10 +256,6 @@ public class ConversionCommandTests
             StringAssert.Contains(usage.Error, "Usage:");
         }
 
-        var missing = await Run("hkx-id-sidecar", directory, fileName);
-        Assert.AreEqual(1, missing.Code, missing.Error);
-        Assert.AreEqual(string.Empty, missing.Output);
-        StringAssert.Contains(missing.Error, fileName);
         Assert.AreEqual(0, Directory.GetFileSystemEntries(directory).Length);
     });
 
@@ -372,26 +364,40 @@ public class ConversionCommandTests
     });
 
     [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public Task FailedConversionKeepsExistingOutput(bool sidecarIsDirectory) => WithScratchDirectory(async directory =>
+    [DataRow("xml-to-hkx", false)]
+    [DataRow("xml-to-hkx", true)]
+    [DataRow("hkx-to-xml", false)]
+    public Task ConvertersReportPublicationFailures(string command, bool sidecarIsDirectory) => WithScratchDirectory(async directory =>
     {
-        string xml = Path.Combine(directory, "skeleton.xml");
-        string hkx = Path.ChangeExtension(xml, ".hkx");
-        string sidecar = hkx + ".ids.json";
-        string blocked = sidecarIsDirectory ? sidecar : hkx;
-        string existing = sidecarIsDirectory ? hkx : sidecar;
-        File.WriteAllText(xml, SampleXML);
+        bool xmlInput = command == "xml-to-hkx";
+        string input = Path.Combine(directory, xmlInput ? "skeleton.xml" : "skeleton.hkx");
+        string output = Path.ChangeExtension(input, xmlInput ? ".hkx" : ".xml");
+        string sidecar = output + ".ids.json";
+        string blocked = sidecarIsDirectory ? sidecar : output;
+        string? existing = sidecarIsDirectory ? output : xmlInput ? sidecar : null;
+        if (xmlInput)
+            File.WriteAllText(input, SampleXML);
+        else
+            File.WriteAllBytes(input, PackFileFixture.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE()));
+        byte[] source = File.ReadAllBytes(input);
         Directory.CreateDirectory(blocked);
-        File.WriteAllText(existing, "existing output");
+        if (existing is not null)
+            File.WriteAllText(existing, "existing output");
 
-        var result = await Run("xml-to-hkx", directory, "--sidecar", xml);
+        string[] args = xmlInput ? ["--sidecar", input] : [input];
+        var result = await Run(command, directory, args);
 
         Assert.AreEqual(1, result.Code, result.Error);
         Assert.AreEqual(string.Empty, result.Output);
-        Assert.AreEqual("existing output", File.ReadAllText(existing));
+        string errorPrefix = $"{command}: {input}: ";
+        StringAssert.StartsWith(result.Error, errorPrefix);
+        Assert.IsFalse(string.IsNullOrWhiteSpace(result.Error[errorPrefix.Length..]));
+        CollectionAssert.AreEqual(source, File.ReadAllBytes(input));
         Assert.IsTrue(Directory.Exists(blocked));
-        Assert.AreEqual(3, Directory.GetFileSystemEntries(directory).Length);
+        if (existing is not null)
+            Assert.AreEqual("existing output", File.ReadAllText(existing));
+        CollectionAssert.AreEquivalent(existing is null ? new[] { input, blocked } : new[] { input, blocked, existing },
+            Directory.GetFileSystemEntries(directory));
     });
 
     [TestMethod]
@@ -474,7 +480,7 @@ public class ConversionCommandTests
     });
 
     [TestMethod]
-    public Task CheckerReportsStructuralProblemsAndIncompleteChecks() => WithScratchDirectory(async directory =>
+    public Task CheckerReportsStructuralFindingsThatSanitizerCanRepair() => WithScratchDirectory(async directory =>
     {
         string path = Path.Combine(directory, "structure.hkx");
         byte[] expected = PackFileFixture.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE());
@@ -486,23 +492,30 @@ public class ConversionCommandTests
         Assert.AreEqual(1, mismatch.Code, mismatch.Error);
         Assert.AreEqual(string.Empty, mismatch.Error);
         StringAssert.Contains(mismatch.Output, "Structural problems: 1");
-        Assert.IsFalse(mismatch.Output.Contains("check incomplete"));
 
         var recovered = await Run("sanitize-hkx", directory, path);
         Assert.AreEqual(0, recovered.Code, recovered.Error);
         CollectionAssert.AreEqual(expected, File.ReadAllBytes(path));
+    });
 
-        File.WriteAllBytes(path, bytes[..16]);
-        var truncated = await Run("check-hkx", directory, path);
-        Assert.AreEqual(1, truncated.Code, truncated.Error);
-        Assert.AreEqual(string.Empty, truncated.Error);
-        StringAssert.Contains(truncated.Output, "Structural problems: 1");
-        StringAssert.Contains(truncated.Output, "check incomplete");
+    [TestMethod]
+    [DataRow(0x10, "Truncated HKX header")]
+    [DataRow(0x40, "Remaining size of stream was smaller")]
+    public Task BinaryCommandsReportTruncatedInput(int length, string diagnostic) => WithScratchDirectory(async directory =>
+    {
+        string path = Path.Combine(directory, "truncated.hkx");
+        byte[] bytes = PackFileFixture.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE())[..length];
+        File.WriteAllBytes(path, bytes);
 
-        var refused = await Run("sanitize-hkx", directory, path);
-        Assert.AreEqual(1, refused.Code);
-        Assert.AreEqual(string.Empty, refused.Output);
-        CollectionAssert.AreEqual(bytes[..16], File.ReadAllBytes(path));
+        foreach (string command in new[] { "hkx-to-xml", "check-hkx", "sanitize-hkx", "hkx-id-sidecar" })
+        {
+            var result = await Run(command, directory, path);
+            Assert.AreEqual(1, result.Code, result.Error);
+            Assert.AreEqual(string.Empty, result.Output);
+            StringAssert.StartsWith(result.Error, $"{command}: {path}: ");
+            StringAssert.Contains(result.Error, diagnostic);
+        }
+        CollectionAssert.AreEqual(bytes, File.ReadAllBytes(path));
         CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(directory));
     });
 
@@ -539,7 +552,7 @@ public class ConversionCommandTests
     });
 
     [TestMethod]
-    public Task CheckerIdentifiesDuplicateFixupRecordsOnStdout() => WithScratchDirectory(async directory =>
+    public Task CheckerIdentifiesDuplicateFixupRecordsOnStderr() => WithScratchDirectory(async directory =>
     {
         string path = Path.Combine(directory, "duplicate-fixup.hkx");
         byte[] bytes = PackFileFixture.WriteHKX(new hkbProjectStringData(), HKXHeader.SkyrimSE());
@@ -552,14 +565,14 @@ public class ConversionCommandTests
 
         var check = await Run("check-hkx", directory, "-d", path);
         Assert.AreEqual(1, check.Code, check.Error);
-        Assert.AreEqual(string.Empty, check.Error);
-        StringAssert.Contains(check.Output, "Duplicate local fixup");
-        StringAssert.Contains(check.Output, $"table file offset 0x{secondRecord:X}");
-        StringAssert.Contains(check.Output, "check incomplete");
+        Assert.AreEqual(string.Empty, check.Output);
+        StringAssert.Contains(check.Error, path);
+        StringAssert.Contains(check.Error, "Duplicate local fixup");
+        StringAssert.Contains(check.Error, $"table file offset 0x{secondRecord:X}");
     });
 
     [TestMethod]
-    public Task CheckerSeparatesUsageAndFileErrorsFromFindings() => WithScratchDirectory(async directory =>
+    public Task CheckerReportsHelpAndUsage() => WithScratchDirectory(async directory =>
     {
         var help = await Run("check-hkx", directory, "-h");
         Assert.AreEqual(0, help.Code, help.Error);
@@ -569,11 +582,28 @@ public class ConversionCommandTests
         Assert.AreEqual(2, usage.Code);
         Assert.AreEqual(string.Empty, usage.Output);
         StringAssert.Contains(usage.Error, "Usage:");
+    });
 
-        var missing = await Run("check-hkx", directory, "missing.hkx");
-        Assert.AreEqual(3, missing.Code);
-        Assert.AreEqual(string.Empty, missing.Output);
-        StringAssert.Contains(missing.Error, "missing.hkx");
+    [TestMethod]
+    [DataRow("hkx-to-xml", "missing.hkx", 1)]
+    [DataRow("xml-to-hkx", "missing.xml", 1)]
+    [DataRow("check-hkx", "missing.hkx", 3)]
+    [DataRow("sanitize-hkx", "missing.hkx", 1)]
+    [DataRow("hkx-id-sidecar", "missing.hkx", 1)]
+    public Task CommandsReportMissingInput(string command, string fileName, int exitCode) => WithScratchDirectory(async directory =>
+    {
+        string path = Path.Combine(directory, fileName);
+        var fileError = Assert.ThrowsExactly<FileNotFoundException>(() =>
+        {
+            using var input = File.OpenRead(path);
+        });
+
+        var result = await Run(command, directory, fileName);
+
+        Assert.AreEqual(exitCode, result.Code, result.Error);
+        Assert.AreEqual(string.Empty, result.Output);
+        StringAssert.Contains(result.Error, $"{command}: {fileName}: {fileError.Message}");
+        Assert.AreEqual(0, Directory.GetFileSystemEntries(directory).Length);
     });
 
     [TestMethod]
@@ -653,6 +683,62 @@ public class ConversionCommandTests
         Assert.AreEqual(1, result.Code, $"{result.Output}\n{result.Error}");
         Assert.AreEqual(string.Empty, result.Output);
         StringAssert.Contains(result.Error, "unsupported", StringComparison.OrdinalIgnoreCase);
+        CollectionAssert.AreEqual(input, File.ReadAllBytes(path));
+        CollectionAssert.AreEqual(new[] { path }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
+    public Task XmlConverterReportsMalformedXmlWithoutWritingOutput() => WithScratchDirectory(async directory =>
+    {
+        const string fileName = "malformed.xml";
+        const string malformed = """
+            <hkx3packfile>
+              <hksection name="__data__">
+            </hkx3packfile>
+            """;
+        string path = Path.Combine(directory, fileName);
+        File.WriteAllText(path, malformed);
+
+        var result = await Run("xml-to-hkx", directory, "--sidecar", fileName);
+
+        Assert.AreEqual(1, result.Code, result.Error);
+        Assert.AreEqual(string.Empty, result.Output);
+        StringAssert.StartsWith(result.Error, $"xml-to-hkx: {fileName}: ");
+        StringAssert.Contains(result.Error, "hksection");
+        StringAssert.Contains(result.Error, "hkx3packfile");
+        Assert.AreEqual(malformed, File.ReadAllText(path));
+        CollectionAssert.AreEqual(new[] { path }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
+    [DataRow("hkx-to-xml")]
+    [DataRow("xml-to-hkx")]
+    [DataRow("check-hkx")]
+    [DataRow("sanitize-hkx")]
+    [DataRow("hkx-id-sidecar")]
+    public Task CommandsRejectIncompatiblePointerTargets(string command) => WithScratchDirectory(async directory =>
+    {
+        bool xmlInput = command == "xml-to-hkx";
+        string path = Path.Combine(directory, xmlInput ? "mismatch.xml" : "mismatch.hkx");
+        if (xmlInput)
+        {
+            using var stream = File.Create(path);
+            PackFileFixture.WriteXMLWithIncompatibleEventPayload(stream);
+        }
+        else
+        {
+            File.WriteAllBytes(path, PackFileFixture.WriteHKXWithIncompatibleEventPayload());
+        }
+        byte[] input = File.ReadAllBytes(path);
+
+        var result = await Run(command, directory, path);
+
+        Assert.AreEqual(1, result.Code, result.Error);
+        Assert.AreEqual(string.Empty, result.Output);
+        StringAssert.Contains(result.Error, path);
+        StringAssert.Contains(result.Error, "'hkbEventPayload'");
+        StringAssert.Contains(result.Error, "'hkbEvent'");
+        StringAssert.Contains(result.Error, xmlInput ? "payload" : "file offset 0x");
         CollectionAssert.AreEqual(input, File.ReadAllBytes(path));
         CollectionAssert.AreEqual(new[] { path }, Directory.GetFileSystemEntries(directory));
     });

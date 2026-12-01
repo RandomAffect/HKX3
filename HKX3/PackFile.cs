@@ -134,16 +134,13 @@ public class PackFile
         var members = new List<(FieldInfo Field, bool IsPointer)>();
         for (System.Type? current = type; current is not null; current = current.BaseType)
         {
-            var replacesBaseFields = false;
             foreach (var field in current.GetFields(fields))
             {
                 var member = field.GetCustomAttribute<HKXBinaryMemberAttribute>();
                 if (member is null || member.Kind == HKXBinaryMemberKind.Ignored) continue;
 
                 members.Add((field, member.Kind == HKXBinaryMemberKind.Pointer));
-                replacesBaseFields |= member.ReplacesBaseFields;
             }
-            if (replacesBaseFields) break;
         }
         return members.ToArray();
     }

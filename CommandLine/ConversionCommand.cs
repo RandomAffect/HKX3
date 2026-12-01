@@ -77,7 +77,7 @@ internal static class ConversionCommand
             Console.WriteLine("Check a Skyrim SE binary HKX packfile and print problem counts.");
             Console.WriteLine("  -h, --help        Show this help.");
             Console.WriteLine("  -d, --diagnostic  Show individual findings and their file locations.");
-            Console.WriteLine("Exit statuses: 0 clean or help, 1 problems found, 2 invalid arguments, 3 file error.");
+            Console.WriteLine("Exit statuses: 0 clean or help, 1 findings or processing error, 2 invalid arguments, 3 file error.");
             return 0;
         }
 
@@ -91,7 +91,7 @@ internal static class ConversionCommand
             using var stream = File.OpenRead(input);
             var counts = new int[Enum.GetValues<HKXIssueKind>().Length];
             int total = 0;
-            bool complete = check(stream, (kind, detail) =>
+            check(stream, (kind, detail) =>
             {
                 counts[(int)kind]++;
                 total++;
@@ -99,7 +99,7 @@ internal static class ConversionCommand
                     Console.WriteLine($"{input}: {detail}");
             });
 
-            Console.WriteLine($"{input}: {total} problem(s){(complete ? "" : " (check incomplete)")}.");
+            Console.WriteLine($"{input}: {total} problem(s).");
             Console.WriteLine($"  NaNs: {counts[(int)HKXIssueKind.NaN]}");
             Console.WriteLine($"  Infinities: {counts[(int)HKXIssueKind.Infinity]}");
             Console.WriteLine($"  Transform problems: {counts[(int)HKXIssueKind.Transform]}");
@@ -107,15 +107,16 @@ internal static class ConversionCommand
             Console.WriteLine($"  Structural problems: {counts[(int)HKXIssueKind.Structure]}");
             return total == 0 ? 0 : 1;
         }
-        catch (Exception error) when (error is HKXUnsupportedFormatException or HKXObjectDepthException)
-        {
-            Console.Error.WriteLine($"{command}: {input}: {error.Message}");
-            return 1;
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception error) when (error is (IOException and not EndOfStreamException)
+            or UnauthorizedAccessException or ArgumentException)
         {
             Console.Error.WriteLine($"{command}: {input}: {error.Message}");
             return 3;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine($"{command}: {input}: {error.Message}");
+            return 1;
         }
     }
 

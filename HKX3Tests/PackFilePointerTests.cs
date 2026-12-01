@@ -94,6 +94,44 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void ReadAndCheckHKXRejectIncompatibleClassPointer(bool targetAlreadyRead)
+        {
+            byte[] bytes = PackFileFixture.WriteHKXWithIncompatibleEventPayload(targetAlreadyRead);
+
+            var error = Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(bytes));
+            StringAssert.Contains(error.Message, "Pointer slot __data__+0x");
+            StringAssert.Contains(error.Message, "file offset 0x");
+            StringAssert.Contains(error.Message, "expects 'hkbEventPayload' but refers to 'hkbEvent'");
+
+            using var stream = new MemoryStream(bytes);
+            var checkError = Assert.ThrowsExactly<InvalidDataException>(() => Util.CheckHKX(stream,
+                (_, message) => Assert.Fail(message)));
+            Assert.AreEqual(error.Message, checkError.Message);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void ReadXMLRejectsIncompatibleClassPointer(bool targetAlreadyRead)
+        {
+            using var stream = new MemoryStream();
+            PackFileFixture.WriteXMLWithIncompatibleEventPayload(stream, targetAlreadyRead);
+            stream.Position = 0;
+
+            var error = Assert.ThrowsExactly<FormatException>(() => Util.ReadXML(stream, HKXHeader.SkyrimSE()));
+            StringAssert.Contains(error.Message, "urn:uuid:");
+            StringAssert.Contains(error.Message, "property 'm_payload' at line 4");
+            StringAssert.Contains(error.Message, "expects 'hkbEventPayload' but refers to 'hkbEvent'");
+
+            stream.Position = 0;
+            var rootError = Assert.ThrowsExactly<FormatException>(() =>
+                new XMLDeserializer().Deserialize(stream, HKXHeader.SkyrimSE()));
+            Assert.AreEqual(error.Message, rootError.Message);
+        }
+
+        [TestMethod]
         [DataRow(1, 1)]
         [DataRow(2, 0)]
         public void ReadHKXRejectsInvalidVirtualClassNameTarget(int word, int value)

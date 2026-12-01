@@ -1,5 +1,4 @@
 using HKX3.Tests.Support;
-using HKX3.Utils;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Reflection;
 
@@ -51,25 +50,6 @@ namespace HKX3.Tests
             using var hkx = new MemoryStream();
 
             AssertDefinitions(packFile, hkx, body, root, frame);
-        }
-
-        [TestMethod]
-        public void SortedObjectsFollowsTheWrappedValueInsteadOfRecoveredProxyBaseFields()
-        {
-            var actualFrame = new hkSimpleLocalFrame();
-            var ignoredFrame = new hkSimpleLocalFrame();
-            var handle = new hkbHandle { m_frame = actualFrame };
-            hkSimpleLocalFrame dummy = hkDummyBuilder.CreateDummy(handle, typeof(hkSimpleLocalFrame));
-            dummy.m_children = new[] { ignoredFrame };
-
-            var conflict = dummy.GetType().GetField("m_ConflictValue")?.GetCustomAttribute<HKXBinaryMemberAttribute>();
-            Assert.IsNotNull(conflict);
-            Assert.AreEqual(HKXBinaryMemberKind.Inline, conflict!.Kind);
-            Assert.IsTrue(conflict.ReplacesBaseFields);
-
-            var packFile = new PackFile(HKXHeader.SkyrimSE(), dummy, new Dictionary<uint, IHavokObject>());
-            using var hkx = new MemoryStream();
-            AssertDefinitions(packFile, hkx, dummy, actualFrame);
         }
 
         private static void AssertDefinitions(PackFile packFile, Stream hkx, params IHavokObject[] expected)

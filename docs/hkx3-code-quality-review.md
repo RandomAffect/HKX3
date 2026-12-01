@@ -24,7 +24,7 @@ This review covers the HKX3 library, all five command-line tools, and the test s
 
 10. **Improve test isolation and remove redundant test machinery (complete).** Make the corpus an explicit category with a configured root. Read corpus binaries without implicit adjacent sidecars, add representative independent XML fixtures, and bound CLI subprocesses with process-tree cleanup. Remove the unused `CompareNETObjects` dependency and replace reflection on `_globalLookup` with assertions on emitted binary definitions and their order. [Corpus runner](../HKX3Tests/Utils/CompareTests.cs#L169) · [CLI test helper](../HKX3Tests/ConversionCommandTests.cs#L536) · [Test dependencies](../HKX3Tests/HKX3Tests.csproj#L12) · [Binary oracle](../HKX3Tests/Support/BinaryWriterOracle.cs#L7)
 
-11. **Contain or retire permissive type proxies.** The opt-in path can create multiple wrappers for one binary object and uses an unsynchronized, process-lifetime type cache. If compatibility requires retaining it, test reference identity and concurrent use before changing the cache design. [Binary pointer handling](../HKX3/PackFileDeserializer.cs#L538) · [Proxy builder](../HKX3/Utils/hkDummyBuilder.cs#L9)
+11. **Retire permissive type proxies (complete).** Binary and XML readers throw when a pointer targets an incompatible Havok class. The command-line tools report the mismatch on standard error and return status `1`. [Binary reader](../HKX3/PackFileDeserializer.cs) · [XML reader](../HKX3/XMLDeserializer.cs)
 
 ## Verification
 

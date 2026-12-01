@@ -1,5 +1,4 @@
-﻿using HKX3.Utils;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -21,33 +20,34 @@ namespace HKX3
         private readonly Dictionary<Guid, string> _uuidDefinitionNames = new();
         private Dictionary<XElement, bool>? _referenceParameters;
 
-        private bool _ignoreNonFatalError;
         private int _objectDepth;
 
+        /// \throws FormatException If an object reference points to an incompatible Havok class.
         /// \throws HKXObjectDepthException If an object reference chain cannot be read safely.
-        public IHavokObject Deserialize(Stream stream, HKXHeader header, bool ignoreNonFatalError = false)
+        public IHavokObject Deserialize(Stream stream, HKXHeader header)
         {
             var packfile = LoadPackfile(stream);
             var section = IndexDefinitions(packfile, (stream as FileStream)?.Name);
             ReadHeader(packfile, header);
-            return DeserializeObjects(packfile, section, ignoreNonFatalError).Root;
+            return DeserializeObjects(packfile, section).Root;
         }
 
         /// \brief Retains named definitions in XML document order and applies XML metadata to a copy of the supplied header.
+        /// \throws FormatException If an object reference points to an incompatible Havok class.
         /// \throws HKXUnsupportedFormatException If the XML declares a packfile layout outside Skyrim SE.
         /// \throws HKXObjectDepthException If an object reference chain cannot be read safely.
-        public PackFile DeserializePackFile(Stream stream, HKXHeader header, bool ignoreNonFatalError = false) =>
-            DeserializePackFile(stream, header, inputPath: null, ignoreNonFatalError: ignoreNonFatalError);
+        public PackFile DeserializePackFile(Stream stream, HKXHeader header) =>
+            DeserializePackFile(stream, header, inputPath: null);
 
         /// \brief Imports the packfile and includes the supplied input path in object UUID diagnostics.
-        /// \throws FormatException If a tracked definition lacks a valid UUID or the XML contains UUID collisions.
+        /// \throws FormatException If object UUIDs are invalid or an object reference points to an incompatible Havok class.
         /// \throws HKXObjectDepthException If an object reference chain cannot be read safely.
-        public PackFile DeserializePackFile(Stream stream, HKXHeader header, string? inputPath, bool ignoreNonFatalError = false)
+        public PackFile DeserializePackFile(Stream stream, HKXHeader header, string? inputPath)
         {
             var packfile = LoadPackfile(stream);
             var dataSection = IndexDefinitions(packfile, inputPath ?? (stream as FileStream)?.Name);
             var xmlHeader = ReadHeader(packfile, header);
-            var (root, section) = DeserializeObjects(packfile, dataSection, ignoreNonFatalError);
+            var (root, section) = DeserializeObjects(packfile, dataSection);
             return CreatePackFile(xmlHeader, root, section, PackFileLayoutXml.Read(packfile));
         }
 
@@ -73,7 +73,7 @@ namespace HKX3
                 var packfile = LoadPackfile(stream);
                 var dataSection = IndexDefinitions(packfile, (stream as FileStream)?.Name, allowLegacyNames: true);
                 var header = ReadHeader(packfile, HKXHeader.SkyrimSE());
-                var (root, section) = DeserializeObjects(packfile, dataSection, ignoreNonFatalError: false);
+                var (root, section) = DeserializeObjects(packfile, dataSection);
                 var packFile = CreatePackFile(header, root, section);
                 var replacements = new Dictionary<string, string>();
                 foreach (var (name, instance) in _objectsNameMap)
@@ -176,10 +176,8 @@ namespace HKX3
             return root;
         }
 
-        private (IHavokObject Root, XElement Section) DeserializeObjects(XElement packfile, XElement? dataSection,
-            bool ignoreNonFatalError)
+        private (IHavokObject Root, XElement Section) DeserializeObjects(XElement packfile, XElement? dataSection)
         {
-            _ignoreNonFatalError = ignoreNonFatalError;
             if (dataSection is null)
                 throw new FormatException("HKX XML is missing an <hksection> element.");
 
@@ -276,7 +274,11 @@ namespace HKX3
                 refName = definitionName;
 
             if (_objectsNameMap.TryGetValue(refName, out var value))
-                return (T)value;
+            {
+                if (value is T compatible)
+                    return compatible;
+                throw IncompatibleReference<T>(refName, element, name, value.GetType().Name);
+            }
 
             if (!_nameXEleMap.TryGetValue(refName, out var definition))
                 throw new FormatException($"Reference symbol '{refName}' not found. Line {((IXmlLineInfo)element).LineNumber}, property {name}.");
@@ -288,7 +290,7 @@ namespace HKX3
             _objectDepth = depth;
             try
             {
-                var instance = (T)ConstructVirtualClass<T>(definition);
+                var instance = ConstructVirtualClass<T>(definition, refName, element, name);
                 _objectsNameMap.Add(refName, instance);
                 instance.ReadXML(this, definition);
                 return instance;
@@ -299,13 +301,22 @@ namespace HKX3
             }
         }
 
-        private IHavokObject ConstructVirtualClass<T>(XElement xElement) where T : IHavokObject
+        private static FormatException IncompatibleReference<T>(string refName, XElement element, string name, string actualType)
+            where T : IHavokObject =>
+            new($"Havok reference '{refName}' for property '{name}' at line {((IXmlLineInfo)element).LineNumber} " +
+                $"expects '{typeof(T).Name}' but refers to '{actualType}'.");
+
+        private static T ConstructVirtualClass<T>(XElement xElement, string refName, XElement reference, string name)
+            where T : IHavokObject
         {
             var hkClassName = RequireAttribute(xElement, "class").Value;
             var hkClass = System.Type.GetType($@"HKX3.{hkClassName}");
-            if (hkClass is null) throw new Exception($@"Havok class type '{hkClassName}' not found!");
+            if (hkClass is null)
+                throw new FormatException($"Unknown Havok class '{hkClassName}' at {DescribeDefinition(xElement)}.");
+            if (!typeof(T).IsAssignableFrom(hkClass))
+                throw IncompatibleReference<T>(refName, reference, name, hkClassName);
 
-            if (Activator.CreateInstance(hkClass) is not IHavokObject ret)
+            if (Activator.CreateInstance(hkClass) is not T ret)
                 throw new FormatException($"Havok class '{hkClassName}' did not produce a Havok object.");
 
             if (xElement.Attribute("signature") is { } signature)
@@ -318,13 +329,7 @@ namespace HKX3
                 ret.Signature = value;
             }
 
-            if (ret.GetType().IsAssignableTo(typeof(T)))
-                return ret;
-
-            if (!_ignoreNonFatalError)
-                throw new Exception($@"Could not convert '{typeof(T)}' to '{ret.GetType()}'. Is source malformed?");
-
-            return hkDummyBuilder.CreateDummy(ret, typeof(T));
+            return ret;
         }
         /// \brief Validates an attribute on the element that requires it.
         private static XAttribute RequireAttribute(XElement element, string name)
@@ -427,6 +432,7 @@ namespace HKX3
             return arr;
         }
 
+        /// \throws FormatException If the reference is unresolved or refers to an incompatible Havok class.
         public T? ReadClassPointer<T>(XElement element, string name) where T : IHavokObject, new()
         {
             var ele = GetPropertyElement(element, name);
@@ -438,7 +444,7 @@ namespace HKX3
             if (refName == "null")
                 return default;
 
-            return ReadDefinition<T>(refName, element, name);
+            return ReadDefinition<T>(refName, ele, name);
         }
 
         /// \brief Reads object references in order, including null entries.
@@ -459,7 +465,7 @@ namespace HKX3
             _referenceParameters?.TryAdd(ele, false);
             var refNames = ele.Value.Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             foreach (var refName in refNames)
-                result.Add(refName == "null" ? default : ReadDefinition<T>(refName, element, name));
+                result.Add(refName == "null" ? default : ReadDefinition<T>(refName, ele, name));
             return result;
         }
 
@@ -477,7 +483,7 @@ namespace HKX3
                 throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {arr.Length}.");
 
             foreach (var (refName, i) in refNames.Select((v, i) => (v, i)))
-                arr[i] = refName == "null" ? default : ReadDefinition<T>(refName, element, name);
+                arr[i] = refName == "null" ? default : ReadDefinition<T>(refName, ele, name);
             return arr;
         }
 

@@ -46,8 +46,8 @@ namespace HKX3
 
         /// \brief Reports problems in a seekable stream positioned at the start of an HKX packfile.
         /// The input stream stays open.
-        /// \returns True if the check finished scanning the supported data, including when it found problems.
-        /// Returns false with a structural finding if the reader cannot continue.
+        /// \returns True on completion, including checks that report diagnostic findings.
+        /// \throws InvalidDataException If invalid packfile data prevents the reader from completing the check.
         /// \throws HKXUnsupportedFormatException If the binary format, packfile layout, or section content is unsupported.
         /// \throws HKXObjectDepthException If the next object would exceed the allowed depth or stack reserve.
         public static bool CheckHKX(Stream input, Action<HKXIssueKind, string> report)
@@ -57,17 +57,8 @@ namespace HKX3
             if (!input.CanRead || !input.CanSeek)
                 throw new ArgumentException("HKX checking requires a readable, seekable stream.", nameof(input));
 
-            try
-            {
-                PackFileDeserializer.ValidatePackFile(input, report);
-                return true;
-            }
-            catch (Exception error) when (error is not (HKXUnsupportedFormatException or HKXObjectDepthException)
-                && error is (InvalidDataException or EndOfStreamException or NotSupportedException or NotImplementedException))
-            {
-                report(HKXIssueKind.Structure, error.Message);
-                return false;
-            }
+            PackFileDeserializer.ValidatePackFile(input, report);
+            return true;
         }
 
         /// \brief Reads HKX with the IDs from an optional sidecar for the same snapshot, leaving both streams open.

@@ -45,8 +45,7 @@ internal static class HKXIdSidecar
     private static PackFile ParseSnapshot(MemoryStream snapshot)
     {
         snapshot.Position = 0;
-        return new PackFileDeserializer().Deserialize(new BinaryReaderEx(snapshot),
-            ignoreNonFatalError: false, captureObjectFingerprints: true);
+        return new PackFileDeserializer().Deserialize(new BinaryReaderEx(snapshot), captureObjectFingerprints: true);
     }
 
     /// \brief Restores IDs only after the complete sidecar matches the current fingerprint rules and snapshot.

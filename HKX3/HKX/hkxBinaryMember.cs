@@ -22,9 +22,6 @@ public sealed class HKXBinaryMemberAttribute : Attribute
     /// \brief The field or collection element's serialization role.
     public HKXBinaryMemberKind Kind { get; }
 
-    /// \brief Marks a proxy value that is written in place of the object's inherited fields.
-    public bool ReplacesBaseFields { get; set; }
-
     public HKXBinaryMemberAttribute(HKXBinaryMemberKind kind)
     {
         Kind = kind;
