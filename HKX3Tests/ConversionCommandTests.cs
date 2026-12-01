@@ -343,6 +343,35 @@ public class ConversionCommandTests
     });
 
     [TestMethod]
+    public Task ConverterRespectsNativeCaseSensitivityWhenOutputDiffersOnlyByCase() => WithScratchDirectory(async directory =>
+    {
+        string input = Path.Combine(directory, "skeleton.XML");
+        string output = Path.Combine(directory, "skeleton.xml");
+        byte[] binary = PackFileFixture.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE());
+        File.WriteAllBytes(input, binary);
+        bool outputAliasesInput = File.Exists(output);
+        if (!outputAliasesInput)
+            File.WriteAllBytes(output, binary);
+
+        var result = await Run("hkx-to-xml", directory, input);
+
+        CollectionAssert.AreEqual(binary, File.ReadAllBytes(input));
+        if (outputAliasesInput)
+        {
+            Assert.AreEqual(2, result.Code, result.Error);
+            Assert.AreEqual(string.Empty, result.Output);
+            StringAssert.Contains(result.Error, "output path refers to an input file");
+            Assert.AreEqual(1, Directory.GetFileSystemEntries(directory).Length);
+        }
+        else
+        {
+            Assert.AreEqual(0, result.Code, result.Error);
+            Assert.AreEqual(output + Environment.NewLine, result.Output);
+            Assert.AreEqual(XName.Get("hkx3packfile"), XDocument.Load(output).Root!.Name);
+        }
+    });
+
+    [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
     public Task FailedConversionKeepsExistingOutput(bool sidecarIsDirectory) => WithScratchDirectory(async directory =>

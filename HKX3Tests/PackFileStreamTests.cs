@@ -107,6 +107,53 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
+        public void HKXThroughXMLPreservesIntegersAcrossCultures()
+        {
+            var source = new hkbBehaviorEventsInfo
+            {
+                m_characterId = ulong.MaxValue,
+                m_externalEventIds = [short.MinValue, -1, 0, short.MaxValue],
+                m_padding = int.MinValue
+            };
+            var header = HKXHeader.SkyrimSE();
+            byte[] expected = PackFileFixture.WriteHKX(source, header);
+            using var xml = new MemoryStream();
+            var originalCulture = CultureInfo.CurrentCulture;
+            try
+            {
+                var writeCulture = (CultureInfo)CultureInfo.GetCultureInfo("sv-SE").Clone();
+                writeCulture.NumberFormat.NegativeSign = "\u2212";
+                CultureInfo.CurrentCulture = writeCulture;
+                Util.WriteXML(Util.ReadHKX(expected), xml);
+                xml.Position = 0;
+                var node = XDocument.Load(xml).Descendants("hkobject").Single();
+                var array = node.Elements("hkparam").Single(field => (string?)field.Attribute("name") == "externalEventIds");
+                Assert.AreEqual("-32768 -1 0 32767", array.Value);
+
+                // Some runtimes accept an ASCII minus sign as a fallback for the Unicode minus sign.
+                var readCulture = (CultureInfo)CultureInfo.GetCultureInfo("en-US").Clone();
+                readCulture.NumberFormat.NegativeSign = "~";
+                CultureInfo.CurrentCulture = readCulture;
+                var reader = new XMLDeserializer();
+                var fixedLength = reader.ReadInt16CStyleArray(node, "externalEventIds", 4);
+                CollectionAssert.AreEqual(source.m_externalEventIds.ToArray(), fixedLength);
+
+                xml.Position = 0;
+                using var actual = new MemoryStream();
+                Util.WriteHKX(Util.ReadXML(xml, header), actual);
+                CollectionAssert.AreEqual(expected, actual.ToArray());
+
+                array.Value = array.Value.Replace('-', '\u2212');
+                CollectionAssert.AreEqual(source.m_externalEventIds.ToArray(),
+                    reader.ReadInt16Array(node, "externalEventIds").ToArray());
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = originalCulture;
+            }
+        }
+
+        [TestMethod]
         public void HKXThroughXMLPreservesFloatingPointBitsAcrossCultures()
         {
             static hkaInterleavedUncompressedAnimation GetAnimation(IHavokObject root) =>

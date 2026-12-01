@@ -171,14 +171,20 @@ namespace HKX3
             return WriteParam(xe, paramName, new XText(string.Join(" ", formatted)), new XAttribute("numelements", value.Count));
         }
 
+        private static string FormatInteger<T>(T value) where T : IBinaryInteger<T>
+        {
+            return value.ToString(null, CultureInfo.InvariantCulture);
+        }
+
         public XElement WriteNumber<T>(XElement xe, string paramName, T value) where T : IBinaryInteger<T>
         {
-            return WriteParam(xe, paramName, value);
+            return WriteParam(xe, paramName, FormatInteger(value));
         }
 
         public XElement WriteNumberArray<T>(XElement xe, string paramName, IList<T> value) where T : IBinaryInteger<T>
         {
-            var formatted = value.Chunk(16)
+            var formatted = value.Select(FormatInteger)
+                                .Chunk(16)
                                 .Select(x => string.Join(" ", x));
 
             return WriteParam(xe, paramName, string.Join(" ", formatted), new XAttribute("numelements", value.Count));

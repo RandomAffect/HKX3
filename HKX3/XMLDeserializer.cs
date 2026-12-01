@@ -377,7 +377,7 @@ namespace HKX3
 
             var result = new List<T>();
 
-            if (!int.TryParse(eles.Attribute("numelements")?.Value, out int _))
+            if (!int.TryParse(eles.Attribute("numelements")?.Value, CultureInfo.InvariantCulture, out int _))
             {
                 throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
             }
@@ -434,7 +434,7 @@ namespace HKX3
 
             var result = new List<T?>();
 
-            if (!int.TryParse(ele.Attribute("numelements")?.Value, out int count))
+            if (!int.TryParse(ele.Attribute("numelements")?.Value, CultureInfo.InvariantCulture, out int count))
                 throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             if (count == 0)
@@ -519,60 +519,66 @@ namespace HKX3
             return bool.Parse(ele.Value);
         }
 
+        /// \brief Parses invariant decimal integers, accepting the Unicode minus sign emitted by older exports.
+        private static T ParseInteger<T>(string text) where T : IBinaryInteger<T>
+        {
+            return T.Parse(text.Replace('\u2212', '-'), NumberStyles.Integer, CultureInfo.InvariantCulture);
+        }
+
         public byte ReadByte(XElement element, string name)
         {
             var ele = GetPropertyElement(element, name);
             if (ele is null) return 0;
-            return byte.Parse(ele.Value);
+            return ParseInteger<byte>(ele.Value);
         }
 
         public sbyte ReadSByte(XElement element, string name)
         {
             var ele = GetPropertyElement(element, name);
             if (ele is null) return 0;
-            return sbyte.Parse(ele.Value);
+            return ParseInteger<sbyte>(ele.Value);
         }
 
         public short ReadInt16(XElement element, string name)
         {
             var ele = GetPropertyElement(element, name);
             if (ele is null) return 0;
-            return short.Parse(ele.Value);
+            return ParseInteger<short>(ele.Value);
         }
 
         public ushort ReadUInt16(XElement element, string name)
         {
             var ele = GetPropertyElement(element, name);
             if (ele is null) return 0;
-            return ushort.Parse(ele.Value);
+            return ParseInteger<ushort>(ele.Value);
         }
 
         public uint ReadUInt32(XElement element, string name)
         {
             var ele = GetPropertyElement(element, name);
             if (ele is null) return 0;
-            return uint.Parse(ele.Value);
+            return ParseInteger<uint>(ele.Value);
         }
 
         public int ReadInt32(XElement element, string name)
         {
             var ele = GetPropertyElement(element, name);
             if (ele is null) return 0;
-            return int.Parse(ele.Value);
+            return ParseInteger<int>(ele.Value);
         }
 
         public ulong ReadUInt64(XElement element, string name)
         {
             var ele = GetPropertyElement(element, name);
             if (ele is null) return 0;
-            return ulong.Parse(ele.Value);
+            return ParseInteger<ulong>(ele.Value);
         }
 
         public long ReadInt64(XElement element, string name)
         {
             var ele = GetPropertyElement(element, name);
             if (ele is null) return 0;
-            return long.Parse(ele.Value);
+            return ParseInteger<long>(ele.Value);
         }
 
         public Half ReadHalf(XElement element, string name)
@@ -743,7 +749,7 @@ namespace HKX3
             if (ele is null)
                 return null;
 
-            if (!int.TryParse(ele.Attribute("numelements")?.Value, out var count))
+            if (!int.TryParse(ele.Attribute("numelements")?.Value, CultureInfo.InvariantCulture, out var count))
                 throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             if (count == 0)
@@ -785,7 +791,7 @@ namespace HKX3
                 return Array.Empty<byte>();
 
             return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(byte.Parse)
+                            .Select(ParseInteger<byte>)
                             .ToList();
         }
 
@@ -796,7 +802,7 @@ namespace HKX3
                 return Array.Empty<sbyte>();
 
             return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(sbyte.Parse)
+                            .Select(ParseInteger<sbyte>)
                             .ToList();
         }
 
@@ -807,7 +813,7 @@ namespace HKX3
                 return Array.Empty<ushort>();
 
             return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(ushort.Parse)
+                            .Select(ParseInteger<ushort>)
                             .ToList();
         }
 
@@ -818,7 +824,7 @@ namespace HKX3
                 return Array.Empty<short>();
 
             return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(short.Parse)
+                            .Select(ParseInteger<short>)
                             .ToList();
         }
 
@@ -829,7 +835,7 @@ namespace HKX3
                 return Array.Empty<uint>();
 
             return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(uint.Parse)
+                            .Select(ParseInteger<uint>)
                             .ToList();
         }
 
@@ -840,7 +846,7 @@ namespace HKX3
                 return Array.Empty<int>();
 
             return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(int.Parse)
+                            .Select(ParseInteger<int>)
                             .ToList();
         }
 
@@ -851,7 +857,7 @@ namespace HKX3
                 return Array.Empty<ulong>();
 
             return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(ulong.Parse)
+                            .Select(ParseInteger<ulong>)
                             .ToList();
         }
 
@@ -862,7 +868,7 @@ namespace HKX3
                 return Array.Empty<long>();
 
             return ele.Value.Split(SplitSpaceList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                            .Select(long.Parse)
+                            .Select(ParseInteger<long>)
                             .ToList();
         }
         public IList<Half> ReadHalfArray(XElement element, string name)
@@ -893,7 +899,7 @@ namespace HKX3
             if (ele is null)
                 return Array.Empty<Vector4>();
 
-            if (!int.TryParse(ele.Attribute("numelements")?.Value, out var count))
+            if (!int.TryParse(ele.Attribute("numelements")?.Value, CultureInfo.InvariantCulture, out var count))
                 throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             if (count == 0)
@@ -913,7 +919,7 @@ namespace HKX3
             if (ele is null)
                 return Array.Empty<Matrix4x4>();
 
-            if (!int.TryParse(ele.Attribute("numelements")?.Value, out var count))
+            if (!int.TryParse(ele.Attribute("numelements")?.Value, CultureInfo.InvariantCulture, out var count))
                 throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             if (count == 0)
@@ -936,7 +942,7 @@ namespace HKX3
             if (ele is null)
                 return Array.Empty<Matrix4x4>();
 
-            if (!int.TryParse(ele.Attribute("numelements")?.Value, out var count))
+            if (!int.TryParse(ele.Attribute("numelements")?.Value, CultureInfo.InvariantCulture, out var count))
                 throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             if (count == 0)
@@ -958,7 +964,7 @@ namespace HKX3
             if (ele is null)
                 return Array.Empty<Matrix4x4>();
 
-            if (!int.TryParse(ele.Attribute("numelements")?.Value, out var count))
+            if (!int.TryParse(ele.Attribute("numelements")?.Value, CultureInfo.InvariantCulture, out var count))
                 throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             if (count == 0)
@@ -986,7 +992,7 @@ namespace HKX3
             if (ele == null)
                 return Array.Empty<Matrix4x4>();
 
-            if (!int.TryParse(ele.Attribute("numelements")?.Value, out var count))
+            if (!int.TryParse(ele.Attribute("numelements")?.Value, CultureInfo.InvariantCulture, out var count))
                 throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             if (count == 0)
@@ -1009,7 +1015,7 @@ namespace HKX3
             if (ele == null)
                 return Array.Empty<Quaternion>();
 
-            if (!int.TryParse(ele.Attribute("numelements")?.Value, out var count))
+            if (!int.TryParse(ele.Attribute("numelements")?.Value, CultureInfo.InvariantCulture, out var count))
                 throw new Exception($"numelements is not a valid number at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'.");
 
             if (count == 0)
@@ -1070,7 +1076,7 @@ namespace HKX3
                 throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
 
-            return eles.Select(byte.Parse).ToArray();
+            return eles.Select(ParseInteger<byte>).ToArray();
         }
 
         public sbyte[] ReadSByteCStyleArray(XElement element, string name, short length)
@@ -1083,7 +1089,7 @@ namespace HKX3
             if (eles.Length != length)
                 throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
-            return eles.Select(sbyte.Parse).ToArray();
+            return eles.Select(ParseInteger<sbyte>).ToArray();
         }
 
         public ushort[] ReadUInt16CStyleArray(XElement element, string name, short length)
@@ -1096,7 +1102,7 @@ namespace HKX3
             if (eles.Length != length)
                 throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
-            return eles.Select(ushort.Parse).ToArray();
+            return eles.Select(ParseInteger<ushort>).ToArray();
         }
 
         public short[] ReadInt16CStyleArray(XElement element, string name, short length)
@@ -1109,7 +1115,7 @@ namespace HKX3
             if (eles.Length != length)
                 throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
-            return eles.Select(short.Parse).ToArray();
+            return eles.Select(ParseInteger<short>).ToArray();
         }
 
         public uint[] ReadUInt32CStyleArray(XElement element, string name, short length)
@@ -1123,7 +1129,7 @@ namespace HKX3
                 throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
 
-            return eles.Select(uint.Parse).ToArray();
+            return eles.Select(ParseInteger<uint>).ToArray();
         }
 
         public int[] ReadInt32CStyleArray(XElement element, string name, short length)
@@ -1136,7 +1142,7 @@ namespace HKX3
             if (eles.Length != length)
                 throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
-            return eles.Select(int.Parse).ToArray();
+            return eles.Select(ParseInteger<int>).ToArray();
         }
 
         public ulong[] ReadUInt64CStyleArray(XElement element, string name, short length)
@@ -1150,7 +1156,7 @@ namespace HKX3
                 throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
 
-            return eles.Select(ulong.Parse).ToArray();
+            return eles.Select(ParseInteger<ulong>).ToArray();
         }
 
         public long[] ReadInt64CStyleArray(XElement element, string name, short length)
@@ -1163,7 +1169,7 @@ namespace HKX3
             if (eles.Length != length)
                 throw new Exception($"Element count mismatch at line {((IXmlLineInfo)element)?.LineNumber ?? -1} for property '{name}'. Expected {length}, got {eles.Length}.");
 
-            return eles.Select(long.Parse).ToArray();
+            return eles.Select(ParseInteger<long>).ToArray();
         }
 
         public Half[] ReadHalfCStyleArray(XElement element, string name, short length)
