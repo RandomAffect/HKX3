@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text;
+using System.Threading;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -14,50 +15,60 @@ namespace HKX3
     {
         internal const string PackfileElement = "hkx3packfile";
 
-        private readonly Dictionary<IHavokObject, string> _objectIds = new(ReferenceEqualityComparer.Instance);
+        private Dictionary<IHavokObject, string>? _objectIds;
 
         private static string FormatSignature(uint signature)
         {
             return "0x" + signature.ToString("x8");
         }
 
+        /// \throws InvalidOperationException If this serializer is already writing XML.
         public void Serialize(PackFile packFile, Stream stream)
         {
-            var definitions = packFile.SortedObjects;
-            _objectIds.Clear();
-            foreach (var value in definitions)
-                _objectIds.Add(value, packFile.GetObjectId(value));
-
-            string rootId = WriteReference(packFile.Root);
-            var dataSection = new XElement("hksection", new XAttribute("name", "__data__"));
-            foreach (var value in definitions)
+            var objectIds = new Dictionary<IHavokObject, string>(ReferenceEqualityComparer.Instance);
+            if (Interlocked.CompareExchange(ref _objectIds, objectIds, null) is not null)
+                throw new InvalidOperationException("An XML write is already in progress on this serializer.");
+            try
             {
-                var node = new XElement("hkobject",
-                    new XAttribute("name", _objectIds[value]),
-                    new XAttribute("class", value.GetType().Name),
-                    new XAttribute("signature", FormatSignature(value.Signature)));
-                value.WriteXML(this, node);
-                dataSection.Add(node);
+                var definitions = packFile.SortedObjects;
+                foreach (var value in definitions)
+                    objectIds.Add(value, packFile.GetObjectId(value));
+
+                string rootId = WriteReference(packFile.Root);
+                var dataSection = new XElement("hksection", new XAttribute("name", "__data__"));
+                foreach (var value in definitions)
+                {
+                    var node = new XElement("hkobject",
+                        new XAttribute("name", objectIds[value]),
+                        new XAttribute("class", value.GetType().Name),
+                        new XAttribute("signature", FormatSignature(value.Signature)));
+                    value.WriteXML(this, node);
+                    dataSection.Add(node);
+                }
+
+                var document = new XDocument(
+                    new XDeclaration("1.0", "ascii", null),
+                    new XElement(PackfileElement,
+                        new XAttribute("classversion", packFile.Header.FileVersion),
+                        new XAttribute("contentsversion", packFile.Header.ContentsVersionString),
+                        new XAttribute("usertag", packFile.Header.UserTag),
+                        new XAttribute("flags", packFile.Header.Flags),
+                        new XAttribute("maxpredicate", packFile.Header.MaxPredicate),
+                        new XAttribute("toplevelobject", rootId),
+                        dataSection,
+                        PackFileLayoutXml.Write(packFile.Layout)));
+                using var writer = XmlWriter.Create(stream, new XmlWriterSettings
+                {
+                    Encoding = Encoding.ASCII,
+                    Indent = true,
+                    NewLineHandling = NewLineHandling.Entitize
+                });
+                document.Save(writer);
             }
-
-            var document = new XDocument(
-                new XDeclaration("1.0", "ascii", null),
-                new XElement(PackfileElement,
-                    new XAttribute("classversion", packFile.Header.FileVersion),
-                    new XAttribute("contentsversion", packFile.Header.ContentsVersionString),
-                    new XAttribute("usertag", packFile.Header.UserTag),
-                    new XAttribute("flags", packFile.Header.Flags),
-                    new XAttribute("maxpredicate", packFile.Header.MaxPredicate),
-                    new XAttribute("toplevelobject", rootId),
-                    dataSection,
-                    PackFileLayoutXml.Write(packFile.Layout)));
-            using var writer = XmlWriter.Create(stream, new XmlWriterSettings
+            finally
             {
-                Encoding = Encoding.ASCII,
-                Indent = true,
-                NewLineHandling = NewLineHandling.Entitize
-            });
-            document.Save(writer);
+                Volatile.Write(ref _objectIds, null);
+            }
         }
 
         /// \brief Resolves an XML pointer using the IDs assigned before writing the definitions.
@@ -66,12 +77,14 @@ namespace HKX3
             if (value is null)
                 return "null";
 
-            if (!_objectIds.TryGetValue(value, out var id))
+            var objectIds = _objectIds;
+            if (objectIds is null || !objectIds.TryGetValue(value, out var id))
                 throw new InvalidDataException($"XML pointer to '{value.GetType().Name}' requires a standalone HKX definition.");
 
             return id;
         }
 
+        /// \brief Writes a pointer, resolving non-null targets in the active XML write.
         public void WriteClassPointer<T>(XElement xe, string paramName, T? value) where T : IHavokObject
         {
             WriteString(xe, paramName, WriteReference(value));

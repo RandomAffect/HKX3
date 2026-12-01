@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -14,41 +15,66 @@ namespace HKX3
     {
         /// \brief The XML document is available after a document has been loaded.
         public XDocument? _xdoc;
-        // store deserialized
-        private readonly Dictionary<string, IHavokObject> _objectsNameMap = new();
-        private readonly Dictionary<string, XElement> _nameXEleMap = new();
-        private readonly Dictionary<Guid, string> _uuidDefinitionNames = new();
-        private Dictionary<XElement, bool>? _referenceParameters;
 
-        private int _objectDepth;
+        private sealed class ReadOperation(bool trackReferences)
+        {
+            public readonly Dictionary<string, IHavokObject> Objects = new();
+            public readonly Dictionary<string, XElement> Definitions = new();
+            public readonly Dictionary<Guid, string> UuidDefinitionNames = new();
+            public readonly Dictionary<XElement, bool>? ReferenceParameters = trackReferences ? new() : null;
+            public int ObjectDepth;
+        }
+
+        private ReadOperation? _operation;
 
         /// \throws FormatException If an object reference points to an incompatible Havok class.
         /// \throws HKXObjectDepthException If an object reference chain cannot be read safely.
-        public IHavokObject Deserialize(Stream stream, HKXHeader header)
-        {
-            var packfile = LoadPackfile(stream);
-            var section = IndexDefinitions(packfile, (stream as FileStream)?.Name);
-            ReadHeader(packfile, header);
-            return DeserializeObjects(packfile, section).Root;
-        }
+        /// \throws InvalidOperationException If this deserializer is already reading XML.
+        public IHavokObject Deserialize(Stream stream, HKXHeader header) =>
+            WithReadOperation(operation =>
+            {
+                var packfile = LoadPackfile(stream);
+                var section = IndexDefinitions(operation, packfile, (stream as FileStream)?.Name);
+                ReadHeader(packfile, header);
+                return DeserializeObjects(operation, packfile, section).Root;
+            });
 
         /// \brief Retains named definitions in XML document order and applies XML metadata to a copy of the supplied header.
         /// \throws FormatException If an object reference points to an incompatible Havok class.
         /// \throws HKXUnsupportedFormatException If the XML declares a packfile layout outside Skyrim SE.
         /// \throws HKXObjectDepthException If an object reference chain cannot be read safely.
+        /// \throws InvalidOperationException If this deserializer is already reading XML.
         public PackFile DeserializePackFile(Stream stream, HKXHeader header) =>
             DeserializePackFile(stream, header, inputPath: null);
 
         /// \brief Imports the packfile and includes the supplied input path in object UUID diagnostics.
         /// \throws FormatException If object UUIDs are invalid or an object reference points to an incompatible Havok class.
         /// \throws HKXObjectDepthException If an object reference chain cannot be read safely.
-        public PackFile DeserializePackFile(Stream stream, HKXHeader header, string? inputPath)
+        /// \throws InvalidOperationException If this deserializer is already reading XML.
+        public PackFile DeserializePackFile(Stream stream, HKXHeader header, string? inputPath) =>
+            WithReadOperation(operation =>
+            {
+                var packfile = LoadPackfile(stream);
+                var dataSection = IndexDefinitions(operation, packfile, inputPath ?? (stream as FileStream)?.Name);
+                var xmlHeader = ReadHeader(packfile, header);
+                var (root, section) = DeserializeObjects(operation, packfile, dataSection);
+                return CreatePackFile(operation, xmlHeader, root, section, PackFileLayoutXml.Read(packfile));
+            });
+
+        /// \brief Keeps graph lookups available to model readers for the duration of a document read.
+        private T WithReadOperation<T>(Func<ReadOperation, T> read, bool trackReferences = false)
         {
-            var packfile = LoadPackfile(stream);
-            var dataSection = IndexDefinitions(packfile, inputPath ?? (stream as FileStream)?.Name);
-            var xmlHeader = ReadHeader(packfile, header);
-            var (root, section) = DeserializeObjects(packfile, dataSection);
-            return CreatePackFile(xmlHeader, root, section, PackFileLayoutXml.Read(packfile));
+            var operation = new ReadOperation(trackReferences);
+            if (Interlocked.CompareExchange(ref _operation, operation, null) is not null)
+                throw new InvalidOperationException("An XML read is already in progress on this deserializer.");
+            try
+            {
+                return read(operation);
+            }
+            finally
+            {
+                Volatile.Write(ref _operation, null);
+            }
         }
 
         private static HKXHeader ReadHeader(XElement packfile, HKXHeader header)
@@ -65,24 +91,22 @@ namespace HKX3
         }
 
         /// \brief Links every standalone definition before changing its ID and references in the source document.
-        internal XDocument NormalizeObjectIds(Stream stream)
-        {
-            _referenceParameters = new Dictionary<XElement, bool>();
-            try
+        internal XDocument NormalizeObjectIds(Stream stream) =>
+            WithReadOperation(operation =>
             {
                 var packfile = LoadPackfile(stream);
-                var dataSection = IndexDefinitions(packfile, (stream as FileStream)?.Name, allowLegacyNames: true);
+                var dataSection = IndexDefinitions(operation, packfile, (stream as FileStream)?.Name, allowLegacyNames: true);
                 var header = ReadHeader(packfile, HKXHeader.SkyrimSE());
-                var (root, section) = DeserializeObjects(packfile, dataSection);
-                var packFile = CreatePackFile(header, root, section);
+                var (root, section) = DeserializeObjects(operation, packfile, dataSection);
+                var packFile = CreatePackFile(operation, header, root, section);
                 var replacements = new Dictionary<string, string>();
-                foreach (var (name, instance) in _objectsNameMap)
+                foreach (var (name, instance) in operation.Objects)
                 {
                     string id = packFile.GetObjectId(instance);
                     if (name == id) continue;
 
                     replacements.Add(name, id);
-                    RequireAttribute(_nameXEleMap[name], "name").Value = id;
+                    RequireAttribute(operation.Definitions[name], "name").Value = id;
                 }
 
                 if (packfile.Attribute("toplevelobject") is { } topLevel
@@ -90,16 +114,11 @@ namespace HKX3
                     topLevel.Value = rootId;
 
                 if (replacements.Count != 0)
-                    foreach (var (parameter, singleReference) in _referenceParameters)
+                    foreach (var (parameter, singleReference) in operation.ReferenceParameters!)
                         RewriteReferenceParameter(parameter, singleReference, replacements);
 
                 return packfile.Document!;
-            }
-            finally
-            {
-                _referenceParameters = null;
-            }
-        }
+            }, trackReferences: true);
 
         private static void RewriteReferenceParameter(XElement parameter, bool singleReference, Dictionary<string, string> replacements)
         {
@@ -141,11 +160,12 @@ namespace HKX3
                 textNodes[i].Value = rewrittenNodes[i];
         }
 
-        private PackFile CreatePackFile(HKXHeader header, IHavokObject root, XElement section, PackFileLayout? layout = null)
+        private PackFile CreatePackFile(ReadOperation operation, HKXHeader header, IHavokObject root, XElement section,
+            PackFileLayout? layout = null)
         {
             // Seed the order from the definitions in the document. Pointer traversal can load them in a different order.
             var definitions = new Dictionary<uint, IHavokObject>();
-            var reachable = _objectsNameMap.Keys.ToHashSet(StringComparer.Ordinal);
+            var reachable = operation.Objects.Keys.ToHashSet(StringComparer.Ordinal);
             var disconnected = new List<IHavokObject>();
             foreach (var element in section.Elements("hkobject"))
             {
@@ -156,10 +176,10 @@ namespace HKX3
                     disconnected.Add(definition);
             }
 
-            var packFile = new PackFile(header, root, definitions, fingerprints: null, importedDisconnected: disconnected, layout: layout);
+            var packFile = new PackFile(header, root, definitions, importedDisconnected: disconnected, layout: layout);
             // Install imported UUIDs before allocating UUIDs for linked legacy definitions.
-            foreach (string name in _uuidDefinitionNames.Values)
-                packFile.SetObjectId(_objectsNameMap[name], name);
+            foreach (string name in operation.UuidDefinitionNames.Values)
+                packFile.SetObjectId(operation.Objects[name], name);
             foreach (var instance in definitions.Values)
                 packFile.GetObjectId(instance);
 
@@ -176,13 +196,14 @@ namespace HKX3
             return root;
         }
 
-        private (IHavokObject Root, XElement Section) DeserializeObjects(XElement packfile, XElement? dataSection)
+        private (IHavokObject Root, XElement Section) DeserializeObjects(ReadOperation operation, XElement packfile,
+            XElement? dataSection)
         {
             if (dataSection is null)
                 throw new FormatException("HKX XML is missing an <hksection> element.");
 
             var rootName = (string?)packfile.Attribute("toplevelobject")
-                ?? _nameXEleMap.FirstOrDefault(item => (string?)item.Value.Attribute("class") == "hkRootLevelContainer").Key;
+                ?? operation.Definitions.FirstOrDefault(item => (string?)item.Value.Attribute("class") == "hkRootLevelContainer").Key;
             if (rootName is null)
                 throw new FormatException("XML has no toplevelobject or hkRootLevelContainer definition.");
 
@@ -190,12 +211,9 @@ namespace HKX3
         }
 
         /// \brief Collects collisions across all standalone definitions before linking any object references.
-        private XElement? IndexDefinitions(XElement packfile, string? inputPath, bool allowLegacyNames = false)
+        private static XElement? IndexDefinitions(ReadOperation operation, XElement packfile, string? inputPath,
+            bool allowLegacyNames = false)
         {
-            _objectsNameMap.Clear();
-            _nameXEleMap.Clear();
-            _uuidDefinitionNames.Clear();
-
             var dataSection = packfile.Elements("hksection").FirstOrDefault(section => (string?)section.Attribute("name") == "__data__")
                 ?? packfile.Element("hksection");
             if (dataSection is null)
@@ -221,7 +239,7 @@ namespace HKX3
                     }
                     else if (tracked)
                     {
-                        _uuidDefinitionNames.Add(uuid, name!);
+                        operation.UuidDefinitionNames.Add(uuid, name!);
                     }
                 }
                 else if (tracked)
@@ -230,12 +248,12 @@ namespace HKX3
                         errors.Add($"Missing required object UUID in the 'name' attribute at {DescribeDefinition(element)}. Expected 'urn:uuid:<uuid>'.");
                     else if (!allowLegacyNames)
                         errors.Add($"Invalid object UUID '{name}' in the 'name' attribute at {DescribeDefinition(element)}. Expected 'urn:uuid:<uuid>'.");
-                    else if (_nameXEleMap.ContainsKey(name))
+                    else if (operation.Definitions.ContainsKey(name))
                         errors.Add($"Duplicate legacy object name '{name}' at {DescribeDefinition(element)}.");
                 }
 
                 if (tracked && name is not null)
-                    _nameXEleMap.TryAdd(name, element);
+                    operation.Definitions.TryAdd(name, element);
             }
 
             foreach (var (uuid, occurrences) in collisions)
@@ -270,36 +288,43 @@ namespace HKX3
         /// \brief Registers a named object before reading its fields so back-references resolve to it.
         private T ReadDefinition<T>(string refName, XElement element, string name) where T : IHavokObject
         {
-            if (PackFile.TryParseObjectId(refName, out var uuid) && _uuidDefinitionNames.TryGetValue(uuid, out var definitionName))
+            var operation = _operation;
+            if (operation is null)
+                throw MissingReference(refName, element, name);
+
+            if (PackFile.TryParseObjectId(refName, out var uuid) && operation.UuidDefinitionNames.TryGetValue(uuid, out var definitionName))
                 refName = definitionName;
 
-            if (_objectsNameMap.TryGetValue(refName, out var value))
+            if (operation.Objects.TryGetValue(refName, out var value))
             {
                 if (value is T compatible)
                     return compatible;
                 throw IncompatibleReference<T>(refName, element, name, value.GetType().Name);
             }
 
-            if (!_nameXEleMap.TryGetValue(refName, out var definition))
-                throw new FormatException($"Reference symbol '{refName}' not found. Line {((IXmlLineInfo)element).LineNumber}, property {name}.");
+            if (!operation.Definitions.TryGetValue(refName, out var definition))
+                throw MissingReference(refName, element, name);
 
-            int depth = _objectDepth + 1;
+            int depth = operation.ObjectDepth + 1;
             if (!HKXGraphDepth.CanEnter(depth))
                 throw new HKXObjectDepthException(depth, $"XML object '{refName}' at {DescribeDefinition(definition)}");
 
-            _objectDepth = depth;
+            operation.ObjectDepth = depth;
             try
             {
                 var instance = ConstructVirtualClass<T>(definition, refName, element, name);
-                _objectsNameMap.Add(refName, instance);
+                operation.Objects.Add(refName, instance);
                 instance.ReadXML(this, definition);
                 return instance;
             }
             finally
             {
-                _objectDepth--;
+                operation.ObjectDepth--;
             }
         }
+
+        private static FormatException MissingReference(string refName, XElement element, string name) =>
+            new($"Reference symbol '{refName}' not found. Line {((IXmlLineInfo)element).LineNumber}, property {name}.");
 
         private static FormatException IncompatibleReference<T>(string refName, XElement element, string name, string actualType)
             where T : IHavokObject =>
@@ -422,6 +447,7 @@ namespace HKX3
             return arr;
         }
 
+        /// \brief Resolves a non-null pointer while reading a document.
         /// \throws FormatException If the reference is unresolved or refers to an incompatible Havok class.
         public T? ReadClassPointer<T>(XElement element, string name) where T : IHavokObject, new()
         {
@@ -429,7 +455,7 @@ namespace HKX3
             if (ele is null)
                 return default;
 
-            _referenceParameters?.TryAdd(ele, true);
+            _operation?.ReferenceParameters?.TryAdd(ele, true);
             var refName = ele.Value.Trim();
             if (refName == "null")
                 return default;
@@ -445,7 +471,7 @@ namespace HKX3
                 return Array.Empty<T?>();
 
             var refNames = ReadArrayTokens(parameter, name);
-            _referenceParameters?.TryAdd(parameter, false);
+            _operation?.ReferenceParameters?.TryAdd(parameter, false);
             var result = new List<T?>(refNames.Length);
             foreach (var refName in refNames)
                 result.Add(refName == "null" ? default : ReadDefinition<T>(refName, parameter, name));
@@ -457,7 +483,7 @@ namespace HKX3
             var parameter = GetRequiredFixedArrayParameter(element, name, length);
             var refNames = ReadArrayTokens(parameter, name);
             ValidateFixedArrayCount(parameter, name, refNames.Length, length);
-            _referenceParameters?.TryAdd(parameter, false);
+            _operation?.ReferenceParameters?.TryAdd(parameter, false);
             var arr = new T?[length];
             foreach (var (refName, i) in refNames.Select((v, i) => (v, i)))
                 arr[i] = refName == "null" ? default : ReadDefinition<T>(refName, parameter, name);

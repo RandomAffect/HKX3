@@ -3,47 +3,50 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Threading;
 
 namespace HKX3
 {
     public class PackFileSerializer
     {
-        private int _currentLocalWriteQueue;
-        private int _currentSerializationQueue;
-        private List<GlobalFixup> _globalFixups = new();
+        private sealed class WriteState
+        {
+            public int CurrentLocalWriteQueue;
+            public int CurrentSerializationQueue;
+            public readonly List<GlobalFixup> GlobalFixups = new();
+            public readonly Dictionary<IHavokObject, uint> ObjectOffsets = new(ReferenceEqualityComparer.Instance);
+            public readonly List<LocalFixup> LocalFixups = new();
+            public readonly List<Queue<Action>> LocalWriteQueues = new() { new() };
+            public readonly Dictionary<IHavokObject, List<uint>> PendingGlobals = new(ReferenceEqualityComparer.Instance);
+            public List<Queue<IHavokObject>>? SerializationQueues;
+            public readonly List<VirtualFixup> VirtualFixups = new();
+        }
 
-        private Dictionary<IHavokObject, uint> _globalLookup = new(ReferenceEqualityComparer.Instance);
-        internal IReadOnlyDictionary<IHavokObject, uint> ObjectOffsets => _globalLookup;
+        private WriteState? _state;
+        private WriteState State => _state ?? throw new InvalidOperationException("No packfile write is in progress.");
         public HKXHeader? _header;
 
         /// \brief Gets the initialized header used by model writers.
         /// \throws InvalidOperationException If there is no header for model data.
         internal HKXHeader Header => _header ?? throw new InvalidOperationException("A packfile header is required before writing model data.");
 
-        private List<LocalFixup> _localFixups = new();
-        private List<Queue<Action>> _localWriteQueues = new();
-        private Dictionary<IHavokObject, List<uint>> _pendingGlobals = new(ReferenceEqualityComparer.Instance);
-
-        private List<Queue<IHavokObject>>? _serializationQueues;
-
-        private List<VirtualFixup> _virtualFixups = new();
-
-
         private void PushLocalWriteQueue()
         {
-            _currentLocalWriteQueue++;
-            if (_currentLocalWriteQueue == _localWriteQueues.Count) _localWriteQueues.Add(new Queue<Action>());
+            var state = State;
+            state.CurrentLocalWriteQueue++;
+            if (state.CurrentLocalWriteQueue == state.LocalWriteQueues.Count) state.LocalWriteQueues.Add(new Queue<Action>());
         }
 
         private void PopLocalWriteQueue()
         {
-            _currentLocalWriteQueue--;
+            State.CurrentLocalWriteQueue--;
         }
 
         private IEnumerable<IHavokObject> DiscoverObjects(IHavokObject rootObject)
         {
+            var state = State;
             var queues = new List<Queue<IHavokObject>> { new(new[] { rootObject }) };
-            _serializationQueues = queues;
+            state.SerializationQueues = queues;
 
             while (queues.Count > 1 || queues[0].Count > 0)
             {
@@ -53,43 +56,57 @@ namespace HKX3
                 var queue = queues[^1];
                 if (queue.Count == 0) yield break;
 
-                _currentSerializationQueue = queues.Count - 1;
+                state.CurrentSerializationQueue = queues.Count - 1;
                 yield return queue.Dequeue();
             }
         }
 
         /// \brief Writes standalone definitions reachable from the root object.
         /// \throws InvalidDataException If definitions of the same class have conflicting signatures.
+        /// \throws InvalidOperationException If another packfile write is in progress on this serializer.
         public void Serialize(IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header)
         {
-            Serialize(rootObject, bw, header, null, null);
+            Serialize(rootObject, bw, header, null);
         }
 
         /// \brief Writes standalone definitions in the packfile's current order.
         /// \throws InvalidDataException If definitions of the same class have conflicting signatures.
+        /// \throws InvalidOperationException If another packfile write is in progress on this serializer.
         public void Serialize(PackFile packFile, BinaryWriterEx bw)
         {
-            Serialize(packFile.Root, bw, packFile.Header, packFile.SortedObjects, packFile.Layout);
+            SerializeWithOffsets(packFile, bw);
         }
 
-        private void Serialize(IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header,
-            IEnumerable<IHavokObject>? objectOrder, PackFileLayout? layout)
+        /// \brief Writes a packfile and returns the emitted definition offsets for its matching sidecar.
+        internal IReadOnlyDictionary<IHavokObject, uint> SerializeWithOffsets(PackFile packFile, BinaryWriterEx bw)
+        {
+            return Serialize(packFile.Root, bw, packFile.Header, packFile);
+        }
+
+        private IReadOnlyDictionary<IHavokObject, uint> Serialize(IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header,
+            PackFile? packFile)
+        {
+            var state = new WriteState();
+            if (Interlocked.CompareExchange(ref _state, state, null) is not null)
+                throw new InvalidOperationException("A packfile write is already in progress on this serializer.");
+            try
+            {
+                WritePackFile(rootObject, bw, header, packFile?.SortedObjects, packFile?.Layout, state);
+                return state.ObjectOffsets;
+            }
+            finally
+            {
+                Volatile.Write(ref _state, null);
+            }
+        }
+
+        private void WritePackFile(IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header,
+            IEnumerable<IHavokObject>? objectOrder, PackFileLayout? layout, WriteState state)
         {
             _header = header.Copy();
             bw.BigEndian = _header.Endian == 0;
 
-            // Initialize bookkeeping structures
-            _localFixups = new List<LocalFixup>();
-            _globalFixups = new List<GlobalFixup>();
-            _virtualFixups = new List<VirtualFixup>();
-
-            _globalLookup = new Dictionary<IHavokObject, uint>(ReferenceEqualityComparer.Instance);
             var classesByName = new Dictionary<string, (uint Offset, uint Signature)>();
-
-            _localWriteQueues = new List<Queue<Action>> { new() };
-            _currentLocalWriteQueue = 0;
-            _serializationQueues = null;
-            _pendingGlobals = new Dictionary<IHavokObject, List<uint>>(ReferenceEqualityComparer.Instance);
 
             // Memory stream for writing all the class definitions
             using var classms = new MemoryStream();
@@ -138,7 +155,7 @@ namespace HKX3
             foreach (var obj in objectOrder ?? DiscoverObjects(rootObject))
             {
                 var objectOffset = (uint)databw.Position;
-                if (!_globalLookup.TryAdd(obj, objectOffset)) continue;
+                if (!state.ObjectOffsets.TryAdd(obj, objectOffset)) continue;
 
                 var className = obj.GetType().Name;
                 uint signature = obj.Signature;
@@ -154,24 +171,25 @@ namespace HKX3
                     throw new InvalidDataException($"Havok class '{className}' has conflicting signatures " +
                         $"0x{classRecord.Signature:X8} and 0x{signature:X8}.");
                 }
-                _virtualFixups.Add(new VirtualFixup { Src = objectOffset, DstSectionIndex = 0, Dst = classRecord.Offset });
+                state.VirtualFixups.Add(new VirtualFixup { Src = objectOffset, DstSectionIndex = 0, Dst = classRecord.Offset });
 
-                if (_pendingGlobals.Remove(obj, out var pointerOffsets))
+                if (state.PendingGlobals.Remove(obj, out var pointerOffsets))
                     foreach (uint sourceOffset in pointerOffsets)
-                        _globalFixups.Add(new GlobalFixup { Src = sourceOffset, DstSectionIndex = 2, Dst = objectOffset });
+                        state.GlobalFixups.Add(new GlobalFixup { Src = sourceOffset, DstSectionIndex = 2, Dst = objectOffset });
 
                 obj.Write(this, databw);
                 databw.Pad(16);
 
                 // Write local data (such as array contents and strings)
-                while (_localWriteQueues.Count > 1 || _localWriteQueues[0].Count > 0)
+                var queues = state.LocalWriteQueues;
+                while (queues.Count > 1 || queues[0].Count > 0)
                 {
-                    var q = _localWriteQueues.Last();
-                    while (q.Count == 0 && _localWriteQueues.Count > 1)
+                    var q = queues.Last();
+                    while (q.Count == 0 && queues.Count > 1)
                     {
-                        if (_localWriteQueues.Count > 1) _localWriteQueues.RemoveAt(_localWriteQueues.Count - 1);
+                        if (queues.Count > 1) queues.RemoveAt(queues.Count - 1);
 
-                        q = _localWriteQueues.Last();
+                        q = queues.Last();
 
                         // Do alignment at the popping of a queue frame
                         databw.Pad(16);
@@ -179,21 +197,21 @@ namespace HKX3
 
                     if (q.Count == 0)
                     {
-                        _currentLocalWriteQueue = _localWriteQueues.Count - 1;
+                        state.CurrentLocalWriteQueue = queues.Count - 1;
                         continue;
                     }
 
                     var act = q.Dequeue();
-                    _currentLocalWriteQueue = _localWriteQueues.Count - 1;
+                    state.CurrentLocalWriteQueue = queues.Count - 1;
                     act.Invoke();
                 }
 
                 databw.Pad(16);
             }
 
-            if (_pendingGlobals.Count != 0)
+            if (state.PendingGlobals.Count != 0)
             {
-                var target = _pendingGlobals.Keys.First();
+                var target = state.PendingGlobals.Keys.First();
                 throw new InvalidDataException($"The packfile order is missing a standalone definition for '{target.GetType().Name}'.");
             }
 
@@ -208,13 +226,13 @@ namespace HKX3
             var types = new HKXSection(1, "__types__", outputHeader.ContentsVersionString);
             var data = new HKXSection(2, "__data__", outputHeader.ContentsVersionString)
             {
-                LocalFixups = RestoreFixupOrder(_localFixups, layout?.LocalFixupOrder, fixup => fixup.Src, fixup => fixup.Dst),
-                GlobalFixups = RestoreFixupOrder(_globalFixups, layout?.GlobalFixupOrder, fixup => fixup.Src, fixup => fixup.Src),
-                VirtualFixups = RestoreFixupOrder(_virtualFixups, layout?.VirtualFixupOrder, fixup => fixup.Src),
+                LocalFixups = RestoreFixupOrder(state.LocalFixups, layout?.LocalFixupOrder, fixup => fixup.Src, fixup => fixup.Dst),
+                GlobalFixups = RestoreFixupOrder(state.GlobalFixups, layout?.GlobalFixupOrder, fixup => fixup.Src, fixup => fixup.Src),
+                VirtualFixups = RestoreFixupOrder(state.VirtualFixups, layout?.VirtualFixupOrder, fixup => fixup.Src),
             };
 
             outputHeader.ContentsSectionIndex = data.SectionID;
-            outputHeader.ContentsSectionOffset = checked((int)_globalLookup[rootObject]);
+            outputHeader.ContentsSectionOffset = checked((int)state.ObjectOffsets[rootObject]);
             outputHeader.ContentsClassNameSectionIndex = classNames.SectionID;
             outputHeader.ContentsClassNameSectionOffset = checked((int)classesByName[rootObject.GetType().Name].Offset);
             RestoreSourceBytes(layout, outputHeader, classNameData.AsSpan(), data, objectData.AsSpan(),
@@ -313,9 +331,11 @@ namespace HKX3
 
             if (size <= 0) return;
 
+            var state = State;
             var lfu = new LocalFixup { Src = src };
-            _localFixups.Add(lfu);
-            _localWriteQueues[_currentLocalWriteQueue].Enqueue(() =>
+            state.LocalFixups.Add(lfu);
+            var queue = state.LocalWriteQueues[state.CurrentLocalWriteQueue];
+            queue.Enqueue(() =>
             {
                 bw.Pad(16);
                 lfu.Dst = (uint)bw.Position;
@@ -325,7 +345,7 @@ namespace HKX3
 
                 PopLocalWriteQueue();
             });
-            if (pad) _localWriteQueues[_currentLocalWriteQueue].Enqueue(() => { bw.Pad(16); });
+            if (pad) queue.Enqueue(() => { bw.Pad(16); });
         }
 
         /// \brief Writes an array of inline objects.
@@ -357,20 +377,21 @@ namespace HKX3
 
             if (d == null) return;
 
-            if (_globalLookup.TryGetValue(d, out uint targetOffset))
+            var state = State;
+            if (state.ObjectOffsets.TryGetValue(d, out uint targetOffset))
             {
-                _globalFixups.Add(new GlobalFixup { Src = pos, DstSectionIndex = 2, Dst = targetOffset });
+                state.GlobalFixups.Add(new GlobalFixup { Src = pos, DstSectionIndex = 2, Dst = targetOffset });
                 return;
             }
 
-            if (!_pendingGlobals.TryGetValue(d, out var pointerOffsets))
+            if (!state.PendingGlobals.TryGetValue(d, out var pointerOffsets))
             {
                 pointerOffsets = new List<uint>();
-                _pendingGlobals.Add(d, pointerOffsets);
+                state.PendingGlobals.Add(d, pointerOffsets);
                 // Only the root-only overload discovers definitions from pointer writes.
-                if (_serializationQueues is { } queues)
+                if (state.SerializationQueues is { } queues)
                 {
-                    int nextLevel = _currentSerializationQueue + 1;
+                    int nextLevel = state.CurrentSerializationQueue + 1;
                     if (nextLevel == queues.Count)
                         queues.Add(new Queue<IHavokObject>());
                     queues[nextLevel].Enqueue(d);
@@ -395,9 +416,10 @@ namespace HKX3
 
             if (d == null) return;
 
+            var state = State;
             var lfu = new LocalFixup { Src = src };
-            _localFixups.Add(lfu);
-            _localWriteQueues[_currentLocalWriteQueue].Enqueue(() =>
+            state.LocalFixups.Add(lfu);
+            state.LocalWriteQueues[state.CurrentLocalWriteQueue].Enqueue(() =>
             {
                 lfu.Dst = (uint)bw.Position;
                 bw.WriteASCII(d, true);

@@ -100,11 +100,11 @@ namespace HKX3
                 throw new ArgumentException("The sidecar and HKX must use different paths.", nameof(sidecarPath));
 
             using var hkx = File.OpenRead(hkxPath);
-            (PackFile Pack, string Hash) snapshot;
+            HKXIdSidecar.Snapshot snapshot;
             using (var previous = keepExistingIds ? OpenOptionalSidecar(sidecarPath) : null)
                 snapshot = HKXIdSidecar.ReadSnapshot(hkx, previous, hkxPath, sidecarPath);
 
-            WriteFileAtomically(sidecarPath, output => HKXIdSidecar.Write(snapshot.Pack, snapshot.Hash, output));
+            WriteFileAtomically(sidecarPath, output => HKXIdSidecar.Write(snapshot, output));
             return snapshot.Pack;
         }
 
@@ -172,21 +172,20 @@ namespace HKX3
             if (!hkxStage.CanRead || !hkxStage.CanWrite || !hkxStage.CanSeek || hkxStage.Length != 0 || hkxStage.Position != 0)
                 throw new ArgumentException("The HKX stage must be empty, readable, writable, and seekable at position zero.", nameof(hkxStage));
 
-            var serializer = new PackFileSerializer();
-            serializer.Serialize(packFile, new BinaryWriterEx(hkxStage));
-            var (snapshot, hash) = HKXIdSidecar.ReadOwnedSnapshot(hkxStage);
-            var writtenObjects = serializer.ObjectOffsets.ToDictionary(entry => entry.Value, entry => entry.Key);
-            var definitions = snapshot.BinaryDefinitions!;
+            var objectOffsets = new PackFileSerializer().SerializeWithOffsets(packFile, new BinaryWriterEx(hkxStage));
+            var snapshot = HKXIdSidecar.ReadOwnedSnapshot(hkxStage);
+            var writtenObjects = objectOffsets.ToDictionary(entry => entry.Value, entry => entry.Key);
+            var definitions = snapshot.Definitions;
             if (definitions.Count != writtenObjects.Count)
                 throw new InvalidDataException("The written HKX definition count does not match its object offsets.");
             foreach (var (offset, value, _) in definitions)
             {
                 if (!writtenObjects.TryGetValue(offset, out var original))
                     throw new InvalidDataException($"The written HKX definition at __data__ offset 0x{offset:X} has no corresponding object.");
-                snapshot.SetObjectId(value, packFile.GetObjectId(original));
+                snapshot.Pack.SetObjectId(value, packFile.GetObjectId(original));
             }
 
-            HKXIdSidecar.Write(snapshot, hash, sidecarStage);
+            HKXIdSidecar.Write(snapshot, sidecarStage);
         }
 
         /// \brief Reads XML object definitions and retains their order and XML header values in a packfile.

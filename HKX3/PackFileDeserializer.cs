@@ -7,24 +7,27 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 
 namespace HKX3
 {
     public class PackFileDeserializer
     {
-        private sealed record ReadSections(HKXSection Class, HKXSection Data, HKXClassNames ClassNames);
+        private sealed record ReadSections(HKXSection Class, HKXSection Data, HKXClassNames ClassNames)
+        {
+            public readonly Dictionary<uint, IHavokObject> Objects = new();
+        }
 
         private ReadSections? _sections;
         private ReadSections Sections => _sections ??
             throw new InvalidOperationException("Read the HKX packfile sections before reading their contents.");
-        private readonly Dictionary<uint, IHavokObject> _deserializedObjects = new();
+        private int _readInProgress;
         private Dictionary<uint, string>? _objectFingerprints;
         private IncrementalHash? _objectFingerprint;
         private HashSet<int>? _transformOffsets;
         private Dictionary<int, PreservedPackFileByte>? _preservedBytes;
         private HashSet<uint>? _stringFieldOffsets;
         private uint[]? _dataAllocationOffsets;
-        private IHavokObject[]? _importedDisconnected;
         private int _objectDepth;
 
         /// \brief The deepest standalone object first visited during the most recent binary read, with its section-relative offset.
@@ -73,13 +76,13 @@ namespace HKX3
         private IHavokObject ConstructVirtualClass(BinaryReaderEx br, uint offset,
             (uint Slot, System.Type ExpectedType)? pointer = null)
         {
-            if (_deserializedObjects.TryGetValue(offset, out var existing))
+            var sections = Sections;
+            if (sections.Objects.TryGetValue(offset, out var existing))
             {
                 RequireCompatibleType(existing.GetType());
                 return existing;
             }
 
-            var sections = Sections;
             var dataSection = sections.Data;
             if (!dataSection._virtualMap.TryGetValue(offset, out var fixup)
                 || fixup.DstSectionIndex != sections.Class.SectionID
@@ -106,7 +109,7 @@ namespace HKX3
 
             ret.Signature = className.Signature;
             // Register the instance before reading fields so cyclic references resolve to it.
-            _deserializedObjects.Add(offset, ret);
+            sections.Objects.Add(offset, ret);
             using var fingerprint = _objectFingerprints is null ? null : IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             var previousFingerprint = _objectFingerprint;
             br.StepIn(offset);
@@ -167,8 +170,29 @@ namespace HKX3
         }
 
         /// \brief Reads the header and sections for one packfile before replacing the active section state.
+        /// \details Retains the section state for subsequent low-level model reads on this reader.
         /// \throws HKXUnsupportedFormatException If the input uses an unsupported binary format, layout, or section content.
+        /// \throws InvalidOperationException If another packfile read is in progress on this reader.
         public void DeserializePartially(BinaryReaderEx br)
+        {
+            BeginRead();
+            try
+            {
+                ReadPackFileSections(br);
+            }
+            finally
+            {
+                Volatile.Write(ref _readInProgress, 0);
+            }
+        }
+
+        private void BeginRead()
+        {
+            if (Interlocked.CompareExchange(ref _readInProgress, 1, 0) != 0)
+                throw new InvalidOperationException("A packfile read is already in progress on this reader.");
+        }
+
+        private void ReadPackFileSections(BinaryReaderEx br)
         {
             _objectDepth = 0;
             DeepestObject = null;
@@ -198,10 +222,9 @@ namespace HKX3
                     : null;
                 HKXSection.ValidatePackFileFixups(header, classNames, sections, dataSection, report, repairUInt32);
             }
+            var sectionState = new ReadSections(classSection, dataSection, classNames);
             _header = header;
-            _sections = new ReadSections(classSection, dataSection, classNames);
-            _deserializedObjects.Clear();
-            _objectFingerprints?.Clear();
+            _sections = sectionState;
         }
 
         /// \brief Identifies unsupported binaries before accessing packfile header fields.
@@ -223,12 +246,13 @@ namespace HKX3
                 throw new InvalidDataException($"Truncated HKX header at file offset 0x{br.Length:X}. Expected at least 0x40 bytes.");
         }
 
-        private IHavokObject DeserializeImplementation(BinaryReaderEx br)
+        private IHavokObject DeserializeImplementation(BinaryReaderEx br, out IHavokObject[]? importedDisconnected)
         {
-            DeserializePartially(br);
+            ReadPackFileSections(br);
 
             var header = Header;
-            var dataSection = Sections.Data;
+            var sections = Sections;
+            var dataSection = sections.Data;
             int rootOffset = header.ContentsSectionOffset;
             if (header.ContentsSectionIndex != dataSection.SectionID
                 || rootOffset < 0 || rootOffset >= dataSection.SectionData.Length)
@@ -257,15 +281,16 @@ namespace HKX3
                 br2.ProposeRepair = (offset, width, bits) =>
                     proposeRepair((long)dataSection.AbsoluteDataStart + offset, width, bits);
             var root = ConstructVirtualClass(br2, (uint)rootOffset);
-            var reachableOffsets = _preservedBytes is not null && _deserializedObjects.Count < dataSection.VirtualFixups.Count
-                ? new HashSet<uint>(_deserializedObjects.Keys) : null;
+            var objects = sections.Objects;
+            var reachableOffsets = _preservedBytes is not null && objects.Count < dataSection.VirtualFixups.Count
+                ? new HashSet<uint>(objects.Keys) : null;
             foreach (uint offset in dataSection._virtualMap.Keys)
             {
                 if (offset >= dataSection.SectionData.Length)
                     throw new InvalidDataException($"Object at {dataSection.SectionTag}+0x{offset:X} is outside the section.");
                 ConstructVirtualClass(br2, offset);
             }
-            _importedDisconnected = reachableOffsets is null ? null : _deserializedObjects
+            importedDisconnected = reachableOffsets is null ? null : objects
                 .Where(entry => !reachableOffsets.Contains(entry.Key)).Select(entry => entry.Value).ToArray();
             return root;
         }
@@ -302,20 +327,44 @@ namespace HKX3
         /// \brief Reads the packfile and its standalone object definitions.
         /// \throws InvalidDataException If an object reference points to an incompatible Havok class.
         /// \throws HKXObjectDepthException If the graph is too deep to read safely.
+        /// \throws InvalidOperationException If another packfile read is in progress on this reader.
         public PackFile Deserialize(BinaryReaderEx br)
         {
-            return Deserialize(br, captureObjectFingerprints: false);
+            return Deserialize(br, captureObjectFingerprints: false, out _);
         }
 
-        internal PackFile Deserialize(BinaryReaderEx br, bool captureObjectFingerprints)
+        /// \brief Reads a packfile and optionally returns the ordered definitions and fingerprints for its sidecar.
+        internal PackFile Deserialize(BinaryReaderEx br, bool captureObjectFingerprints,
+            out (uint Offset, IHavokObject Object, string Fingerprint)[]? definitions)
         {
-            _objectFingerprints = captureObjectFingerprints ? new Dictionary<uint, string>() : null;
-            _preservedBytes = new Dictionary<int, PreservedPackFileByte>();
-            _stringFieldOffsets = new HashSet<uint>();
-            var root = DeserializeImplementation(br);
+            BeginRead();
+            var previousSections = _sections;
+            try
+            {
+                var fingerprints = captureObjectFingerprints ? new Dictionary<uint, string>() : null;
+                _objectFingerprints = fingerprints;
+                _preservedBytes = new Dictionary<int, PreservedPackFileByte>();
+                _stringFieldOffsets = new HashSet<uint>();
+                var root = DeserializeImplementation(br, out var importedDisconnected);
 
-            var layout = PackFileLayout.Capture(Header, Sections.Class, Sections.Data, _preservedBytes, _stringFieldOffsets);
-            return new PackFile(Header, root, _deserializedObjects, _objectFingerprints, _importedDisconnected, layout);
+                var sections = Sections;
+                var layout = PackFileLayout.Capture(Header, sections.Class, sections.Data, _preservedBytes, _stringFieldOffsets);
+                var pack = new PackFile(Header, root, sections.Objects, importedDisconnected, layout);
+                definitions = fingerprints is null ? null : sections.Objects.OrderBy(entry => entry.Key)
+                    .Select(entry => (entry.Key, entry.Value, fingerprints[entry.Key])).ToArray();
+                return pack;
+            }
+            finally
+            {
+                // Preserve explicitly staged sections if the full read failed before replacing them.
+                if (!ReferenceEquals(_sections, previousSections))
+                    _sections = null;
+                _objectFingerprints = null;
+                _preservedBytes = null;
+                _stringFieldOffsets = null;
+                _dataAllocationOffsets = null;
+                Volatile.Write(ref _readInProgress, 0);
+            }
         }
 
         /// \brief Checks all definitions and reports each value issue once at its physical file offset.
@@ -330,7 +379,7 @@ namespace HKX3
                         report(kind, $"File offset 0x{offset:X}: {message}");
                 }
             };
-            new PackFileDeserializer().DeserializeImplementation(reader);
+            new PackFileDeserializer().DeserializeImplementation(reader, out _);
         }
 
         /// \brief Normalizes stored TYPE_TRANSFORM W components and global fixup order in the original layout.
@@ -342,7 +391,7 @@ namespace HKX3
 
             var offsets = new HashSet<int>();
             var deserializer = new PackFileDeserializer { _transformOffsets = offsets };
-            deserializer.DeserializeImplementation(new BinaryReaderEx(binary));
+            deserializer.DeserializeImplementation(new BinaryReaderEx(binary), out _);
             deserializer.NormalizeTransformsAndFixups(binary);
             return binary.ToArray();
         }
@@ -375,7 +424,7 @@ namespace HKX3
                         throw new InvalidDataException($"Lossy correction requires --auto-correct. File offset 0x{offset:X}: {message}");
                 }
             };
-            deserializer.DeserializeImplementation(reader);
+            deserializer.DeserializeImplementation(reader, out _);
 
             ApplyRepairs(binary, repairs, deserializer.Header.Endian == 0);
             deserializer.NormalizeTransformsAndFixups(binary);

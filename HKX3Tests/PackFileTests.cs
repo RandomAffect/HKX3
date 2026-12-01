@@ -89,7 +89,7 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
-        public void ObservingDetachedObjectsDoesNotChangeTheirOrderAfterReattachment()
+        public void ObservingDetachedObjectsDoesNotChangeTheirOrderOrIdsAfterReattachment()
         {
             var first = new hkSimpleLocalFrame { m_name = "first" };
             var second = new hkSimpleLocalFrame { m_name = "second" };
@@ -99,6 +99,8 @@ namespace HKX3.Tests
             var packFile = new PackFile(HKXHeader.SkyrimSE(), root, objectsByOffset);
             using var originalHKX = new MemoryStream();
             Util.WriteHKX(packFile, originalHKX);
+            using var originalXML = new MemoryStream();
+            Util.WriteXML(packFile, originalXML);
             var originalOrder = packFile.SortedObjects;
 
             root.m_children = new[] { second };
@@ -110,6 +112,9 @@ namespace HKX3.Tests
             using var reattachedHKX = new MemoryStream();
             Util.WriteHKX(packFile, reattachedHKX);
             CollectionAssert.AreEqual(originalHKX.ToArray(), reattachedHKX.ToArray());
+            using var reattachedXML = new MemoryStream();
+            Util.WriteXML(packFile, reattachedXML);
+            CollectionAssert.AreEqual(originalXML.ToArray(), reattachedXML.ToArray());
         }
     }
 }

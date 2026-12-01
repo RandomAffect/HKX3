@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace HKX3;
 
@@ -16,12 +17,17 @@ public class PackFile
 
     public IHavokObject Root { get; }
 
-    private readonly IHavokObject[] _originalOrder;
+    /// \brief Preserves source order when an object stays alive and is attached again.
+    private readonly WeakReference<IHavokObject>[] _originalOrder;
+
+    /// \brief Owns standalone definitions that were disconnected from the root on import.
     private readonly IHavokObject[] _importedDisconnected;
-    private readonly Dictionary<IHavokObject, string> _objectIds = new(ReferenceEqualityComparer.Instance);
+
+    private readonly ConditionalWeakTable<IHavokObject, string> _objectIds = new();
+
+    /// \brief Reserves assigned UUID values for the lifetime of the pack without holding their objects.
     private readonly HashSet<Guid> _assignedIds = new();
 
-    internal IReadOnlyList<(uint Offset, IHavokObject Object, string Fingerprint)>? BinaryDefinitions { get; }
     internal PackFileLayout? Layout { get; }
 
     /// \brief Parses a UUID URN without changing the spelling retained for XML output.
@@ -44,27 +50,34 @@ public class PackFile
     {
         if (!TryParseObjectId(id, out var uuid))
             throw new InvalidDataException($"Invalid HKX object UUID '{id}'.");
-        if (_objectIds.TryGetValue(value, out string? existing) && existing == id)
-            return;
-        if (existing is not null || !_assignedIds.Add(uuid))
-            throw new InvalidDataException($"Conflicting HKX object UUID '{id}'.");
-        _objectIds.Add(value, id);
+
+        lock (_assignedIds)
+        {
+            if (_objectIds.TryGetValue(value, out string? existing) && existing == id)
+                return;
+            if (existing is not null || !_assignedIds.Add(uuid))
+                throw new InvalidDataException($"Conflicting HKX object UUID '{id}'.");
+            _objectIds.Add(value, id);
+        }
     }
 
     internal string GetObjectId(IHavokObject value)
     {
-        if (_objectIds.TryGetValue(value, out string? existing))
-            return existing;
-
-        Guid uuid;
-        do
+        lock (_assignedIds)
         {
-            uuid = Guid.NewGuid();
-        } while (!_assignedIds.Add(uuid));
+            if (_objectIds.TryGetValue(value, out string? existing))
+                return existing;
 
-        string id = $"{ObjectIdPrefix}{uuid:D}";
-        _objectIds.Add(value, id);
-        return id;
+            Guid uuid;
+            do
+            {
+                uuid = Guid.NewGuid();
+            } while (!_assignedIds.Add(uuid));
+
+            string id = $"{ObjectIdPrefix}{uuid:D}";
+            _objectIds.Add(value, id);
+            return id;
+        }
     }
 
     /// \brief Returns a read-only snapshot of standalone definitions reachable from the root or an imported disconnected definition.
@@ -78,8 +91,8 @@ public class PackFile
             var traversalOrder = CollectStandaloneObjects(reachable);
 
             var sorted = new List<IHavokObject>(reachable.Count);
-            foreach (var obj in _originalOrder)
-                if (reachable.Remove(obj))
+            foreach (var original in _originalOrder)
+                if (original.TryGetTarget(out var obj) && reachable.Remove(obj))
                     sorted.Add(obj);
             sorted.AddRange(traversalOrder.Where(reachable.Contains));
 
@@ -151,8 +164,7 @@ public class PackFile
     }
 
     internal PackFile(HKXHeader header, IHavokObject root, Dictionary<uint, IHavokObject> deserializedObjects,
-        Dictionary<uint, string>? fingerprints, IEnumerable<IHavokObject>? importedDisconnected = null,
-        PackFileLayout? layout = null)
+        IEnumerable<IHavokObject>? importedDisconnected, PackFileLayout? layout = null)
     {
         Header = header;
 
@@ -160,9 +172,7 @@ public class PackFile
         Layout = layout;
         _importedDisconnected = importedDisconnected?.ToArray() ?? Array.Empty<IHavokObject>();
 
-        var ordered = deserializedObjects.OrderBy(entry => entry.Key);
-        _originalOrder = ordered.Select(entry => entry.Value).ToArray();
-        if (fingerprints is not null)
-            BinaryDefinitions = ordered.Select(entry => (entry.Key, entry.Value, fingerprints[entry.Key])).ToArray();
+        _originalOrder = deserializedObjects.OrderBy(entry => entry.Key)
+            .Select(entry => new WeakReference<IHavokObject>(entry.Value)).ToArray();
     }
 }

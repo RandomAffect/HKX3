@@ -23,8 +23,12 @@ internal static class HKXIdSidecar
     private sealed record Document(JsonElement Version,
         [property: JsonPropertyName("hkxSha256")] string? HKXSha256, Entry[]? Objects);
 
+    /// \brief Keeps binary definitions available until the current sidecar operation finishes.
+    internal sealed record Snapshot(PackFile Pack, string Hash,
+        IReadOnlyList<(uint Offset, IHavokObject Object, string Fingerprint)> Definitions);
+
     /// \brief Hashes and parses a private snapshot, validating the supplied sidecar before restoring IDs.
-    internal static (PackFile Pack, string Hash) ReadSnapshot(Stream input, Stream? sidecar,
+    internal static Snapshot ReadSnapshot(Stream input, Stream? sidecar,
         string? hkxPath, string? sidecarPath)
     {
         using var snapshot = new MemoryStream();
@@ -33,23 +37,23 @@ internal static class HKXIdSidecar
     }
 
     /// \brief Hashes and parses a readable, seekable snapshot owned by the current operation from its beginning.
-    internal static (PackFile Pack, string Hash) ReadOwnedSnapshot(Stream snapshot, Stream? sidecar = null,
+    internal static Snapshot ReadOwnedSnapshot(Stream snapshot, Stream? sidecar = null,
         string? hkxPath = null, string? sidecarPath = null)
     {
         snapshot.Position = 0;
         string hash = Convert.ToHexString(SHA256.HashData(snapshot)).ToLowerInvariant();
-        var pack = sidecar is null ? ParseSnapshot(snapshot) : ReadValidatedSnapshot(snapshot, hash, sidecar, hkxPath, sidecarPath);
-        return (pack, hash);
+        return sidecar is null ? ParseSnapshot(snapshot, hash) : ReadValidatedSnapshot(snapshot, hash, sidecar, hkxPath, sidecarPath);
     }
 
-    private static PackFile ParseSnapshot(Stream snapshot)
+    private static Snapshot ParseSnapshot(Stream snapshot, string hash)
     {
         snapshot.Position = 0;
-        return new PackFileDeserializer().Deserialize(new BinaryReaderEx(snapshot), captureObjectFingerprints: true);
+        var pack = new PackFileDeserializer().Deserialize(new BinaryReaderEx(snapshot), captureObjectFingerprints: true, out var definitions);
+        return new Snapshot(pack, hash, definitions!);
     }
 
     /// \brief Restores IDs only after the complete sidecar matches the current fingerprint rules and snapshot.
-    private static PackFile ReadValidatedSnapshot(Stream snapshot, string hash, Stream input, string? hkxPath, string? sidecarPath)
+    private static Snapshot ReadValidatedSnapshot(Stream snapshot, string hash, Stream input, string? hkxPath, string? sidecarPath)
     {
         Document? document;
         try
@@ -75,8 +79,8 @@ internal static class HKXIdSidecar
 
         if (document.Objects is null)
             throw Stale("The object entries are missing.");
-        var pack = ParseSnapshot(snapshot);
-        var definitions = pack.BinaryDefinitions!;
+        var parsed = ParseSnapshot(snapshot, hash);
+        var definitions = parsed.Definitions;
         if (document.Objects.Length != definitions.Count)
             throw Stale($"The sidecar has {document.Objects.Length} object entries, but the binary snapshot has {definitions.Count} definitions.");
         var offsets = new Dictionary<uint, Entry>();
@@ -102,8 +106,8 @@ internal static class HKXIdSidecar
         }
 
         foreach (var (offset, value, _) in definitions)
-            pack.SetObjectId(value, offsets[offset].Id);
-        return pack;
+            parsed.Pack.SetObjectId(value, offsets[offset].Id);
+        return parsed;
 
         InvalidDataException Stale(string detail, Exception? cause = null)
         {
@@ -117,10 +121,10 @@ internal static class HKXIdSidecar
     private static bool IsDigest(string? value) => value is { Length: 64 }
         && value.All(Uri.IsHexDigit);
 
-    internal static void Write(PackFile pack, string hash, Stream output)
+    internal static void Write(Snapshot snapshot, Stream output)
     {
-        var entries = pack.BinaryDefinitions!.Select(entry =>
-            new Entry(entry.Offset, entry.Fingerprint, pack.GetObjectId(entry.Object))).ToArray();
-        JsonSerializer.Serialize(output, new Document(JsonSerializer.SerializeToElement(FingerprintRuleVersion), hash, entries), s_json);
+        var entries = snapshot.Definitions.Select(entry =>
+            new Entry(entry.Offset, entry.Fingerprint, snapshot.Pack.GetObjectId(entry.Object))).ToArray();
+        JsonSerializer.Serialize(output, new Document(JsonSerializer.SerializeToElement(FingerprintRuleVersion), snapshot.Hash, entries), s_json);
     }
 }
