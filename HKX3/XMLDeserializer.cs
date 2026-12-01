@@ -42,7 +42,7 @@ namespace HKX3
             if (packfile.Attribute("maxpredicate") is { } maxPredicate)
                 xmlHeader.MaxPredicate = XmlConvert.ToInt16(maxPredicate.Value);
 
-            return CreatePackFile(xmlHeader, root, section);
+            return CreatePackFile(xmlHeader, root, section, PackFileLayoutXml.Read(packfile));
         }
 
         /// \brief Links every standalone definition before changing its ID and references in the source document.
@@ -52,9 +52,6 @@ namespace HKX3
             try
             {
                 var (root, section) = DeserializeObjects(stream, ignoreNonFatalError: false);
-                foreach (var definition in section.Elements("hkobject"))
-                    ReadDefinition<IHavokObject>(RequireAttribute(definition, "name").Value, definition, "name");
-
                 var packFile = CreatePackFile(HKXHeader.SkyrimSE(), root, section);
                 var replacements = new Dictionary<string, string>();
                 foreach (var (name, instance) in _objectsNameMap)
@@ -122,15 +119,22 @@ namespace HKX3
                 textNodes[i].Value = rewrittenNodes[i];
         }
 
-        private PackFile CreatePackFile(HKXHeader header, IHavokObject root, XElement section)
+        private PackFile CreatePackFile(HKXHeader header, IHavokObject root, XElement section, PackFileLayout? layout = null)
         {
             // Seed the order from the definitions in the document. Pointer traversal can load them in a different order.
             var definitions = new Dictionary<uint, IHavokObject>();
+            var reachable = _objectsNameMap.Keys.ToHashSet(StringComparer.Ordinal);
+            var disconnected = new List<IHavokObject>();
             foreach (var element in section.Elements("hkobject"))
-                if (_objectsNameMap.TryGetValue(RequireAttribute(element, "name").Value, out var definition))
-                    definitions.Add((uint)definitions.Count, definition);
+            {
+                string name = RequireAttribute(element, "name").Value;
+                var definition = ReadDefinition<IHavokObject>(name, element, "name");
+                definitions.Add((uint)definitions.Count, definition);
+                if (!reachable.Contains(name))
+                    disconnected.Add(definition);
+            }
 
-            var packFile = new PackFile(header, root, definitions);
+            var packFile = new PackFile(header, root, definitions, fingerprints: null, importedDisconnected: disconnected, layout: layout);
             // Reserve every original URI before allocating IDs for linked legacy definitions.
             foreach (var (name, instance) in _objectsNameMap)
                 if (PackFile.IsObjectId(name))

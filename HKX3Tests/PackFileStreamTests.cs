@@ -398,7 +398,7 @@ namespace HKX3.Tests
             using var rewrittenXML = new MemoryStream();
             Util.WriteXML(packFile, rewrittenXML);
             rewrittenXML.Position = 0;
-            CollectionAssert.AreEqual(ids[..3], XDocument.Load(rewrittenXML).Root!.Element("hksection")!
+            CollectionAssert.AreEqual(ids, XDocument.Load(rewrittenXML).Root!.Element("hksection")!
                 .Elements("hkobject").Select(definition => definition.Attribute("name")!.Value).ToArray());
         }
 
@@ -851,7 +851,7 @@ namespace HKX3.Tests
 
             using var input = new MemoryStream(unsanitized);
             var writer = new BinaryWriterEx(input) { BigEndian = bigEndian };
-            var incorrectW = new[] { 0x40E8_0000, int.MinValue, 0x7F81_2345, 0 };
+            var incorrectW = new[] { unchecked((int)0xFF80_0000), int.MinValue, 0x7F81_2345, 0 };
             foreach (uint offset in new[] { shapeDefinition.Offset + 64, childArray, childArray + 64 })
                 for (int lane = 0; lane < incorrectW.Length; lane++)
                 {
@@ -859,11 +859,20 @@ namespace HKX3.Tests
                     writer.WriteInt32(incorrectW[lane]);
                 }
             input.Position = 0;
+            var issues = new List<(HKXIssueKind Kind, string Message)>();
+            Assert.IsTrue(Util.CheckHKX(input, (kind, message) => issues.Add((kind, message))));
+            string structuralIssue = issues.Single(issue => issue.Kind == HKXIssueKind.Structure).Message;
+            StringAssert.Contains(structuralIssue, $"File offset 0x{globalFixupsStart + fixupSize:X}");
+            StringAssert.Contains(structuralIssue, "Unsorted global fixup in '__data__'");
+            Assert.IsTrue(issues.Any(issue => issue.Kind == HKXIssueKind.NaN));
+            Assert.IsTrue(issues.Any(issue => issue.Kind == HKXIssueKind.Infinity));
 
-            byte[] sanitized = Util.ReadSanitizedHKX(input);
-
-            CollectionAssert.AreEqual(expected, sanitized);
-            using var alreadySanitized = new MemoryStream(sanitized);
+            input.Position = 0;
+            CollectionAssert.AreEqual(expected, Util.ReadSanitizedHKX(input));
+            input.Position = 0;
+            byte[] repaired = Util.ReadRepairedHKX(input, autoCorrect: false);
+            CollectionAssert.AreEqual(expected, repaired);
+            using var alreadySanitized = new MemoryStream(repaired);
             CollectionAssert.AreEqual(expected, Util.ReadSanitizedHKX(alreadySanitized));
 
             static hkRootLevelContainerNamedVariant Variant(hkReferencedObject value)

@@ -1,0 +1,112 @@
+using System;
+using System.Buffers.Binary;
+using System.Collections.Generic;
+using System.Linq;
+using System.Security.Cryptography;
+
+namespace HKX3;
+
+internal enum PackFileByteKind { Padding, Boolean, String }
+
+internal readonly record struct PreservedPackFileByte(int Offset, PackFileByteKind Kind, byte Value)
+{
+    internal byte EncodedValue => Kind switch
+    {
+        PackFileByteKind.Padding => 0,
+        PackFileByteKind.Boolean => 1,
+        PackFileByteKind.String => (byte)'?',
+        _ => throw new ArgumentOutOfRangeException(nameof(Kind))
+    };
+}
+
+/// \brief Source layout details that are absent from the Havok object model.
+internal sealed class PackFileLayout
+{
+    internal uint[]? LocalFixupOrder { get; init; }
+    internal uint[]? GlobalFixupOrder { get; init; }
+    internal uint[]? VirtualFixupOrder { get; init; }
+    internal string? DataLayoutHash { get; init; }
+    internal (int Section, int Offset)? RootClassReference { get; init; }
+    internal PreservedPackFileByte[]? PreservedBytes { get; init; }
+
+    internal static PackFileLayout? Capture(HKXHeader header, HKXSection classNames, HKXSection data,
+        IReadOnlyDictionary<int, PreservedPackFileByte> bytes, IReadOnlyCollection<uint> stringOffsets)
+    {
+        var local = CaptureSourceOrder(data.LocalFixups, fixup => fixup.Dst, fixup => fixup.Src);
+        var global = CaptureSourceOrder(data.GlobalFixups, fixup => fixup.Src, fixup => fixup.Src);
+        var virtualOrder = CaptureSourceOrder(data.VirtualFixups, fixup => fixup.Src, fixup => fixup.Src);
+        var root = data._virtualMap[(uint)header.ContentsSectionOffset];
+        bool inconsistentRootClass = header.ContentsClassNameSectionIndex != root.DstSectionIndex
+            || header.ContentsClassNameSectionOffset != root.Dst;
+        if (local is null && global is null && virtualOrder is null && !inconsistentRootClass && bytes.Count == 0)
+            return null;
+
+        var storedStrings = bytes.Values.Any(value => value.Kind == PackFileByteKind.String) ? stringOffsets : null;
+        return new PackFileLayout
+        {
+            LocalFixupOrder = local,
+            GlobalFixupOrder = global,
+            VirtualFixupOrder = virtualOrder,
+            DataLayoutHash = inconsistentRootClass || bytes.Count != 0 ? GetDataLayoutHash(header, classNames, data, storedStrings) : null,
+            RootClassReference = inconsistentRootClass
+                ? (header.ContentsClassNameSectionIndex, header.ContentsClassNameSectionOffset) : null,
+            PreservedBytes = bytes.Count == 0 ? null : bytes.Values.OrderBy(value => value.Offset).ToArray(),
+        };
+    }
+
+    private static uint[]? CaptureSourceOrder<T>(List<T> fixups, Func<T, uint> sortKey, Func<T, uint> source)
+    {
+        for (int i = 1; i < fixups.Count; i++)
+            if (sortKey(fixups[i - 1]) > sortKey(fixups[i]))
+                return fixups.Select(source).ToArray();
+        return null;
+    }
+
+    /// \brief Identifies physical field locations independently of table order and modeled payload values.
+    internal static string GetDataLayoutHash(HKXHeader header, HKXSection classNames, HKXSection data,
+        IReadOnlyCollection<uint>? stringOffsets)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        Append(header.Endian);
+        Append(header.PointerSize);
+        Append(header.PaddingOption);
+        Append((uint)header.FileVersion);
+        Append((uint)header.ContentsSectionOffset);
+        Append(((uint)data.SectionData.Length + 15) & ~15u);
+        var classRecords = classNames.SectionData.AsSpan().TrimEnd((byte)0xFF);
+        Append((uint)classRecords.Length);
+        hash.AppendData(classRecords);
+
+        Append((uint)data.LocalFixups.Count);
+        foreach (var fixup in data.LocalFixups.OrderBy(fixup => fixup.Src))
+        {
+            Append(fixup.Src);
+            Append(fixup.Dst);
+        }
+        Append((uint)data.GlobalFixups.Count);
+        foreach (var fixup in data.GlobalFixups.OrderBy(fixup => fixup.Src))
+            Append(fixup.Src);
+        Append((uint)data.VirtualFixups.Count);
+        foreach (var fixup in data.VirtualFixups.OrderBy(fixup => fixup.Src))
+        {
+            Append(fixup.Src);
+            Append(fixup.DstSectionIndex);
+            Append(fixup.Dst);
+        }
+        if (stringOffsets is not null)
+        {
+            Append((uint)stringOffsets.Count);
+            foreach (uint offset in stringOffsets.Order())
+                Append(offset);
+        }
+
+        return Convert.ToHexString(hash.GetHashAndReset());
+
+        void Append(uint value)
+        {
+            Span<byte> bytes = stackalloc byte[sizeof(uint)];
+            BinaryPrimitives.WriteUInt32LittleEndian(bytes, value);
+            hash.AppendData(bytes);
+        }
+    }
+}

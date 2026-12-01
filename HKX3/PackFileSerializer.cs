@@ -62,18 +62,18 @@ namespace HKX3
         /// \throws InvalidDataException If definitions of the same class have conflicting signatures.
         public void Serialize(IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header)
         {
-            Serialize(rootObject, bw, header, null);
+            Serialize(rootObject, bw, header, null, null);
         }
 
         /// \brief Writes standalone definitions in the packfile's current order.
         /// \throws InvalidDataException If definitions of the same class have conflicting signatures.
         public void Serialize(PackFile packFile, BinaryWriterEx bw)
         {
-            Serialize(packFile.Root, bw, packFile.Header, packFile.SortedObjects);
+            Serialize(packFile.Root, bw, packFile.Header, packFile.SortedObjects, packFile.Layout);
         }
 
         private void Serialize(IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header,
-            IEnumerable<IHavokObject>? objectOrder)
+            IEnumerable<IHavokObject>? objectOrder, PackFileLayout? layout)
         {
             _header = header.Copy();
             bw.BigEndian = _header.Endian == 0;
@@ -102,6 +102,27 @@ namespace HKX3
             using var datams = new MemoryStream();
             var databw = new BinaryWriterEx(
                 _header.Endian == 0, _header.PointerSize == 8, datams);
+            var preservableOffsets = new HashSet<int>();
+            HashSet<uint>? stringFieldOffsets = null;
+            if (layout?.PreservedBytes is { } preservedBytes)
+            {
+                if (preservedBytes.Any(value => value.Kind == PackFileByteKind.String))
+                {
+                    stringFieldOffsets = new HashSet<uint>();
+                    databw.WriteStringField = offset => stringFieldOffsets.Add(checked((uint)offset));
+                }
+                var byOffset = preservedBytes.ToDictionary(value => value.Offset);
+                databw.PreservableField = (start, length, kind, terminatedString) =>
+                {
+                    for (int i = 0; i < length; i++)
+                    {
+                        int offset = checked((int)(start + i));
+                        if (byOffset.TryGetValue(offset, out var value) && value.Kind == kind
+                            && !(terminatedString && value.Value == 0))
+                            preservableOffsets.Add(offset);
+                    }
+                };
+            }
 
             // Populate class names with some stuff havok always has
             var hkClass = new HKXClassName("hkClass", 0x75585EF6);
@@ -186,17 +207,21 @@ namespace HKX3
             //datams.CopyTo(ms);
             //datams.Position = tempPosition;
 
+            // A final model may skip to an aligned end without a later write extending the buffer.
+            if (datams.Position > datams.Length)
+                datams.SetLength(datams.Position);
             var data = new HKXSection(2, "__data__", datams.ToArray(), outputHeader.ContentsVersionString)
             {
-                LocalFixups = _localFixups.OrderBy(x => x.Dst).ToList(),
-                GlobalFixups = _globalFixups.OrderBy(x => x.Src).ToList(),
-                VirtualFixups = _virtualFixups
+                LocalFixups = RestoreFixupOrder(_localFixups, layout?.LocalFixupOrder, fixup => fixup.Src, fixup => fixup.Dst),
+                GlobalFixups = RestoreFixupOrder(_globalFixups, layout?.GlobalFixupOrder, fixup => fixup.Src, fixup => fixup.Src),
+                VirtualFixups = RestoreFixupOrder(_virtualFixups, layout?.VirtualFixupOrder, fixup => fixup.Src),
             };
 
             outputHeader.ContentsSectionIndex = data.SectionID;
             outputHeader.ContentsSectionOffset = checked((int)_globalLookup[rootObject]);
             outputHeader.ContentsClassNameSectionIndex = classNames.SectionID;
             outputHeader.ContentsClassNameSectionOffset = checked((int)classesByName[rootObject.GetType().Name].Offset);
+            RestoreSourceBytes(layout, outputHeader, classNames, data, preservableOffsets, stringFieldOffsets);
 
             outputHeader.Write(bw);
             classNames.WriteHeader(bw);
@@ -206,6 +231,55 @@ namespace HKX3
             classNames.WriteData(bw);
             types.WriteData(bw);
             data.WriteData(bw);
+        }
+
+        /// \brief Uses the imported order when it is a permutation of the emitted source slots.
+        private static List<T> RestoreFixupOrder<T>(List<T> fixups, uint[]? order, Func<T, uint> source,
+            Func<T, uint>? defaultOrder = null)
+        {
+            if (order?.Length == fixups.Count)
+            {
+                var bySource = fixups.ToDictionary(source);
+                if (order.All(bySource.ContainsKey))
+                    return order.Select(offset => bySource[offset]).ToList();
+            }
+
+            return defaultOrder is null ? fixups : fixups.OrderBy(defaultOrder).ToList();
+        }
+
+        /// \brief Restores opaque data only when the regenerated layout still identifies the original slots.
+        private static void RestoreSourceBytes(PackFileLayout? layout, HKXHeader header, HKXSection classNames, HKXSection data,
+            HashSet<int> preservableOffsets, IReadOnlyCollection<uint>? stringFieldOffsets)
+        {
+            if (layout?.DataLayoutHash is not { } hash)
+                return;
+            if (PackFileLayout.GetDataLayoutHash(header, classNames, data, stringFieldOffsets) != hash)
+                throw new InvalidDataException("The HKX layout changed, so the original opaque bytes or root class reference cannot be restored.");
+
+            if (layout.RootClassReference is { } root)
+            {
+                header.ContentsClassNameSectionIndex = root.Section;
+                header.ContentsClassNameSectionOffset = root.Offset;
+            }
+
+            foreach (var preserved in layout.PreservedBytes ?? Array.Empty<PreservedPackFileByte>())
+            {
+                int offset = preserved.Offset;
+                if ((uint)offset < data.SectionData.Length)
+                {
+                    if (preservableOffsets.Contains(offset))
+                    {
+                        // A different modeled byte is an explicit edit to the field.
+                        if (data.SectionData[offset] == preserved.EncodedValue)
+                            data.SectionData[offset] = preserved.Value;
+                        continue;
+                    }
+                    if (data.SectionData[offset] == preserved.Value)
+                        continue;
+                }
+
+                throw new InvalidDataException($"Cannot restore the original {preserved.Kind.ToString().ToLowerInvariant()} byte at __data__+0x{offset:X}.");
+            }
         }
 
         #region Write methods
@@ -330,6 +404,12 @@ namespace HKX3
             {
                 lfu.Dst = (uint)bw.Position;
                 bw.WriteASCII(d, true);
+                if (bw.PreservableField is { } preserve)
+                {
+                    int remainder = (int)(bw.Position % padding);
+                    if (remainder != 0)
+                        preserve(bw.Position, padding - remainder, PackFileByteKind.String, true);
+                }
                 bw.Pad(padding);
             });
         }

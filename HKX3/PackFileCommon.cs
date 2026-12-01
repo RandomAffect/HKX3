@@ -567,11 +567,16 @@ namespace HKX3
                         throw new InvalidDataException($"Pointer slot {section.DescribeLocation(fixup.Src)} has both local and global fixups.");
                 }
 
+                GlobalFixup? previousGlobalFixup = null;
                 foreach (var fixup in section.GlobalFixups)
                 {
                     section.ValidatePointerSource(fixup.Src, header.PointerSize, "global");
                     if (fixup.DstSectionIndex >= sections.Length || fixup.Dst >= sections[fixup.DstSectionIndex].SectionData.Length)
                         throw new InvalidDataException($"Global HKX fixup at {section.DescribeLocation(fixup.Src)} targets invalid section {fixup.DstSectionIndex} or offset 0x{fixup.Dst:X}.");
+                    if (previousGlobalFixup is not null && fixup.Src < previousGlobalFixup.Src)
+                        report(fixup.FileOffset, HKXIssueKind.Structure,
+                            $"Unsorted global fixup in '{section.SectionTag}': source 0x{fixup.Src:X} follows 0x{previousGlobalFixup.Src:X}.");
+                    previousGlobalFixup = fixup;
                 }
 
                 foreach (var fixup in section.VirtualFixups)

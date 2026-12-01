@@ -46,10 +46,21 @@ namespace HKX3
         /// \brief Proposes a replacement for a known-width value in an object data section.
         internal Action<long, int, ulong>? ProposeRepair { get; set; }
 
+        /// \brief Captures a raw payload byte at a stream-relative offset when ordinary serialization replaces it.
+        internal Action<long, PackFileByteKind, byte>? PreserveByte { get; set; }
+
+        /// \brief Reports the stream-relative start of each payload string read as ASCII.
+        internal Action<long>? ReadStringField { get; set; }
+
+        /// \brief Gets or sets the stream position, capturing bytes skipped by forward assignments when enabled.
         public long Position
         {
             get => Stream.Position;
-            set => Stream.Position = value;
+            set
+            {
+                PreservePadding(value);
+                Stream.Position = value;
+            }
         }
 
         public long Length => Stream.Length;
@@ -98,8 +109,35 @@ namespace HKX3
 
         public void Pad(int align)
         {
-            if (Stream.Position % align > 0)
-                Stream.Position += align - Stream.Position % align;
+            long remainder = Position % align;
+            if (remainder > 0)
+                Position += align - remainder;
+        }
+
+        /// \brief Captures nonzero skipped bytes up to the given offset, leaving the current position intact.
+        internal void PreservePadding(long end)
+        {
+            if (PreserveByte is not { } preserve)
+                return;
+            long start = Stream.Position;
+            if (end <= start)
+                return;
+            if (end > Stream.Length)
+                throw new EndOfStreamException("Padding extends beyond the remaining section data.");
+
+            try
+            {
+                for (long offset = start; offset < end; offset++)
+                {
+                    byte original = br.ReadByte();
+                    if (original != 0)
+                        preserve(offset, PackFileByteKind.Padding, original);
+                }
+            }
+            finally
+            {
+                Stream.Position = start;
+            }
         }
 
         public ulong ReadUSize()
@@ -132,20 +170,25 @@ namespace HKX3
         public bool ReadBoolean()
         {
             var b = ReadByte();
-            if (b > 1 && ValidationIssue is { } report)
+            if (b <= 1)
+                return b == 1;
+
+            if (ValidationIssue is { } report)
             {
                 long offset = Position - 1;
                 report(offset, HKXIssueKind.Structure, $"Noncanonical hkBool byte 0x{b:X2}; expected 0 or 1.");
                 ProposeRepair?.Invoke(offset, sizeof(byte), 1);
-                return true;
+            }
+            else if (PreserveByte is { } preserve)
+            {
+                preserve(Position - 1, PackFileByteKind.Boolean, b);
+            }
+            else
+            {
+                throw new InvalidDataException($"ReadBoolean encountered non-boolean value: 0x{b:X2}");
             }
 
-            return b switch
-            {
-                0 => false,
-                1 => true,
-                _ => throw new InvalidDataException($"ReadBoolean encountered non-boolean value: 0x{b:X2}")
-            };
+            return true;
         }
 
         public bool AssertBoolean(bool option)
@@ -367,29 +410,45 @@ namespace HKX3
 
         #region String
 
+        private static bool IsUnrepresentableAsciiByte(byte value) =>
+            value > 0x7F || (value < 0x20 && value is not (0x09 or 0x0A or 0x0D));
+
         private void CheckAsciiByte(Action<long, HKXIssueKind, string> report, long offset, byte value)
         {
-            if (value > 0x7F)
-                report(offset, HKXIssueKind.String, $"Non-ASCII byte 0x{value:X2} is unrepresentable in an HKX ASCII string.");
-            else if (value < 0x20 && value is not (0x09 or 0x0A or 0x0D))
-                report(offset, HKXIssueKind.String, $"ASCII control byte 0x{value:X2} is unrepresentable in an XML 1.0 string.");
-            else
+            if (!IsUnrepresentableAsciiByte(value))
                 return;
 
+            string problem = value > 0x7F
+                ? $"Non-ASCII byte 0x{value:X2} is unrepresentable in an HKX ASCII string."
+                : $"ASCII control byte 0x{value:X2} is unrepresentable in an XML 1.0 string.";
+            report(offset, HKXIssueKind.String, problem);
             ProposeRepair?.Invoke(offset, sizeof(byte), (byte)'?');
         }
 
-        /// \brief Reads a NUL-terminated ASCII string and rejects bytes outside ASCII during ordinary reads.
+        private static byte PreserveAsciiByte(Action<long, PackFileByteKind, byte> preserve, long offset, byte value)
+        {
+            if (!IsUnrepresentableAsciiByte(value))
+                return value;
+
+            preserve(offset, PackFileByteKind.String, value);
+            return (byte)'?';
+        }
+
+        /// \brief Reads a NUL-terminated ASCII string and supports capturing unrepresentable payload bytes.
         public string ReadASCII()
         {
+            ReadStringField?.Invoke(Position);
             var bytes = new List<byte>();
             var report = ValidationIssue;
+            var preserve = PreserveByte;
 
             var b = ReadByte();
             while (b != 0)
             {
                 if (report is not null)
                     CheckAsciiByte(report, Position - 1, b);
+                else if (preserve is not null)
+                    b = PreserveAsciiByte(preserve, Position - 1, b);
                 else if (b > 0x7F)
                     throw new InvalidDataException($"Non-ASCII byte 0x{b:X2} in a NUL-terminated string at offset 0x{Position - 1:X}.");
 
@@ -400,15 +459,24 @@ namespace HKX3
             return Encoding.ASCII.GetString(bytes.ToArray());
         }
 
+        /// \brief Reads fixed-width ASCII and excludes trailing NUL fill from validation and capture.
         public string ReadASCII(int length)
         {
+            ReadStringField?.Invoke(Position);
             var bytes = ReadBytes(length);
-            if (ValidationIssue is { } report)
+            var report = ValidationIssue;
+            var preserve = PreserveByte;
+            if (report is not null || preserve is not null)
             {
-                long offset = Position - length;
+                long fieldOffset = Position - length;
                 var text = bytes.AsSpan().TrimEnd((byte)0);
                 for (int i = 0; i < text.Length; i++)
-                    CheckAsciiByte(report, offset + i, text[i]);
+                {
+                    if (report is not null)
+                        CheckAsciiByte(report, fieldOffset + i, text[i]);
+                    else if (preserve is not null)
+                        text[i] = PreserveAsciiByte(preserve, fieldOffset + i, text[i]);
+                }
             }
             return Encoding.ASCII.GetString(bytes);
         }

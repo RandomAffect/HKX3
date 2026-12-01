@@ -13,12 +13,13 @@ namespace HKX3
 
         public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
+            br.PreservePadding(br.Position + (br.USizeLong ? sizeof(ulong) : sizeof(uint)));
             br.ReadUSize();
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            bw.WriteUSize(0);
+            bw.WriteUnusedUSize();
         }
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)

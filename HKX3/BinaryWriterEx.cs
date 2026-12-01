@@ -40,10 +40,21 @@ namespace HKX3
 
         public Stream Stream { get; }
 
+        /// \brief Records model fields where opaque source bytes can be restored.
+        internal Action<long, int, PackFileByteKind, bool>? PreservableField { get; set; }
+
+        /// \brief Records string starts so edits cannot move opaque bytes into a different string field.
+        internal Action<long>? WriteStringField { get; set; }
+
         public long Position
         {
             get => Stream.Position;
-            set => Stream.Position = value;
+            set
+            {
+                if (PreservableField is { } preserve && value > Stream.Position)
+                    preserve(Stream.Position, checked((int)(value - Stream.Position)), PackFileByteKind.Padding, false);
+                Stream.Position = value;
+            }
         }
 
         public long Length => Stream.Length;
@@ -96,7 +107,15 @@ namespace HKX3
 
         public void Pad(int align)
         {
-            while (Stream.Position % align > 0)
+            int remainder = (int)(Stream.Position % align);
+            if (remainder != 0)
+                WritePadding(align - remainder);
+        }
+
+        internal void WritePadding(int size)
+        {
+            PreservableField?.Invoke(Position, size, PackFileByteKind.Padding, false);
+            for (int i = 0; i < size; i++)
                 WriteByte(0);
         }
 
@@ -107,6 +126,8 @@ namespace HKX3
             else
                 WriteUInt32((uint)value);
         }
+
+        internal void WriteUnusedUSize() => WritePadding(USizeLong ? sizeof(ulong) : sizeof(uint));
 
         #region Other
 
@@ -124,6 +145,7 @@ namespace HKX3
 
         public void WriteBoolean(bool value)
         {
+            PreservableField?.Invoke(Position, sizeof(byte), PackFileByteKind.Boolean, false);
             bw.Write(value);
         }
 
@@ -410,6 +432,8 @@ namespace HKX3
             if (invalidIndex >= 0)
                 throw new InvalidDataException($"Cannot write U+{(int)text[invalidIndex]:X4} in ASCII text at offset 0x{Position:X}.");
 
+            WriteStringField?.Invoke(Position);
+            PreservableField?.Invoke(Position, text.Length + (terminate ? 1 : 0), PackFileByteKind.String, terminate);
             if (terminate)
                 text += '\0';
             bw.Write(Encoding.ASCII.GetBytes(text));
@@ -431,6 +455,8 @@ namespace HKX3
 
         public void WriteFixStr(string text, int size, byte padding = 0)
         {
+            WriteStringField?.Invoke(Position);
+            PreservableField?.Invoke(Position, size, PackFileByteKind.String, false);
             var value = new byte[size];
             for (var i = 0; i < size; i++)
                 value[i] = padding;

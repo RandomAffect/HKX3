@@ -6,7 +6,7 @@ using System.Xml;
 
 namespace HKX3.Tests
 {
-    /// \brief Checks decoded hierarchies and compares complete round-trip files byte for byte.
+    /// \brief Checks decoded hierarchies and compares complete round trips from untouched packfile fixtures.
     [TestClass]
     public class CompareTests
     {
@@ -72,6 +72,20 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
+        public void LegacyBinaryTagfileFixturesAreRejectedByThePackfileReader()
+        {
+            var paths = GetFixturePaths().Where(HasLegacyBinaryTagfileSignature).ToArray();
+            Assert.IsTrue(paths.Length > 0, "No legacy Havok binary tagfile fixtures found.");
+            foreach (string path in paths)
+            {
+                var exception = Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(path), path);
+                StringAssert.Contains(exception.Message, "0xCAB00D1E", path);
+                StringAssert.Contains(exception.Message, "0x57E0E057", path);
+            }
+            Trace.WriteLine($"Packfile reader rejected all {paths.Length} legacy Havok binary tagfile fixtures.");
+        }
+
+        [TestMethod]
         public void FileComparisonReportsLengthAndByteMismatches()
         {
             var directory = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
@@ -108,7 +122,8 @@ namespace HKX3.Tests
         /// \brief Reports all failed fixtures before failing the test.
         private static void CheckFixtures(string route, Action<string, string, List<string>> check)
         {
-            var paths = GetFixturePaths();
+            var paths = GetFixturePaths().Where(path => !HasLegacyBinaryTagfileSignature(path)).ToArray();
+            Assert.IsTrue(paths.Length > 0, "No HKX packfile fixtures found.");
             var directory = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, $"compare-{Guid.NewGuid():N}")).FullName;
             int failed = 0;
             try
@@ -142,7 +157,7 @@ namespace HKX3.Tests
         {
             try
             {
-                check(SanitizeFixture(path, directory), directory, failures);
+                check(path, directory, failures);
             }
             catch (Exception exception)
             {
@@ -150,24 +165,14 @@ namespace HKX3.Tests
             }
         }
 
-        /// \brief Creates a sanitized scratch input and retains its optional object ID sidecar.
-        private static string SanitizeFixture(string path, string directory)
+        /// \brief Routes only the full, known legacy tagfile signature away from the packfile comparisons.
+        private static bool HasLegacyBinaryTagfileSignature(string path)
         {
-            var sanitizedPath = Path.Combine(directory, "sanitized.hkx");
-            using (var input = File.OpenRead(path))
-                File.WriteAllBytes(sanitizedPath, Util.ReadSanitizedHKX(input));
-
-            var sanitizedSidecar = sanitizedPath + ".ids.json";
-            try
-            {
-                File.Copy(path + ".ids.json", sanitizedSidecar, overwrite: true);
-            }
-            catch (FileNotFoundException)
-            {
-                File.Delete(sanitizedSidecar);
-            }
-
-            return sanitizedPath;
+            ReadOnlySpan<byte> expected = [0x1E, 0x0D, 0xB0, 0xCA, 0xCE, 0xFA, 0x11, 0xD0];
+            Span<byte> signature = stackalloc byte[expected.Length];
+            using var stream = File.OpenRead(path);
+            return stream.ReadAtLeast(signature, signature.Length, false) == signature.Length
+                && signature.SequenceEqual(expected);
         }
 
         private static string[] GetFixturePaths()

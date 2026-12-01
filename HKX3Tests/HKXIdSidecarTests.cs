@@ -81,8 +81,10 @@ namespace HKX3.Tests
                 var offsets = SidecarOffsets(sidecarPath);
                 Assert.AreEqual(2, offsets.Count);
                 Assert.AreEqual(detachedOffset, offsets[detachedId]);
-                Assert.AreEqual(nameof(hkRootLevelContainer), (string?)Definitions(ReadRevision(hkxPath, sidecarPath))
-                    .Single().Attribute("class"));
+                var revision = ReadRevision(hkxPath, sidecarPath);
+                CollectionAssert.AreEqual(new[] { nameof(hkRootLevelContainer), nameof(hkSimpleLocalFrame) },
+                    Definitions(revision).Select(definition => (string?)definition.Attribute("class")).ToArray());
+                Assert.AreEqual(detachedId, FrameIds(revision)["detached"]);
             }
             finally
             {

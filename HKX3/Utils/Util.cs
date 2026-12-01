@@ -33,7 +33,7 @@ namespace HKX3
         public static byte[] ReadSanitizedHKX(Stream input) => PackFileDeserializer.ReadSanitizedPackFile(input);
 
         /// \brief Returns a validated, repaired HKX snapshot and leaves the input stream open.
-        /// \param autoCorrect Allows replacement of non-finite values and unrepresentable payload string bytes.
+        /// \param autoCorrect Allows replacement of non-finite values outside stored TYPE_TRANSFORM W components and unrepresentable payload string bytes.
         /// \throws InvalidDataException If the result cannot be repaired and validated.
         public static byte[] ReadRepairedHKX(Stream input, bool autoCorrect) =>
             PackFileDeserializer.ReadRepairedPackFile(input, autoCorrect);

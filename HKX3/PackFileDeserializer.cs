@@ -3,6 +3,7 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
@@ -21,6 +22,10 @@ namespace HKX3
         private Dictionary<uint, string>? _objectFingerprints;
         private IncrementalHash? _objectFingerprint;
         private HashSet<int>? _transformOffsets;
+        private Dictionary<int, PreservedPackFileByte>? _preservedBytes;
+        private HashSet<uint>? _stringFieldOffsets;
+        private uint[]? _dataAllocationOffsets;
+        private IHavokObject[]? _importedDisconnected;
         /// \brief The active packfile header, available after its sections have been read.
         public HKXHeader? _header;
         internal HKXHeader Header => _header ??
@@ -108,6 +113,7 @@ namespace HKX3
                 }
 
                 ret.Read(this, br);
+                PreserveTrailingPadding(br, 16);
                 if (validate && br.Position > br.Length)
                     throw new InvalidDataException($"Object '{hkClassName}' at {dataSection.SectionTag}+0x{offset:X} extends past the data section.");
 
@@ -188,6 +194,8 @@ namespace HKX3
 
             var header = Header;
             var dataSection = Sections.Data;
+            if (_preservedBytes is not null && (HasFixups(Sections.Class) || HasFixups(Sections.Type)))
+                throw new NotSupportedException("HKX round trips do not support fixup tables outside the __data__ section.");
             int rootOffset = header.ContentsSectionOffset;
             if (header.ContentsSectionIndex != dataSection.SectionID
                 || rootOffset < 0 || rootOffset >= dataSection.SectionData.Length)
@@ -195,6 +203,13 @@ namespace HKX3
 
             // Deserialize the objects
             var br2 = new BinaryReaderEx(header.Endian == 0, header.PointerSize == 8, dataSection.SectionData);
+            if (_preservedBytes is not null)
+            {
+                _dataAllocationOffsets = dataSection._virtualMap.Keys
+                    .Concat(dataSection.LocalFixups.Select(fixup => fixup.Dst)).Distinct().Order().ToArray();
+                br2.PreserveByte = PreserveByte;
+                br2.ReadStringField = offset => _stringFieldOffsets!.Add(checked((uint)offset));
+            }
             if (br.ValidationIssue is { } report)
             {
                 br2.ValidationIssue = (offset, issue, message) =>
@@ -209,15 +224,49 @@ namespace HKX3
                 br2.ProposeRepair = (offset, width, bits) =>
                     proposeRepair((long)dataSection.AbsoluteDataStart + offset, width, bits);
             var root = ConstructVirtualClass(br2, (uint)rootOffset);
-            // Validation, sidecar snapshots and sanitization also cover disconnected definitions.
-            if (br.ValidationIssue is not null || _objectFingerprints is not null || _transformOffsets is not null)
-                foreach (uint offset in dataSection._virtualMap.Keys)
-                {
-                    if (offset >= dataSection.SectionData.Length)
-                        throw new InvalidDataException($"Object at {dataSection.SectionTag}+0x{offset:X} is outside the section.");
-                    ConstructVirtualClass(br2, offset);
-                }
+            var reachableOffsets = _preservedBytes is not null && _deserializedObjects.Count < dataSection.VirtualFixups.Count
+                ? new HashSet<uint>(_deserializedObjects.Keys) : null;
+            foreach (uint offset in dataSection._virtualMap.Keys)
+            {
+                if (offset >= dataSection.SectionData.Length)
+                    throw new InvalidDataException($"Object at {dataSection.SectionTag}+0x{offset:X} is outside the section.");
+                ConstructVirtualClass(br2, offset);
+            }
+            _importedDisconnected = reachableOffsets is null ? null : _deserializedObjects
+                .Where(entry => !reachableOffsets.Contains(entry.Key)).Select(entry => entry.Value).ToArray();
             return root;
+
+            static bool HasFixups(HKXSection section) =>
+                section.LocalFixups.Count != 0 || section.GlobalFixups.Count != 0 || section.VirtualFixups.Count != 0;
+        }
+
+        private void PreserveByte(long offset, PackFileByteKind kind, byte value)
+        {
+            var original = new PreservedPackFileByte(checked((int)offset), kind, value);
+            if (_preservedBytes!.TryAdd(original.Offset, original))
+                return;
+
+            var previous = _preservedBytes[original.Offset];
+            if (previous.Kind == PackFileByteKind.Padding)
+                _preservedBytes[original.Offset] = original;
+            else if (kind != PackFileByteKind.Padding && previous != original)
+                throw new InvalidDataException($"Conflicting stored bytes at __data__+0x{offset:X}.");
+        }
+
+        /// \brief Captures trailing alignment up to the next separately addressed object or allocation.
+        private void PreserveTrailingPadding(BinaryReaderEx br, int alignment)
+        {
+            if (_dataAllocationOffsets is null || br.Position % alignment == 0)
+                return;
+
+            var next = Array.BinarySearch(_dataAllocationOffsets, checked((uint)br.Position));
+            if (next >= 0)
+                return;
+
+            var end = Math.Min(br.Length, br.Position + alignment - br.Position % alignment);
+            if (~next < _dataAllocationOffsets.Length)
+                end = Math.Min(end, _dataAllocationOffsets[~next]);
+            br.PreservePadding(end);
         }
 
         public PackFile Deserialize(BinaryReaderEx br, bool ignoreNonFatalError = false)
@@ -228,9 +277,12 @@ namespace HKX3
         internal PackFile Deserialize(BinaryReaderEx br, bool ignoreNonFatalError, bool captureObjectFingerprints)
         {
             _objectFingerprints = captureObjectFingerprints ? new Dictionary<uint, string>() : null;
+            _preservedBytes = new Dictionary<int, PreservedPackFileByte>();
+            _stringFieldOffsets = new HashSet<uint>();
             var root = DeserializeImplementation(br, ignoreNonFatalError);
 
-            return new PackFile(Header, root, _deserializedObjects, _objectFingerprints);
+            var layout = PackFileLayout.Capture(Header, Sections.Class, Sections.Data, _preservedBytes, _stringFieldOffsets);
+            return new PackFile(Header, root, _deserializedObjects, _objectFingerprints, _importedDisconnected, layout);
         }
 
         /// \brief Checks all definitions and reports each value issue once at its physical file offset.
@@ -428,6 +480,7 @@ namespace HKX3
             {
                 for (uint i = 0; i < size; i++)
                     result.Add(func(br));
+                PreserveTrailingPadding(br, 16);
                 if (br.ValidationIssue is not null && br.Position > br.Length)
                     throw PointerError(offset, "has array data extending past the data section");
                 AppendFingerprintBytes(FingerprintPart.Array, fixup.Dst, br.Position);
@@ -485,7 +538,9 @@ namespace HKX3
         }
 
         /// \brief Returns null when the string pointer has no fixup and preserves a stored empty string.
-        public string? ReadStringPointer(BinaryReaderEx br)
+        public string? ReadStringPointer(BinaryReaderEx br) => ReadStringPointer(br, 16);
+
+        private string? ReadStringPointer(BinaryReaderEx br, int padding)
         {
             var fixup = ReadLocalPointer(br, out _);
             if (fixup is null)
@@ -495,6 +550,7 @@ namespace HKX3
             try
             {
                 var value = br.ReadASCII();
+                PreserveTrailingPadding(br, padding);
                 AppendFingerprintBytes(FingerprintPart.String, fixup.Dst, br.Position);
                 return value;
             }
@@ -504,7 +560,7 @@ namespace HKX3
             }
         }
 
-        public List<string?> ReadStringPointerArray(BinaryReaderEx br) => ReadArrayBase(ReadStringPointer, br);
+        public List<string?> ReadStringPointerArray(BinaryReaderEx br) => ReadArrayBase(reader => ReadStringPointer(reader, 2), br);
 
         /// \brief A C-string pointer uses the same NUL-terminated storage as a string pointer.
         public string? ReadCString(BinaryReaderEx br) => ReadStringPointer(br);
@@ -646,13 +702,18 @@ namespace HKX3
             return ReadArrayBase(ReadMatrix3, br);
         }
 
-        public Matrix4x4 ReadMatrix4(BinaryReaderEx br)
+        public Matrix4x4 ReadMatrix4(BinaryReaderEx br) => ReadMatrix4(br, normalizeTransformW: false);
+
+        /// \brief Reads a matrix, leaving nonfinite W values to transform canonicalization when repair will replace them.
+        private static Matrix4x4 ReadMatrix4(BinaryReaderEx br, bool normalizeTransformW)
         {
+            float ReadFourthComponent() => normalizeTransformW ? BitConverter.UInt32BitsToSingle(br.ReadUInt32()) : br.ReadSingle();
+
             return new Matrix4x4(
-                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle(),
-                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle(),
-                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle(),
-                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
+                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), ReadFourthComponent(),
+                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), ReadFourthComponent(),
+                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), ReadFourthComponent(),
+                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), ReadFourthComponent());
         }
 
         public List<Matrix4x4> ReadMatrix4Array(BinaryReaderEx br)
@@ -663,7 +724,7 @@ namespace HKX3
         public Matrix4x4 ReadTransform(BinaryReaderEx br)
         {
             long offset = br.Position;
-            var transform = ReadMatrix4(br);
+            var transform = ReadMatrix4(br, normalizeTransformW: _proposeRepair is not null);
             _transformOffsets?.Add(checked((int)offset));
             if (br.ValidationIssue is { } report)
                 ValidateTransform(report, offset, transform);

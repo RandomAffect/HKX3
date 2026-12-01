@@ -16,10 +16,12 @@ public class PackFile
     public IHavokObject Root { get; }
 
     private readonly IHavokObject[] _originalOrder;
+    private readonly IHavokObject[] _importedDisconnected;
     private readonly Dictionary<IHavokObject, string> _objectIds = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<string> _assignedIds = new(StringComparer.Ordinal);
 
     internal IReadOnlyList<(uint Offset, IHavokObject Object, string Fingerprint)>? BinaryDefinitions { get; }
+    internal PackFileLayout? Layout { get; }
 
     internal static bool IsObjectId(string id) =>
         !id.Any(char.IsWhiteSpace) && Uri.IsWellFormedUriString(id, UriKind.Absolute);
@@ -52,7 +54,7 @@ public class PackFile
         return id;
     }
 
-    /// \brief Returns a read-only snapshot of reachable standalone binary object definitions.
+    /// \brief Returns a read-only snapshot of standalone definitions reachable from the root or an imported disconnected definition.
     /// Definitions from the input retain their relative order. Other definitions follow in depth-first order.
     public IReadOnlyList<IHavokObject> SortedObjects
     {
@@ -76,6 +78,8 @@ public class PackFile
         var order = new List<IHavokObject>();
         var scanned = new HashSet<IHavokObject>(ReferenceEqualityComparer.Instance);
         Visit(Root, true);
+        foreach (var definition in _importedDisconnected)
+            Visit(definition, true);
         return order;
 
         void Visit(IHavokObject? obj, bool isStandalone)
@@ -131,11 +135,14 @@ public class PackFile
     }
 
     internal PackFile(HKXHeader header, IHavokObject root, Dictionary<uint, IHavokObject> deserializedObjects,
-        Dictionary<uint, string>? fingerprints)
+        Dictionary<uint, string>? fingerprints, IEnumerable<IHavokObject>? importedDisconnected = null,
+        PackFileLayout? layout = null)
     {
         Header = header;
 
         Root = root;
+        Layout = layout;
+        _importedDisconnected = importedDisconnected?.ToArray() ?? Array.Empty<IHavokObject>();
 
         var ordered = deserializedObjects.OrderBy(entry => entry.Key);
         _originalOrder = ordered.Select(entry => entry.Value).ToArray();

@@ -1,4 +1,5 @@
 using HKX3.Tests.Support;
+using System.Buffers.Binary;
 using System.Numerics;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -7,6 +8,8 @@ namespace HKX3.Tests
     [TestClass]
     public class BinaryValueRoundTripTests
     {
+        private const int DataSectionHeader = 0x40 + 2 * 0x30;
+
         [TestMethod]
         public void StringPointerPreservesSurroundingWhitespace()
         {
@@ -74,16 +77,158 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
-        public void BinaryReaderRejectsNonAsciiBytesInCStringPointers()
+        [DataRow(0xE9)]
+        [DataRow(0x01)]
+        public void CStringPointersPreserveUnrepresentableBytesAcrossBothFormats(int invalidByte)
         {
+            var header = HKXHeader.SkyrimSE();
             var sequence = new BGSGamebryoSequenceGenerator { m_pSequence = "sequence_text" };
-            byte[] binary = PackFileFixture.WriteHKX(sequence, HKXHeader.SkyrimSE());
+            byte[] binary = PackFileFixture.WriteHKX(sequence, header);
             int position = binary.AsSpan().IndexOf("sequence_text"u8);
+            Assert.IsTrue(position >= 0);
+            binary[position] = (byte)invalidByte;
+
+            var restored = AssertBothRoundTrips(binary, header);
+            ((BGSGamebryoSequenceGenerator)restored.Root).m_pSequence = "Sequence_text";
+            binary[position] = (byte)'S';
+            CollectionAssert.AreEqual(binary, WritePackFile(restored));
+        }
+
+        [TestMethod]
+        public void FixedWidthAsciiPreservesNonAsciiBytesAcrossBothFormats()
+        {
+            var header = HKXHeader.SkyrimSE();
+            byte[] binary = PackFileFixture.WriteHKX(new hkxTextureInplace { m_fileType = "DDS9" }, header);
+            int position = binary.AsSpan().IndexOf("DDS9"u8);
             Assert.IsTrue(position >= 0);
             binary[position] = 0xE9;
 
-            var error = Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(binary));
-            StringAssert.Contains(error.Message, "Non-ASCII byte 0xE9");
+            AssertBothRoundTrips(binary, header);
+        }
+
+        [TestMethod]
+        public void InlineStringsRejectAmbiguousPreservedByteAfterFieldBoundariesShift()
+        {
+            var header = HKXHeader.SkyrimSE();
+            var source = new hkaFootstepAnalysisInfo { m_name = "a", m_nameStrike = "?XY" };
+            byte[] binary = PackFileFixture.WriteHKX(source, header);
+            int nameStart = binary.AsSpan().IndexOf("a\0?XY\0"u8);
+            Assert.IsTrue(nameStart >= 0);
+            binary[nameStart + 2] = 0xE9;
+
+            var fromBinary = Util.ReadHKX(binary);
+            var fromXml = AssertBothRoundTrips(binary, header);
+            foreach (var restored in new[] { fromBinary, fromXml })
+            {
+                var info = (hkaFootstepAnalysisInfo)restored.Root;
+                // The '?' moves to the first string while the two strings occupy the same number of bytes.
+                info.m_name = "ab?";
+                info.m_nameStrike = "Z";
+
+                using var output = new MemoryStream();
+                Assert.ThrowsExactly<InvalidDataException>(() => Util.WriteHKX(restored, output));
+                Assert.AreEqual(0L, output.Length);
+            }
+        }
+
+        [TestMethod]
+        public void NoncanonicalBooleanAndFieldPaddingSurviveBothRoundTrips()
+        {
+            var header = HKXHeader.SkyrimSE();
+            byte[] binary = PackFileFixture.WriteHKX(new hkaBone { m_lockTranslation = true }, header);
+            int booleanOffset = ReadDataStart(binary) + sizeof(ulong);
+            binary[booleanOffset] = 0xFE;
+            binary[booleanOffset + 1] = 0x7A;
+            binary[booleanOffset + 7] = 0xB3;
+
+            var restored = AssertBothRoundTrips(binary, header);
+            var bone = (hkaBone)restored.Root;
+            Assert.IsTrue(bone.m_lockTranslation);
+            bone.m_lockTranslation = false;
+            binary[booleanOffset] = 0;
+            CollectionAssert.AreEqual(binary, WritePackFile(restored));
+        }
+
+        [TestMethod]
+        public void FinalFieldPaddingWithNoFollowingWritesSurvivesBothRoundTrips()
+        {
+            var header = HKXHeader.SkyrimSE();
+            byte[] binary = PackFileFixture.WriteHKX(new hkaBone { m_name = null }, header);
+            int dataLength = BinaryPrimitives.ReadInt32LittleEndian(binary.AsSpan(DataSectionHeader + 0x18));
+            Assert.AreEqual(16, dataLength);
+            binary[ReadDataStart(binary) + dataLength - 1] = 0xB3;
+
+            var restored = AssertBothRoundTrips(binary, header);
+            Assert.IsNull(((hkaBone)restored.Root).m_name);
+        }
+
+        [TestMethod]
+        public void SameLayoutPointerEditsRetainUnrelatedPadding()
+        {
+            var header = HKXHeader.SkyrimSE();
+            var root = new hkSimpleLocalFrame
+            {
+                m_transform = Matrix4x4.Identity,
+                m_children = new[]
+                {
+                    new hkSimpleLocalFrame { m_name = "first", m_transform = Matrix4x4.Identity },
+                    new hkSimpleLocalFrame { m_name = "second", m_transform = Matrix4x4.Identity }
+                }
+            };
+            byte[] binary = PackFileFixture.WriteHKX(root, header);
+            int dataStart = ReadDataStart(binary);
+            binary[dataStart + 120] = 0x7A;
+            var restored = AssertBothRoundTrips(binary, header);
+            var children = ((hkSimpleLocalFrame)restored.Root).m_children;
+            (children[0], children[1]) = (children[1], children[0]);
+
+            // Only the destination words of the two global fixup records should change.
+            int globalStart = dataStart + BinaryPrimitives.ReadInt32LittleEndian(binary.AsSpan(DataSectionHeader + 0x1C));
+            var firstDestination = binary.AsSpan(globalStart + 2 * sizeof(uint));
+            var secondDestination = binary.AsSpan(globalStart + 5 * sizeof(uint));
+            uint first = BinaryPrimitives.ReadUInt32LittleEndian(firstDestination);
+            uint second = BinaryPrimitives.ReadUInt32LittleEndian(secondDestination);
+            Assert.AreNotEqual(first, second);
+            BinaryPrimitives.WriteUInt32LittleEndian(firstDestination, second);
+            BinaryPrimitives.WriteUInt32LittleEndian(secondDestination, first);
+            CollectionAssert.AreEqual(binary, WritePackFile(restored));
+        }
+
+        [TestMethod]
+        public void InconsistentRootClassReferenceSurvivesBothRoundTrips()
+        {
+            var header = HKXHeader.SkyrimSE();
+            byte[] binary = PackFileFixture.WriteHKX(new hkbStringEventPayload { m_data = "actual root" }, header);
+            BinaryPrimitives.WriteInt32LittleEndian(binary.AsSpan(0x20), 1);
+            BinaryPrimitives.WriteInt32LittleEndian(binary.AsSpan(0x24), 0);
+
+            var restored = AssertBothRoundTrips(binary, header);
+            Assert.AreEqual("actual root", ((hkbStringEventPayload)restored.Root).m_data);
+        }
+
+        [TestMethod]
+        public void DisconnectedDefinitionsSurviveBothRoundTrips()
+        {
+            var header = HKXHeader.SkyrimSE();
+            var root = new hkSimpleLocalFrame
+            {
+                m_name = "now disconnected",
+                m_transform = Matrix4x4.Identity,
+                m_children = new[] { new hkSimpleLocalFrame { m_name = "new root", m_transform = Matrix4x4.Identity } }
+            };
+            byte[] binary = PackFileFixture.WriteHKX(root, header);
+            int virtualStart = ReadDataStart(binary)
+                + BinaryPrimitives.ReadInt32LittleEndian(binary.AsSpan(DataSectionHeader + 0x20));
+            int newRootOffset = BinaryPrimitives.ReadInt32LittleEndian(binary.AsSpan(virtualStart + 3 * sizeof(uint)));
+            Assert.IsTrue(newRootOffset > 0);
+            // Both definitions have the same class, so only the root object offset needs to change.
+            BinaryPrimitives.WriteInt32LittleEndian(binary.AsSpan(0x1C), newRootOffset);
+
+            var restored = AssertBothRoundTrips(binary, header);
+            Assert.AreEqual("new root", ((hkSimpleLocalFrame)restored.Root).m_name);
+            var disconnected = (hkSimpleLocalFrame)restored.SortedObjects[0];
+            Assert.AreEqual("now disconnected", disconnected.m_name);
+            Assert.AreSame(restored.Root, disconnected.m_children.Single());
         }
 
         [TestMethod]
@@ -155,6 +300,29 @@ namespace HKX3.Tests
             Assert.AreEqual(matrix, RoundTrip(atom).m_rotationA);
             Assert.AreEqual(matrix, RoundTrip(animation).m_transforms.Single());
         }
+
+        private static PackFile AssertBothRoundTrips(byte[] source, HKXHeader header)
+        {
+            var packFile = Util.ReadHKX(source);
+            CollectionAssert.AreEqual(source, WritePackFile(packFile), "HKX to HKX changed the fixture bytes.");
+
+            using var xml = new MemoryStream();
+            Util.WriteXML(packFile, xml);
+            xml.Position = 0;
+            var restored = Util.ReadXML(xml, header);
+            CollectionAssert.AreEqual(source, WritePackFile(restored), "HKX through XML changed the fixture bytes.");
+            return restored;
+        }
+
+        private static byte[] WritePackFile(PackFile packFile)
+        {
+            using var stream = new MemoryStream();
+            Util.WriteHKX(packFile, stream);
+            return stream.ToArray();
+        }
+
+        private static int ReadDataStart(byte[] bytes) =>
+            BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(DataSectionHeader + 0x14));
 
         private static T RoundTrip<T>(T source) where T : IHavokObject
         {
