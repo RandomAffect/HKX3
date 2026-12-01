@@ -161,6 +161,33 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
+        public void ReadAndCheckHKXRejectByteArrayPastDataSection()
+        {
+            byte[] payload = [0, 0x7F, 0x80, 0xFF];
+            var texture = new hkxTextureInplace { m_fileType = "DDS9", m_data = payload };
+            byte[] bytes = PackFileFixture.WriteHKX(texture, HKXHeader.SkyrimSE());
+            CollectionAssert.AreEqual(payload, ((hkxTextureInplace)Util.ReadHKX(bytes).Root).m_data.ToArray());
+
+            const int arrayOffset = 24;
+            int dataStart = ReadWord(bytes, DataStartField);
+            int dataLength = ReadWord(bytes, LocalFixupsField);
+            int arrayFixup = dataStart + dataLength;
+            Assert.AreEqual(arrayOffset, ReadWord(bytes, arrayFixup));
+            int storageOffset = ReadWord(bytes, arrayFixup + sizeof(uint));
+            int count = dataLength - storageOffset + 1;
+            int countOffset = dataStart + arrayOffset + sizeof(ulong);
+            WriteWord(bytes, countOffset, count);
+            WriteWord(bytes, countOffset + sizeof(uint), count | int.MinValue);
+
+            var error = Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(bytes));
+            StringAssert.Contains(error.Message, "exceeding the bytes available");
+            using var stream = new MemoryStream(bytes);
+            var checkError = Assert.ThrowsExactly<InvalidDataException>(() => Util.CheckHKX(stream,
+                (_, message) => Assert.Fail(message)));
+            Assert.AreEqual(error.Message, checkError.Message);
+        }
+
+        [TestMethod]
         public void ReadHKXAcceptsAnImportRegionWithOnlyPadding()
         {
             byte[] bytes = WriteEventFixtureWithImportRegion(0xFF);

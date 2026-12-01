@@ -44,6 +44,20 @@ namespace HKX3
         public static byte[] ReadRepairedHKX(Stream input, bool autoCorrect) =>
             PackFileDeserializer.ReadRepairedPackFile(input, autoCorrect);
 
+        /// \brief Repairs and validates a private HKX snapshot in place, leaving the stream open and rewound on success.
+        /// \param staged A readable, writable, seekable stream containing a complete HKX from byte zero. A failure can leave partial repairs in this stream.
+        /// \param autoCorrect Allows replacement of non-finite values outside stored TYPE_TRANSFORM W components and unrepresentable payload string bytes.
+        /// \throws InvalidDataException If the result cannot be repaired and validated.
+        /// \throws HKXUnsupportedFormatException If the binary format, packfile layout, or section content is unsupported.
+        public static void RepairStagedHKX(Stream staged, bool autoCorrect)
+        {
+            ArgumentNullException.ThrowIfNull(staged);
+            if (!staged.CanRead || !staged.CanWrite || !staged.CanSeek)
+                throw new ArgumentException("HKX repair requires a readable, writable, seekable staging stream.", nameof(staged));
+
+            PackFileDeserializer.RepairStagedPackFile(staged, autoCorrect);
+        }
+
         /// \brief Reports problems in a seekable stream positioned at the start of an HKX packfile.
         /// The input stream stays open.
         /// \returns True on completion, including checks that report diagnostic findings.
@@ -139,9 +153,28 @@ namespace HKX3
                 throw new ArgumentException("The sidecar and HKX must use different streams.", nameof(sidecar));
 
             using var binary = new MemoryStream();
+            using var sidecarData = new MemoryStream();
+            WriteStagedHKX(packFile, binary, sidecarData);
+            binary.Position = 0;
+            binary.CopyTo(stream);
+            sidecarData.Position = 0;
+            sidecarData.CopyTo(sidecar);
+        }
+
+        /// \brief Writes ordered HKX and its matching sidecar to private staging streams, leaving both open.
+        /// \param hkxStage An empty, readable, writable, seekable HKX staging stream at position zero.
+        /// \param sidecarStage An empty, writable sidecar staging stream.
+        /// Either stage may hold partial output on failure.
+        public static void WriteStagedHKX(PackFile packFile, Stream hkxStage, Stream sidecarStage)
+        {
+            if (ReferenceEquals(hkxStage, sidecarStage))
+                throw new ArgumentException("The sidecar and HKX must use different streams.", nameof(sidecarStage));
+            if (!hkxStage.CanRead || !hkxStage.CanWrite || !hkxStage.CanSeek || hkxStage.Length != 0 || hkxStage.Position != 0)
+                throw new ArgumentException("The HKX stage must be empty, readable, writable, and seekable at position zero.", nameof(hkxStage));
+
             var serializer = new PackFileSerializer();
-            serializer.Serialize(packFile, new BinaryWriterEx(binary));
-            var (snapshot, hash) = HKXIdSidecar.ReadBufferedSnapshot(binary);
+            serializer.Serialize(packFile, new BinaryWriterEx(hkxStage));
+            var (snapshot, hash) = HKXIdSidecar.ReadOwnedSnapshot(hkxStage);
             var writtenObjects = serializer.ObjectOffsets.ToDictionary(entry => entry.Value, entry => entry.Key);
             var definitions = snapshot.BinaryDefinitions!;
             if (definitions.Count != writtenObjects.Count)
@@ -153,12 +186,7 @@ namespace HKX3
                 snapshot.SetObjectId(value, packFile.GetObjectId(original));
             }
 
-            using var sidecarData = new MemoryStream();
-            HKXIdSidecar.Write(snapshot, hash, sidecarData);
-            binary.Position = 0;
-            binary.CopyTo(stream);
-            sidecarData.Position = 0;
-            sidecarData.CopyTo(sidecar);
+            HKXIdSidecar.Write(snapshot, hash, sidecarStage);
         }
 
         /// \brief Reads XML object definitions and retains their order and XML header values in a packfile.

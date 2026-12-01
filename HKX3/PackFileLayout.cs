@@ -47,7 +47,8 @@ internal sealed class PackFileLayout
             LocalFixupOrder = local,
             GlobalFixupOrder = global,
             VirtualFixupOrder = virtualOrder,
-            DataLayoutHash = inconsistentRootClass || bytes.Count != 0 ? GetDataLayoutHash(header, classNames, data, storedStrings) : null,
+            DataLayoutHash = inconsistentRootClass || bytes.Count != 0
+                ? GetDataLayoutHash(header, classNames.SectionData, data, data.SectionData.Length, storedStrings) : null,
             RootClassReference = inconsistentRootClass
                 ? (header.ContentsClassNameSectionIndex, header.ContentsClassNameSectionOffset) : null,
             PreservedBytes = bytes.Count == 0 ? null : bytes.Values.OrderBy(value => value.Offset).ToArray(),
@@ -63,8 +64,8 @@ internal sealed class PackFileLayout
     }
 
     /// \brief Identifies physical field locations independently of table order and modeled payload values.
-    internal static string GetDataLayoutHash(HKXHeader header, HKXSection classNames, HKXSection data,
-        IReadOnlyCollection<uint>? stringOffsets)
+    internal static string GetDataLayoutHash(HKXHeader header, ReadOnlySpan<byte> classNameData, HKXSection data,
+        int dataLength, IReadOnlyCollection<uint>? stringOffsets)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         Append(header.Endian);
@@ -72,8 +73,8 @@ internal sealed class PackFileLayout
         Append(header.PaddingOption);
         Append((uint)header.FileVersion);
         Append((uint)header.ContentsSectionOffset);
-        Append(((uint)data.SectionData.Length + 15) & ~15u);
-        var classRecords = classNames.SectionData.AsSpan().TrimEnd((byte)0xFF);
+        Append(((uint)dataLength + 15) & ~15u);
+        var classRecords = classNameData.TrimEnd((byte)0xFF);
         Append((uint)classRecords.Length);
         hash.AppendData(classRecords);
 

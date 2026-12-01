@@ -552,6 +552,26 @@ public class ConversionCommandTests
     });
 
     [TestMethod]
+    public Task SanitizerPreservesInputWhenStagedRepairFailsValidation() => WithScratchDirectory(async directory =>
+    {
+        string path = Path.Combine(directory, "invalid-transform.hkx");
+        var transform = Matrix4x4.Identity;
+        transform.M11 = 2f;
+        transform.M44 = 0f;
+        var frame = new hkSimpleLocalFrame { m_transform = transform };
+        byte[] bytes = PackFileFixture.WriteHKX(frame, HKXHeader.SkyrimSE());
+        File.WriteAllBytes(path, bytes);
+
+        var sanitize = await Run("sanitize-hkx", directory, path);
+        Assert.AreEqual(1, sanitize.Code, sanitize.Error);
+        Assert.AreEqual(string.Empty, sanitize.Output);
+        StringAssert.Contains(sanitize.Error, "Sanitized HKX would still have 1 issue(s)");
+        StringAssert.Contains(sanitize.Error, "Non-orthonormal hkTransform rotation");
+        CollectionAssert.AreEqual(bytes, File.ReadAllBytes(path));
+        CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(directory));
+    });
+
+    [TestMethod]
     public Task CheckerIdentifiesDuplicateFixupRecordsOnStderr() => WithScratchDirectory(async directory =>
     {
         string path = Path.Combine(directory, "duplicate-fixup.hkx");

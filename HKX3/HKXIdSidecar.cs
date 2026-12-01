@@ -29,11 +29,11 @@ internal static class HKXIdSidecar
     {
         using var snapshot = new MemoryStream();
         input.CopyTo(snapshot);
-        return ReadBufferedSnapshot(snapshot, sidecar, hkxPath, sidecarPath);
+        return ReadOwnedSnapshot(snapshot, sidecar, hkxPath, sidecarPath);
     }
 
-    /// \brief Hashes and parses a buffer owned by the current operation from its beginning.
-    internal static (PackFile Pack, string Hash) ReadBufferedSnapshot(MemoryStream snapshot, Stream? sidecar = null,
+    /// \brief Hashes and parses a readable, seekable snapshot owned by the current operation from its beginning.
+    internal static (PackFile Pack, string Hash) ReadOwnedSnapshot(Stream snapshot, Stream? sidecar = null,
         string? hkxPath = null, string? sidecarPath = null)
     {
         snapshot.Position = 0;
@@ -42,14 +42,14 @@ internal static class HKXIdSidecar
         return (pack, hash);
     }
 
-    private static PackFile ParseSnapshot(MemoryStream snapshot)
+    private static PackFile ParseSnapshot(Stream snapshot)
     {
         snapshot.Position = 0;
         return new PackFileDeserializer().Deserialize(new BinaryReaderEx(snapshot), captureObjectFingerprints: true);
     }
 
     /// \brief Restores IDs only after the complete sidecar matches the current fingerprint rules and snapshot.
-    private static PackFile ReadValidatedSnapshot(MemoryStream snapshot, string hash, Stream input, string? hkxPath, string? sidecarPath)
+    private static PackFile ReadValidatedSnapshot(Stream snapshot, string hash, Stream input, string? hkxPath, string? sidecarPath)
     {
         Document? document;
         try

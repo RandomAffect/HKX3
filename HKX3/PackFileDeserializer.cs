@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -346,11 +347,18 @@ namespace HKX3
             return binary.ToArray();
         }
 
-        /// \brief Applies supported repairs to a staged file and checks it before returning replacement bytes.
+        /// \brief Returns a validated and repaired copy of the input snapshot.
         internal static byte[] ReadRepairedPackFile(Stream input, bool autoCorrect)
         {
             using var binary = new MemoryStream();
             input.CopyTo(binary);
+            RepairStagedPackFile(binary, autoCorrect);
+            return binary.ToArray();
+        }
+
+        /// \brief Repairs a private staging stream in place and validates the resulting bytes.
+        internal static void RepairStagedPackFile(Stream binary, bool autoCorrect)
+        {
             binary.Position = 0;
 
             var repairs = new List<(long Offset, int Width, ulong Bits)>();
@@ -369,8 +377,7 @@ namespace HKX3
             };
             deserializer.DeserializeImplementation(reader);
 
-            var bytes = binary.GetBuffer().AsSpan(0, checked((int)binary.Length));
-            ApplyRepairs(bytes, repairs, deserializer.Header.Endian == 0);
+            ApplyRepairs(binary, repairs, deserializer.Header.Endian == 0);
             deserializer.NormalizeTransformsAndFixups(binary);
 
             binary.Position = 0;
@@ -384,47 +391,70 @@ namespace HKX3
             if (remaining != 0)
                 throw new InvalidDataException($"Sanitized HKX would still have {remaining} issue(s). {firstIssue}");
 
-            return binary.ToArray();
+            binary.Position = 0;
         }
 
         /// \brief Applies width-preserving repairs, rejecting incompatible changes to an overlapping byte.
-        private static void ApplyRepairs(Span<byte> bytes, List<(long Offset, int Width, ulong Bits)> repairs, bool bigEndian)
+        private static void ApplyRepairs(Stream binary, List<(long Offset, int Width, ulong Bits)> repairs, bool bigEndian)
         {
-            var replacements = new Dictionary<int, byte>();
+            long length = binary.Length;
+            var replacements = new Dictionary<long, byte>();
             foreach (var (offset, width, bits) in repairs)
             {
-                if (offset < 0 || width > bytes.Length - offset)
+                if (offset < 0 || width > length - offset)
                     throw new InvalidDataException($"A repair at file offset 0x{offset:X} would extend beyond the packfile.");
                 for (int i = 0; i < width; i++)
                 {
-                    int index = (int)offset + i;
+                    long index = offset + i;
                     int shift = (bigEndian ? width - i - 1 : i) * 8;
                     byte value = (byte)(bits >> shift);
                     if (!replacements.TryAdd(index, value) && replacements[index] != value)
                         throw new InvalidDataException($"Repairs disagree at file offset 0x{index:X}.");
                 }
             }
+            long nextOffset = -1;
             foreach (var (index, value) in replacements)
-                bytes[index] = value;
+            {
+                if (index != nextOffset)
+                    binary.Position = index;
+                binary.WriteByte(value);
+                nextOffset = index + 1;
+            }
         }
 
         /// \brief Normalizes known W lanes and sorts existing global fixup records in place.
-        private void NormalizeTransformsAndFixups(MemoryStream binary)
+        private void NormalizeTransformsAndFixups(Stream binary)
         {
             var data = Sections.Data;
-            int dataStart = checked((int)data.AbsoluteDataStart);
             bool bigEndian = Header.Endian == 0;
-            var bytes = binary.GetBuffer().AsSpan(0, checked((int)binary.Length));
+            Span<byte> transform = stackalloc byte[16 * sizeof(float)];
+            Span<byte> canonicalW = stackalloc byte[2 * sizeof(float)];
+            var zero = canonicalW[..sizeof(float)];
+            var one = canonicalW[sizeof(float)..];
+            zero.Clear();
+            if (bigEndian)
+                BinaryPrimitives.WriteSingleBigEndian(one, 1f);
+            else
+                BinaryPrimitives.WriteSingleLittleEndian(one, 1f);
+
             foreach (int offset in _transformOffsets!)
             {
-                var transform = bytes.Slice(checked(dataStart + offset), 16 * sizeof(float));
-                transform.Slice(12, sizeof(float)).Clear();
-                transform.Slice(28, sizeof(float)).Clear();
-                transform.Slice(44, sizeof(float)).Clear();
-                if (bigEndian)
-                    BinaryPrimitives.WriteSingleBigEndian(transform[60..], 1f);
-                else
-                    BinaryPrimitives.WriteSingleLittleEndian(transform[60..], 1f);
+                long position = (long)data.AbsoluteDataStart + offset;
+                binary.Position = position;
+                binary.ReadExactly(transform);
+                var m14 = transform.Slice(12, sizeof(float));
+                var m24 = transform.Slice(28, sizeof(float));
+                var m34 = transform.Slice(44, sizeof(float));
+                var m44 = transform[60..];
+                if (m14.SequenceEqual(zero) && m24.SequenceEqual(zero) && m34.SequenceEqual(zero) && m44.SequenceEqual(one))
+                    continue;
+
+                zero.CopyTo(m14);
+                zero.CopyTo(m24);
+                zero.CopyTo(m34);
+                one.CopyTo(m44);
+                binary.Position = position;
+                binary.Write(transform);
             }
 
             var writer = new BinaryWriterEx(binary) { BigEndian = bigEndian };
@@ -503,7 +533,8 @@ namespace HKX3
             return local;
         }
 
-        private List<T> ReadArrayBase<T>(Func<BinaryReaderEx, T> func, BinaryReaderEx br)
+        private List<T> ReadArrayBase<T>(Func<BinaryReaderEx, T>? readElement, BinaryReaderEx br,
+            Action<BinaryReaderEx, List<T>, int>? readBulk = null)
         {
             var fixup = ReadLocalPointer(br, out var offset);
             var size = br.ReadUInt32();
@@ -517,14 +548,19 @@ namespace HKX3
             }
             if (fixup is null)
                 throw PointerError(offset, "has a nonempty array with no local storage fixup");
-            if (br.ValidationIssue is not null && size > br.Length - fixup.Dst)
+            if ((br.ValidationIssue is not null || readBulk is not null) && size > br.Length - fixup.Dst)
                 throw PointerError(offset, $"has an array count of {size} exceeding the bytes available at 0x{fixup.Dst:X}");
+            if (readBulk is not null && size > Array.MaxLength)
+                throw PointerError(offset, $"has an array count of {size} exceeding the maximum array length");
 
             br.StepIn(fixup.Dst);
             try
             {
-                for (uint i = 0; i < size; i++)
-                    result.Add(func(br));
+                if (readBulk is not null)
+                    readBulk(br, result, (int)size);
+                else
+                    for (uint i = 0; i < size; i++)
+                        result.Add(readElement!(br));
                 PreserveTrailingPadding(br, 16);
                 if (br.ValidationIssue is not null && br.Position > br.Length)
                     throw PointerError(offset, "has array data extending past the data section");
@@ -535,6 +571,14 @@ namespace HKX3
                 br.StepOut();
             }
             return result;
+        }
+
+        /// \brief Fills the list's storage directly for signed and unsigned one-byte elements.
+        private static void ReadRawBytes<T>(BinaryReaderEx br, List<T> result, int count) where T : struct
+        {
+            result.Capacity = count;
+            CollectionsMarshal.SetCount(result, count);
+            br.Stream.ReadExactly(MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(result)));
         }
 
         public List<T> ReadClassArray<T>(BinaryReaderEx br) where T : IHavokObject, new()
@@ -608,7 +652,7 @@ namespace HKX3
 
         public List<byte> ReadByteArray(BinaryReaderEx br)
         {
-            return ReadArrayBase(ReadByte, br);
+            return ReadArrayBase<byte>(null, br, ReadRawBytes);
         }
 
         public sbyte ReadSByte(BinaryReaderEx br)
@@ -618,7 +662,7 @@ namespace HKX3
 
         public List<sbyte> ReadSByteArray(BinaryReaderEx br)
         {
-            return ReadArrayBase(ReadSByte, br);
+            return ReadArrayBase<sbyte>(null, br, ReadRawBytes);
         }
 
         public ushort ReadUInt16(BinaryReaderEx br)

@@ -435,11 +435,10 @@ namespace HKX3
 
         public string ContentsVersionString;
 
-        internal HKXSection(int sectionId, string sectionTag, byte[] sectionData, string contentsVersionString)
+        internal HKXSection(int sectionId, string sectionTag, string contentsVersionString)
         {
             SectionID = sectionId;
             SectionTag = sectionTag;
-            SectionData = sectionData;
             ContentsVersionString = contentsVersionString;
         }
 
@@ -677,11 +676,14 @@ namespace HKX3
             bw.WriteUInt32(0xFFFFFFFF);
         }
 
-        public void WriteData(BinaryWriterEx bw)
+        public void WriteData(BinaryWriterEx bw) => WriteData(bw, new ArraySegment<byte>(SectionData));
+
+        /// \brief Writes the logical section bytes and fixups without copying the writer's buffer.
+        internal void WriteData(BinaryWriterEx bw, ArraySegment<byte> sectionData)
         {
             var absoluteOffset = (uint)bw.Position;
             bw.FillUInt32("absoffset" + SectionID, absoluteOffset);
-            bw.WriteBytes(SectionData);
+            bw.Stream.Write(sectionData.Array!, sectionData.Offset, sectionData.Count);
             while (bw.Position % 16 != 0) bw.WriteByte(0xFF); // 16 byte align
 
             // Local fixups

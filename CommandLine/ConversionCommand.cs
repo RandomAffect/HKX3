@@ -16,15 +16,24 @@ internal static class ConversionCommand
         SidecarMode sidecarMode, Func<Stream, Stream?, PackFile> read, Action<PackFile, Stream, Stream?> write)
         => RunCore(args, command,
             $"Convert a {inputFormat} file to {outputExtension} beside the input, replacing an existing output on success.",
-            outputExtension, sidecarMode, read, write);
+            outputExtension, sidecarMode, (inputPath, sidecarPath) =>
+            {
+                using var input = File.OpenRead(inputPath);
+                using var sidecar = sidecarPath is null ? null : File.OpenRead(sidecarPath);
+                return read(input, sidecar);
+            }, write);
 
-    /// \brief Replaces one input file on successful processing.
-    internal static int RunInPlace<T>(string[] args, string command, string description,
-        Func<Stream, bool, T> read, Action<T, Stream> write)
+    /// \brief Repairs a private copy of the input and publishes it on success.
+    internal static int RunInPlace(string[] args, string command, string description, Action<Stream, bool> repair)
     {
         bool autoCorrect = args is ["-a" or "--auto-correct", ..];
         return RunCore(autoCorrect ? args[1..] : args, command, description, null, SidecarMode.None,
-            (input, _) => read(input, autoCorrect), (data, output, _) => write(data, output));
+            (inputPath, _) => inputPath, (inputPath, stage, _) =>
+            {
+                using (var input = File.OpenRead(inputPath))
+                    input.CopyTo(stage);
+                repair(stage, autoCorrect);
+            });
     }
 
     /// \brief Generates the XML object ID sidecar beside one binary HKX input.
@@ -121,7 +130,7 @@ internal static class ConversionCommand
     }
 
     private static int RunCore<T>(string[] args, string command, string description, string? outputExtension,
-        SidecarMode sidecarMode, Func<Stream, Stream?, T> read, Action<T, Stream, Stream?> write)
+        SidecarMode sidecarMode, Func<string, string?, T> prepare, Action<T, Stream, Stream?> write)
     {
         bool inPlace = outputExtension is null;
         string optionUsage = inPlace ? " [--auto-correct]" : sidecarMode == SidecarMode.None ? "" : " [--sidecar]";
@@ -174,13 +183,11 @@ internal static class ConversionCommand
                 return 2;
             }
 
-            T data;
-            using (var source = File.OpenRead(inputPath))
-            using (var sidecar = sidecarInput is null ? null : File.OpenRead(sidecarInput))
-                data = read(source, sidecar);
+            T data = prepare(inputPath, sidecarInput);
 
             string temporaryPath = TemporaryPath(outputPath);
-            var destination = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write);
+            var access = inPlace || sidecarOutput is not null ? FileAccess.ReadWrite : FileAccess.Write;
+            var destination = new FileStream(temporaryPath, FileMode.CreateNew, access, FileShare.None);
             string? temporarySidecarPath = null;
             try
             {

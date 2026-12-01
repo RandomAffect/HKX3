@@ -197,20 +197,16 @@ namespace HKX3
                 throw new InvalidDataException($"The packfile order is missing a standalone definition for '{target.GetType().Name}'.");
             }
 
-            var outputHeader = Header;
-            var classNames = new HKXSection(0, "__classnames__", classms.ToArray(), outputHeader.ContentsVersionString);
-            var types = new HKXSection(1, "__types__", Array.Empty<byte>(), outputHeader.ContentsVersionString);
-            // debugging
-            //var ms = new MemoryStream();
-            //var tempPosition = datams.Position;
-            //datams.Position = 0;
-            //datams.CopyTo(ms);
-            //datams.Position = tempPosition;
-
             // A final model may skip to an aligned end without a later write extending the buffer.
             if (datams.Position > datams.Length)
                 datams.SetLength(datams.Position);
-            var data = new HKXSection(2, "__data__", datams.ToArray(), outputHeader.ContentsVersionString)
+
+            var classNameData = new ArraySegment<byte>(classms.GetBuffer(), 0, checked((int)classms.Length));
+            var objectData = new ArraySegment<byte>(datams.GetBuffer(), 0, checked((int)datams.Length));
+            var outputHeader = Header;
+            var classNames = new HKXSection(0, "__classnames__", outputHeader.ContentsVersionString);
+            var types = new HKXSection(1, "__types__", outputHeader.ContentsVersionString);
+            var data = new HKXSection(2, "__data__", outputHeader.ContentsVersionString)
             {
                 LocalFixups = RestoreFixupOrder(_localFixups, layout?.LocalFixupOrder, fixup => fixup.Src, fixup => fixup.Dst),
                 GlobalFixups = RestoreFixupOrder(_globalFixups, layout?.GlobalFixupOrder, fixup => fixup.Src, fixup => fixup.Src),
@@ -221,16 +217,17 @@ namespace HKX3
             outputHeader.ContentsSectionOffset = checked((int)_globalLookup[rootObject]);
             outputHeader.ContentsClassNameSectionIndex = classNames.SectionID;
             outputHeader.ContentsClassNameSectionOffset = checked((int)classesByName[rootObject.GetType().Name].Offset);
-            RestoreSourceBytes(layout, outputHeader, classNames, data, preservableOffsets, stringFieldOffsets);
+            RestoreSourceBytes(layout, outputHeader, classNameData.AsSpan(), data, objectData.AsSpan(),
+                preservableOffsets, stringFieldOffsets);
 
             outputHeader.Write(bw);
             classNames.WriteHeader(bw);
             types.WriteHeader(bw);
             data.WriteHeader(bw);
 
-            classNames.WriteData(bw);
+            classNames.WriteData(bw, classNameData);
             types.WriteData(bw);
-            data.WriteData(bw);
+            data.WriteData(bw, objectData);
         }
 
         /// \brief Uses the imported order when it is a permutation of the emitted source slots.
@@ -248,12 +245,12 @@ namespace HKX3
         }
 
         /// \brief Restores opaque data only when the regenerated layout still identifies the original slots.
-        private static void RestoreSourceBytes(PackFileLayout? layout, HKXHeader header, HKXSection classNames, HKXSection data,
-            HashSet<int> preservableOffsets, IReadOnlyCollection<uint>? stringFieldOffsets)
+        private static void RestoreSourceBytes(PackFileLayout? layout, HKXHeader header, ReadOnlySpan<byte> classNameData,
+            HKXSection data, Span<byte> objectData, HashSet<int> preservableOffsets, IReadOnlyCollection<uint>? stringFieldOffsets)
         {
             if (layout?.DataLayoutHash is not { } hash)
                 return;
-            if (PackFileLayout.GetDataLayoutHash(header, classNames, data, stringFieldOffsets) != hash)
+            if (PackFileLayout.GetDataLayoutHash(header, classNameData, data, objectData.Length, stringFieldOffsets) != hash)
                 throw new InvalidDataException("The HKX layout changed, so the original opaque bytes or root class reference cannot be restored.");
 
             if (layout.RootClassReference is { } root)
@@ -265,16 +262,16 @@ namespace HKX3
             foreach (var preserved in layout.PreservedBytes ?? Array.Empty<PreservedPackFileByte>())
             {
                 int offset = preserved.Offset;
-                if ((uint)offset < data.SectionData.Length)
+                if ((uint)offset < objectData.Length)
                 {
                     if (preservableOffsets.Contains(offset))
                     {
                         // A different modeled byte is an explicit edit to the field.
-                        if (data.SectionData[offset] == preserved.EncodedValue)
-                            data.SectionData[offset] = preserved.Value;
+                        if (objectData[offset] == preserved.EncodedValue)
+                            objectData[offset] = preserved.Value;
                         continue;
                     }
-                    if (data.SectionData[offset] == preserved.Value)
+                    if (objectData[offset] == preserved.Value)
                         continue;
                 }
 

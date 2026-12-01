@@ -8,5 +8,5 @@ return ConversionCommand.Run(args, "xml-to-hkx", "HKX3 packfile XML", ".hkx", Co
         if (sidecar is null)
             Util.WriteHKX(pack, stream);
         else
-            Util.WriteHKX(pack, stream, sidecar);
+            Util.WriteStagedHKX(pack, stream, sidecar);
     });

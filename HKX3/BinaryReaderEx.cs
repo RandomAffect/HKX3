@@ -9,6 +9,7 @@ namespace HKX3
 {
     public class BinaryReaderEx
     {
+        private const string ShortReadMessage = "Remaining size of stream was smaller than requested number of bytes.";
         private readonly BinaryReader br;
         private readonly Stack<long> steps;
 
@@ -70,7 +71,7 @@ namespace HKX3
         {
             var result = br.ReadBytes(count);
             if (result.Length != count)
-                throw new EndOfStreamException("Remaining size of stream was smaller than requested number of bytes.");
+                throw new EndOfStreamException(ShortReadMessage);
             return result;
         }
 
@@ -216,7 +217,10 @@ namespace HKX3
 
         public byte ReadByte()
         {
-            return ReadBytes(1)[0];
+            int value = Stream.ReadByte();
+            if (value < 0)
+                throw new EndOfStreamException(ShortReadMessage);
+            return (byte)value;
         }
 
         public byte AssertByte(params byte[] options)
