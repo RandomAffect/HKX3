@@ -67,11 +67,11 @@ namespace HKX3
 
         internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
-            xs.WriteNumberArray(xe, nameof(m_min), m_min.Storage, fixedLength: 3);
-            xs.WriteNumberArray(xe, nameof(m_expansionMin), m_expansionMin.Storage, fixedLength: 3);
+            xs.WriteNumberArray(xe, nameof(m_min), m_min);
+            xs.WriteNumberArray(xe, nameof(m_expansionMin), m_expansionMin);
             xs.WriteNumber(xe, nameof(m_expansionShift), m_expansionShift);
-            xs.WriteNumberArray(xe, nameof(m_max), m_max.Storage, fixedLength: 3);
-            xs.WriteNumberArray(xe, nameof(m_expansionMax), m_expansionMax.Storage, fixedLength: 3);
+            xs.WriteNumberArray(xe, nameof(m_max), m_max);
+            xs.WriteNumberArray(xe, nameof(m_expansionMax), m_expansionMax);
             xs.WriteNumber(xe, nameof(m_shapeKeyByte), m_shapeKeyByte);
         }
 

@@ -59,7 +59,7 @@ namespace HKX3
             xs.WriteClass<hkpSingleShapeContainer>(xe, nameof(m_childContainer), m_childContainer);
             xs.WriteNumber(xe, nameof(m_childSize), m_childSize);
             xs.WriteBoolean(xe, nameof(m_wantAabbRejectionTest), m_wantAabbRejectionTest);
-            xs.WriteNumberArray(xe, nameof(m_padding), m_padding.Storage, fixedLength: 12);
+            xs.WriteNumberArray(xe, nameof(m_padding), m_padding);
         }
 
         public override bool Equals(object? obj)

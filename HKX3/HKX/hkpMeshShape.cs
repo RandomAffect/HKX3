@@ -86,7 +86,7 @@ namespace HKX3
             xs.WriteNumberArray(xe, nameof(m_weldingInfo), m_weldingInfo);
             xs.WriteEnum<WeldingType, byte>(xe, nameof(m_weldingType), m_weldingType);
             xs.WriteFloat(xe, nameof(m_radius), m_radius);
-            xs.WriteNumberArray(xe, nameof(m_pad), m_pad.Storage, fixedLength: 3);
+            xs.WriteNumberArray(xe, nameof(m_pad), m_pad);
         }
 
         public override bool Equals(object? obj)

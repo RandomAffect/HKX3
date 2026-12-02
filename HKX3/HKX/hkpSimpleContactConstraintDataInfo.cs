@@ -72,7 +72,7 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_internalData0), m_internalData0);
             xs.WriteFloat(xe, nameof(m_rollingFrictionMultiplier), m_rollingFrictionMultiplier);
             xs.WriteFloat(xe, nameof(m_internalData1), m_internalData1);
-            xs.WriteNumberArray(xe, nameof(m_data), m_data.Storage, fixedLength: 5);
+            xs.WriteNumberArray(xe, nameof(m_data), m_data);
         }
 
         public override bool Equals(object? obj)

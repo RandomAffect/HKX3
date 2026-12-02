@@ -65,7 +65,7 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_pad0), m_pad0);
             xs.WriteNumber(xe, nameof(m_pad1), m_pad1);
             xs.WriteNumber(xe, nameof(m_pad2), m_pad2);
-            xs.WriteNumberArray(xe, nameof(m_data), m_data.Storage, fixedLength: 496);
+            xs.WriteNumberArray(xe, nameof(m_data), m_data);
         }
 
         public override bool Equals(object? obj)

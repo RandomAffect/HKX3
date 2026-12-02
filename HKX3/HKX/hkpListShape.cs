@@ -75,7 +75,7 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_numDisabledChildren), m_numDisabledChildren);
             xs.WriteVector4(xe, nameof(m_aabbHalfExtents), m_aabbHalfExtents);
             xs.WriteVector4(xe, nameof(m_aabbCenter), m_aabbCenter);
-            xs.WriteNumberArray(xe, nameof(m_enabledChildren), m_enabledChildren.Storage, fixedLength: 8);
+            xs.WriteNumberArray(xe, nameof(m_enabledChildren), m_enabledChildren);
         }
 
         public override bool Equals(object? obj)

@@ -273,7 +273,9 @@ namespace HKX3
                 throw new InvalidDataException($"Truncated HKX header at file offset 0x{br.Length:X}. Expected at least 0x40 bytes.");
         }
 
-        private IHavokObject DeserializeImplementation(BinaryReaderEx br, out IHavokObject[]? importedDisconnected)
+        /// \brief Reads and validates every definition and optionally collects those unreachable from the root.
+        private IHavokObject ReadPackFileDefinitions(BinaryReaderEx br, bool retainDisconnectedDefinitions,
+            out IHavokObject[]? importedDisconnected)
         {
             ReadPackFileSections(br);
 
@@ -282,7 +284,7 @@ namespace HKX3
             var sections = Sections;
             var objects = sections.Objects;
             var dataSection = sections.Data;
-            var reachableOffsets = _preservedBytes is not null && objects.Count < dataSection.VirtualFixups.Count
+            var reachableOffsets = retainDisconnectedDefinitions && objects.Count < dataSection.VirtualFixups.Count
                 ? new HashSet<uint>(objects.Keys) : null;
             foreach (uint offset in dataSection._virtualMap.Keys)
             {
@@ -428,7 +430,7 @@ namespace HKX3
                 _objectFingerprints = fingerprints;
                 _preservedBytes = new Dictionary<int, PreservedPackFileByte>();
                 _stringFieldOffsets = new HashSet<uint>();
-                var root = DeserializeImplementation(br, out var importedDisconnected);
+                var root = ReadPackFileDefinitions(br, retainDisconnectedDefinitions: true, out var importedDisconnected);
 
                 var sections = Sections;
                 var layout = PackFileLayout.Capture(Header, sections.Class, sections.Types, sections.Data,
@@ -514,7 +516,7 @@ namespace HKX3
 
             var offsets = new HashSet<int>();
             var deserializer = new PackFileDeserializer { _transformOffsets = offsets };
-            deserializer.DeserializeImplementation(new BinaryReaderEx(binary), out _);
+            deserializer.ReadPackFileDefinitions(new BinaryReaderEx(binary), retainDisconnectedDefinitions: false, out _);
             deserializer.NormalizeTransformsAndFixups(binary);
             return binary.ToArray();
         }
@@ -547,7 +549,7 @@ namespace HKX3
                         throw new InvalidDataException($"Lossy correction requires --auto-correct. File offset 0x{offset:X}: {message}");
                 }
             };
-            deserializer.DeserializeImplementation(reader, out _);
+            deserializer.ReadPackFileDefinitions(reader, retainDisconnectedDefinitions: false, out _);
 
             ApplyRepairs(binary, repairs, deserializer.Header.Endian == 0);
             deserializer.NormalizeTransformsAndFixups(binary);

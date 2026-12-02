@@ -46,7 +46,7 @@ namespace HKX3
         {
             base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_noGroupCollisionEnabled), m_noGroupCollisionEnabled);
-            xs.WriteNumberArray(xe, nameof(m_collisionGroups), m_collisionGroups.Storage, fixedLength: 32);
+            xs.WriteNumberArray(xe, nameof(m_collisionGroups), m_collisionGroups);
         }
 
         public override bool Equals(object? obj)

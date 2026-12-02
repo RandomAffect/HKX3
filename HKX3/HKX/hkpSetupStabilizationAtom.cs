@@ -51,7 +51,7 @@ namespace HKX3
             base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_enabled), m_enabled);
             xs.WriteFloat(xe, nameof(m_maxAngle), m_maxAngle);
-            xs.WriteNumberArray(xe, nameof(m_padding), m_padding.Storage, fixedLength: 8);
+            xs.WriteNumberArray(xe, nameof(m_padding), m_padding);
         }
 
         public override bool Equals(object? obj)

@@ -165,6 +165,39 @@ public partial class FixedArrayTests
     }
 
     [TestMethod]
+    public void FixedIntegerArraysWriteTheirMarkersAndSlotsAndRoundTrip()
+    {
+        var header = HKXHeader.SkyrimSE();
+        var bounds = new hkAabbUint32
+        {
+            m_min = { [0] = uint.MaxValue, [2] = 17 },
+            m_expansionMin = { [1] = byte.MaxValue, [2] = 5 },
+        };
+
+        using var xml = new MemoryStream();
+        Util.WriteXML(PackFileFixture.Create(bounds, header), xml);
+        xml.Position = 0;
+        var fields = XDocument.Load(xml).Descendants("hkparam")
+            .Where(field => (string?)field.Attribute("name") is "min" or "expansionMin" or "max" or "expansionMax")
+            .ToArray();
+
+        CollectionAssert.AreEqual(new[] { "min", "expansionMin", "max", "expansionMax" },
+            fields.Select(field => (string?)field.Attribute("name")).ToArray());
+        foreach (var field in fields)
+        {
+            Assert.AreEqual("hkFixedArray3", (string?)field.Attribute("type"));
+            Assert.IsNull(field.Attribute("numelements"));
+        }
+        CollectionAssert.AreEqual(new[] { "4294967295 0 17", "0 255 5", "0 0 0", "0 0 0" },
+            fields.Select(field => field.Value).ToArray());
+
+        xml.Position = 0;
+        using var binary = new MemoryStream();
+        Util.WriteHKX(Util.ReadXML(xml, header), binary);
+        CollectionAssert.AreEqual(PackFileFixture.WriteHKX(bounds, header), binary.ToArray());
+    }
+
+    [TestMethod]
     public void FixedArrayPropertyExposesOnlyExistingSlotsAndKeepsThemThroughRoundTrips()
     {
         var header = HKXHeader.SkyrimSE();

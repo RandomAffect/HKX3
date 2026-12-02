@@ -49,9 +49,9 @@ namespace HKX3
         internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
-            xs.WriteNumberArray(xe, nameof(m_prepad), m_prepad.Storage, fixedLength: 2);
+            xs.WriteNumberArray(xe, nameof(m_prepad), m_prepad);
             xs.WriteEnum<hkpFilterType, uint>(xe, nameof(m_type), m_type);
-            xs.WriteNumberArray(xe, nameof(m_postpad), m_postpad.Storage, fixedLength: 3);
+            xs.WriteNumberArray(xe, nameof(m_postpad), m_postpad);
         }
 
         public override bool Equals(object? obj)

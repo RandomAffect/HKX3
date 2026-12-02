@@ -103,10 +103,10 @@ namespace HKX3
 
         internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
-            xs.WriteNumberArray(xe, nameof(m_magic), m_magic.Storage, fixedLength: 2);
+            xs.WriteNumberArray(xe, nameof(m_magic), m_magic);
             xs.WriteNumber(xe, nameof(m_userTag), m_userTag);
             xs.WriteNumber(xe, nameof(m_fileVersion), m_fileVersion);
-            xs.WriteNumberArray(xe, nameof(m_layoutRules), m_layoutRules.Storage, fixedLength: 4);
+            xs.WriteNumberArray(xe, nameof(m_layoutRules), m_layoutRules);
             xs.WriteNumber(xe, nameof(m_numSections), m_numSections);
             xs.WriteNumber(xe, nameof(m_contentsSectionIndex), m_contentsSectionIndex);
             xs.WriteNumber(xe, nameof(m_contentsSectionOffset), m_contentsSectionOffset);
@@ -114,7 +114,7 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_contentsClassNameSectionOffset), m_contentsClassNameSectionOffset);
             xs.WriteString(xe, nameof(m_contentsVersion), m_contentsVersion);
             xs.WriteNumber(xe, nameof(m_flags), m_flags);
-            xs.WriteNumberArray(xe, nameof(m_pad), m_pad.Storage, fixedLength: 1);
+            xs.WriteNumberArray(xe, nameof(m_pad), m_pad);
         }
 
         public override bool Equals(object? obj)

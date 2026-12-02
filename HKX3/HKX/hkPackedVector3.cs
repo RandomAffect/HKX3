@@ -37,7 +37,7 @@ namespace HKX3
 
         internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
-            xs.WriteNumberArray(xe, nameof(m_values), m_values.Storage, fixedLength: 4);
+            xs.WriteNumberArray(xe, nameof(m_values), m_values);
         }
 
         public override bool Equals(object? obj)

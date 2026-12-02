@@ -227,10 +227,10 @@ namespace HKX3
         {
         }
 
-        internal LocalFixup(BinaryReaderEx br)
+        internal LocalFixup(BinaryReaderEx br, uint source, long recordOffset)
         {
-            FileOffset = br.Position;
-            Src = br.ReadUInt32();
+            FileOffset = recordOffset;
+            Src = source;
             Dst = br.ReadUInt32();
         }
 
@@ -268,10 +268,10 @@ namespace HKX3
         {
         }
 
-        internal GlobalFixup(BinaryReaderEx br)
+        internal GlobalFixup(BinaryReaderEx br, uint source, long recordOffset)
         {
-            FileOffset = br.Position;
-            Src = br.ReadUInt32();
+            FileOffset = recordOffset;
+            Src = source;
             DstSectionIndex = br.ReadUInt32();
             Dst = br.ReadUInt32();
         }
@@ -312,9 +312,9 @@ namespace HKX3
         {
         }
 
-        internal VirtualFixup(BinaryReaderEx br)
+        internal VirtualFixup(BinaryReaderEx br, uint source)
         {
-            Src = br.ReadUInt32();
+            Src = source;
             DstSectionIndex = br.ReadUInt32();
             Dst = br.ReadUInt32();
         }
@@ -359,13 +359,6 @@ namespace HKX3
             Signature = signature;
         }
 
-        internal HKXClassName(BinaryReaderEx br)
-        {
-            Signature = br.ReadUInt32();
-            br.AssertByte(0x09); // Seems random but ok
-            ClassName = br.ReadASCII();
-        }
-
         public void Write(BinaryWriterEx bw)
         {
             bw.WriteUInt32(Signature);
@@ -379,29 +372,26 @@ namespace HKX3
     {
         public Dictionary<uint, HKXClassName> OffsetClassNamesMap = new();
 
+        /// \brief Reads class-name records, leaving the cursor at the start of any trailing padding.
         public void Read(BinaryReaderEx br)
         {
             OffsetClassNamesMap.Clear();
-            while (true)
+            // A record needs a signature, a separator, and at least the name's terminator.
+            while (br.Length - br.Position > sizeof(uint) + sizeof(byte))
             {
-                if (br.Position >= br.Length || br.Position + 5 >= br.Length)
+                long recordStart = br.Position;
+                uint signature = br.ReadUInt32();
+                if (br.ReadByte() != 0x09)
                 {
+                    br.Position = recordStart;
                     break;
                 }
 
-                long recordStart = br.Position;
-                br.ReadUInt32(); // signature
-                var separator = br.ReadByte();
-                br.Position = recordStart;
-                if (separator != 0x09)
-                    break;
-
-                var stringStart = (uint)br.Position + 5;
-                var className = new HKXClassName(br);
-                if (className.ClassName.Length == 0)
+                var stringStart = (uint)br.Position;
+                string className = br.ReadASCII();
+                if (className.Length == 0)
                     throw new InvalidDataException($"Empty HKX class name at __classnames__+0x{stringStart:X}.");
-                OffsetClassNamesMap.Add(stringStart, className);
-                if (br.Position == br.Length) break;
+                OffsetClassNamesMap.Add(stringStart, new HKXClassName(className, signature));
             }
         }
     }
@@ -571,28 +561,31 @@ namespace HKX3
         private void ReadDataFixups(BinaryReaderEx br)
         {
             int? localPadding = ReadFixupTable(br, GlobalFixupsOffset, 2 * sizeof(uint), "local",
-                _localMap, LocalFixups, static reader => new LocalFixup(reader));
+                _localMap, LocalFixups, static (reader, source, offset) => new LocalFixup(reader, source, offset));
             int? globalPadding = ReadFixupTable(br, VirtualFixupsOffset, 3 * sizeof(uint), "global",
-                _globalMap, GlobalFixups, static reader => new GlobalFixup(reader));
+                _globalMap, GlobalFixups, static (reader, source, offset) => new GlobalFixup(reader, source, offset));
             int? virtualPadding = ReadFixupTable(br, ExportsOffset, 3 * sizeof(uint), "virtual",
-                _virtualMap, VirtualFixups, static reader => new VirtualFixup(reader));
+                _virtualMap, VirtualFixups, static (reader, source, _) => new VirtualFixup(reader, source));
             Padding = Padding with { LocalFixups = localPadding, GlobalFixups = globalPadding, VirtualFixups = virtualPadding };
         }
 
         /// \brief Indexes fixups in file order and consumes the remaining padding up to the table boundary.
+        /// \param readRecord Reads the rest of a fixup using the decoded source and the record's original file offset.
         private int? ReadFixupTable<T>(BinaryReaderEx br, uint endOffset, int recordSize, string kind,
-            Dictionary<uint, T> bySource, List<T> records, Func<BinaryReaderEx, T> readRecord) where T : Fixup
+            Dictionary<uint, T> bySource, List<T> records, Func<BinaryReaderEx, uint, long, T> readRecord) where T : Fixup
         {
             long end = (long)AbsoluteDataStart + endOffset;
             while (end - br.Position >= recordSize)
             {
                 long recordOffset = br.Position;
                 uint source = br.ReadUInt32();
-                br.Position = recordOffset;
                 if (source == uint.MaxValue)
+                {
+                    br.Position = recordOffset;
                     break;
+                }
 
-                var fixup = readRecord(br);
+                var fixup = readRecord(br, source, recordOffset);
                 if (!bySource.TryAdd(source, fixup))
                     throw new InvalidDataException($"Duplicate {kind} fixup for {DescribeLocation(source)} at table file offset 0x{recordOffset:X}.");
                 records.Add(fixup);

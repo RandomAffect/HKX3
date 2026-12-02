@@ -133,9 +133,9 @@ namespace HKX3
             xs.WriteNumberArray(xe, nameof(m_propertiesStream), m_propertiesStream);
             xs.WriteClassArray(xe, nameof(m_contactPoints), m_contactPoints);
             xs.WriteNumberArray(xe, nameof(m_cpIdMgr), m_cpIdMgr);
-            xs.WriteNumberArray(xe, nameof(m_nnEntryData), m_nnEntryData.Storage, fixedLength: 160);
+            xs.WriteNumberArray(xe, nameof(m_nnEntryData), m_nnEntryData);
             xs.WriteClass<hkpSerializedTrack1nInfo>(xe, nameof(m_trackInfo), m_trackInfo);
-            xs.WriteNumberArray(xe, nameof(m_endianCheckBuffer), m_endianCheckBuffer.Storage, fixedLength: 4);
+            xs.WriteNumberArray(xe, nameof(m_endianCheckBuffer), m_endianCheckBuffer);
             xs.WriteNumber(xe, nameof(m_version), m_version);
         }
 

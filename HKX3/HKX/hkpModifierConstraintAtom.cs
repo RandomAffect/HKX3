@@ -63,7 +63,7 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_modifierAtomSize), m_modifierAtomSize);
             xs.WriteNumber(xe, nameof(m_childSize), m_childSize);
             xs.WriteClassPointer(xe, nameof(m_child), m_child);
-            xs.WriteNumberArray(xe, nameof(m_pad), m_pad.Storage, fixedLength: 2);
+            xs.WriteNumberArray(xe, nameof(m_pad), m_pad);
         }
 
         public override bool Equals(object? obj)

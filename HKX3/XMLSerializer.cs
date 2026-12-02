@@ -219,7 +219,11 @@ namespace HKX3
         public XElement WriteNumberArray<T>(XElement xe, string paramName, IList<T> value) where T : IBinaryInteger<T>
             => WriteNumberArray(xe, paramName, value, null);
 
-        internal XElement WriteNumberArray<T>(XElement xe, string paramName, IList<T> value, int? fixedLength) where T : IBinaryInteger<T>
+        /// \brief Writes the model's fixed slots with the matching XML type marker.
+        internal XElement WriteNumberArray<T>(XElement xe, string paramName, FixedArray<T> value) where T : IBinaryInteger<T>
+            => WriteNumberArray(xe, paramName, value.Storage, value.Count);
+
+        private XElement WriteNumberArray<T>(XElement xe, string paramName, IList<T> value, int? fixedLength) where T : IBinaryInteger<T>
         {
             var parameter = WriteArrayParam(xe, paramName, value, fixedLength);
             parameter.Add(string.Join(" ", value.Select(FormatInteger)));
