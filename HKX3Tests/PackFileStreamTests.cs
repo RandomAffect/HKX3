@@ -391,6 +391,48 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
+        public void RootOnlyWriterPreservesFirstDiscoveryOrderAcrossDeferredPointers()
+        {
+            var deep = new hkSimpleLocalFrame { m_name = "deep" };
+            var shared = new hkSimpleLocalFrame { m_name = "shared" };
+            var right = new hkSimpleLocalFrame { m_name = "right" };
+            var secondChild = new hkSimpleLocalFrame { m_name = "second child", m_parentFrame = right };
+            var firstChild = new hkSimpleLocalFrame { m_name = "first child", m_children = new[] { deep, shared } };
+            var left = new hkSimpleLocalFrame
+            {
+                m_name = "left",
+                m_children = new hkLocalFrame?[] { firstChild, shared, null, secondChild }
+            };
+            var root = new hkSimpleLocalFrame
+            {
+                m_name = "root",
+                m_parentFrame = left,
+                m_children = new[] { left, right, shared, left }
+            };
+            left.m_parentFrame = root;
+            right.m_children = new[] { shared, secondChild };
+
+            var header = HKXHeader.SkyrimSE();
+            using var output = new MemoryStream();
+            new PackFileSerializer().Serialize(root, new BinaryWriterEx(output), header);
+            byte[] actual = output.ToArray();
+
+            var orderedDefinitions = new Dictionary<uint, IHavokObject>
+            {
+                [0] = root,
+                [1] = left,
+                [2] = firstChild,
+                [3] = deep,
+                [4] = secondChild,
+                [5] = right,
+                [6] = shared
+            };
+            using var expected = new MemoryStream();
+            Util.WriteHKX(new PackFile(header, root, orderedDefinitions), expected);
+            CollectionAssert.AreEqual(expected.ToArray(), actual);
+        }
+
+        [TestMethod]
         public void XMLKeepsSameClassDefinitionOrderAndRestoresTheirReferences()
         {
             var first = new hkSimpleLocalFrame { m_name = "first" };
@@ -977,8 +1019,9 @@ namespace HKX3.Tests
 
             using var input = new MemoryStream(unsanitized);
             var writer = new BinaryWriterEx(input);
+            var transformOffsets = new[] { shapeDefinition.Offset + 64, childArray, childArray + 64 };
             var incorrectW = new[] { unchecked((int)0xFF80_0000), int.MinValue, 0x7F81_2345, 0 };
-            foreach (uint offset in new[] { shapeDefinition.Offset + 64, childArray, childArray + 64 })
+            foreach (uint offset in transformOffsets)
                 for (int lane = 0; lane < incorrectW.Length; lane++)
                 {
                     writer.Position = (long)dataStart + offset + 12 + lane * 16;
@@ -992,6 +1035,17 @@ namespace HKX3.Tests
             StringAssert.Contains(structuralIssue, "Unsorted global fixup in '__data__'");
             Assert.IsTrue(issues.Any(issue => issue.Kind == HKXIssueKind.NaN));
             Assert.IsTrue(issues.Any(issue => issue.Kind == HKXIssueKind.Infinity));
+            var transformIssues = issues.Where(issue => issue.Kind == HKXIssueKind.Transform).ToArray();
+            Assert.AreEqual(12, transformIssues.Length);
+            foreach (uint offset in transformOffsets)
+                for (int row = 0; row < incorrectW.Length; row++)
+                {
+                    long fileOffset = (long)dataStart + offset + 12 + row * 16;
+                    string component = $"M{row + 1}4 (bits 0x{incorrectW[row]:X8}";
+                    Assert.IsTrue(transformIssues.Any(issue => issue.Message.Contains($"File offset 0x{fileOffset:X}: ", StringComparison.Ordinal)
+                        && issue.Message.Contains(component, StringComparison.Ordinal)),
+                        $"Expected '{component}' at file offset 0x{fileOffset:X}.");
+                }
 
             input.Position = 0;
             CollectionAssert.AreEqual(expected, Util.ReadSanitizedHKX(input));

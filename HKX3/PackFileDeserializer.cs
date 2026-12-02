@@ -594,37 +594,52 @@ namespace HKX3
             }
         }
 
+        private const int TransformWidth = 4;
+        private const int TransformFourthColumn = TransformWidth - 1;
+
+        /// \brief Canonical fourth components in the four rows of a serialized hkTransform.
+        private static ReadOnlySpan<float> TransformFourthComponentDefaults => [0f, 0f, 0f, 1f];
+
+        private static int TransformFourthComponentOffset(int row) =>
+            (row * TransformWidth + TransformFourthColumn) * sizeof(float);
+
         /// \brief Normalizes known W lanes and sorts existing global fixup records in place.
         private void NormalizeTransformsAndFixups(Stream binary)
         {
             var data = Sections.Data;
             bool bigEndian = Header.Endian == 0;
-            Span<byte> transform = stackalloc byte[16 * sizeof(float)];
-            Span<byte> canonicalW = stackalloc byte[2 * sizeof(float)];
-            var zero = canonicalW[..sizeof(float)];
-            var one = canonicalW[sizeof(float)..];
-            zero.Clear();
-            if (bigEndian)
-                BinaryPrimitives.WriteSingleBigEndian(one, 1f);
-            else
-                BinaryPrimitives.WriteSingleLittleEndian(one, 1f);
+            Span<byte> transform = stackalloc byte[TransformWidth * TransformWidth * sizeof(float)];
+            var defaults = TransformFourthComponentDefaults;
+            Span<byte> canonicalW = stackalloc byte[defaults.Length * sizeof(float)];
+            for (int row = 0; row < defaults.Length; row++)
+            {
+                var component = canonicalW.Slice(row * sizeof(float), sizeof(float));
+                if (bigEndian)
+                    BinaryPrimitives.WriteSingleBigEndian(component, defaults[row]);
+                else
+                    BinaryPrimitives.WriteSingleLittleEndian(component, defaults[row]);
+            }
 
             foreach (int offset in _transformOffsets!)
             {
                 long position = (long)data.AbsoluteDataStart + offset;
                 binary.Position = position;
                 binary.ReadExactly(transform);
-                var m14 = transform.Slice(12, sizeof(float));
-                var m24 = transform.Slice(28, sizeof(float));
-                var m34 = transform.Slice(44, sizeof(float));
-                var m44 = transform[60..];
-                if (m14.SequenceEqual(zero) && m24.SequenceEqual(zero) && m34.SequenceEqual(zero) && m44.SequenceEqual(one))
+
+                bool changed = false;
+                for (int row = 0; row < defaults.Length; row++)
+                {
+                    var component = transform.Slice(TransformFourthComponentOffset(row), sizeof(float));
+                    var expected = canonicalW.Slice(row * sizeof(float), sizeof(float));
+                    if (component.SequenceEqual(expected))
+                        continue;
+
+                    expected.CopyTo(component);
+                    changed = true;
+                }
+                if (!changed)
                     continue;
 
-                zero.CopyTo(m14);
-                zero.CopyTo(m24);
-                zero.CopyTo(m34);
-                one.CopyTo(m44);
                 binary.Position = position;
                 binary.Write(transform);
             }
@@ -1011,10 +1026,15 @@ namespace HKX3
         /// \brief Checks stored W defaults and approximate orthonormality of the rotation.
         private static void ValidateTransform(Action<long, HKXIssueKind, string> report, long offset, Matrix4x4 transform)
         {
-            CheckTransformFourthComponent(report, offset + 3 * sizeof(float), "M14", transform.M14, 0f);
-            CheckTransformFourthComponent(report, offset + 7 * sizeof(float), "M24", transform.M24, 0f);
-            CheckTransformFourthComponent(report, offset + 11 * sizeof(float), "M34", transform.M34, 0f);
-            CheckTransformFourthComponent(report, offset + 15 * sizeof(float), "M44", transform.M44, 1f);
+            var defaults = TransformFourthComponentDefaults;
+            for (int row = 0; row < defaults.Length; row++)
+            {
+                uint bits = BitConverter.SingleToUInt32Bits(transform[row, TransformFourthColumn]);
+                float expected = defaults[row];
+                if (bits != BitConverter.SingleToUInt32Bits(expected))
+                    report(offset + TransformFourthComponentOffset(row), HKXIssueKind.Transform,
+                        $"Non-default hkTransform fourth component M{row + 1}{TransformFourthColumn + 1} (bits 0x{bits:X8}, expected {expected}).");
+            }
 
             // The primitive reader already reports non-finite rotation values individually.
             var first = new Vector3(transform.M11, transform.M12, transform.M13);
@@ -1034,15 +1054,6 @@ namespace HKX3
         }
 
         private static bool IsFinite(Vector3 value) => float.IsFinite(value.X) && float.IsFinite(value.Y) && float.IsFinite(value.Z);
-
-        private static void CheckTransformFourthComponent(Action<long, HKXIssueKind, string> report, long offset,
-            string name, float value, float expected)
-        {
-            uint bits = BitConverter.SingleToUInt32Bits(value);
-            if (bits != BitConverter.SingleToUInt32Bits(expected))
-                report(offset, HKXIssueKind.Transform,
-                    $"Non-default hkTransform fourth component {name} (bits 0x{bits:X8}, expected {expected}).");
-        }
 
         public List<Matrix4x4> ReadTransformArray(BinaryReaderEx br)
         {

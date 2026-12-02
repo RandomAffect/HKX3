@@ -15,14 +15,13 @@ namespace HKX3
 
         private sealed class WriteState
         {
-            public int CurrentSerializationQueue;
+            public Queue<IHavokObject>? DiscoveredTargets;
             public readonly List<GlobalFixup> GlobalFixups = new();
             public readonly Dictionary<IHavokObject, uint> ObjectOffsets = new(ReferenceEqualityComparer.Instance);
             public readonly List<LocalFixup> LocalFixups = new();
             public Dictionary<uint, uint>? EmptyArrayFixups;
             public readonly Stack<Queue<Action>> LocalWriteQueues = new([new Queue<Action>()]);
             public readonly Dictionary<IHavokObject, List<uint>> PendingGlobals = new(ReferenceEqualityComparer.Instance);
-            public List<Queue<IHavokObject>>? SerializationQueues;
             public readonly List<VirtualFixup> VirtualFixups = new();
         }
 
@@ -34,23 +33,32 @@ namespace HKX3
         /// \throws InvalidOperationException If there is no header for model data.
         internal HKXHeader Header => _header ?? throw new InvalidOperationException("A packfile header is required before writing model data.");
 
-        private IEnumerable<IHavokObject> DiscoverObjects(IHavokObject rootObject)
+        /// \brief Emits first-seen targets before the remaining siblings, in the order their pointers were written.
+        /// \details Each iteration collects targets from the definition and its deferred payloads.
+        private static IEnumerable<IHavokObject> DiscoverObjects(IHavokObject rootObject, WriteState state)
         {
-            var state = State;
-            var queues = new List<Queue<IHavokObject>> { new(new[] { rootObject }) };
-            state.SerializationQueues = queues;
+            var pending = new Stack<Queue<IHavokObject>>();
+            pending.Push(new Queue<IHavokObject>([rootObject]));
+            var targets = new Queue<IHavokObject>();
+            state.DiscoveredTargets = targets;
 
-            while (queues.Count > 1 || queues[0].Count > 0)
+            while (pending.TryPeek(out var siblings))
             {
-                while (queues.Count > 1 && queues[^1].Count == 0)
-                    queues.RemoveAt(queues.Count - 1);
+                var definition = siblings.Dequeue();
+                if (siblings.Count == 0)
+                    pending.Pop();
 
-                var queue = queues[^1];
-                if (queue.Count == 0) yield break;
+                yield return definition;
 
-                state.CurrentSerializationQueue = queues.Count - 1;
-                yield return queue.Dequeue();
+                if (targets.Count == 0)
+                    continue;
+
+                pending.Push(targets);
+                targets = new Queue<IHavokObject>();
+                state.DiscoveredTargets = targets;
             }
+
+            state.DiscoveredTargets = null;
         }
 
         /// \brief Writes standalone definitions reachable from the root object.
@@ -149,7 +157,7 @@ namespace HKX3
             hkClassEnum.Write(classbw);
             hkClassEnumItem.Write(classbw);
 
-            foreach (var obj in objectOrder ?? DiscoverObjects(rootObject))
+            foreach (var obj in objectOrder ?? DiscoverObjects(rootObject, state))
             {
                 var objectOffset = (uint)databw.Position;
                 if (!state.ObjectOffsets.TryAdd(obj, objectOffset)) continue;
@@ -382,14 +390,7 @@ namespace HKX3
             {
                 pointerOffsets = new List<uint>();
                 state.PendingGlobals.Add(d, pointerOffsets);
-                // Only the root-only overload discovers definitions from pointer writes.
-                if (state.SerializationQueues is { } queues)
-                {
-                    int nextLevel = state.CurrentSerializationQueue + 1;
-                    if (nextLevel == queues.Count)
-                        queues.Add(new Queue<IHavokObject>());
-                    queues[nextLevel].Enqueue(d);
-                }
+                state.DiscoveredTargets?.Enqueue(d);
             }
 
             pointerOffsets.Add(pos);

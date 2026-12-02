@@ -18,23 +18,18 @@ namespace HKX3
         public static TValue ToEnumValue<TEnum, TValue>(this string value) where TEnum : Enum where TValue : IBinaryInteger<TValue>
         {
             string token = value.Trim();
-            if (token.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
-            {
-                if (TValue.TryParse(token.AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var hexadecimal))
-                    return hexadecimal;
-            }
-            else
-            {
-                if (TValue.TryParse(token, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
-                    return number;
+            bool isHexadecimal = token.StartsWith("0x", StringComparison.OrdinalIgnoreCase);
+            var numberText = token.AsSpan(isHexadecimal ? 2 : 0);
+            var style = isHexadecimal ? NumberStyles.AllowHexSpecifier : NumberStyles.Integer;
+            if (TValue.TryParse(numberText, style, CultureInfo.InvariantCulture, out var number))
+                return number;
 
-                if (Enum.TryParse(typeof(TEnum), token, out var parsed))
-                {
-                    bool numeric = char.IsAsciiDigit(token[0]) || token[0] is '+' or '-';
-                    // Keep legacy decimal spellings of defined aliases, such as VariableType's all-bits-set value.
-                    if (!numeric || Enum.IsDefined(typeof(TEnum), parsed))
-                        return ((TEnum)parsed).ToEnumValue<TEnum, TValue>();
-                }
+            if (!isHexadecimal && Enum.TryParse(typeof(TEnum), token, out var parsed))
+            {
+                bool numeric = char.IsAsciiDigit(token[0]) || token[0] is '+' or '-';
+                // Keep legacy decimal spellings of defined aliases, such as VariableType's all-bits-set value.
+                if (!numeric || Enum.IsDefined(typeof(TEnum), parsed))
+                    return ((TEnum)parsed).ToEnumValue<TEnum, TValue>();
             }
 
             throw new KeyNotFoundException($"'{value}' is not a valid {typeof(TEnum).Name} value for {typeof(TValue).Name}.");
