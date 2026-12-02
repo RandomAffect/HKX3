@@ -15,29 +15,35 @@ namespace HKX3
         [field: HavokValueMember]
         public int m_infoIndex { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xf651c74d;
+        public virtual uint Signature { get; internal set; } = 0xf651c74d;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_chain = des.ReadClassPointer<hkpPoweredChainData>(br);
             m_infoIndex = br.ReadInt32();
             br.Position += 4;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteClassPointer(bw, m_chain);
             bw.WriteInt32(m_infoIndex);
             bw.Position += 4;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_chain = xd.ReadClassPointer<hkpPoweredChainData>(xe, nameof(m_chain));
             m_infoIndex = xd.ReadInt32(xe, nameof(m_infoIndex));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClassPointer(xe, nameof(m_chain), m_chain);
             xs.WriteNumber(xe, nameof(m_infoIndex), m_infoIndex);

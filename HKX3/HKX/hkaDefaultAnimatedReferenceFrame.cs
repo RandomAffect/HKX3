@@ -23,9 +23,9 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<Vector4> m_referenceFrameSamples { set; get; } = Array.Empty<Vector4>();
 
-        public override uint Signature { set; get; } = 0x6d85e445;
+        public override uint Signature { get; internal set; } = 0x6d85e445;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_up = br.ReadVector4();
@@ -36,7 +36,7 @@ namespace HKX3
             br.Position += 8;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteVector4(m_up);
@@ -47,7 +47,7 @@ namespace HKX3
             bw.Position += 8;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_up = xd.ReadVector4(xe, nameof(m_up));
@@ -56,7 +56,7 @@ namespace HKX3
             m_referenceFrameSamples = xd.ReadVector4Array(xe, nameof(m_referenceFrameSamples));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_up), m_up);

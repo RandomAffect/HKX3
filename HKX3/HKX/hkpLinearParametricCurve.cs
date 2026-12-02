@@ -26,9 +26,9 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<float> m_distance { set; get; } = Array.Empty<float>();
 
-        public override uint Signature { set; get; } = 0xd7b3be03;
+        public override uint Signature { get; internal set; } = 0xd7b3be03;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_smoothingFactor = br.ReadSingle();
@@ -39,7 +39,7 @@ namespace HKX3
             m_distance = des.ReadSingleArray(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteSingle(m_smoothingFactor);
@@ -50,7 +50,7 @@ namespace HKX3
             s.WriteSingleArray(bw, m_distance);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_smoothingFactor = xd.ReadSingle(xe, nameof(m_smoothingFactor));
@@ -60,7 +60,7 @@ namespace HKX3
             m_distance = xd.ReadSingleArray(xe, nameof(m_distance));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_smoothingFactor), m_smoothingFactor);

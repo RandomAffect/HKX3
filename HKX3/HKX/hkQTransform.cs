@@ -15,27 +15,33 @@ namespace HKX3
         [field: HavokValueMember]
         public Vector4 m_translation { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x471a21ee;
+        public virtual uint Signature { get; internal set; } = 0x471a21ee;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_rotation = des.ReadQuaternion(br);
             m_translation = br.ReadVector4();
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteQuaternion(bw, m_rotation);
             bw.WriteVector4(m_translation);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_rotation = xd.ReadQuaternion(xe, nameof(m_rotation));
             m_translation = xd.ReadVector4(xe, nameof(m_translation));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteQuaternion(xe, nameof(m_rotation), m_rotation);
             xs.WriteVector4(xe, nameof(m_translation), m_translation);

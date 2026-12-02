@@ -23,9 +23,9 @@ namespace HKX3
         [field: HavokValueMember]
         public sbyte m_memOffsetToRevolutionCounter { set; get; }
 
-        public override uint Signature { set; get; } = 0x30cae006;
+        public override uint Signature { get; internal set; } = 0x30cae006;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             br.Position += 2;
@@ -36,7 +36,7 @@ namespace HKX3
             m_memOffsetToRevolutionCounter = br.ReadSByte();
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.Position += 2;
@@ -47,7 +47,7 @@ namespace HKX3
             bw.WriteSByte(m_memOffsetToRevolutionCounter);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_pinionRadiusOrScrewPitch = xd.ReadSingle(xe, nameof(m_pinionRadiusOrScrewPitch));
@@ -57,7 +57,7 @@ namespace HKX3
             m_memOffsetToRevolutionCounter = xd.ReadSByte(xe, nameof(m_memOffsetToRevolutionCounter));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_pinionRadiusOrScrewPitch), m_pinionRadiusOrScrewPitch);

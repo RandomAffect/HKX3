@@ -67,9 +67,15 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_isOriginalAnkleTransformMSSet { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x9f3e3a04;
+        public virtual uint Signature { get; internal set; } = 0x9f3e3a04;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_originalAnkleTransformMS = des.ReadQSTransform(br);
             m_prevAnkleRotLS = des.ReadQuaternion(br);
@@ -93,7 +99,7 @@ namespace HKX3
             br.Position += 7;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteQSTransform(bw, m_originalAnkleTransformMS);
             s.WriteQuaternion(bw, m_prevAnkleRotLS);
@@ -117,7 +123,7 @@ namespace HKX3
             bw.Position += 7;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_originalAnkleTransformMS = xd.ReadQSTransform(xe, nameof(m_originalAnkleTransformMS));
             m_prevAnkleRotLS = xd.ReadQuaternion(xe, nameof(m_prevAnkleRotLS));
@@ -140,7 +146,7 @@ namespace HKX3
             m_isOriginalAnkleTransformMSSet = xd.ReadBoolean(xe, nameof(m_isOriginalAnkleTransformMSSet));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteQSTransform(xe, nameof(m_originalAnkleTransformMS), m_originalAnkleTransformMS);
             xs.WriteQuaternion(xe, nameof(m_prevAnkleRotLS), m_prevAnkleRotLS);

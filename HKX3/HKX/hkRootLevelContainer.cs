@@ -15,24 +15,30 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<hkRootLevelContainerNamedVariant> m_namedVariants { get; set; } = Array.Empty<hkRootLevelContainerNamedVariant>();
 
-        public uint Signature { set; get; } = 0x2772c11e;
+        public uint Signature { get; internal set; } = 0x2772c11e;
 
-        public void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_namedVariants = des.ReadClassArray<hkRootLevelContainerNamedVariant>(br);
         }
 
-        public void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteClassArray(bw, m_namedVariants, nameof(m_namedVariants));
         }
 
-        public void ReadXML(XMLDeserializer xd, XElement xe)
+        internal void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_namedVariants = xd.ReadClassArray<hkRootLevelContainerNamedVariant>(xe, nameof(m_namedVariants));
         }
 
-        public void WriteXML(XMLSerializer xs, XElement xe)
+        internal void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClassArray(xe, nameof(m_namedVariants), m_namedVariants);
         }

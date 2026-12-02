@@ -21,9 +21,15 @@ namespace HKX3
         [field: HavokValueMember]
         public hkpCharacterControllerCinfo? m_characterControllerCinfo { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xa0f415bf;
+        public virtual uint Signature { get; internal set; } = 0xa0f415bf;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_capsuleHeight = br.ReadSingle();
             m_capsuleRadius = br.ReadSingle();
@@ -32,7 +38,7 @@ namespace HKX3
             m_characterControllerCinfo = des.ReadClassPointer<hkpCharacterControllerCinfo>(br);
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteSingle(m_capsuleHeight);
             bw.WriteSingle(m_capsuleRadius);
@@ -41,7 +47,7 @@ namespace HKX3
             s.WriteClassPointer(bw, m_characterControllerCinfo);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_capsuleHeight = xd.ReadSingle(xe, nameof(m_capsuleHeight));
             m_capsuleRadius = xd.ReadSingle(xe, nameof(m_capsuleRadius));
@@ -49,7 +55,7 @@ namespace HKX3
             m_characterControllerCinfo = xd.ReadClassPointer<hkpCharacterControllerCinfo>(xe, nameof(m_characterControllerCinfo));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_capsuleHeight), m_capsuleHeight);
             xs.WriteFloat(xe, nameof(m_capsuleRadius), m_capsuleRadius);

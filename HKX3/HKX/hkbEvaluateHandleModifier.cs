@@ -37,7 +37,7 @@ namespace HKX3
         public sbyte m_handleChangeMode { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
-        public hkbHandle m_oldHandle { set; get; } = new();
+        private hkbHandle m_oldHandle { set; get; } = new();
         [field: HavokValueMember]
         private Vector4 m_oldHandlePosition { set; get; }
         [field: HavokValueMember]
@@ -47,9 +47,9 @@ namespace HKX3
         [field: HavokValueMember]
         private bool m_smoothlyChangingHandles { set; get; }
 
-        public override uint Signature { set; get; } = 0x79757102;
+        public override uint Signature { get; internal set; } = 0x79757102;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_handle = des.ReadClassPointer<hkbHandle>(br);
@@ -70,7 +70,7 @@ namespace HKX3
             br.Position += 11;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointer(bw, m_handle);
@@ -91,7 +91,7 @@ namespace HKX3
             bw.Position += 11;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_handle = xd.ReadClassPointer<hkbHandle>(xe, nameof(m_handle));
@@ -108,7 +108,7 @@ namespace HKX3
             m_smoothlyChangingHandles = xd.ReadBoolean(xe, nameof(m_smoothlyChangingHandles));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_handle), m_handle);

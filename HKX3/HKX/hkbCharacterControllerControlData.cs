@@ -24,9 +24,15 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_maxHorizontalSeparation { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x5b6c03d9;
+        public virtual uint Signature { get; internal set; } = 0x5b6c03d9;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_desiredVelocity = br.ReadVector4();
             m_verticalGain = br.ReadSingle();
@@ -35,7 +41,7 @@ namespace HKX3
             m_maxHorizontalSeparation = br.ReadSingle();
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteVector4(m_desiredVelocity);
             bw.WriteSingle(m_verticalGain);
@@ -44,7 +50,7 @@ namespace HKX3
             bw.WriteSingle(m_maxHorizontalSeparation);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_desiredVelocity = xd.ReadVector4(xe, nameof(m_desiredVelocity));
             m_verticalGain = xd.ReadSingle(xe, nameof(m_verticalGain));
@@ -53,7 +59,7 @@ namespace HKX3
             m_maxHorizontalSeparation = xd.ReadSingle(xe, nameof(m_maxHorizontalSeparation));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4(xe, nameof(m_desiredVelocity), m_desiredVelocity);
             xs.WriteFloat(xe, nameof(m_verticalGain), m_verticalGain);

@@ -38,9 +38,9 @@ namespace HKX3
         [field: HavokValueMember]
         public sbyte m_stage { set; get; }
 
-        public override uint Signature { set; get; } = 0xd6692b5d;
+        public override uint Signature { get; internal set; } = 0xd6692b5d;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_timeInTransition = br.ReadSingle();
@@ -56,7 +56,7 @@ namespace HKX3
             br.Position += 2;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteSingle(m_timeInTransition);
@@ -72,7 +72,7 @@ namespace HKX3
             bw.Position += 2;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_timeInTransition = xd.ReadSingle(xe, nameof(m_timeInTransition));
@@ -87,7 +87,7 @@ namespace HKX3
             m_stage = xd.ReadFlag<Stage, sbyte>(xe, nameof(m_stage));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_timeInTransition), m_timeInTransition);

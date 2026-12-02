@@ -27,9 +27,9 @@ namespace HKX3
         [field: HavokValueMember]
         public Vector4 m_triangleExtrusion { set; get; }
 
-        public override uint Signature { set; get; } = 0xc291ddde;
+        public override uint Signature { get; internal set; } = 0xc291ddde;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_heightfield = des.ReadClassPointer<hkpSampledHeightFieldShape>(br);
@@ -39,7 +39,7 @@ namespace HKX3
             m_triangleExtrusion = br.ReadVector4();
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointer(bw, m_heightfield);
@@ -49,7 +49,7 @@ namespace HKX3
             bw.WriteVector4(m_triangleExtrusion);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_heightfield = xd.ReadClassPointer<hkpSampledHeightFieldShape>(xe, nameof(m_heightfield));
@@ -59,7 +59,7 @@ namespace HKX3
             m_triangleExtrusion = xd.ReadVector4(xe, nameof(m_triangleExtrusion));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_heightfield), m_heightfield);

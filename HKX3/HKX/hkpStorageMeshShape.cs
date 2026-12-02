@@ -14,27 +14,27 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<hkpStorageMeshShapeSubpartStorage?> m_storage { set; get; } = Array.Empty<hkpStorageMeshShapeSubpartStorage?>();
 
-        public override uint Signature { set; get; } = 0xbefd8b39;
+        public override uint Signature { get; internal set; } = 0xbefd8b39;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_storage = des.ReadClassPointerArray<hkpStorageMeshShapeSubpartStorage>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointerArray(bw, m_storage);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_storage = xd.ReadClassPointerArray<hkpStorageMeshShapeSubpartStorage>(xe, nameof(m_storage));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_storage), m_storage);

@@ -16,29 +16,35 @@ namespace HKX3
         [field: HavokValueMember]
         public Matrix4x4 m_localToDisplay { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x94ac5bec;
+        public virtual uint Signature { get; internal set; } = 0x94ac5bec;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_rb = des.ReadClassPointer<hkpRigidBody>(br);
             br.Position += 8;
             m_localToDisplay = des.ReadTransform(br);
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteClassPointer(bw, m_rb);
             bw.Position += 8;
             s.WriteTransform(bw, m_localToDisplay);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_rb = xd.ReadClassPointer<hkpRigidBody>(xe, nameof(m_rb));
             m_localToDisplay = xd.ReadTransform(xe, nameof(m_localToDisplay));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClassPointer(xe, nameof(m_rb), m_rb);
             xs.WriteTransform(xe, nameof(m_localToDisplay), m_localToDisplay);

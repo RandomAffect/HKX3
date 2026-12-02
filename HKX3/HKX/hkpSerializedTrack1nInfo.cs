@@ -18,27 +18,33 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<hkpSerializedSubTrack1nInfo?> m_subTracks { set; get; } = Array.Empty<hkpSerializedSubTrack1nInfo?>();
 
-        public virtual uint Signature { set; get; } = 0xf12d48d9;
+        public virtual uint Signature { get; internal set; } = 0xf12d48d9;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_sectors = des.ReadClassPointerArray<hkpAgent1nSector>(br);
             m_subTracks = des.ReadClassPointerArray<hkpSerializedSubTrack1nInfo>(br);
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteClassPointerArray(bw, m_sectors);
             s.WriteClassPointerArray(bw, m_subTracks);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_sectors = xd.ReadClassPointerArray<hkpAgent1nSector>(xe, nameof(m_sectors));
             m_subTracks = xd.ReadClassPointerArray<hkpSerializedSubTrack1nInfo>(xe, nameof(m_subTracks));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClassPointerArray(xe, nameof(m_sectors), m_sectors);
             xs.WriteClassPointerArray(xe, nameof(m_subTracks), m_subTracks);

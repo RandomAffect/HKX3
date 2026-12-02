@@ -12,11 +12,11 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_enable { set; get; }
         [field: HavokValueMember]
-        public FixedArray<bool> m_padModifier { get; } = new(3);
+        private FixedArray<bool> m_padModifier { get; } = new(3);
 
-        public override uint Signature { set; get; } = 0x96ec5ced;
+        public override uint Signature { get; internal set; } = 0x96ec5ced;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_enable = br.ReadBoolean();
@@ -24,7 +24,7 @@ namespace HKX3
             br.Position += 4;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteBoolean(m_enable);
@@ -32,14 +32,14 @@ namespace HKX3
             bw.Position += 4;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_enable = xd.ReadBoolean(xe, nameof(m_enable));
             xd.ReadBooleanCStyleArray(xe, nameof(m_padModifier), m_padModifier.Storage, allowOmitted: true);
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_enable), m_enable);

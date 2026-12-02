@@ -27,9 +27,15 @@ namespace HKX3
         [field: HavokValueMember]
         public FixedArray<uint> m_data { get; } = new(5);
 
-        public virtual uint Signature { set; get; } = 0xb59d1734;
+        public virtual uint Signature { get; internal set; } = 0xb59d1734;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_flags = br.ReadUInt16();
             m_index = br.ReadUInt16();
@@ -39,7 +45,7 @@ namespace HKX3
             des.ReadUInt32CStyleArray(br, m_data.Storage);
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteUInt16(m_flags);
             bw.WriteUInt16(m_index);
@@ -49,7 +55,7 @@ namespace HKX3
             s.WriteUInt32CStyleArray(bw, m_data.Storage);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_flags = xd.ReadUInt16(xe, nameof(m_flags));
             m_index = xd.ReadUInt16(xe, nameof(m_index));
@@ -59,7 +65,7 @@ namespace HKX3
             xd.ReadUInt32CStyleArray(xe, nameof(m_data), m_data.Storage);
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_flags), m_flags);
             xs.WriteNumber(xe, nameof(m_index), m_index);

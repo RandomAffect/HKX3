@@ -20,9 +20,15 @@ namespace HKX3
         [field: HavokValueMember]
         public int m_material { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x9687513b;
+        public virtual uint Signature { get; internal set; } = 0x9687513b;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_a = br.ReadInt32();
             m_b = br.ReadInt32();
@@ -30,7 +36,7 @@ namespace HKX3
             m_material = br.ReadInt32();
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteInt32(m_a);
             bw.WriteInt32(m_b);
@@ -38,7 +44,7 @@ namespace HKX3
             bw.WriteInt32(m_material);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_a = xd.ReadInt32(xe, nameof(m_a));
             m_b = xd.ReadInt32(xe, nameof(m_b));
@@ -46,7 +52,7 @@ namespace HKX3
             m_material = xd.ReadInt32(xe, nameof(m_material));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_a), m_a);
             xs.WriteNumber(xe, nameof(m_b), m_b);

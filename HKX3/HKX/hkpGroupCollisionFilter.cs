@@ -15,9 +15,9 @@ namespace HKX3
         [field: HavokValueMember]
         public FixedArray<uint> m_collisionGroups { get; } = new(32);
 
-        public override uint Signature { set; get; } = 0x5cc01561;
+        public override uint Signature { get; internal set; } = 0x5cc01561;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_noGroupCollisionEnabled = br.ReadBoolean();
@@ -26,7 +26,7 @@ namespace HKX3
             br.Position += 4;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteBoolean(m_noGroupCollisionEnabled);
@@ -35,14 +35,14 @@ namespace HKX3
             bw.Position += 4;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_noGroupCollisionEnabled = xd.ReadBoolean(xe, nameof(m_noGroupCollisionEnabled));
             xd.ReadUInt32CStyleArray(xe, nameof(m_collisionGroups), m_collisionGroups.Storage);
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_noGroupCollisionEnabled), m_noGroupCollisionEnabled);

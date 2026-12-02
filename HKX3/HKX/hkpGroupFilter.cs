@@ -17,11 +17,11 @@ namespace HKX3
         [field: HavokValueMember]
         public FixedArray<uint> m_collisionLookupTable { get; } = new(32);
         [field: HavokValueMember]
-        public FixedArray<Vector4> m_pad256 { get; } = new(4);
+        private FixedArray<Vector4> m_pad256 { get; } = new(4);
 
-        public override uint Signature { set; get; } = 0x65ee88e4;
+        public override uint Signature { get; internal set; } = 0x65ee88e4;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_nextFreeSystemGroup = br.ReadInt32();
@@ -30,7 +30,7 @@ namespace HKX3
             des.ReadVector4CStyleArray(br, m_pad256.Storage);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteInt32(m_nextFreeSystemGroup);
@@ -39,7 +39,7 @@ namespace HKX3
             s.WriteVector4CStyleArray(bw, m_pad256.Storage);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_nextFreeSystemGroup = xd.ReadInt32(xe, nameof(m_nextFreeSystemGroup));
@@ -47,7 +47,7 @@ namespace HKX3
             xd.ReadVector4CStyleArray(xe, nameof(m_pad256), m_pad256.Storage);
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_nextFreeSystemGroup), m_nextFreeSystemGroup);

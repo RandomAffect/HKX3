@@ -37,9 +37,9 @@ namespace HKX3
         [field: HavokValueMember]
         public string? m_rootPath { set; get; } = "";
 
-        public override uint Signature { set; get; } = 0x76ad60a;
+        public override uint Signature { get; internal set; } = 0x76ad60a;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_animationFilenames = des.ReadStringPointerArray(br);
@@ -53,7 +53,7 @@ namespace HKX3
             m_rootPath = des.ReadStringPointer(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteStringPointerArray(bw, m_animationFilenames);
@@ -67,7 +67,7 @@ namespace HKX3
             s.WriteStringPointer(bw, m_rootPath);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_animationFilenames = xd.ReadStringArray(xe, nameof(m_animationFilenames));
@@ -81,7 +81,7 @@ namespace HKX3
             m_rootPath = xd.ReadString(xe, nameof(m_rootPath));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteStringArray(xe, nameof(m_animationFilenames), m_animationFilenames);

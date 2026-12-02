@@ -125,6 +125,7 @@ Util.WriteHKX(imported, binary, ids);
 ```
 
 - Use `PackFile.Root` to access the decoded root and `PackFile.SortedObjects` to inspect standalone definitions. For an XML import without a source binary header, pass `HKXHeader.SkyrimSE()` to `Util.ReadXML`.
+- Model signatures are available for inspection through `IHavokObject.Signature`. The library manages signature assignment and per-object serialization as part of binary and XML packfile operations. Model padding and runtime bookkeeping are retained by the codecs for round trips.
 - `PackFile.Header` exposes read-only packfile metadata to library callers. `UserTag` is writable.
 - Use `Util.WriteHKX(pack, output)` for binary-only output. The path overload of `Util.WriteXML` publishes the file after serialization succeeds.
 - `Util.ReadHKX(path)` automatically loads an adjacent `.hkx.ids.json` when present. For another sidecar location, pass separate streams to `Util.ReadHKX(hkxStream, sidecarStream)`. `Util.UpdateHKXIdSidecar(hkxPath)` creates a missing sidecar or retains the IDs of a valid sidecar for the same snapshot. To explicitly start a new tracing history, call `Util.WriteHKXIdSidecar(hkxPath, sidecarPath)`.

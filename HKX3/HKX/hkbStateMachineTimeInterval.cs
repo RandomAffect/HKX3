@@ -20,9 +20,15 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_exitTime { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x60a881e5;
+        public virtual uint Signature { get; internal set; } = 0x60a881e5;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_enterEventId = br.ReadInt32();
             m_exitEventId = br.ReadInt32();
@@ -30,7 +36,7 @@ namespace HKX3
             m_exitTime = br.ReadSingle();
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteInt32(m_enterEventId);
             bw.WriteInt32(m_exitEventId);
@@ -38,7 +44,7 @@ namespace HKX3
             bw.WriteSingle(m_exitTime);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_enterEventId = xd.ReadInt32(xe, nameof(m_enterEventId));
             m_exitEventId = xd.ReadInt32(xe, nameof(m_exitEventId));
@@ -46,7 +52,7 @@ namespace HKX3
             m_exitTime = xd.ReadSingle(xe, nameof(m_exitTime));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_enterEventId), m_enterEventId);
             xs.WriteNumber(xe, nameof(m_exitEventId), m_exitEventId);

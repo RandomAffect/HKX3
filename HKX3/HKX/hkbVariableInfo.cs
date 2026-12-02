@@ -15,9 +15,15 @@ namespace HKX3
         [field: HavokValueMember]
         public sbyte m_type { set; get; } = default;
 
-        public virtual uint Signature { set; get; } = 0x9e746ba2;
+        public virtual uint Signature { get; internal set; } = 0x9e746ba2;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_role = new hkbRoleAttribute();
             m_role.Read(des, br);
@@ -25,20 +31,20 @@ namespace HKX3
             br.Position += 1;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             m_role.Write(s, bw);
             s.WriteSByte(bw, m_type);
             bw.Position += 1;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_role = xd.ReadClass<hkbRoleAttribute>(xe, nameof(m_role));
             m_type = xd.ReadFlag<VariableType, sbyte>(xe, nameof(m_type));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClass(xe, nameof(m_role), m_role);
             xs.WriteEnum<VariableType, sbyte>(xe, nameof(m_type), m_type);

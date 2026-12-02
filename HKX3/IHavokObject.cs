@@ -2,14 +2,16 @@
 
 namespace HKX3
 {
+    /// \brief A Havok model object whose binary and XML codecs run within a packfile operation.
     public interface IHavokObject
     {
-        public uint Signature { set; get; }
+        /// \brief The stored Havok class signature used to identify standalone records.
+        public uint Signature { get; internal set; }
 
-        public void Read(PackFileDeserializer des, BinaryReaderEx br);
+        internal void Read(PackFileDeserializer des, BinaryReaderEx br);
 
-        public void Write(PackFileSerializer s, BinaryWriterEx bw);
-        public void WriteXML(XMLSerializer xs, XElement xe);
-        public void ReadXML(XMLDeserializer xd, XElement xe);
+        internal void Write(PackFileSerializer s, BinaryWriterEx bw);
+        internal void WriteXML(XMLSerializer xs, XElement xe);
+        internal void ReadXML(XMLDeserializer xd, XElement xe);
     }
 }

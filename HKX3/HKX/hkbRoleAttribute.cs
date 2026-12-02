@@ -14,27 +14,33 @@ namespace HKX3
         [field: HavokValueMember]
         public short m_flags { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x3eb2e082;
+        public virtual uint Signature { get; internal set; } = 0x3eb2e082;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_role = br.ReadInt16();
             m_flags = br.ReadInt16();
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteInt16(m_role);
             bw.WriteInt16(m_flags);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_role = xd.ReadFlag<Role, short>(xe, nameof(m_role));
             m_flags = xd.ReadFlag<RoleFlags, short>(xe, nameof(m_flags));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteEnum<Role, short>(xe, nameof(m_role), m_role);
             xs.WriteFlag<RoleFlags, short>(xe, nameof(m_flags), m_flags);

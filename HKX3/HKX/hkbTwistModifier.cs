@@ -35,9 +35,9 @@ namespace HKX3
         private IList<object> m_boneChainIndices { set; get; } = Array.Empty<object>();
         private IList<object> m_parentBoneIndices { set; get; } = Array.Empty<object>();
 
-        public override uint Signature { set; get; } = 0xb6b76b32;
+        public override uint Signature { get; internal set; } = 0xb6b76b32;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_axisOfRotation = br.ReadVector4();
@@ -52,7 +52,7 @@ namespace HKX3
             des.ReadEmptyArray(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteVector4(m_axisOfRotation);
@@ -67,7 +67,7 @@ namespace HKX3
             s.WriteVoidArray(bw);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_axisOfRotation = xd.ReadVector4(xe, nameof(m_axisOfRotation));
@@ -81,7 +81,7 @@ namespace HKX3
             xd.ReadEmptyArray(xe, nameof(m_parentBoneIndices));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_axisOfRotation), m_axisOfRotation);

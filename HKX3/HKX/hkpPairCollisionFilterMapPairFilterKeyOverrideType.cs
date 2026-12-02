@@ -12,34 +12,40 @@ namespace HKX3
     {
         private object? m_elem { set; get; }
         [field: HavokValueMember]
-        public int m_numElems { set; get; }
+        private int m_numElems { set; get; }
         [field: HavokValueMember]
-        public int m_hashMod { set; get; }
+        private int m_hashMod { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x36195969;
+        public virtual uint Signature { get; internal set; } = 0x36195969;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             des.ReadEmptyPointer(br);
             m_numElems = br.ReadInt32();
             m_hashMod = br.ReadInt32();
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteVoidPointer(bw);
             bw.WriteInt32(m_numElems);
             bw.WriteInt32(m_hashMod);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             xd.ReadEmptyPointer(xe, nameof(m_elem));
             m_numElems = xd.ReadInt32(xe, nameof(m_numElems));
             m_hashMod = xd.ReadInt32(xe, nameof(m_hashMod));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteEmptyPointer(xe, nameof(m_elem));
             xs.WriteNumber(xe, nameof(m_numElems), m_numElems);

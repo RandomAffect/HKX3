@@ -14,27 +14,27 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<hkbEventSequencedDataSequencedEvent> m_events { set; get; } = Array.Empty<hkbEventSequencedDataSequencedEvent>();
 
-        public override uint Signature { set; get; } = 0x76798eb8;
+        public override uint Signature { get; internal set; } = 0x76798eb8;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_events = des.ReadClassArray<hkbEventSequencedDataSequencedEvent>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassArray(bw, m_events, nameof(m_events));
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_events = xd.ReadClassArray<hkbEventSequencedDataSequencedEvent>(xe, nameof(m_events));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_events), m_events);

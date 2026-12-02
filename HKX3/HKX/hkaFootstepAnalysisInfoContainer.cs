@@ -14,27 +14,27 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<hkaFootstepAnalysisInfo?> m_previewInfo { set; get; } = Array.Empty<hkaFootstepAnalysisInfo?>();
 
-        public override uint Signature { set; get; } = 0x1d81207c;
+        public override uint Signature { get; internal set; } = 0x1d81207c;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_previewInfo = des.ReadClassPointerArray<hkaFootstepAnalysisInfo>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointerArray(bw, m_previewInfo);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_previewInfo = xd.ReadClassPointerArray<hkaFootstepAnalysisInfo>(xe, nameof(m_previewInfo));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_previewInfo), m_previewInfo);

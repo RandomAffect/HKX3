@@ -11,29 +11,29 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_isActive { set; get; }
 
-        public override uint Signature { set; get; } = 0xd14bf000;
+        public override uint Signature { get; internal set; } = 0xd14bf000;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_isActive = br.ReadBoolean();
             br.Position += 7;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteBoolean(m_isActive);
             bw.Position += 7;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_isActive = xd.ReadBoolean(xe, nameof(m_isActive));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_isActive), m_isActive);

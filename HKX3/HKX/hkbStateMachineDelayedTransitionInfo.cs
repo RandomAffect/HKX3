@@ -21,9 +21,15 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_wasInAbutRangeLastFrame { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x26d5499;
+        public virtual uint Signature { get; internal set; } = 0x26d5499;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_delayedTransition.Read(des, br);
             m_timeDelayed = br.ReadSingle();
@@ -32,7 +38,7 @@ namespace HKX3
             br.Position += 2;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             m_delayedTransition.Write(s, bw);
             bw.WriteSingle(m_timeDelayed);
@@ -41,7 +47,7 @@ namespace HKX3
             bw.Position += 2;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_delayedTransition = xd.ReadClass<hkbStateMachineProspectiveTransitionInfo>(xe, nameof(m_delayedTransition));
             m_timeDelayed = xd.ReadSingle(xe, nameof(m_timeDelayed));
@@ -49,7 +55,7 @@ namespace HKX3
             m_wasInAbutRangeLastFrame = xd.ReadBoolean(xe, nameof(m_wasInAbutRangeLastFrame));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClass<hkbStateMachineProspectiveTransitionInfo>(xe, nameof(m_delayedTransition), m_delayedTransition);
             xs.WriteFloat(xe, nameof(m_timeDelayed), m_timeDelayed);

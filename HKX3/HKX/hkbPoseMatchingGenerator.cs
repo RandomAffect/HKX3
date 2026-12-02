@@ -62,9 +62,9 @@ namespace HKX3
         private bool m_resetCurrentMatchLocalTime { set; get; }
         private object? m_poseMatchingUtility { set; get; }
 
-        public override uint Signature { set; get; } = 0x29e271b4;
+        public override uint Signature { get; internal set; } = 0x29e271b4;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_worldFromModelRotation = des.ReadQuaternion(br);
@@ -89,7 +89,7 @@ namespace HKX3
             des.ReadEmptyPointer(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteQuaternion(bw, m_worldFromModelRotation);
@@ -114,7 +114,7 @@ namespace HKX3
             s.WriteVoidPointer(bw);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_worldFromModelRotation = xd.ReadQuaternion(xe, nameof(m_worldFromModelRotation));
@@ -137,7 +137,7 @@ namespace HKX3
             xd.ReadEmptyPointer(xe, nameof(m_poseMatchingUtility));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteQuaternion(xe, nameof(m_worldFromModelRotation), m_worldFromModelRotation);

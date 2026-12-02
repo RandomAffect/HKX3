@@ -30,9 +30,9 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<hkaMeshBinding?> m_skins { set; get; } = Array.Empty<hkaMeshBinding?>();
 
-        public override uint Signature { set; get; } = 0x8dc20333;
+        public override uint Signature { get; internal set; } = 0x8dc20333;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_skeletons = des.ReadClassPointerArray<hkaSkeleton>(br);
@@ -42,7 +42,7 @@ namespace HKX3
             m_skins = des.ReadClassPointerArray<hkaMeshBinding>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointerArray(bw, m_skeletons);
@@ -52,7 +52,7 @@ namespace HKX3
             s.WriteClassPointerArray(bw, m_skins);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_skeletons = xd.ReadClassPointerArray<hkaSkeleton>(xe, nameof(m_skeletons));
@@ -62,7 +62,7 @@ namespace HKX3
             m_skins = xd.ReadClassPointerArray<hkaMeshBinding>(xe, nameof(m_skins));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_skeletons), m_skeletons);

@@ -12,27 +12,27 @@ namespace HKX3
         [field: HavokValueMember]
         public hkaSkeletonMapperData m_mapping { set; get; } = new();
 
-        public override uint Signature { set; get; } = 0x12df42a5;
+        public override uint Signature { get; internal set; } = 0x12df42a5;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_mapping.Read(des, br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             m_mapping.Write(s, bw);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_mapping = xd.ReadClass<hkaSkeletonMapperData>(xe, nameof(m_mapping));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClass<hkaSkeletonMapperData>(xe, nameof(m_mapping), m_mapping);

@@ -21,9 +21,15 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_ignoreHandle { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xfb56b692;
+        public virtual uint Signature { get; internal set; } = 0xfb56b692;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_event.Read(des, br);
             m_minDistance = br.ReadSingle();
@@ -32,7 +38,7 @@ namespace HKX3
             br.Position += 7;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             m_event.Write(s, bw);
             bw.WriteSingle(m_minDistance);
@@ -41,7 +47,7 @@ namespace HKX3
             bw.Position += 7;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_event = xd.ReadClass<hkbEventProperty>(xe, nameof(m_event));
             m_minDistance = xd.ReadSingle(xe, nameof(m_minDistance));
@@ -49,7 +55,7 @@ namespace HKX3
             m_ignoreHandle = xd.ReadBoolean(xe, nameof(m_ignoreHandle));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_event), m_event);
             xs.WriteFloat(xe, nameof(m_minDistance), m_minDistance);

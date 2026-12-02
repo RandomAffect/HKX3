@@ -35,9 +35,9 @@ namespace HKX3
         [field: HavokValueMember]
         public hkpConvexVerticesConnectivity? m_connectivity { set; get; }
 
-        public override uint Signature { set; get; } = 0x28726ad8;
+        public override uint Signature { get; internal set; } = 0x28726ad8;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             br.Position += 8;
@@ -52,7 +52,7 @@ namespace HKX3
             m_connectivity = des.ReadClassPointer<hkpConvexVerticesConnectivity>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.Position += 8;
@@ -67,7 +67,7 @@ namespace HKX3
             s.WriteClassPointer(bw, m_connectivity);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_aabbHalfExtents = xd.ReadVector4(xe, nameof(m_aabbHalfExtents));
@@ -80,7 +80,7 @@ namespace HKX3
             m_connectivity = xd.ReadClassPointer<hkpConvexVerticesConnectivity>(xe, nameof(m_connectivity));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_aabbHalfExtents), m_aabbHalfExtents);

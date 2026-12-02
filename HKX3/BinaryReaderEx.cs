@@ -425,25 +425,28 @@ namespace HKX3
 
         #region String
 
-        private void CheckAsciiByte(Action<long, HKXIssueKind, string> report, long offset, byte value)
-        {
-            if (PreservedPackFileByte.IsRepresentable(PackFileByteKind.String, value))
-                return;
-
-            string problem = value > 0x7F
-                ? $"Non-ASCII byte 0x{value:X2} is unrepresentable in an HKX ASCII string."
-                : $"ASCII control byte 0x{value:X2} is unrepresentable in an XML 1.0 string.";
-            report(offset, HKXIssueKind.String, problem);
-            ProposeRepair?.Invoke(offset, sizeof(byte), (byte)'?');
-        }
-
-        private static byte DecodeAsciiByte(Action<long, PackFileByteKind, byte>? preserve, long offset, byte value)
+        /// \brief Reports and optionally substitutes an unrepresentable field byte, preserving the original when requested.
+        private byte ProcessAsciiByte(byte value, long offset, Action<long, HKXIssueKind, string>? report,
+            Action<long, PackFileByteKind, byte>? preserve, bool substitute)
         {
             if (PreservedPackFileByte.IsRepresentable(PackFileByteKind.String, value))
                 return value;
 
+            const byte replacement = (byte)'?';
+            if (report is not null)
+            {
+                string problem = value > 0x7F
+                    ? $"Non-ASCII byte 0x{value:X2} is unrepresentable in an HKX ASCII string."
+                    : $"ASCII control byte 0x{value:X2} is unrepresentable in an XML 1.0 string.";
+                report(offset, HKXIssueKind.String, problem);
+                ProposeRepair?.Invoke(offset, sizeof(byte), replacement);
+            }
+
+            if (!substitute)
+                return value;
+
             preserve?.Invoke(offset, PackFileByteKind.String, value);
-            return (byte)'?';
+            return replacement;
         }
 
         /// \brief Reads a NUL-terminated ASCII string and supports capturing unrepresentable payload bytes.
@@ -453,15 +456,15 @@ namespace HKX3
             var bytes = new List<byte>();
             var report = ValidationIssue;
             var preserve = PreserveByte;
+            bool substitute = preserve is not null || AcceptNoncanonicalPayload;
+            bool processBytes = report is not null || substitute;
 
             var b = ReadByte();
             while (b != 0)
             {
-                if (report is not null)
-                    CheckAsciiByte(report, Position - 1, b);
-                if (preserve is not null || AcceptNoncanonicalPayload)
-                    b = DecodeAsciiByte(preserve, Position - 1, b);
-                else if (report is null && b > 0x7F)
+                if (processBytes)
+                    b = ProcessAsciiByte(b, Position - 1, report, preserve, substitute);
+                else if (b > 0x7F)
                     throw new InvalidDataException($"Non-ASCII byte 0x{b:X2} in a NUL-terminated string at offset 0x{Position - 1:X}.");
 
                 bytes.Add(b);
@@ -478,17 +481,13 @@ namespace HKX3
             var bytes = ReadBytes(length);
             var report = ValidationIssue;
             var preserve = PreserveByte;
-            if (report is not null || preserve is not null || AcceptNoncanonicalPayload)
+            bool substitute = preserve is not null || AcceptNoncanonicalPayload;
+            if (report is not null || substitute)
             {
                 long fieldOffset = Position - length;
                 var text = bytes.AsSpan().TrimEnd((byte)0);
                 for (int i = 0; i < text.Length; i++)
-                {
-                    if (report is not null)
-                        CheckAsciiByte(report, fieldOffset + i, text[i]);
-                    if (preserve is not null || AcceptNoncanonicalPayload)
-                        text[i] = DecodeAsciiByte(preserve, fieldOffset + i, text[i]);
-                }
+                    text[i] = ProcessAsciiByte(text[i], fieldOffset + i, report, preserve, substitute);
             }
             return Encoding.ASCII.GetString(bytes);
         }
@@ -513,7 +512,7 @@ namespace HKX3
             if (ValidationIssue is { } report)
             {
                 for (int i = 0; i < textLength; i++)
-                    CheckAsciiByte(report, offset + i, bytes[i]);
+                    ProcessAsciiByte(bytes[i], offset + i, report, preserve: null, substitute: false);
             }
             return Encoding.ASCII.GetString(bytes, 0, textLength);
         }

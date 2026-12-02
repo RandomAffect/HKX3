@@ -26,9 +26,9 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_angularLimitsTauFactor { set; get; }
 
-        public override uint Signature { set; get; } = 0x7c9b1052;
+        public override uint Signature { get; internal set; } = 0x7c9b1052;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_isEnabled = br.ReadByte();
@@ -40,7 +40,7 @@ namespace HKX3
             m_angularLimitsTauFactor = br.ReadSingle();
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteByte(m_isEnabled);
@@ -52,7 +52,7 @@ namespace HKX3
             bw.WriteSingle(m_angularLimitsTauFactor);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_isEnabled = xd.ReadByte(xe, nameof(m_isEnabled));
@@ -63,7 +63,7 @@ namespace HKX3
             m_angularLimitsTauFactor = xd.ReadSingle(xe, nameof(m_angularLimitsTauFactor));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_isEnabled), m_isEnabled);

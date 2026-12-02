@@ -11,29 +11,29 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_length { set; get; }
 
-        public override uint Signature { set; get; } = 0x6c128096;
+        public override uint Signature { get; internal set; } = 0x6c128096;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             br.Position += 2;
             m_length = br.ReadSingle();
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.Position += 2;
             bw.WriteSingle(m_length);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_length = xd.ReadSingle(xe, nameof(m_length));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_length), m_length);

@@ -14,30 +14,30 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_springDamping { set; get; }
 
-        public override uint Signature { set; get; } = 0x7ead26f6;
+        public override uint Signature { get; internal set; } = 0x7ead26f6;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_springConstant = br.ReadSingle();
             m_springDamping = br.ReadSingle();
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteSingle(m_springConstant);
             bw.WriteSingle(m_springDamping);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_springConstant = xd.ReadSingle(xe, nameof(m_springConstant));
             m_springDamping = xd.ReadSingle(xe, nameof(m_springDamping));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_springConstant), m_springConstant);

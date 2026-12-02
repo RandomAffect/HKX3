@@ -80,9 +80,9 @@ namespace HKX3
         private Vector4 m_directAtTargetLocation { set; get; }
         private IList<object> m_boneChainIndices { set; get; } = Array.Empty<object>();
 
-        public override uint Signature { set; get; } = 0x19a005c0;
+        public override uint Signature { get; internal set; } = 0x19a005c0;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_directAtTarget = br.ReadBoolean();
@@ -116,7 +116,7 @@ namespace HKX3
             des.ReadEmptyArray(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteBoolean(m_directAtTarget);
@@ -150,7 +150,7 @@ namespace HKX3
             s.WriteVoidArray(bw);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_directAtTarget = xd.ReadBoolean(xe, nameof(m_directAtTarget));
@@ -179,7 +179,7 @@ namespace HKX3
             xd.ReadEmptyArray(xe, nameof(m_boneChainIndices));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_directAtTarget), m_directAtTarget);

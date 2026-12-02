@@ -20,9 +20,9 @@ namespace HKX3
         public byte m_keyboardKey { set; get; }
         private IList<object> m_listeners { set; get; } = Array.Empty<object>();
 
-        public override uint Signature { set; get; } = 0x852ab70b;
+        public override uint Signature { get; internal set; } = 0x852ab70b;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_type = br.ReadByte();
@@ -33,7 +33,7 @@ namespace HKX3
             des.ReadEmptyArray(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteByte(m_type);
@@ -44,7 +44,7 @@ namespace HKX3
             s.WriteVoidArray(bw);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_type = xd.ReadByte(xe, nameof(m_type));
@@ -53,7 +53,7 @@ namespace HKX3
             xd.ReadEmptyArray(xe, nameof(m_listeners));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_type), m_type);

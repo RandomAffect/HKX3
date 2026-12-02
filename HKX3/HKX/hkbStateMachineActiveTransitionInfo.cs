@@ -31,9 +31,15 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_isReturnToPreviousState { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xbb90d54f;
+        public virtual uint Signature { get; internal set; } = 0xbb90d54f;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             des.ReadEmptyPointer(br);
             m_transitionEffectInternalStateInfo = des.ReadClassPointer<hkbNodeInternalStateInfo>(br);
@@ -45,7 +51,7 @@ namespace HKX3
             br.Position += 3;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteVoidPointer(bw);
             s.WriteClassPointer(bw, m_transitionEffectInternalStateInfo);
@@ -57,7 +63,7 @@ namespace HKX3
             bw.Position += 3;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             xd.ReadEmptyPointer(xe, nameof(m_transitionEffect));
             m_transitionEffectInternalStateInfo = xd.ReadClassPointer<hkbNodeInternalStateInfo>(xe, nameof(m_transitionEffectInternalStateInfo));
@@ -68,7 +74,7 @@ namespace HKX3
             m_isReturnToPreviousState = xd.ReadBoolean(xe, nameof(m_isReturnToPreviousState));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteEmptyPointer(xe, nameof(m_transitionEffect));
             xs.WriteClassPointer(xe, nameof(m_transitionEffectInternalStateInfo), m_transitionEffectInternalStateInfo);

@@ -20,9 +20,9 @@ namespace HKX3
         [field: HavokValueMember]
         private bool m_isActive { set; get; }
 
-        public override uint Signature { set; get; } = 0x8e101a7a;
+        public override uint Signature { get; internal set; } = 0x8e101a7a;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_delaySeconds = br.ReadSingle();
@@ -32,7 +32,7 @@ namespace HKX3
             br.Position += 3;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteSingle(m_delaySeconds);
@@ -42,7 +42,7 @@ namespace HKX3
             bw.Position += 3;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_delaySeconds = xd.ReadSingle(xe, nameof(m_delaySeconds));
@@ -51,7 +51,7 @@ namespace HKX3
             m_isActive = xd.ReadBoolean(xe, nameof(m_isActive));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_delaySeconds), m_delaySeconds);

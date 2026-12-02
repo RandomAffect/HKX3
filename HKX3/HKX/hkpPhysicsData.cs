@@ -18,30 +18,30 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<hkpPhysicsSystem?> m_systems { set; get; } = Array.Empty<hkpPhysicsSystem?>();
 
-        public override uint Signature { set; get; } = 0xc2a461e4;
+        public override uint Signature { get; internal set; } = 0xc2a461e4;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_worldCinfo = des.ReadClassPointer<hkpWorldCinfo>(br);
             m_systems = des.ReadClassPointerArray<hkpPhysicsSystem>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointer(bw, m_worldCinfo);
             s.WriteClassPointerArray(bw, m_systems);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_worldCinfo = xd.ReadClassPointer<hkpWorldCinfo>(xe, nameof(m_worldCinfo));
             m_systems = xd.ReadClassPointerArray<hkpPhysicsSystem>(xe, nameof(m_systems));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_worldCinfo), m_worldCinfo);

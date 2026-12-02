@@ -14,27 +14,27 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<hkpSerializedAgentNnEntry?> m_contacts { set; get; } = Array.Empty<hkpSerializedAgentNnEntry?>();
 
-        public override uint Signature { set; get; } = 0xd0fd4bbe;
+        public override uint Signature { get; internal set; } = 0xd0fd4bbe;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_contacts = des.ReadClassPointerArray<hkpSerializedAgentNnEntry>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointerArray(bw, m_contacts);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_contacts = xd.ReadClassPointerArray<hkpSerializedAgentNnEntry>(xe, nameof(m_contacts));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_contacts), m_contacts);

@@ -14,27 +14,27 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<Quaternion> m_quaternions { set; get; } = Array.Empty<Quaternion>();
 
-        public override uint Signature { set; get; } = 0xb4f01baa;
+        public override uint Signature { get; internal set; } = 0xb4f01baa;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_quaternions = des.ReadQuaternionArray(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteQuaternionArray(bw, m_quaternions);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_quaternions = xd.ReadQuaternionArray(xe, nameof(m_quaternions));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteQuaternionArray(xe, nameof(m_quaternions), m_quaternions);

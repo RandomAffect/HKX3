@@ -16,17 +16,23 @@ namespace HKX3
         [field: HavokValueMember]
         public uint m_bytesAllocated { set; get; }
         [field: HavokValueMember]
-        public uint m_pad0 { set; get; }
+        private uint m_pad0 { set; get; }
         [field: HavokValueMember]
-        public uint m_pad1 { set; get; }
+        private uint m_pad1 { set; get; }
         [field: HavokValueMember]
-        public uint m_pad2 { set; get; }
+        private uint m_pad2 { set; get; }
         [field: HavokValueMember]
         public FixedArray<byte> m_data { get; } = new(496);
 
-        public virtual uint Signature { set; get; } = 0x626e55a;
+        public virtual uint Signature { get; internal set; } = 0x626e55a;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_bytesAllocated = br.ReadUInt32();
             m_pad0 = br.ReadUInt32();
@@ -35,7 +41,7 @@ namespace HKX3
             des.ReadByteCStyleArray(br, m_data.Storage);
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteUInt32(m_bytesAllocated);
             bw.WriteUInt32(m_pad0);
@@ -44,7 +50,7 @@ namespace HKX3
             s.WriteByteCStyleArray(bw, m_data.Storage);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_bytesAllocated = xd.ReadUInt32(xe, nameof(m_bytesAllocated));
             m_pad0 = xd.ReadUInt32(xe, nameof(m_pad0));
@@ -53,7 +59,7 @@ namespace HKX3
             xd.ReadByteCStyleArray(xe, nameof(m_data), m_data.Storage);
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_bytesAllocated), m_bytesAllocated);
             xs.WriteNumber(xe, nameof(m_pad0), m_pad0);

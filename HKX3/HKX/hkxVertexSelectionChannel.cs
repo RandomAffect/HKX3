@@ -13,27 +13,27 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<int> m_selectedVertices { set; get; } = Array.Empty<int>();
 
-        public override uint Signature { set; get; } = 0x866ec6d0;
+        public override uint Signature { get; internal set; } = 0x866ec6d0;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_selectedVertices = des.ReadInt32Array(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteInt32Array(bw, m_selectedVertices);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_selectedVertices = xd.ReadInt32Array(xe, nameof(m_selectedVertices));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumberArray(xe, nameof(m_selectedVertices), m_selectedVertices);

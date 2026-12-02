@@ -68,7 +68,12 @@ namespace HKX3.Tests
 
             ((hkbRealEventPayload)second).m_data = 1;
             Assert.IsTrue(new HashSet<hkBaseObject> { first }.Contains(second));
-            ((hkbRealEventPayload)second).m_referenceCount = 3;
+            second.ReadXML(new XMLDeserializer(), XElement.Parse("""
+                <hkobject>
+                  <hkparam name="data">1</hkparam>
+                  <hkparam name="referenceCount">3</hkparam>
+                </hkobject>
+                """));
             Assert.IsFalse(first.Equals(second));
         }
 

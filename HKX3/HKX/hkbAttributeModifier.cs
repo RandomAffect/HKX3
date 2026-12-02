@@ -14,27 +14,27 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<hkbAttributeModifierAssignment> m_assignments { set; get; } = Array.Empty<hkbAttributeModifierAssignment>();
 
-        public override uint Signature { set; get; } = 0x1245d97d;
+        public override uint Signature { get; internal set; } = 0x1245d97d;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_assignments = des.ReadClassArray<hkbAttributeModifierAssignment>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassArray(bw, m_assignments, nameof(m_assignments));
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_assignments = xd.ReadClassArray<hkbAttributeModifierAssignment>(xe, nameof(m_assignments));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_assignments), m_assignments);

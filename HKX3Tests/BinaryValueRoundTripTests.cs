@@ -96,15 +96,57 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
-        public void FixedWidthAsciiPreservesNonAsciiBytesAcrossBothFormats()
+        public void FixedWidthAsciiReportsAndPreservesInvalidBytesBeforeTrailingFill()
         {
             var header = HKXHeader.SkyrimSE();
             byte[] binary = PackFileFixture.WriteHKX(new hkxTextureInplace { m_fileType = "DDS9" }, header);
             int position = binary.AsSpan().IndexOf("DDS9"u8);
             Assert.IsTrue(position >= 0);
-            binary[position] = 0xE9;
+            binary[position] = 0;
+            binary[position + 1] = 0xE9;
+            binary[position + 2] = 0;
+            binary[position + 3] = 0;
 
-            AssertBothRoundTrips(binary, header);
+            using var input = new MemoryStream(binary);
+            var issues = new List<string>();
+            Assert.IsTrue(Util.CheckHKX(input, (kind, message) =>
+            {
+                Assert.AreEqual(HKXIssueKind.String, kind);
+                issues.Add(message);
+            }));
+
+            Assert.AreEqual(2, issues.Count);
+            StringAssert.Contains(issues[0], $"File offset 0x{position:X}");
+            StringAssert.Contains(issues[0], "ASCII control byte 0x00");
+            StringAssert.Contains(issues[1], $"File offset 0x{position + 1:X}");
+            StringAssert.Contains(issues[1], "Non-ASCII byte 0xE9");
+
+            var restored = (hkxTextureInplace)AssertBothRoundTrips(binary, header).Root;
+            Assert.AreEqual("??", restored.m_fileType);
+        }
+
+        [TestMethod]
+        public void NullTerminatedAsciiWithoutCallbacksRejectsHighBytes()
+        {
+            using var input = new MemoryStream([(byte)'A', 0xE9, 0]);
+            var reader = new BinaryReaderEx(input);
+
+            var error = Assert.ThrowsExactly<InvalidDataException>(() => reader.ReadASCII());
+
+            StringAssert.Contains(error.Message, "0xE9");
+            StringAssert.Contains(error.Message, "offset 0x1");
+            Assert.AreEqual(2L, reader.Position);
+        }
+
+        [TestMethod]
+        public void AsciiReadersRespectFieldBoundariesOnNonseekableStreams()
+        {
+            using var input = new NonseekableMemoryStream([(byte)'A', 0, (byte)'B', 0, 0, (byte)'C']);
+            var reader = new BinaryReaderEx(input);
+
+            Assert.AreEqual("A", reader.ReadASCII());
+            Assert.AreEqual("B\0\0", reader.ReadASCII(3));
+            Assert.AreEqual((byte)'C', reader.ReadByte());
         }
 
         [TestMethod]
@@ -358,6 +400,19 @@ namespace HKX3.Tests
         private static T RoundTrip<T>(T source) where T : IHavokObject
         {
             return (T)Util.ReadHKX(PackFileFixture.WriteHKX(source, HKXHeader.SkyrimSE())).Root;
+        }
+
+        private sealed class NonseekableMemoryStream(byte[] bytes) : MemoryStream(bytes)
+        {
+            public override bool CanSeek => false;
+
+            public override long Position
+            {
+                get => throw new NotSupportedException();
+                set => throw new NotSupportedException();
+            }
+
+            public override long Seek(long offset, SeekOrigin loc) => throw new NotSupportedException();
         }
     }
 }

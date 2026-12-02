@@ -29,9 +29,15 @@ namespace HKX3
         [field: HavokValueMember]
         public ushort m_transformIndex { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x385bb842;
+        public virtual uint Signature { get; internal set; } = 0x385bb842;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_offset = br.ReadVector4();
             m_vertices = des.ReadUInt16Array(br);
@@ -42,7 +48,7 @@ namespace HKX3
             br.Position += 12;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteVector4(m_offset);
             s.WriteUInt16Array(bw, m_vertices);
@@ -53,7 +59,7 @@ namespace HKX3
             bw.Position += 12;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_offset = xd.ReadVector4(xe, nameof(m_offset));
             m_vertices = xd.ReadUInt16Array(xe, nameof(m_vertices));
@@ -63,7 +69,7 @@ namespace HKX3
             m_transformIndex = xd.ReadUInt16(xe, nameof(m_transformIndex));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4(xe, nameof(m_offset), m_offset);
             xs.WriteNumberArray(xe, nameof(m_vertices), m_vertices);

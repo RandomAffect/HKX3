@@ -14,27 +14,27 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<hkxMaterialShader?> m_shaders { set; get; } = Array.Empty<hkxMaterialShader?>();
 
-        public override uint Signature { set; get; } = 0x154650f3;
+        public override uint Signature { get; internal set; } = 0x154650f3;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_shaders = des.ReadClassPointerArray<hkxMaterialShader>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointerArray(bw, m_shaders);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_shaders = xd.ReadClassPointerArray<hkxMaterialShader>(xe, nameof(m_shaders));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_shaders), m_shaders);

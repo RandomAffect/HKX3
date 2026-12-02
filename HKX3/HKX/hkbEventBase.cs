@@ -15,29 +15,35 @@ namespace HKX3
         [field: HavokValueMember]
         public hkbEventPayload? m_payload { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x76bddb31;
+        public virtual uint Signature { get; internal set; } = 0x76bddb31;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_id = br.ReadInt32();
             br.Position += 4;
             m_payload = des.ReadClassPointer<hkbEventPayload>(br);
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteInt32(m_id);
             bw.Position += 4;
             s.WriteClassPointer(bw, m_payload);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_id = xd.ReadInt32(xe, nameof(m_id));
             m_payload = xd.ReadClassPointer<hkbEventPayload>(xe, nameof(m_payload));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_id), m_id);
             xs.WriteClassPointer(xe, nameof(m_payload), m_payload);

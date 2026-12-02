@@ -18,9 +18,9 @@ namespace HKX3
         public uint m_endian { set; get; }
         private object? m_skeleton { set; get; }
 
-        public override uint Signature { set; get; } = 0x3920f053;
+        public override uint Signature { get; internal set; } = 0x3920f053;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_data = des.ReadByteArray(br);
@@ -29,7 +29,7 @@ namespace HKX3
             des.ReadEmptyPointer(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteByteArray(bw, m_data);
@@ -38,7 +38,7 @@ namespace HKX3
             s.WriteVoidPointer(bw);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_data = xd.ReadByteArray(xe, nameof(m_data));
@@ -46,7 +46,7 @@ namespace HKX3
             xd.ReadEmptyPointer(xe, nameof(m_skeleton));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumberArray(xe, nameof(m_data), m_data);

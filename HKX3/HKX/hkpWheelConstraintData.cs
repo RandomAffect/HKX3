@@ -19,9 +19,9 @@ namespace HKX3
         [field: HavokValueMember]
         public Vector4 m_initialSteeringAxisInB { set; get; }
 
-        public override uint Signature { set; get; } = 0xb4c46671;
+        public override uint Signature { get; internal set; } = 0xb4c46671;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             br.Position += 8;
@@ -30,7 +30,7 @@ namespace HKX3
             m_initialSteeringAxisInB = br.ReadVector4();
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.Position += 8;
@@ -39,7 +39,7 @@ namespace HKX3
             bw.WriteVector4(m_initialSteeringAxisInB);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_atoms = xd.ReadClass<hkpWheelConstraintDataAtoms>(xe, nameof(m_atoms));
@@ -47,7 +47,7 @@ namespace HKX3
             m_initialSteeringAxisInB = xd.ReadVector4(xe, nameof(m_initialSteeringAxisInB));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClass<hkpWheelConstraintDataAtoms>(xe, nameof(m_atoms), m_atoms);

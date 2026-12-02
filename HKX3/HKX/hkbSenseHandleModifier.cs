@@ -31,7 +31,7 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
-        public hkbHandle m_handle { set; get; } = new();
+        private hkbHandle m_handle { set; get; } = new();
         [field: HavokValueMember]
         public Vector4 m_sensorLocalOffset { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
@@ -72,9 +72,9 @@ namespace HKX3
         [field: HavokValueMember]
         private int m_rangeIndexForEventToSendNextUpdate { set; get; }
 
-        public override uint Signature { set; get; } = 0x2a064d99;
+        public override uint Signature { get; internal set; } = 0x2a064d99;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_handle.Read(des, br);
@@ -98,7 +98,7 @@ namespace HKX3
             m_rangeIndexForEventToSendNextUpdate = br.ReadInt32();
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             m_handle.Write(s, bw);
@@ -122,7 +122,7 @@ namespace HKX3
             bw.WriteInt32(m_rangeIndexForEventToSendNextUpdate);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_handle = xd.ReadClass<hkbHandle>(xe, nameof(m_handle));
@@ -146,7 +146,7 @@ namespace HKX3
             m_rangeIndexForEventToSendNextUpdate = xd.ReadInt32(xe, nameof(m_rangeIndexForEventToSendNextUpdate));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClass(xe, nameof(m_handle), m_handle);

@@ -18,9 +18,9 @@ namespace HKX3
         [field: HavokValueMember]
         private bool m_areBindablesCached { set; get; }
 
-        public override uint Signature { set; get; } = 0x2c1432d7;
+        public override uint Signature { get; internal set; } = 0x2c1432d7;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_variableBindingSet = des.ReadClassPointer<hkbVariableBindingSet>(br);
@@ -29,7 +29,7 @@ namespace HKX3
             br.Position += 7;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointer(bw, m_variableBindingSet);
@@ -38,7 +38,7 @@ namespace HKX3
             bw.Position += 7;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_variableBindingSet = xd.ReadClassPointer<hkbVariableBindingSet>(xe, nameof(m_variableBindingSet));
@@ -46,7 +46,7 @@ namespace HKX3
             m_areBindablesCached = xd.ReadBoolean(xe, nameof(m_areBindablesCached));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_variableBindingSet), m_variableBindingSet);

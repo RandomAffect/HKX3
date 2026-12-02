@@ -44,9 +44,15 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_ankleOrientationGain { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xa681b7f0;
+        public virtual uint Signature { get; internal set; } = 0xa681b7f0;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_onOffGain = br.ReadSingle();
             m_groundAscendingGain = br.ReadSingle();
@@ -62,7 +68,7 @@ namespace HKX3
             m_ankleOrientationGain = br.ReadSingle();
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteSingle(m_onOffGain);
             bw.WriteSingle(m_groundAscendingGain);
@@ -78,7 +84,7 @@ namespace HKX3
             bw.WriteSingle(m_ankleOrientationGain);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_onOffGain = xd.ReadSingle(xe, nameof(m_onOffGain));
             m_groundAscendingGain = xd.ReadSingle(xe, nameof(m_groundAscendingGain));
@@ -94,7 +100,7 @@ namespace HKX3
             m_ankleOrientationGain = xd.ReadSingle(xe, nameof(m_ankleOrientationGain));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_onOffGain), m_onOffGain);
             xs.WriteFloat(xe, nameof(m_groundAscendingGain), m_groundAscendingGain);

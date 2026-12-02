@@ -20,30 +20,36 @@ namespace HKX3
         [field: HavokValueMember]
         public hkReferencedObject? m_variant { set; get; } = default;
 
-        public uint Signature { set; get; } = 0xb103a2cd;
+        public uint Signature { get; internal set; } = 0xb103a2cd;
 
-        public void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_name = des.ReadStringPointer(br);
             m_className = des.ReadStringPointer(br);
             m_variant = des.ReadClassPointer<hkReferencedObject>(br);
         }
 
-        public void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteStringPointer(bw, m_name);
             s.WriteStringPointer(bw, m_className);
             s.WriteClassPointer(bw, m_variant);
         }
 
-        public void ReadXML(XMLDeserializer xd, XElement xe)
+        internal void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_name = xd.ReadString(xe, nameof(m_name));
             m_className = xd.ReadString(xe, nameof(m_className));
             m_variant = xd.ReadClassPointer<hkReferencedObject>(xe, nameof(m_variant));
         }
 
-        public void WriteXML(XMLSerializer xs, XElement xe)
+        internal void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteString(xe, nameof(m_className), m_className);

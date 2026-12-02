@@ -44,9 +44,15 @@ namespace HKX3
         [field: HavokValueMember]
         public uint m_uint8Stride { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xd72b6fd0;
+        public virtual uint Signature { get; internal set; } = 0xd72b6fd0;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_vectorData = des.ReadVector4Array(br);
             m_floatData = des.ReadSingleArray(br);
@@ -61,7 +67,7 @@ namespace HKX3
             m_uint8Stride = br.ReadUInt32();
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteVector4Array(bw, m_vectorData);
             s.WriteSingleArray(bw, m_floatData);
@@ -76,7 +82,7 @@ namespace HKX3
             bw.WriteUInt32(m_uint8Stride);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_vectorData = xd.ReadVector4Array(xe, nameof(m_vectorData));
             m_floatData = xd.ReadSingleArray(xe, nameof(m_floatData));
@@ -91,7 +97,7 @@ namespace HKX3
             m_uint8Stride = xd.ReadUInt32(xe, nameof(m_uint8Stride));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4Array(xe, nameof(m_vectorData), m_vectorData);
             xs.WriteFloatArray(xe, nameof(m_floatData), m_floatData);

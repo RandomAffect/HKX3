@@ -20,9 +20,15 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_restitution { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x33be6570;
+        public virtual uint Signature { get; internal set; } = 0x33be6570;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_responseType = br.ReadSByte();
             br.Position += 1;
@@ -31,7 +37,7 @@ namespace HKX3
             m_restitution = br.ReadSingle();
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteSByte(m_responseType);
             bw.Position += 1;
@@ -40,7 +46,7 @@ namespace HKX3
             bw.WriteSingle(m_restitution);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_responseType = xd.ReadFlag<ResponseType, sbyte>(xe, nameof(m_responseType));
             m_rollingFrictionMultiplier = xd.ReadHalf(xe, nameof(m_rollingFrictionMultiplier));
@@ -48,7 +54,7 @@ namespace HKX3
             m_restitution = xd.ReadSingle(xe, nameof(m_restitution));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteEnum<ResponseType, sbyte>(xe, nameof(m_responseType), m_responseType);
             xs.WriteFloat(xe, nameof(m_rollingFrictionMultiplier), m_rollingFrictionMultiplier);

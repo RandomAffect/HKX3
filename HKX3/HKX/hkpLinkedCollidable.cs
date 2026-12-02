@@ -11,27 +11,27 @@ namespace HKX3
     {
         private IList<object> m_collisionEntries { set; get; } = Array.Empty<object>();
 
-        public override uint Signature { set; get; } = 0xe1a81497;
+        public override uint Signature { get; internal set; } = 0xe1a81497;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             des.ReadEmptyArray(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteVoidArray(bw);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             xd.ReadEmptyArray(xe, nameof(m_collisionEntries));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteEmptyArray(xe, nameof(m_collisionEntries));

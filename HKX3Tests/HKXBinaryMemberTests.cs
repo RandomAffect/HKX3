@@ -34,8 +34,7 @@ namespace HKX3.Tests
         {
             AssertKind<hkbEvaluateHandleModifier>(nameof(hkbEvaluateHandleModifier.m_handle),
                 HKXBinaryMemberKind.Pointer);
-            AssertKind<hkbEvaluateHandleModifier>(nameof(hkbEvaluateHandleModifier.m_oldHandle),
-                HKXBinaryMemberKind.Inline);
+            AssertKind<hkbEvaluateHandleModifier>("m_oldHandle", HKXBinaryMemberKind.Inline);
             AssertKind<hkMemoryResourceContainer>("m_parent", HKXBinaryMemberKind.Pointer);
             AssertKind<hkRootLevelContainerNamedVariant>(nameof(hkRootLevelContainerNamedVariant.m_variant),
                 HKXBinaryMemberKind.Pointer);

@@ -22,9 +22,9 @@ namespace HKX3
         private bool m_throwEvent { set; get; }
         private IList<object> m_ragdollRigidBodies { set; get; } = Array.Empty<object>();
 
-        public override uint Signature { set; get; } = 0x8003d8ce;
+        public override uint Signature { get; internal set; } = 0x8003d8ce;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             br.Position += 8;
@@ -35,7 +35,7 @@ namespace HKX3
             des.ReadEmptyArray(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.Position += 8;
@@ -46,7 +46,7 @@ namespace HKX3
             s.WriteVoidArray(bw);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_contactEvent = xd.ReadClass<hkbEventProperty>(xe, nameof(m_contactEvent));
@@ -55,7 +55,7 @@ namespace HKX3
             xd.ReadEmptyArray(xe, nameof(m_ragdollRigidBodies));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_contactEvent), m_contactEvent);

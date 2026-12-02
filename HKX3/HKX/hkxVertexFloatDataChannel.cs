@@ -16,9 +16,9 @@ namespace HKX3
         [field: HavokValueMember]
         public byte m_dimensions { set; get; }
 
-        public override uint Signature { set; get; } = 0xbeeb397c;
+        public override uint Signature { get; internal set; } = 0xbeeb397c;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_perVertexFloats = des.ReadSingleArray(br);
@@ -26,7 +26,7 @@ namespace HKX3
             br.Position += 7;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteSingleArray(bw, m_perVertexFloats);
@@ -34,14 +34,14 @@ namespace HKX3
             bw.Position += 7;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_perVertexFloats = xd.ReadSingleArray(xe, nameof(m_perVertexFloats));
             m_dimensions = xd.ReadFlag<VertexFloatDimensions, byte>(xe, nameof(m_dimensions));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteFloatArray(xe, nameof(m_perVertexFloats), m_perVertexFloats);

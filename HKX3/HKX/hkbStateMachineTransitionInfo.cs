@@ -42,9 +42,15 @@ namespace HKX3
         [field: HavokValueMember]
         public short m_flags { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xcdec8025;
+        public virtual uint Signature { get; internal set; } = 0xcdec8025;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_triggerInterval.Read(des, br);
             m_initiateInterval.Read(des, br);
@@ -59,7 +65,7 @@ namespace HKX3
             br.Position += 4;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             m_triggerInterval.Write(s, bw);
             m_initiateInterval.Write(s, bw);
@@ -74,7 +80,7 @@ namespace HKX3
             bw.Position += 4;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_triggerInterval = xd.ReadClass<hkbStateMachineTimeInterval>(xe, nameof(m_triggerInterval));
             m_initiateInterval = xd.ReadClass<hkbStateMachineTimeInterval>(xe, nameof(m_initiateInterval));
@@ -88,7 +94,7 @@ namespace HKX3
             m_flags = xd.ReadFlag<TransitionFlags, short>(xe, nameof(m_flags));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClass<hkbStateMachineTimeInterval>(xe, nameof(m_triggerInterval), m_triggerInterval);
             xs.WriteClass<hkbStateMachineTimeInterval>(xe, nameof(m_initiateInterval), m_initiateInterval);

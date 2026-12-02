@@ -17,30 +17,30 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<short> m_bonePairMap { set; get; } = Array.Empty<short>();
 
-        public override uint Signature { set; get; } = 0xc6c2da4f;
+        public override uint Signature { get; internal set; } = 0xc6c2da4f;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_mirrorAxis = br.ReadVector4();
             m_bonePairMap = des.ReadInt16Array(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteVector4(m_mirrorAxis);
             s.WriteInt16Array(bw, m_bonePairMap);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_mirrorAxis = xd.ReadVector4(xe, nameof(m_mirrorAxis));
             m_bonePairMap = xd.ReadInt16Array(xe, nameof(m_bonePairMap));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_mirrorAxis), m_mirrorAxis);

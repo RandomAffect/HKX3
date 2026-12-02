@@ -21,9 +21,15 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_isValid { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x72deb7a6;
+        public virtual uint Signature { get; internal set; } = 0x72deb7a6;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_keyframedPosition = br.ReadVector4();
             m_keyframedRotation = des.ReadQuaternion(br);
@@ -32,7 +38,7 @@ namespace HKX3
             br.Position += 13;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteVector4(m_keyframedPosition);
             s.WriteQuaternion(bw, m_keyframedRotation);
@@ -41,7 +47,7 @@ namespace HKX3
             bw.Position += 13;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_keyframedPosition = xd.ReadVector4(xe, nameof(m_keyframedPosition));
             m_keyframedRotation = xd.ReadQuaternion(xe, nameof(m_keyframedRotation));
@@ -49,7 +55,7 @@ namespace HKX3
             m_isValid = xd.ReadBoolean(xe, nameof(m_isValid));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4(xe, nameof(m_keyframedPosition), m_keyframedPosition);
             xs.WriteQuaternion(xe, nameof(m_keyframedRotation), m_keyframedRotation);

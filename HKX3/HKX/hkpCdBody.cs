@@ -21,9 +21,15 @@ namespace HKX3
         [field: HavokValueMember]
         private hkpCdBody? m_parent { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x54a4b841;
+        public virtual uint Signature { get; internal set; } = 0x54a4b841;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_shape = des.ReadClassPointer<hkpShape>(br);
             m_shapeKey = br.ReadUInt32();
@@ -32,7 +38,7 @@ namespace HKX3
             m_parent = des.ReadClassPointer<hkpCdBody>(br);
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteClassPointer(bw, m_shape);
             bw.WriteUInt32(m_shapeKey);
@@ -41,7 +47,7 @@ namespace HKX3
             s.WriteClassPointer(bw, m_parent);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_shape = xd.ReadClassPointer<hkpShape>(xe, nameof(m_shape));
             m_shapeKey = xd.ReadUInt32(xe, nameof(m_shapeKey));
@@ -49,7 +55,7 @@ namespace HKX3
             m_parent = xd.ReadClassPointer<hkpCdBody>(xe, nameof(m_parent));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClassPointer(xe, nameof(m_shape), m_shape);
             xs.WriteNumber(xe, nameof(m_shapeKey), m_shapeKey);

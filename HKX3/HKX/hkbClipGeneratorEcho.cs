@@ -17,9 +17,15 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_dwdt { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x750edf40;
+        public virtual uint Signature { get; internal set; } = 0x750edf40;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_offsetLocalTime = br.ReadSingle();
             m_weight = br.ReadSingle();
@@ -27,7 +33,7 @@ namespace HKX3
             br.Position += 4;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteSingle(m_offsetLocalTime);
             bw.WriteSingle(m_weight);
@@ -35,14 +41,14 @@ namespace HKX3
             bw.Position += 4;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_offsetLocalTime = xd.ReadSingle(xe, nameof(m_offsetLocalTime));
             m_weight = xd.ReadSingle(xe, nameof(m_weight));
             m_dwdt = xd.ReadSingle(xe, nameof(m_dwdt));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_offsetLocalTime), m_offsetLocalTime);
             xs.WriteFloat(xe, nameof(m_weight), m_weight);

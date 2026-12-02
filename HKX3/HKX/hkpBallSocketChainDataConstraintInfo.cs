@@ -15,27 +15,33 @@ namespace HKX3
         [field: HavokValueMember]
         public Vector4 m_pivotInB { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xc9cbedf2;
+        public virtual uint Signature { get; internal set; } = 0xc9cbedf2;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_pivotInA = br.ReadVector4();
             m_pivotInB = br.ReadVector4();
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteVector4(m_pivotInA);
             bw.WriteVector4(m_pivotInB);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_pivotInA = xd.ReadVector4(xe, nameof(m_pivotInA));
             m_pivotInB = xd.ReadVector4(xe, nameof(m_pivotInB));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteVector4(xe, nameof(m_pivotInA), m_pivotInA);
             xs.WriteVector4(xe, nameof(m_pivotInB), m_pivotInB);

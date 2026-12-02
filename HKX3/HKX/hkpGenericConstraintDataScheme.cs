@@ -27,9 +27,15 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<hkpConstraintMotor?> m_motors { set; get; } = Array.Empty<hkpConstraintMotor?>();
 
-        public virtual uint Signature { set; get; } = 0x11fd6f6c;
+        public virtual uint Signature { get; internal set; } = 0x11fd6f6c;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_info.Read(des, br);
             m_data = des.ReadVector4Array(br);
@@ -38,7 +44,7 @@ namespace HKX3
             m_motors = des.ReadClassPointerArray<hkpConstraintMotor>(br);
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             m_info.Write(s, bw);
             s.WriteVector4Array(bw, m_data);
@@ -47,7 +53,7 @@ namespace HKX3
             s.WriteClassPointerArray(bw, m_motors);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_info = xd.ReadClass<hkpGenericConstraintDataSchemeConstraintInfo>(xe, nameof(m_info));
             m_data = xd.ReadVector4Array(xe, nameof(m_data));
@@ -56,7 +62,7 @@ namespace HKX3
             m_motors = xd.ReadClassPointerArray<hkpConstraintMotor>(xe, nameof(m_motors));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClass(xe, nameof(m_info), m_info);
             xs.WriteVector4Array(xe, nameof(m_data), m_data);

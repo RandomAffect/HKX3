@@ -24,9 +24,9 @@ namespace HKX3
         private object? m_world { set; get; }
         private object? m_destructionWorld { set; get; }
 
-        public override uint Signature { set; get; } = 0xb4f30148;
+        public override uint Signature { get; internal set; } = 0xb4f30148;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_maxProjectiles = br.ReadInt32();
@@ -38,7 +38,7 @@ namespace HKX3
             des.ReadEmptyPointer(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteInt32(m_maxProjectiles);
@@ -50,7 +50,7 @@ namespace HKX3
             s.WriteVoidPointer(bw);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_maxProjectiles = xd.ReadInt32(xe, nameof(m_maxProjectiles));
@@ -61,7 +61,7 @@ namespace HKX3
             xd.ReadEmptyPointer(xe, nameof(m_destructionWorld));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_maxProjectiles), m_maxProjectiles);

@@ -189,23 +189,36 @@ public partial class FixedArrayTests
     [TestMethod]
     public void RereadingXmlWithOmittedFixedFieldsRestoresDefaults()
     {
-        var node = new hkbModifier { m_padNode = { [0] = true }, m_padModifier = { [0] = true, [2] = true } };
-        var sphere = new hkpSphereShape { m_pad16 = { [0] = 1, [2] = 2 } };
+        var node = new hkbModifier();
+        var sphere = new hkpSphereShape();
         var opaque = new hkpShapeContainer();
         var reader = new XMLDeserializer();
         var empty = new XElement("hkobject");
-        var full = XElement.Parse("""
+        node.ReadXML(reader, XElement.Parse("""
+            <hkobject>
+              <hkparam name="padNode" type="hkFixedArray1">true</hkparam>
+              <hkparam name="padModifier" type="hkFixedArray3">true false true</hkparam>
+            </hkobject>
+            """));
+        sphere.ReadXML(reader, XElement.Parse("""
+            <hkobject><hkparam name="pad16" type="hkFixedArray3">1 0 2</hkparam></hkobject>
+            """));
+        opaque.ReadXML(reader, XElement.Parse("""
             <hkobject><hkparam name="unk0" type="hkFixedArray8">FE FD FC FB FA F9 F8 F7</hkparam></hkobject>
-            """);
-        opaque.ReadXML(reader, full);
+            """));
 
         node.ReadXML(reader, empty);
         sphere.ReadXML(reader, empty);
         opaque.ReadXML(reader, empty);
 
-        Assert.IsFalse(node.m_padNode[0]);
-        Assert.IsTrue(node.m_padModifier.All(value => !value));
-        Assert.IsTrue(sphere.m_pad16.All(value => value == 0));
+        var xmlWriter = new XMLSerializer();
+        var writtenNode = new XElement("hkobject");
+        var writtenSphere = new XElement("hkobject");
+        node.WriteXML(xmlWriter, writtenNode);
+        sphere.WriteXML(xmlWriter, writtenSphere);
+        CollectionAssert.AreEqual(new bool[1], reader.ReadBooleanCStyleArray(writtenNode, "padNode", 1));
+        CollectionAssert.AreEqual(new bool[3], reader.ReadBooleanCStyleArray(writtenNode, "padModifier", 3));
+        CollectionAssert.AreEqual(new uint[3], reader.ReadUInt32CStyleArray(writtenSphere, "pad16", 3));
         using var binary = new MemoryStream();
         opaque.Write(new PackFileSerializer(), new BinaryWriterEx(binary));
         CollectionAssert.AreEqual(new byte[8], binary.ToArray());

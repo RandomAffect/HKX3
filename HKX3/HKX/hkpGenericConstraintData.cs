@@ -16,30 +16,30 @@ namespace HKX3
         [field: HavokValueMember]
         public hkpGenericConstraintDataScheme m_scheme { set; get; } = new();
 
-        public override uint Signature { set; get; } = 0xfa824640;
+        public override uint Signature { get; internal set; } = 0xfa824640;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_atoms.Read(des, br);
             m_scheme.Read(des, br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             m_atoms.Write(s, bw);
             m_scheme.Write(s, bw);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_atoms = xd.ReadClass<hkpBridgeAtoms>(xe, nameof(m_atoms));
             m_scheme = xd.ReadClass<hkpGenericConstraintDataScheme>(xe, nameof(m_scheme));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClass<hkpBridgeAtoms>(xe, nameof(m_atoms), m_atoms);

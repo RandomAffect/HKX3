@@ -16,29 +16,35 @@ namespace HKX3
         [field: HavokValueMember]
         public hkpAngConstraintAtom m_ang { set; get; } = new();
 
-        public virtual uint Signature { set; get; } = 0xa0c64586;
+        public virtual uint Signature { get; internal set; } = 0xa0c64586;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_rotations.Read(des, br);
             m_ang.Read(des, br);
             br.Position += 12;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             m_rotations.Write(s, bw);
             m_ang.Write(s, bw);
             bw.Position += 12;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_rotations = xd.ReadClass<hkpSetLocalRotationsConstraintAtom>(xe, nameof(m_rotations));
             m_ang = xd.ReadClass<hkpAngConstraintAtom>(xe, nameof(m_ang));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClass<hkpSetLocalRotationsConstraintAtom>(xe, nameof(m_rotations), m_rotations);
             xs.WriteClass<hkpAngConstraintAtom>(xe, nameof(m_ang), m_ang);

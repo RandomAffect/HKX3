@@ -44,9 +44,15 @@ namespace HKX3
         [field: HavokValueMember]
         public byte m_floatQuantizationType { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x42e878d3;
+        public virtual uint Signature { get; internal set; } = 0x42e878d3;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_rotationTolerance = br.ReadSingle();
             m_translationTolerance = br.ReadSingle();
@@ -62,7 +68,7 @@ namespace HKX3
             m_floatQuantizationType = br.ReadByte();
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteSingle(m_rotationTolerance);
             bw.WriteSingle(m_translationTolerance);
@@ -78,7 +84,7 @@ namespace HKX3
             bw.WriteByte(m_floatQuantizationType);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_rotationTolerance = xd.ReadSingle(xe, nameof(m_rotationTolerance));
             m_translationTolerance = xd.ReadSingle(xe, nameof(m_translationTolerance));
@@ -94,7 +100,7 @@ namespace HKX3
             m_floatQuantizationType = xd.ReadFlag<ScalarQuantization, byte>(xe, nameof(m_floatQuantizationType));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_rotationTolerance), m_rotationTolerance);
             xs.WriteFloat(xe, nameof(m_translationTolerance), m_translationTolerance);

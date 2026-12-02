@@ -42,9 +42,9 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_pingPongBackward { set; get; }
 
-        public override uint Signature { set; get; } = 0x26ce5bf3;
+        public override uint Signature { get; internal set; } = 0x26ce5bf3;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_extractedMotion = des.ReadQSTransform(br);
@@ -60,7 +60,7 @@ namespace HKX3
             br.Position += 9;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteQSTransform(bw, m_extractedMotion);
@@ -76,7 +76,7 @@ namespace HKX3
             bw.Position += 9;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_extractedMotion = xd.ReadQSTransform(xe, nameof(m_extractedMotion));
@@ -91,7 +91,7 @@ namespace HKX3
             m_pingPongBackward = xd.ReadBoolean(xe, nameof(m_pingPongBackward));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteQSTransform(xe, nameof(m_extractedMotion), m_extractedMotion);

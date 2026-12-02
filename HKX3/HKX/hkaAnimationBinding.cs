@@ -26,9 +26,9 @@ namespace HKX3
         [field: HavokValueMember]
         public sbyte m_blendHint { set; get; }
 
-        public override uint Signature { set; get; } = 0x66eac971;
+        public override uint Signature { get; internal set; } = 0x66eac971;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_originalSkeletonName = des.ReadStringPointer(br);
@@ -39,7 +39,7 @@ namespace HKX3
             br.Position += 7;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteStringPointer(bw, m_originalSkeletonName);
@@ -50,7 +50,7 @@ namespace HKX3
             bw.Position += 7;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_originalSkeletonName = xd.ReadString(xe, nameof(m_originalSkeletonName));
@@ -60,7 +60,7 @@ namespace HKX3
             m_blendHint = xd.ReadFlag<BlendHint, sbyte>(xe, nameof(m_blendHint));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteString(xe, nameof(m_originalSkeletonName), m_originalSkeletonName);

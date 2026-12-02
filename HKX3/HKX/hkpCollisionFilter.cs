@@ -12,15 +12,15 @@ namespace HKX3
     public partial class hkpCollisionFilter : hkReferencedObject, IEquatable<hkpCollisionFilter?>
     {
         [field: HavokValueMember]
-        public FixedArray<uint> m_prepad { get; } = new(2);
+        private FixedArray<uint> m_prepad { get; } = new(2);
         [field: HavokValueMember]
         public uint m_type { set; get; }
         [field: HavokValueMember]
-        public FixedArray<uint> m_postpad { get; } = new(3);
+        private FixedArray<uint> m_postpad { get; } = new(3);
 
-        public override uint Signature { set; get; } = 0x60960336;
+        public override uint Signature { get; internal set; } = 0x60960336;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             br.Position += 32;
@@ -29,7 +29,7 @@ namespace HKX3
             des.ReadUInt32CStyleArray(br, m_postpad.Storage);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.Position += 32;
@@ -38,7 +38,7 @@ namespace HKX3
             s.WriteUInt32CStyleArray(bw, m_postpad.Storage);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             xd.ReadUInt32CStyleArray(xe, nameof(m_prepad), m_prepad.Storage);
@@ -46,7 +46,7 @@ namespace HKX3
             xd.ReadUInt32CStyleArray(xe, nameof(m_postpad), m_postpad.Storage);
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumberArray(xe, nameof(m_prepad), m_prepad.Storage, fixedLength: 2);

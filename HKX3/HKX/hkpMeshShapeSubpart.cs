@@ -49,9 +49,15 @@ namespace HKX3
         [field: HavokValueMember]
         public int m_triangleOffset { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x27336e5d;
+        public virtual uint Signature { get; internal set; } = 0x27336e5d;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             des.ReadEmptyPointer(br);
             m_vertexStriding = br.ReadInt32();
@@ -73,7 +79,7 @@ namespace HKX3
             br.Position += 4;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteVoidPointer(bw);
             bw.WriteInt32(m_vertexStriding);
@@ -95,7 +101,7 @@ namespace HKX3
             bw.Position += 4;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             xd.ReadEmptyPointer(xe, nameof(m_vertexBase));
             m_vertexStriding = xd.ReadInt32(xe, nameof(m_vertexStriding));
@@ -114,7 +120,7 @@ namespace HKX3
             m_triangleOffset = xd.ReadInt32(xe, nameof(m_triangleOffset));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteEmptyPointer(xe, nameof(m_vertexBase));
             xs.WriteNumber(xe, nameof(m_vertexStriding), m_vertexStriding);

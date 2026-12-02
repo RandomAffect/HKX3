@@ -20,11 +20,11 @@ namespace HKX3
         [field: HavokValueMember]
         public hkpConstraintAtom? m_child { set; get; }
         [field: HavokValueMember]
-        public FixedArray<uint> m_pad { get; } = new(2);
+        private FixedArray<uint> m_pad { get; } = new(2);
 
-        public override uint Signature { set; get; } = 0xb13fef1f;
+        public override uint Signature { get; internal set; } = 0xb13fef1f;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             br.Position += 14;
@@ -36,7 +36,7 @@ namespace HKX3
             br.Position += 8;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.Position += 14;
@@ -48,7 +48,7 @@ namespace HKX3
             bw.Position += 8;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_modifierAtomSize = xd.ReadUInt16(xe, nameof(m_modifierAtomSize));
@@ -57,7 +57,7 @@ namespace HKX3
             xd.ReadUInt32CStyleArray(xe, nameof(m_pad), m_pad.Storage);
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_modifierAtomSize), m_modifierAtomSize);

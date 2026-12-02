@@ -20,9 +20,15 @@ namespace HKX3
         [field: HavokValueMember]
         public int m_numSolverElemTemps { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xd6421f19;
+        public virtual uint Signature { get; internal set; } = 0xd6421f19;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_maxSizeOfSchema = br.ReadInt32();
             m_sizeOfSchemas = br.ReadInt32();
@@ -30,7 +36,7 @@ namespace HKX3
             m_numSolverElemTemps = br.ReadInt32();
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteInt32(m_maxSizeOfSchema);
             bw.WriteInt32(m_sizeOfSchemas);
@@ -38,7 +44,7 @@ namespace HKX3
             bw.WriteInt32(m_numSolverElemTemps);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_maxSizeOfSchema = xd.ReadInt32(xe, nameof(m_maxSizeOfSchema));
             m_sizeOfSchemas = xd.ReadInt32(xe, nameof(m_sizeOfSchemas));
@@ -46,7 +52,7 @@ namespace HKX3
             m_numSolverElemTemps = xd.ReadInt32(xe, nameof(m_numSolverElemTemps));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_maxSizeOfSchema), m_maxSizeOfSchema);
             xs.WriteNumber(xe, nameof(m_sizeOfSchemas), m_sizeOfSchemas);

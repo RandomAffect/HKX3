@@ -24,7 +24,7 @@ namespace HKX3
         public hkpLinkedCollidable m_collidable { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
-        public hkMultiThreadCheck m_multiThreadCheck { set; get; } = new();
+        private hkMultiThreadCheck m_multiThreadCheck { set; get; } = new();
         [field: HavokValueMember]
         public string? m_name { set; get; } = "";
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
@@ -32,9 +32,9 @@ namespace HKX3
         public IList<hkpProperty> m_properties { set; get; } = Array.Empty<hkpProperty>();
         private object? m_treeData { set; get; }
 
-        public override uint Signature { set; get; } = 0x49fb6f2e;
+        public override uint Signature { get; internal set; } = 0x49fb6f2e;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             des.ReadEmptyPointer(br);
@@ -47,7 +47,7 @@ namespace HKX3
             des.ReadEmptyPointer(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteVoidPointer(bw);
@@ -60,7 +60,7 @@ namespace HKX3
             s.WriteVoidPointer(bw);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             xd.ReadEmptyPointer(xe, nameof(m_world));
@@ -72,7 +72,7 @@ namespace HKX3
             xd.ReadEmptyPointer(xe, nameof(m_treeData));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteEmptyPointer(xe, nameof(m_world));

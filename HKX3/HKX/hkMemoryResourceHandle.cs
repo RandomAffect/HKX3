@@ -21,9 +21,9 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<hkMemoryResourceHandleExternalLink> m_references { set; get; } = Array.Empty<hkMemoryResourceHandleExternalLink>();
 
-        public override uint Signature { set; get; } = 0xbffac086;
+        public override uint Signature { get; internal set; } = 0xbffac086;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_variant = des.ReadClassPointer<hkReferencedObject>(br);
@@ -31,7 +31,7 @@ namespace HKX3
             m_references = des.ReadClassArray<hkMemoryResourceHandleExternalLink>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointer(bw, m_variant);
@@ -39,7 +39,7 @@ namespace HKX3
             s.WriteClassArray(bw, m_references, nameof(m_references));
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_variant = xd.ReadClassPointer<hkReferencedObject>(xe, nameof(m_variant));
@@ -47,7 +47,7 @@ namespace HKX3
             m_references = xd.ReadClassArray<hkMemoryResourceHandleExternalLink>(xe, nameof(m_references));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_variant), m_variant);

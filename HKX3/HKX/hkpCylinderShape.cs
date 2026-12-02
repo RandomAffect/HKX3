@@ -27,9 +27,9 @@ namespace HKX3
         [field: HavokValueMember]
         public Vector4 m_perpendicular2 { set; get; }
 
-        public override uint Signature { set; get; } = 0x3e463c3a;
+        public override uint Signature { get; internal set; } = 0x3e463c3a;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_cylRadius = br.ReadSingle();
@@ -40,7 +40,7 @@ namespace HKX3
             m_perpendicular2 = br.ReadVector4();
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteSingle(m_cylRadius);
@@ -51,7 +51,7 @@ namespace HKX3
             bw.WriteVector4(m_perpendicular2);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_cylRadius = xd.ReadSingle(xe, nameof(m_cylRadius));
@@ -62,7 +62,7 @@ namespace HKX3
             m_perpendicular2 = xd.ReadVector4(xe, nameof(m_perpendicular2));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_cylRadius), m_cylRadius);

@@ -81,9 +81,9 @@ namespace HKX3
         [field: HavokValueMember]
         private bool m_stateOrTransitionChanged { set; get; }
 
-        public override uint Signature { set; get; } = 0xb1218f86;
+        public override uint Signature { get; internal set; } = 0xb1218f86;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_variableMode = br.ReadSByte();
@@ -120,7 +120,7 @@ namespace HKX3
             m_stateOrTransitionChanged = br.ReadBoolean();
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteSByte(m_variableMode);
@@ -157,7 +157,7 @@ namespace HKX3
             bw.WriteBoolean(m_stateOrTransitionChanged);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_variableMode = xd.ReadFlag<VariableMode, sbyte>(xe, nameof(m_variableMode));
@@ -192,7 +192,7 @@ namespace HKX3
             m_stateOrTransitionChanged = xd.ReadBoolean(xe, nameof(m_stateOrTransitionChanged));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteEnum<VariableMode, sbyte>(xe, nameof(m_variableMode), m_variableMode);

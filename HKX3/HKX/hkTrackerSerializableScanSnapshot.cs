@@ -33,9 +33,9 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<int> m_traceParents { set; get; } = Array.Empty<int>();
 
-        public override uint Signature { set; get; } = 0x875af1d9;
+        public override uint Signature { get; internal set; } = 0x875af1d9;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_allocations = des.ReadClassArray<hkTrackerSerializableScanSnapshotAllocation>(br);
@@ -47,7 +47,7 @@ namespace HKX3
             m_traceParents = des.ReadInt32Array(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassArray(bw, m_allocations, nameof(m_allocations));
@@ -59,7 +59,7 @@ namespace HKX3
             s.WriteInt32Array(bw, m_traceParents);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_allocations = xd.ReadClassArray<hkTrackerSerializableScanSnapshotAllocation>(xe, nameof(m_allocations));
@@ -71,7 +71,7 @@ namespace HKX3
             m_traceParents = xd.ReadInt32Array(xe, nameof(m_traceParents));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_allocations), m_allocations);

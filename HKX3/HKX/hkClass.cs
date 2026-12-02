@@ -26,20 +26,26 @@ namespace HKX3
         public int m_objectSize { set; get; }
         [field: HavokValueMember]
         public int m_numImplementedInterfaces { set; get; }
-        public object? m_declaredEnums { set; get; }
-        public object? m_declaredMembers { set; get; }
+        private object? m_declaredEnums { set; get; }
+        private object? m_declaredMembers { set; get; }
         private object? m_defaults { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         private hkCustomAttributes? m_attributes { set; get; }
         [field: HavokValueMember]
-        public uint m_flags { set; get; }
+        private uint m_flags { set; get; }
         [field: HavokValueMember]
-        public int m_describedVersion { set; get; }
+        private int m_describedVersion { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x75585ef6;
+        public virtual uint Signature { get; internal set; } = 0x75585ef6;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_name = des.ReadCString(br);
             m_parent = des.ReadClassPointer<hkClass>(br);
@@ -48,7 +54,7 @@ namespace HKX3
             throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteCString(bw, m_name);
             s.WriteClassPointer(bw, m_parent);
@@ -57,7 +63,7 @@ namespace HKX3
             throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_name = xd.ReadString(xe, nameof(m_name));
             m_parent = xd.ReadClassPointer<hkClass>(xe, nameof(m_parent));
@@ -66,7 +72,7 @@ namespace HKX3
             throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteClassPointer(xe, nameof(m_parent), m_parent);

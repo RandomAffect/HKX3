@@ -22,9 +22,9 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<hkReferencedObject?> m_variantVariableValues { set; get; } = Array.Empty<hkReferencedObject?>();
 
-        public override uint Signature { set; get; } = 0x27812d8d;
+        public override uint Signature { get; internal set; } = 0x27812d8d;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_wordVariableValues = des.ReadClassArray<hkbVariableValue>(br);
@@ -32,7 +32,7 @@ namespace HKX3
             m_variantVariableValues = des.ReadClassPointerArray<hkReferencedObject>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassArray(bw, m_wordVariableValues, nameof(m_wordVariableValues));
@@ -40,7 +40,7 @@ namespace HKX3
             s.WriteClassPointerArray(bw, m_variantVariableValues);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_wordVariableValues = xd.ReadClassArray<hkbVariableValue>(xe, nameof(m_wordVariableValues));
@@ -48,7 +48,7 @@ namespace HKX3
             m_variantVariableValues = xd.ReadClassPointerArray<hkReferencedObject>(xe, nameof(m_variantVariableValues));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_wordVariableValues), m_wordVariableValues);

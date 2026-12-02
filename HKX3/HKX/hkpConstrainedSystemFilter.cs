@@ -12,29 +12,29 @@ namespace HKX3
         [field: HavokValueMember]
         public hkpCollisionFilter? m_otherFilter { set; get; }
 
-        public override uint Signature { set; get; } = 0x20a447fe;
+        public override uint Signature { get; internal set; } = 0x20a447fe;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             br.Position += 8;
             m_otherFilter = des.ReadClassPointer<hkpCollisionFilter>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.Position += 8;
             s.WriteClassPointer(bw, m_otherFilter);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_otherFilter = xd.ReadClassPointer<hkpCollisionFilter>(xe, nameof(m_otherFilter));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_otherFilter), m_otherFilter);

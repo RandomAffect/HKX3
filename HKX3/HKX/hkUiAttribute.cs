@@ -32,9 +32,15 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_advanced { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xeb6e96e3;
+        public virtual uint Signature { get; internal set; } = 0xeb6e96e3;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_visible = br.ReadBoolean();
             m_hideInModeler = br.ReadSByte();
@@ -48,7 +54,7 @@ namespace HKX3
             br.Position += 5;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteBoolean(m_visible);
             bw.WriteSByte(m_hideInModeler);
@@ -62,7 +68,7 @@ namespace HKX3
             bw.Position += 5;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_visible = xd.ReadBoolean(xe, nameof(m_visible));
             m_hideInModeler = xd.ReadFlag<HideInModeler, sbyte>(xe, nameof(m_hideInModeler));
@@ -74,7 +80,7 @@ namespace HKX3
             m_advanced = xd.ReadBoolean(xe, nameof(m_advanced));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteBoolean(xe, nameof(m_visible), m_visible);
             xs.WriteEnum<HideInModeler, sbyte>(xe, nameof(m_hideInModeler), m_hideInModeler);

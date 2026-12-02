@@ -16,30 +16,30 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<string?> m_variableNames { set; get; } = Array.Empty<string?>();
 
-        public override uint Signature { set; get; } = 0x6a5094e3;
+        public override uint Signature { get; internal set; } = 0x6a5094e3;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_eventNames = des.ReadStringPointerArray(br);
             m_variableNames = des.ReadStringPointerArray(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteStringPointerArray(bw, m_eventNames);
             s.WriteStringPointerArray(bw, m_variableNames);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_eventNames = xd.ReadStringArray(xe, nameof(m_eventNames));
             m_variableNames = xd.ReadStringArray(xe, nameof(m_variableNames));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteStringArray(xe, nameof(m_eventNames), m_eventNames);

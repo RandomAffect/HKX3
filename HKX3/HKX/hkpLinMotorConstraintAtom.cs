@@ -27,9 +27,9 @@ namespace HKX3
         [field: HavokValueMember]
         public hkpConstraintMotor? m_motor { set; get; }
 
-        public override uint Signature { set; get; } = 0x10312464;
+        public override uint Signature { get; internal set; } = 0x10312464;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_isEnabled = br.ReadBoolean();
@@ -41,7 +41,7 @@ namespace HKX3
             m_motor = des.ReadClassPointer<hkpConstraintMotor>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteBoolean(m_isEnabled);
@@ -53,7 +53,7 @@ namespace HKX3
             s.WriteClassPointer(bw, m_motor);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_isEnabled = xd.ReadBoolean(xe, nameof(m_isEnabled));
@@ -64,7 +64,7 @@ namespace HKX3
             m_motor = xd.ReadClassPointer<hkpConstraintMotor>(xe, nameof(m_motor));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_isEnabled), m_isEnabled);

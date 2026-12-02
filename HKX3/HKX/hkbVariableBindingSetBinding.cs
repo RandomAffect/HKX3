@@ -40,9 +40,15 @@ namespace HKX3
         [field: HavokValueMember]
         private sbyte m_flags { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x4d592f72;
+        public virtual uint Signature { get; internal set; } = 0x4d592f72;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_memberPath = des.ReadStringPointer(br);
             des.ReadEmptyPointer(br);
@@ -58,7 +64,7 @@ namespace HKX3
             br.Position += 3;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteStringPointer(bw, m_memberPath);
             s.WriteVoidPointer(bw);
@@ -74,7 +80,7 @@ namespace HKX3
             bw.Position += 3;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_memberPath = xd.ReadString(xe, nameof(m_memberPath));
             xd.ReadEmptyPointer(xe, nameof(m_memberClass));
@@ -89,7 +95,7 @@ namespace HKX3
             m_flags = xd.ReadSByte(xe, nameof(m_flags));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_memberPath), m_memberPath);
             xs.WriteEmptyPointer(xe, nameof(m_memberClass));

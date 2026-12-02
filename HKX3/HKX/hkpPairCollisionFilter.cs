@@ -11,35 +11,35 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
-        public hkpPairCollisionFilterMapPairFilterKeyOverrideType m_disabledPairs { set; get; } = new();
+        private hkpPairCollisionFilterMapPairFilterKeyOverrideType m_disabledPairs { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkpCollisionFilter? m_childFilter { set; get; }
 
-        public override uint Signature { set; get; } = 0x4abc140e;
+        public override uint Signature { get; internal set; } = 0x4abc140e;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_disabledPairs.Read(des, br);
             m_childFilter = des.ReadClassPointer<hkpCollisionFilter>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             m_disabledPairs.Write(s, bw);
             s.WriteClassPointer(bw, m_childFilter);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_disabledPairs = xd.ReadClass<hkpPairCollisionFilterMapPairFilterKeyOverrideType>(xe, nameof(m_disabledPairs));
             m_childFilter = xd.ReadClassPointer<hkpCollisionFilter>(xe, nameof(m_childFilter));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClass(xe, nameof(m_disabledPairs), m_disabledPairs);

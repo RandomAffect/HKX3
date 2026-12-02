@@ -34,9 +34,9 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<hkaSkeletonLocalFrameOnBone> m_localFrames { set; get; } = Array.Empty<hkaSkeletonLocalFrameOnBone>();
 
-        public override uint Signature { set; get; } = 0x366e8220;
+        public override uint Signature { get; internal set; } = 0x366e8220;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_name = des.ReadStringPointer(br);
@@ -48,7 +48,7 @@ namespace HKX3
             m_localFrames = des.ReadClassArray<hkaSkeletonLocalFrameOnBone>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteStringPointer(bw, m_name);
@@ -60,7 +60,7 @@ namespace HKX3
             s.WriteClassArray(bw, m_localFrames, nameof(m_localFrames));
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_name = xd.ReadString(xe, nameof(m_name));
@@ -72,7 +72,7 @@ namespace HKX3
             m_localFrames = xd.ReadClassArray<hkaSkeletonLocalFrameOnBone>(xe, nameof(m_localFrames));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteString(xe, nameof(m_name), m_name);

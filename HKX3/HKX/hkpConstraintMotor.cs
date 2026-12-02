@@ -11,29 +11,29 @@ namespace HKX3
         [field: HavokValueMember]
         public sbyte m_type { set; get; }
 
-        public override uint Signature { set; get; } = 0x6a44c317;
+        public override uint Signature { get; internal set; } = 0x6a44c317;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_type = br.ReadSByte();
             br.Position += 7;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteSByte(m_type);
             bw.Position += 7;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_type = xd.ReadFlag<MotorType, sbyte>(xe, nameof(m_type));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteEnum<MotorType, sbyte>(xe, nameof(m_type), m_type);

@@ -16,9 +16,9 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_triangleFlip { set; get; }
 
-        public override uint Signature { set; get; } = 0x15ff414b;
+        public override uint Signature { get; internal set; } = 0x15ff414b;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_storage = des.ReadSingleArray(br);
@@ -26,7 +26,7 @@ namespace HKX3
             br.Position += 15;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteSingleArray(bw, m_storage);
@@ -34,14 +34,14 @@ namespace HKX3
             bw.Position += 15;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_storage = xd.ReadSingleArray(xe, nameof(m_storage));
             m_triangleFlip = xd.ReadBoolean(xe, nameof(m_triangleFlip));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteFloatArray(xe, nameof(m_storage), m_storage);

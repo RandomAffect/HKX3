@@ -23,9 +23,9 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_inertiaStabilizationFactor { set; get; }
 
-        public override uint Signature { set; get; } = 0xe70e4dfa;
+        public override uint Signature { get; internal set; } = 0xe70e4dfa;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_solvingMethod = br.ReadByte();
@@ -36,7 +36,7 @@ namespace HKX3
             m_inertiaStabilizationFactor = br.ReadSingle();
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteByte(m_solvingMethod);
@@ -47,7 +47,7 @@ namespace HKX3
             bw.WriteSingle(m_inertiaStabilizationFactor);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_solvingMethod = xd.ReadFlag<SolvingMethod, byte>(xe, nameof(m_solvingMethod));
@@ -57,7 +57,7 @@ namespace HKX3
             m_inertiaStabilizationFactor = xd.ReadSingle(xe, nameof(m_inertiaStabilizationFactor));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteEnum<SolvingMethod, byte>(xe, nameof(m_solvingMethod), m_solvingMethod);

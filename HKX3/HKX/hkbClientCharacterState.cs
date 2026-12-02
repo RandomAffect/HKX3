@@ -71,9 +71,9 @@ namespace HKX3
         [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public IList<Matrix4x4> m_rigidAttachmentTransforms { set; get; } = Array.Empty<Matrix4x4>();
 
-        public override uint Signature { set; get; } = 0xa2624c97;
+        public override uint Signature { get; internal set; } = 0xa2624c97;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_deformableSkinIds = des.ReadUInt64Array(br);
@@ -99,7 +99,7 @@ namespace HKX3
             m_rigidAttachmentTransforms = des.ReadQSTransformArray(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteUInt64Array(bw, m_deformableSkinIds);
@@ -125,7 +125,7 @@ namespace HKX3
             s.WriteQSTransformArray(bw, m_rigidAttachmentTransforms);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_deformableSkinIds = xd.ReadUInt64Array(xe, nameof(m_deformableSkinIds));
@@ -149,7 +149,7 @@ namespace HKX3
             m_rigidAttachmentTransforms = xd.ReadQSTransformArray(xe, nameof(m_rigidAttachmentTransforms));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumberArray(xe, nameof(m_deformableSkinIds), m_deformableSkinIds);

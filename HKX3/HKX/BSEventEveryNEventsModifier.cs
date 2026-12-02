@@ -31,9 +31,9 @@ namespace HKX3
         [field: HavokValueMember]
         private sbyte m_calculatedNumberOfEventsBeforeSend { set; get; }
 
-        public override uint Signature { set; get; } = 0x6030970c;
+        public override uint Signature { get; internal set; } = 0x6030970c;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_eventToCheckFor.Read(des, br);
@@ -47,7 +47,7 @@ namespace HKX3
             br.Position += 7;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             m_eventToCheckFor.Write(s, bw);
@@ -61,7 +61,7 @@ namespace HKX3
             bw.Position += 7;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_eventToCheckFor = xd.ReadClass<hkbEventProperty>(xe, nameof(m_eventToCheckFor));
@@ -73,7 +73,7 @@ namespace HKX3
             m_calculatedNumberOfEventsBeforeSend = xd.ReadSByte(xe, nameof(m_calculatedNumberOfEventsBeforeSend));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_eventToCheckFor), m_eventToCheckFor);

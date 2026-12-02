@@ -18,9 +18,9 @@ namespace HKX3
         [field: HavokValueMember]
         private bool m_orderDirty { set; get; }
 
-        public override uint Signature { set; get; } = 0x2c5189dd;
+        public override uint Signature { get; internal set; } = 0x2c5189dd;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_aabb.Read(des, br);
@@ -29,7 +29,7 @@ namespace HKX3
             br.Position += 15;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             m_aabb.Write(s, bw);
@@ -38,7 +38,7 @@ namespace HKX3
             bw.Position += 15;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_aabb = xd.ReadClass<hkAabb>(xe, nameof(m_aabb));
@@ -46,7 +46,7 @@ namespace HKX3
             m_orderDirty = xd.ReadBoolean(xe, nameof(m_orderDirty));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClass<hkAabb>(xe, nameof(m_aabb), m_aabb);

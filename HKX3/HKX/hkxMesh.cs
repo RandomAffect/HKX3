@@ -18,30 +18,30 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<hkxMeshUserChannelInfo?> m_userChannelInfos { set; get; } = Array.Empty<hkxMeshUserChannelInfo?>();
 
-        public override uint Signature { set; get; } = 0xf2edcc5f;
+        public override uint Signature { get; internal set; } = 0xf2edcc5f;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_sections = des.ReadClassPointerArray<hkxMeshSection>(br);
             m_userChannelInfos = des.ReadClassPointerArray<hkxMeshUserChannelInfo>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointerArray(bw, m_sections);
             s.WriteClassPointerArray(bw, m_userChannelInfos);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_sections = xd.ReadClassPointerArray<hkxMeshSection>(xe, nameof(m_sections));
             m_userChannelInfos = xd.ReadClassPointerArray<hkxMeshUserChannelInfo>(xe, nameof(m_userChannelInfos));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_sections), m_sections);

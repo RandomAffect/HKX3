@@ -19,9 +19,9 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<uint> m_convexPieceSingleTriangles { set; get; } = Array.Empty<uint>();
 
-        public override uint Signature { set; get; } = 0xa5bd1d6e;
+        public override uint Signature { get; internal set; } = 0xa5bd1d6e;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_convexPieceStream = des.ReadUInt32Array(br);
@@ -29,7 +29,7 @@ namespace HKX3
             m_convexPieceSingleTriangles = des.ReadUInt32Array(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteUInt32Array(bw, m_convexPieceStream);
@@ -37,7 +37,7 @@ namespace HKX3
             s.WriteUInt32Array(bw, m_convexPieceSingleTriangles);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_convexPieceStream = xd.ReadUInt32Array(xe, nameof(m_convexPieceStream));
@@ -45,7 +45,7 @@ namespace HKX3
             m_convexPieceSingleTriangles = xd.ReadUInt32Array(xe, nameof(m_convexPieceSingleTriangles));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumberArray(xe, nameof(m_convexPieceStream), m_convexPieceStream);

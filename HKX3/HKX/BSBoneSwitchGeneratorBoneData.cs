@@ -16,30 +16,30 @@ namespace HKX3
         [field: HavokValueMember]
         public hkbBoneWeightArray? m_spBoneWeight { set; get; }
 
-        public override uint Signature { set; get; } = 0xc1215be6;
+        public override uint Signature { get; internal set; } = 0xc1215be6;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_pGenerator = des.ReadClassPointer<hkbGenerator>(br);
             m_spBoneWeight = des.ReadClassPointer<hkbBoneWeightArray>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointer(bw, m_pGenerator);
             s.WriteClassPointer(bw, m_spBoneWeight);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_pGenerator = xd.ReadClassPointer<hkbGenerator>(xe, nameof(m_pGenerator));
             m_spBoneWeight = xd.ReadClassPointer<hkbBoneWeightArray>(xe, nameof(m_spBoneWeight));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_pGenerator), m_pGenerator);

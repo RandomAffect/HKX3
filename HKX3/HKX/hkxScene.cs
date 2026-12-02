@@ -59,9 +59,9 @@ namespace HKX3
         [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public Matrix4x4 m_appliedTransform { set; get; }
 
-        public override uint Signature { set; get; } = 0x5f673ddd;
+        public override uint Signature { get; internal set; } = 0x5f673ddd;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_modeller = des.ReadStringPointer(br);
@@ -80,7 +80,7 @@ namespace HKX3
             m_appliedTransform = des.ReadMatrix3(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteStringPointer(bw, m_modeller);
@@ -99,7 +99,7 @@ namespace HKX3
             s.WriteMatrix3(bw, m_appliedTransform);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_modeller = xd.ReadString(xe, nameof(m_modeller));
@@ -117,7 +117,7 @@ namespace HKX3
             m_appliedTransform = xd.ReadMatrix3(xe, nameof(m_appliedTransform));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteString(xe, nameof(m_modeller), m_modeller);

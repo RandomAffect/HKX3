@@ -16,9 +16,9 @@ namespace HKX3
         [field: HavokValueMember]
         public hkbModifier? m_pOnDeactivateModifier { set; get; }
 
-        public override uint Signature { set; get; } = 0x1e20a97a;
+        public override uint Signature { get; internal set; } = 0x1e20a97a;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_pOnActivateModifier = des.ReadClassPointer<hkbModifier>(br);
@@ -27,7 +27,7 @@ namespace HKX3
             br.Position += 8;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointer(bw, m_pOnActivateModifier);
@@ -36,14 +36,14 @@ namespace HKX3
             bw.Position += 8;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_pOnActivateModifier = xd.ReadClassPointer<hkbModifier>(xe, nameof(m_pOnActivateModifier));
             m_pOnDeactivateModifier = xd.ReadClassPointer<hkbModifier>(xe, nameof(m_pOnDeactivateModifier));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_pOnActivateModifier), m_pOnActivateModifier);

@@ -20,9 +20,15 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_softmax { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x949db24f;
+        public virtual uint Signature { get; internal set; } = 0x949db24f;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_absmin = br.ReadSingle();
             m_absmax = br.ReadSingle();
@@ -30,7 +36,7 @@ namespace HKX3
             m_softmax = br.ReadSingle();
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteSingle(m_absmin);
             bw.WriteSingle(m_absmax);
@@ -38,7 +44,7 @@ namespace HKX3
             bw.WriteSingle(m_softmax);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_absmin = xd.ReadSingle(xe, nameof(m_absmin));
             m_absmax = xd.ReadSingle(xe, nameof(m_absmax));
@@ -46,7 +52,7 @@ namespace HKX3
             m_softmax = xd.ReadSingle(xe, nameof(m_softmax));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_absmin), m_absmin);
             xs.WriteFloat(xe, nameof(m_absmax), m_absmax);

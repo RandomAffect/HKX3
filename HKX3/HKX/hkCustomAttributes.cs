@@ -8,26 +8,32 @@ namespace HKX3
     // m_attributes m_class: hkCustomAttributesAttribute Type.TYPE_SIMPLEARRAY Type.TYPE_STRUCT arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     public partial class hkCustomAttributes : IHavokObject, IEquatable<hkCustomAttributes?>
     {
-        public object? m_attributes { set; get; }
+        private object? m_attributes { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xbff19005;
+        public virtual uint Signature { get; internal set; } = 0xbff19005;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }

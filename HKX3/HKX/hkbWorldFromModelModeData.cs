@@ -20,9 +20,15 @@ namespace HKX3
         [field: HavokValueMember]
         public sbyte m_mode { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xa3af8783;
+        public virtual uint Signature { get; internal set; } = 0xa3af8783;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_poseMatchingBone0 = br.ReadInt16();
             m_poseMatchingBone1 = br.ReadInt16();
@@ -31,7 +37,7 @@ namespace HKX3
             br.Position += 1;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteInt16(m_poseMatchingBone0);
             bw.WriteInt16(m_poseMatchingBone1);
@@ -40,7 +46,7 @@ namespace HKX3
             bw.Position += 1;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_poseMatchingBone0 = xd.ReadInt16(xe, nameof(m_poseMatchingBone0));
             m_poseMatchingBone1 = xd.ReadInt16(xe, nameof(m_poseMatchingBone1));
@@ -48,7 +54,7 @@ namespace HKX3
             m_mode = xd.ReadFlag<WorldFromModelMode, sbyte>(xe, nameof(m_mode));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_poseMatchingBone0), m_poseMatchingBone0);
             xs.WriteNumber(xe, nameof(m_poseMatchingBone1), m_poseMatchingBone1);

@@ -14,27 +14,33 @@ namespace HKX3
         [field: HavokValueMember]
         public uint m_reindexedShapeKey { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x6ed8ac06;
+        public virtual uint Signature { get; internal set; } = 0x6ed8ac06;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_origShapeKey = br.ReadUInt32();
             m_reindexedShapeKey = br.ReadUInt32();
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteUInt32(m_origShapeKey);
             bw.WriteUInt32(m_reindexedShapeKey);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_origShapeKey = xd.ReadUInt32(xe, nameof(m_origShapeKey));
             m_reindexedShapeKey = xd.ReadUInt32(xe, nameof(m_reindexedShapeKey));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_origShapeKey), m_origShapeKey);
             xs.WriteNumber(xe, nameof(m_reindexedShapeKey), m_reindexedShapeKey);

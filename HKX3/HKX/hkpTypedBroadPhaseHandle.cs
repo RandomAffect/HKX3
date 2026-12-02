@@ -20,9 +20,9 @@ namespace HKX3
         [field: HavokValueMember]
         public uint m_collisionFilterInfo { set; get; }
 
-        public override uint Signature { set; get; } = 0xf4b0f799;
+        public override uint Signature { get; internal set; } = 0xf4b0f799;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_type = br.ReadSByte();
@@ -32,7 +32,7 @@ namespace HKX3
             m_collisionFilterInfo = br.ReadUInt32();
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteSByte(m_type);
@@ -42,7 +42,7 @@ namespace HKX3
             bw.WriteUInt32(m_collisionFilterInfo);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_type = xd.ReadSByte(xe, nameof(m_type));
@@ -51,7 +51,7 @@ namespace HKX3
             m_collisionFilterInfo = xd.ReadUInt32(xe, nameof(m_collisionFilterInfo));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_type), m_type);

@@ -25,9 +25,9 @@ namespace HKX3
         [field: HavokValueMember]
         public Quaternion m_alignWithGroundRotation { set; get; }
 
-        public override uint Signature { set; get; } = 0xe5b6f544;
+        public override uint Signature { get; internal set; } = 0xe5b6f544;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_controlData.Read(des, br);
@@ -36,7 +36,7 @@ namespace HKX3
             m_alignWithGroundRotation = des.ReadQuaternion(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             m_controlData.Write(s, bw);
@@ -45,7 +45,7 @@ namespace HKX3
             s.WriteQuaternion(bw, m_alignWithGroundRotation);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_controlData = xd.ReadClass<hkbFootIkControlData>(xe, nameof(m_controlData));
@@ -54,7 +54,7 @@ namespace HKX3
             m_alignWithGroundRotation = xd.ReadQuaternion(xe, nameof(m_alignWithGroundRotation));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClass<hkbFootIkControlData>(xe, nameof(m_controlData), m_controlData);

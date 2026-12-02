@@ -44,9 +44,15 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_snapMaxAngularDistance { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xa3d0ac71;
+        public virtual uint Signature { get; internal set; } = 0xa3d0ac71;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_hierarchyGain = br.ReadSingle();
             m_velocityDamping = br.ReadSingle();
@@ -62,7 +68,7 @@ namespace HKX3
             m_snapMaxAngularDistance = br.ReadSingle();
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteSingle(m_hierarchyGain);
             bw.WriteSingle(m_velocityDamping);
@@ -78,7 +84,7 @@ namespace HKX3
             bw.WriteSingle(m_snapMaxAngularDistance);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_hierarchyGain = xd.ReadSingle(xe, nameof(m_hierarchyGain));
             m_velocityDamping = xd.ReadSingle(xe, nameof(m_velocityDamping));
@@ -94,7 +100,7 @@ namespace HKX3
             m_snapMaxAngularDistance = xd.ReadSingle(xe, nameof(m_snapMaxAngularDistance));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_hierarchyGain), m_hierarchyGain);
             xs.WriteFloat(xe, nameof(m_velocityDamping), m_velocityDamping);

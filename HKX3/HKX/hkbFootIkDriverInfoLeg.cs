@@ -48,9 +48,15 @@ namespace HKX3
         [field: HavokValueMember]
         public short m_ankleIndex { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x224b18d1;
+        public virtual uint Signature { get; internal set; } = 0x224b18d1;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_prevAnkleRotLS = des.ReadQuaternion(br);
             m_kneeAxisLS = br.ReadVector4();
@@ -68,7 +74,7 @@ namespace HKX3
             br.Position += 14;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteQuaternion(bw, m_prevAnkleRotLS);
             bw.WriteVector4(m_kneeAxisLS);
@@ -86,7 +92,7 @@ namespace HKX3
             bw.Position += 14;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_prevAnkleRotLS = xd.ReadQuaternion(xe, nameof(m_prevAnkleRotLS));
             m_kneeAxisLS = xd.ReadVector4(xe, nameof(m_kneeAxisLS));
@@ -103,7 +109,7 @@ namespace HKX3
             m_ankleIndex = xd.ReadInt16(xe, nameof(m_ankleIndex));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteQuaternion(xe, nameof(m_prevAnkleRotLS), m_prevAnkleRotLS);
             xs.WriteVector4(xe, nameof(m_kneeAxisLS), m_kneeAxisLS);

@@ -18,9 +18,9 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_damping { set; get; }
 
-        public override uint Signature { set; get; } = 0x35f4c487;
+        public override uint Signature { get; internal set; } = 0x35f4c487;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_rotation = des.ReadQuaternion(br);
@@ -29,7 +29,7 @@ namespace HKX3
             br.Position += 8;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteQuaternion(bw, m_rotation);
@@ -38,7 +38,7 @@ namespace HKX3
             bw.Position += 8;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_rotation = xd.ReadQuaternion(xe, nameof(m_rotation));
@@ -46,7 +46,7 @@ namespace HKX3
             m_damping = xd.ReadSingle(xe, nameof(m_damping));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteQuaternion(xe, nameof(m_rotation), m_rotation);

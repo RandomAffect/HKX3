@@ -45,11 +45,11 @@ namespace HKX3
         public ushort m_contactPointCallbackDelay { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
-        public hkpEntitySmallArraySerializeOverrideType m_constraintsMaster { set; get; } = new();
+        private hkpEntitySmallArraySerializeOverrideType m_constraintsMaster { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Ignored)]
         private IList<hkpConstraintInstance> m_constraintsSlave { set; get; } = new List<hkpConstraintInstance>();
         [field: HavokValueMember]
-        public IList<byte> m_constraintRuntime { set; get; } = Array.Empty<byte>();
+        private IList<byte> m_constraintRuntime { set; get; } = Array.Empty<byte>();
         private object? m_simulationIsland { set; get; }
         [field: HavokValueMember]
         public sbyte m_autoRemoveLevel { set; get; }
@@ -67,10 +67,10 @@ namespace HKX3
         public hkpMaxSizeMotion m_motion { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
-        public hkpEntitySmallArraySerializeOverrideType m_contactListeners { set; get; } = new();
+        private hkpEntitySmallArraySerializeOverrideType m_contactListeners { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
-        public hkpEntitySmallArraySerializeOverrideType m_actions { set; get; } = new();
+        private hkpEntitySmallArraySerializeOverrideType m_actions { set; get; } = new();
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkLocalFrame? m_localFrame { set; get; }
@@ -80,9 +80,9 @@ namespace HKX3
         [field: HavokValueMember]
         public uint m_npData { set; get; }
 
-        public override uint Signature { set; get; } = 0xa03c774b;
+        public override uint Signature { get; internal set; } = 0xa03c774b;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_material.Read(des, br);
@@ -113,7 +113,7 @@ namespace HKX3
             br.Position += 12;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             m_material.Write(s, bw);
@@ -144,7 +144,7 @@ namespace HKX3
             bw.Position += 12;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_material = xd.ReadClass<hkpMaterial>(xe, nameof(m_material));
@@ -171,7 +171,7 @@ namespace HKX3
             m_npData = xd.ReadUInt32(xe, nameof(m_npData));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClass<hkpMaterial>(xe, nameof(m_material), m_material);

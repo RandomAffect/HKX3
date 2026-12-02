@@ -15,30 +15,30 @@ namespace HKX3
         [field: HavokValueMember]
         public Quaternion m_rotationOut { set; get; }
 
-        public override uint Signature { set; get; } = 0x873fc6f7;
+        public override uint Signature { get; internal set; } = 0x873fc6f7;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_translationOut = br.ReadVector4();
             m_rotationOut = des.ReadQuaternion(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteVector4(m_translationOut);
             s.WriteQuaternion(bw, m_rotationOut);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_translationOut = xd.ReadVector4(xe, nameof(m_translationOut));
             m_rotationOut = xd.ReadQuaternion(xe, nameof(m_rotationOut));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_translationOut), m_translationOut);

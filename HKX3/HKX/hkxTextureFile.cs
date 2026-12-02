@@ -17,9 +17,9 @@ namespace HKX3
         [field: HavokValueMember]
         public string? m_originalFilename { set; get; } = "";
 
-        public override uint Signature { set; get; } = 0x1e289259;
+        public override uint Signature { get; internal set; } = 0x1e289259;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_filename = des.ReadStringPointer(br);
@@ -27,7 +27,7 @@ namespace HKX3
             m_originalFilename = des.ReadStringPointer(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteStringPointer(bw, m_filename);
@@ -35,7 +35,7 @@ namespace HKX3
             s.WriteStringPointer(bw, m_originalFilename);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_filename = xd.ReadString(xe, nameof(m_filename));
@@ -43,7 +43,7 @@ namespace HKX3
             m_originalFilename = xd.ReadString(xe, nameof(m_originalFilename));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteString(xe, nameof(m_filename), m_filename);

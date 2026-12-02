@@ -30,9 +30,9 @@ namespace HKX3
         [field: HavokValueMember]
         public FixedArray<uint> m_enabledChildren { get; } = new(8);
 
-        public override uint Signature { set; get; } = 0xa1937cbd;
+        public override uint Signature { get; internal set; } = 0xa1937cbd;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_childInfo = des.ReadClassArray<hkpListShapeChildInfo>(br);
@@ -44,7 +44,7 @@ namespace HKX3
             des.ReadUInt32CStyleArray(br, m_enabledChildren.Storage);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassArray(bw, m_childInfo, nameof(m_childInfo));
@@ -56,7 +56,7 @@ namespace HKX3
             s.WriteUInt32CStyleArray(bw, m_enabledChildren.Storage);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_childInfo = xd.ReadClassArray<hkpListShapeChildInfo>(xe, nameof(m_childInfo));
@@ -67,7 +67,7 @@ namespace HKX3
             xd.ReadUInt32CStyleArray(xe, nameof(m_enabledChildren), m_enabledChildren.Storage);
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_childInfo), m_childInfo);

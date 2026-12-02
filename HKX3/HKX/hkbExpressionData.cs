@@ -26,9 +26,15 @@ namespace HKX3
         [field: HavokValueMember]
         private bool m_wasTrueInPreviousFrame { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x6740042a;
+        public virtual uint Signature { get; internal set; } = 0x6740042a;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_expression = des.ReadStringPointer(br);
             m_assignmentVariableIndex = br.ReadInt32();
@@ -39,7 +45,7 @@ namespace HKX3
             br.Position += 5;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteStringPointer(bw, m_expression);
             bw.WriteInt32(m_assignmentVariableIndex);
@@ -50,7 +56,7 @@ namespace HKX3
             bw.Position += 5;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_expression = xd.ReadString(xe, nameof(m_expression));
             m_assignmentVariableIndex = xd.ReadInt32(xe, nameof(m_assignmentVariableIndex));
@@ -60,7 +66,7 @@ namespace HKX3
             m_wasTrueInPreviousFrame = xd.ReadBoolean(xe, nameof(m_wasTrueInPreviousFrame));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_expression), m_expression);
             xs.WriteNumber(xe, nameof(m_assignmentVariableIndex), m_assignmentVariableIndex);

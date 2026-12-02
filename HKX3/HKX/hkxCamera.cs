@@ -30,9 +30,9 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_leftHanded { set; get; }
 
-        public override uint Signature { set; get; } = 0xe3597b02;
+        public override uint Signature { get; internal set; } = 0xe3597b02;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_from = br.ReadVector4();
@@ -45,7 +45,7 @@ namespace HKX3
             br.Position += 3;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteVector4(m_from);
@@ -58,7 +58,7 @@ namespace HKX3
             bw.Position += 3;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_from = xd.ReadVector4(xe, nameof(m_from));
@@ -70,7 +70,7 @@ namespace HKX3
             m_leftHanded = xd.ReadBoolean(xe, nameof(m_leftHanded));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_from), m_from);

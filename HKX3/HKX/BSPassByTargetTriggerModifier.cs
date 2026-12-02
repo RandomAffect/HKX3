@@ -25,9 +25,9 @@ namespace HKX3
         [field: HavokValueMember]
         private bool m_targetPassed { set; get; }
 
-        public override uint Signature { set; get; } = 0x703d7b66;
+        public override uint Signature { get; internal set; } = 0x703d7b66;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_targetPosition = br.ReadVector4();
@@ -39,7 +39,7 @@ namespace HKX3
             br.Position += 15;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteVector4(m_targetPosition);
@@ -51,7 +51,7 @@ namespace HKX3
             bw.Position += 15;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_targetPosition = xd.ReadVector4(xe, nameof(m_targetPosition));
@@ -61,7 +61,7 @@ namespace HKX3
             m_targetPassed = xd.ReadBoolean(xe, nameof(m_targetPassed));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_targetPosition), m_targetPosition);

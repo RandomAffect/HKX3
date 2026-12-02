@@ -23,9 +23,9 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_resetCurrentMatchLocalTime { set; get; }
 
-        public override uint Signature { set; get; } = 0x552d9dd4;
+        public override uint Signature { get; internal set; } = 0x552d9dd4;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_currentMatch = br.ReadInt32();
@@ -36,7 +36,7 @@ namespace HKX3
             br.Position += 7;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteInt32(m_currentMatch);
@@ -47,7 +47,7 @@ namespace HKX3
             bw.Position += 7;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_currentMatch = xd.ReadInt32(xe, nameof(m_currentMatch));
@@ -57,7 +57,7 @@ namespace HKX3
             m_resetCurrentMatchLocalTime = xd.ReadBoolean(xe, nameof(m_resetCurrentMatchLocalTime));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_currentMatch), m_currentMatch);

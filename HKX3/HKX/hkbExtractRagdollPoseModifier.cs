@@ -20,9 +20,9 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_enableComputeWorldFromModel { set; get; }
 
-        public override uint Signature { set; get; } = 0x804dcbab;
+        public override uint Signature { get; internal set; } = 0x804dcbab;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_poseMatchingBone0 = br.ReadInt16();
@@ -32,7 +32,7 @@ namespace HKX3
             br.Position += 1;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteInt16(m_poseMatchingBone0);
@@ -42,7 +42,7 @@ namespace HKX3
             bw.Position += 1;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_poseMatchingBone0 = xd.ReadInt16(xe, nameof(m_poseMatchingBone0));
@@ -51,7 +51,7 @@ namespace HKX3
             m_enableComputeWorldFromModel = xd.ReadBoolean(xe, nameof(m_enableComputeWorldFromModel));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_poseMatchingBone0), m_poseMatchingBone0);

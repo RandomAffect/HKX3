@@ -21,9 +21,15 @@ namespace HKX3
         [field: HavokValueMember]
         private int m_numChildShapes { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x80df0f90;
+        public virtual uint Signature { get; internal set; } = 0x80df0f90;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_shape = des.ReadClassPointer<hkpShape>(br);
             m_collisionFilterInfo = br.ReadUInt32();
@@ -32,7 +38,7 @@ namespace HKX3
             br.Position += 12;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteClassPointer(bw, m_shape);
             bw.WriteUInt32(m_collisionFilterInfo);
@@ -41,7 +47,7 @@ namespace HKX3
             bw.Position += 12;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_shape = xd.ReadClassPointer<hkpShape>(xe, nameof(m_shape));
             m_collisionFilterInfo = xd.ReadUInt32(xe, nameof(m_collisionFilterInfo));
@@ -49,7 +55,7 @@ namespace HKX3
             m_numChildShapes = xd.ReadInt32(xe, nameof(m_numChildShapes));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClassPointer(xe, nameof(m_shape), m_shape);
             xs.WriteNumber(xe, nameof(m_collisionFilterInfo), m_collisionFilterInfo);

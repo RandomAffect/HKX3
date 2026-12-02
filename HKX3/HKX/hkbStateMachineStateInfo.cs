@@ -42,9 +42,9 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_enable { set; get; }
 
-        public override uint Signature { set; get; } = 0xed7f9d0;
+        public override uint Signature { get; internal set; } = 0xed7f9d0;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_listeners = des.ReadClassPointerArray<hkbStateListener>(br);
@@ -59,7 +59,7 @@ namespace HKX3
             br.Position += 7;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointerArray(bw, m_listeners);
@@ -74,7 +74,7 @@ namespace HKX3
             bw.Position += 7;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_listeners = xd.ReadClassPointerArray<hkbStateListener>(xe, nameof(m_listeners));
@@ -88,7 +88,7 @@ namespace HKX3
             m_enable = xd.ReadBoolean(xe, nameof(m_enable));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_listeners), m_listeners);

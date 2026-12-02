@@ -36,9 +36,9 @@ namespace HKX3
         [field: HavokValueMember]
         public Vector4 m_extents { set; get; }
 
-        public override uint Signature { set; get; } = 0x11213421;
+        public override uint Signature { get; internal set; } = 0x11213421;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_xRes = br.ReadInt32();
@@ -53,7 +53,7 @@ namespace HKX3
             m_extents = br.ReadVector4();
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteInt32(m_xRes);
@@ -68,7 +68,7 @@ namespace HKX3
             bw.WriteVector4(m_extents);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_xRes = xd.ReadInt32(xe, nameof(m_xRes));
@@ -82,7 +82,7 @@ namespace HKX3
             m_extents = xd.ReadVector4(xe, nameof(m_extents));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_xRes), m_xRes);

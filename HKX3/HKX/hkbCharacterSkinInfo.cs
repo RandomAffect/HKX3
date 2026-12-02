@@ -19,9 +19,9 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<ulong> m_rigidSkins { set; get; } = Array.Empty<ulong>();
 
-        public override uint Signature { set; get; } = 0x180d900d;
+        public override uint Signature { get; internal set; } = 0x180d900d;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_characterId = br.ReadUInt64();
@@ -29,7 +29,7 @@ namespace HKX3
             m_rigidSkins = des.ReadUInt64Array(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteUInt64(m_characterId);
@@ -37,7 +37,7 @@ namespace HKX3
             s.WriteUInt64Array(bw, m_rigidSkins);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_characterId = xd.ReadUInt64(xe, nameof(m_characterId));
@@ -45,7 +45,7 @@ namespace HKX3
             m_rigidSkins = xd.ReadUInt64Array(xe, nameof(m_rigidSkins));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_characterId), m_characterId);

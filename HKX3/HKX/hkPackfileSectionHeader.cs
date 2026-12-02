@@ -36,9 +36,15 @@ namespace HKX3
         [field: HavokValueMember]
         public int m_endOffset { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xf2a92154;
+        public virtual uint Signature { get; internal set; } = 0xf2a92154;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_sectionTag = br.ReadASCII(19).TrimEnd('\0');
             byte nullByte = br.ReadByte();
@@ -52,7 +58,7 @@ namespace HKX3
             m_endOffset = br.ReadInt32();
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             if (m_nullByte is { Length: > 0 } && (m_nullByte.Length != 1 || m_nullByte[0] > byte.MaxValue))
                 throw new ArgumentException("Section terminator must fit in one byte.", nameof(m_nullByte));
@@ -68,7 +74,7 @@ namespace HKX3
             bw.WriteInt32(m_endOffset);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_sectionTag = xd.ReadString(xe, nameof(m_sectionTag));
             m_nullByte = xd.ReadString(xe, nameof(m_nullByte));
@@ -81,7 +87,7 @@ namespace HKX3
             m_endOffset = xd.ReadInt32(xe, nameof(m_endOffset));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteString(xe, nameof(m_sectionTag), m_sectionTag);
             xs.WriteString(xe, nameof(m_nullByte), m_nullByte);

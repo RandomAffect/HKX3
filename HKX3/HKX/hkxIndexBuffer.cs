@@ -25,9 +25,9 @@ namespace HKX3
         [field: HavokValueMember]
         public uint m_length { set; get; }
 
-        public override uint Signature { set; get; } = 0xc12c8197;
+        public override uint Signature { get; internal set; } = 0xc12c8197;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_indexType = br.ReadSByte();
@@ -38,7 +38,7 @@ namespace HKX3
             m_length = br.ReadUInt32();
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteSByte(m_indexType);
@@ -49,7 +49,7 @@ namespace HKX3
             bw.WriteUInt32(m_length);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_indexType = xd.ReadFlag<IndexType, sbyte>(xe, nameof(m_indexType));
@@ -59,7 +59,7 @@ namespace HKX3
             m_length = xd.ReadUInt32(xe, nameof(m_length));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteEnum<IndexType, sbyte>(xe, nameof(m_indexType), m_indexType);

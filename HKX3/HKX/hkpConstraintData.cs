@@ -11,27 +11,27 @@ namespace HKX3
         [field: HavokValueMember]
         public ulong m_userData { set; get; }
 
-        public override uint Signature { set; get; } = 0x80559a4e;
+        public override uint Signature { get; internal set; } = 0x80559a4e;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_userData = br.ReadUInt64();
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteUInt64(m_userData);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_userData = xd.ReadUInt64(xe, nameof(m_userData));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_userData), m_userData);

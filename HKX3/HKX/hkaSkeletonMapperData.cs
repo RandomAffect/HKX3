@@ -39,9 +39,15 @@ namespace HKX3
         [field: HavokValueMember]
         public int m_mappingType { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x95687ea0;
+        public virtual uint Signature { get; internal set; } = 0x95687ea0;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_skeletonA = des.ReadClassPointer<hkaSkeleton>(br);
             m_skeletonB = des.ReadClassPointer<hkaSkeleton>(br);
@@ -55,7 +61,7 @@ namespace HKX3
             br.Position += 8;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteClassPointer(bw, m_skeletonA);
             s.WriteClassPointer(bw, m_skeletonB);
@@ -69,7 +75,7 @@ namespace HKX3
             bw.Position += 8;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_skeletonA = xd.ReadClassPointer<hkaSkeleton>(xe, nameof(m_skeletonA));
             m_skeletonB = xd.ReadClassPointer<hkaSkeleton>(xe, nameof(m_skeletonB));
@@ -81,7 +87,7 @@ namespace HKX3
             m_mappingType = xd.ReadFlag<MappingType, int>(xe, nameof(m_mappingType));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClassPointer(xe, nameof(m_skeletonA), m_skeletonA);
             xs.WriteClassPointer(xe, nameof(m_skeletonB), m_skeletonB);

@@ -25,9 +25,9 @@ namespace HKX3
         [field: HavokValueMember]
         public uint m_sequenceNumber { set; get; }
 
-        public override uint Signature { set; get; } = 0xa29a8d1a;
+        public override uint Signature { get; internal set; } = 0xa29a8d1a;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             br.Position += 24;
@@ -38,7 +38,7 @@ namespace HKX3
             br.Position += 4;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.Position += 24;
@@ -49,7 +49,7 @@ namespace HKX3
             bw.Position += 4;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_overlappingBodies = xd.ReadClassPointerArray<hkpRigidBody>(xe, nameof(m_overlappingBodies));
@@ -58,7 +58,7 @@ namespace HKX3
             m_sequenceNumber = xd.ReadUInt32(xe, nameof(m_sequenceNumber));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_overlappingBodies), m_overlappingBodies);

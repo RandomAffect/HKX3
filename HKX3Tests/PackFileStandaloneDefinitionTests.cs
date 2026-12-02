@@ -12,7 +12,10 @@ namespace HKX3.Tests
         {
             var frame = new hkSimpleLocalFrame();
             var handle = new hkbHandle { m_frame = frame };
-            var inlineOwner = new hkbEvaluateHandleModifier { m_name = "inline owner", m_oldHandle = handle };
+            var inlineOwner = new hkbEvaluateHandleModifier { m_name = "inline owner" };
+            var oldHandle = typeof(hkbEvaluateHandleModifier).GetProperty("m_oldHandle",
+                BindingFlags.Instance | BindingFlags.NonPublic)!;
+            oldHandle.SetValue(inlineOwner, handle);
             var pointerOwner = new hkbEvaluateHandleModifier { m_name = "pointer owner", m_handle = handle };
             var root = new hkRootLevelContainer
             {

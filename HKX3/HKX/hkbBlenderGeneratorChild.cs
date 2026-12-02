@@ -22,9 +22,9 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_worldFromModelWeight { set; get; }
 
-        public override uint Signature { set; get; } = 0xe2b384b0;
+        public override uint Signature { get; internal set; } = 0xe2b384b0;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_generator = des.ReadClassPointer<hkbGenerator>(br);
@@ -34,7 +34,7 @@ namespace HKX3
             br.Position += 8;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointer(bw, m_generator);
@@ -44,7 +44,7 @@ namespace HKX3
             bw.Position += 8;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_generator = xd.ReadClassPointer<hkbGenerator>(xe, nameof(m_generator));
@@ -53,7 +53,7 @@ namespace HKX3
             m_worldFromModelWeight = xd.ReadSingle(xe, nameof(m_worldFromModelWeight));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_generator), m_generator);

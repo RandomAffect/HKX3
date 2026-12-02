@@ -12,13 +12,13 @@ namespace HKX3
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
-        public IList<hkpSimpleShapePhantomCollisionDetail> m_collisionDetails { set; get; } = Array.Empty<hkpSimpleShapePhantomCollisionDetail>();
+        private IList<hkpSimpleShapePhantomCollisionDetail> m_collisionDetails { set; get; } = Array.Empty<hkpSimpleShapePhantomCollisionDetail>();
         [field: HavokValueMember]
         private bool m_orderDirty { set; get; }
 
-        public override uint Signature { set; get; } = 0x32a2a8a8;
+        public override uint Signature { get; internal set; } = 0x32a2a8a8;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_collisionDetails = des.ReadClassArray<hkpSimpleShapePhantomCollisionDetail>(br);
@@ -26,7 +26,7 @@ namespace HKX3
             br.Position += 15;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassArray(bw, m_collisionDetails, nameof(m_collisionDetails));
@@ -34,14 +34,14 @@ namespace HKX3
             bw.Position += 15;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_collisionDetails = xd.ReadClassArray<hkpSimpleShapePhantomCollisionDetail>(xe, nameof(m_collisionDetails));
             m_orderDirty = xd.ReadBoolean(xe, nameof(m_orderDirty));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_collisionDetails), m_collisionDetails);

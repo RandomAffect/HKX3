@@ -51,9 +51,15 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_refreshManifoldInCheckSupport { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x39de637e;
+        public virtual uint Signature { get; internal set; } = 0x39de637e;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_dynamicFriction = br.ReadSingle();
             m_staticFriction = br.ReadSingle();
@@ -73,7 +79,7 @@ namespace HKX3
             br.Position += 11;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteSingle(m_dynamicFriction);
             bw.WriteSingle(m_staticFriction);
@@ -93,7 +99,7 @@ namespace HKX3
             bw.Position += 11;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_dynamicFriction = xd.ReadSingle(xe, nameof(m_dynamicFriction));
             m_staticFriction = xd.ReadSingle(xe, nameof(m_staticFriction));
@@ -111,7 +117,7 @@ namespace HKX3
             m_refreshManifoldInCheckSupport = xd.ReadBoolean(xe, nameof(m_refreshManifoldInCheckSupport));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_dynamicFriction), m_dynamicFriction);
             xs.WriteFloat(xe, nameof(m_staticFriction), m_staticFriction);

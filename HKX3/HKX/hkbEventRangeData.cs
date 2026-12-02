@@ -18,9 +18,15 @@ namespace HKX3
         [field: HavokValueMember]
         public sbyte m_eventMode { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x6cb92c76;
+        public virtual uint Signature { get; internal set; } = 0x6cb92c76;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_upperBound = br.ReadSingle();
             br.Position += 4;
@@ -29,7 +35,7 @@ namespace HKX3
             br.Position += 7;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteSingle(m_upperBound);
             bw.Position += 4;
@@ -38,14 +44,14 @@ namespace HKX3
             bw.Position += 7;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_upperBound = xd.ReadSingle(xe, nameof(m_upperBound));
             m_event = xd.ReadClass<hkbEventProperty>(xe, nameof(m_event));
             m_eventMode = xd.ReadFlag<EventRangeMode, sbyte>(xe, nameof(m_eventMode));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_upperBound), m_upperBound);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_event), m_event);

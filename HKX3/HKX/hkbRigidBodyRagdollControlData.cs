@@ -15,29 +15,35 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_durationToBlend { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x1e0bc068;
+        public virtual uint Signature { get; internal set; } = 0x1e0bc068;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_keyFrameHierarchyControlData.Read(des, br);
             m_durationToBlend = br.ReadSingle();
             br.Position += 12;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             m_keyFrameHierarchyControlData.Write(s, bw);
             bw.WriteSingle(m_durationToBlend);
             bw.Position += 12;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_keyFrameHierarchyControlData = xd.ReadClass<hkaKeyFrameHierarchyUtilityControlData>(xe, nameof(m_keyFrameHierarchyControlData));
             m_durationToBlend = xd.ReadSingle(xe, nameof(m_durationToBlend));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClass<hkaKeyFrameHierarchyUtilityControlData>(xe, nameof(m_keyFrameHierarchyControlData), m_keyFrameHierarchyControlData);
             xs.WriteFloat(xe, nameof(m_durationToBlend), m_durationToBlend);

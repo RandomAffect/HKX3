@@ -40,11 +40,11 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_computeOnlyOnce { set; get; }
         [field: HavokValueMember]
-        public bool m_computedOutput { set; get; }
+        private bool m_computedOutput { set; get; }
 
-        public override uint Signature { set; get; } = 0xdf358bd3;
+        public override uint Signature { get; internal set; } = 0xdf358bd3;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_pointIn = br.ReadVector4();
@@ -61,7 +61,7 @@ namespace HKX3
             br.Position += 14;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteVector4(m_pointIn);
@@ -78,7 +78,7 @@ namespace HKX3
             bw.Position += 14;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_pointIn = xd.ReadVector4(xe, nameof(m_pointIn));
@@ -94,7 +94,7 @@ namespace HKX3
             m_computedOutput = xd.ReadBoolean(xe, nameof(m_computedOutput));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_pointIn), m_pointIn);

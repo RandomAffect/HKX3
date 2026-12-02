@@ -128,23 +128,23 @@ namespace HKX3
         private object? m_convexListFilter { set; get; }
         private object? m_pendingOperations { set; get; }
         [field: HavokValueMember]
-        public int m_pendingOperationsCount { set; get; }
+        private int m_pendingOperationsCount { set; get; }
         [field: HavokValueMember]
         private int m_pendingBodyOperationsCount { set; get; }
         [field: HavokValueMember]
-        public int m_criticalOperationsLockCount { set; get; }
+        private int m_criticalOperationsLockCount { set; get; }
         [field: HavokValueMember]
-        public int m_criticalOperationsLockCountForPhantoms { set; get; }
+        private int m_criticalOperationsLockCountForPhantoms { set; get; }
         [field: HavokValueMember]
-        public bool m_blockExecutingPendingOperations { set; get; }
+        private bool m_blockExecutingPendingOperations { set; get; }
         [field: HavokValueMember]
-        public bool m_criticalOperationsAllowed { set; get; }
+        private bool m_criticalOperationsAllowed { set; get; }
         private object? m_pendingOperationQueues { set; get; }
         [field: HavokValueMember]
-        public int m_pendingOperationQueueCount { set; get; }
+        private int m_pendingOperationQueueCount { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
-        public hkMultiThreadCheck m_multiThreadCheck { set; get; } = new();
+        private hkMultiThreadCheck m_multiThreadCheck { set; get; } = new();
         [field: HavokValueMember]
         public bool m_processActionsInSingleThread { set; get; }
         [field: HavokValueMember]
@@ -153,7 +153,7 @@ namespace HKX3
         public uint m_minDesiredIslandSize { set; get; }
         private object? m_modifyConstraintCriticalSection { set; get; }
         [field: HavokValueMember]
-        public int m_isLocked { set; get; }
+        private int m_isLocked { set; get; }
         private object? m_islandDirtyListCriticalSection { set; get; }
         private object? m_propertyMasterLock { set; get; }
         [field: HavokValueMember]
@@ -197,11 +197,11 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_numToisTillAllowedPenetrationToiForced { set; get; }
         [field: HavokValueMember]
-        public uint m_lastEntityUid { set; get; }
+        private uint m_lastEntityUid { set; get; }
         [field: HavokValueMember]
-        public uint m_lastIslandUid { set; get; }
+        private uint m_lastIslandUid { set; get; }
         [field: HavokValueMember]
-        public uint m_lastConstraintUid { set; get; }
+        private uint m_lastConstraintUid { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public IList<hkpPhantom?> m_phantoms { set; get; } = Array.Empty<hkpPhantom?>();
@@ -236,9 +236,9 @@ namespace HKX3
         [field: HavokValueMember]
         private sbyte m_contactPointGeneration { set; get; }
 
-        public override uint Signature { set; get; } = 0xaadcec37;
+        public override uint Signature { get; internal set; } = 0xaadcec37;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_simulation = des.ReadClassPointer<hkpSimulation>(br);
@@ -341,7 +341,7 @@ namespace HKX3
             br.Position += 15;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointer(bw, m_simulation);
@@ -444,7 +444,7 @@ namespace HKX3
             bw.Position += 15;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_simulation = xd.ReadClassPointer<hkpSimulation>(xe, nameof(m_simulation));
@@ -536,7 +536,7 @@ namespace HKX3
             m_contactPointGeneration = xd.ReadSByte(xe, nameof(m_contactPointGeneration));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_simulation), m_simulation);

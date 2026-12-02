@@ -22,9 +22,9 @@ namespace HKX3
         [field: HavokValueMember]
         public Matrix4x4 m_transform { set; get; }
 
-        public override uint Signature { set; get; } = 0x787ef513;
+        public override uint Signature { get; internal set; } = 0x787ef513;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_childShape.Read(des, br);
@@ -34,7 +34,7 @@ namespace HKX3
             m_transform = des.ReadTransform(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             m_childShape.Write(s, bw);
@@ -44,7 +44,7 @@ namespace HKX3
             s.WriteTransform(bw, m_transform);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_childShape = xd.ReadClass<hkpSingleShapeContainer>(xe, nameof(m_childShape));
@@ -53,7 +53,7 @@ namespace HKX3
             m_transform = xd.ReadTransform(xe, nameof(m_transform));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClass<hkpSingleShapeContainer>(xe, nameof(m_childShape), m_childShape);

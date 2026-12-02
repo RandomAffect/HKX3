@@ -15,9 +15,9 @@ namespace HKX3
         [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public Matrix4x4 m_rotationB { set; get; }
 
-        public override uint Signature { set; get; } = 0xf81db8e;
+        public override uint Signature { get; internal set; } = 0xf81db8e;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             br.Position += 14;
@@ -25,7 +25,7 @@ namespace HKX3
             m_rotationB = des.ReadMatrix3(br); //TYPE_ROTATION
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.Position += 14;
@@ -33,14 +33,14 @@ namespace HKX3
             s.WriteMatrix3(bw, m_rotationB);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_rotationA = xd.ReadRotation(xe, nameof(m_rotationA));
             m_rotationB = xd.ReadRotation(xe, nameof(m_rotationB));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteRotation(xe, nameof(m_rotationA), m_rotationA);

@@ -15,29 +15,35 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_time { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x9139b821;
+        public virtual uint Signature { get; internal set; } = 0x9139b821;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_event.Read(des, br);
             m_time = br.ReadSingle();
             br.Position += 4;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             m_event.Write(s, bw);
             bw.WriteSingle(m_time);
             bw.Position += 4;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_event = xd.ReadClass<hkbEvent>(xe, nameof(m_event));
             m_time = xd.ReadSingle(xe, nameof(m_time));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClass<hkbEvent>(xe, nameof(m_event), m_event);
             xs.WriteFloat(xe, nameof(m_time), m_time);

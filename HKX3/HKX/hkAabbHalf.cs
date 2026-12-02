@@ -15,27 +15,33 @@ namespace HKX3
         [field: HavokValueMember]
         public FixedArray<ushort> m_extras { get; } = new(2);
 
-        public virtual uint Signature { set; get; } = 0x1d716a17;
+        public virtual uint Signature { get; internal set; } = 0x1d716a17;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             des.ReadUInt16CStyleArray(br, m_data.Storage);
             des.ReadUInt16CStyleArray(br, m_extras.Storage);
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteUInt16CStyleArray(bw, m_data.Storage);
             s.WriteUInt16CStyleArray(bw, m_extras.Storage);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             xd.ReadUInt16CStyleArray(xe, nameof(m_data), m_data.Storage);
             xd.ReadUInt16CStyleArray(xe, nameof(m_extras), m_extras.Storage);
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumberArray(xe, nameof(m_data), m_data.Storage, fixedLength: 6);
             xs.WriteNumberArray(xe, nameof(m_extras), m_extras.Storage, fixedLength: 2);

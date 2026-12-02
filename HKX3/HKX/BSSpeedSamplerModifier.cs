@@ -20,9 +20,9 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_speedOut { set; get; }
 
-        public override uint Signature { set; get; } = 0xd297fda9;
+        public override uint Signature { get; internal set; } = 0xd297fda9;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_state = br.ReadInt32();
@@ -31,7 +31,7 @@ namespace HKX3
             m_speedOut = br.ReadSingle();
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteInt32(m_state);
@@ -40,7 +40,7 @@ namespace HKX3
             bw.WriteSingle(m_speedOut);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_state = xd.ReadInt32(xe, nameof(m_state));
@@ -49,7 +49,7 @@ namespace HKX3
             m_speedOut = xd.ReadSingle(xe, nameof(m_speedOut));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_state), m_state);

@@ -12,13 +12,13 @@ namespace HKX3
     {
 
         [field: HavokValueMember]
-        public ushort m_memSizeAndFlags { set; get; } = default;
+        private ushort m_memSizeAndFlags { set; get; } = default;
         [field: HavokValueMember]
-        public short m_referenceCount { set; get; } = default;
+        private short m_referenceCount { set; get; } = default;
 
-        public override uint Signature { set; get; } = 0x3b1c1113;
+        public override uint Signature { get; internal set; } = 0x3b1c1113;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
 
             base.Read(des, br);
@@ -28,7 +28,7 @@ namespace HKX3
             if (des.Header.PointerSize == 8) br.Pad(8);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
 
             base.Write(s, bw);
@@ -38,14 +38,14 @@ namespace HKX3
             if (s.Header.PointerSize == 8) bw.Pad(8);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_memSizeAndFlags = xd.ReadUInt16(xe, nameof(m_memSizeAndFlags));
             m_referenceCount = xd.ReadInt16(xe, nameof(m_referenceCount));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_memSizeAndFlags), m_memSizeAndFlags);

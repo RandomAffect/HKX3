@@ -19,9 +19,9 @@ namespace HKX3
         [field: HavokValueMember]
         public sbyte m_defaultEventMode { set; get; }
 
-        public override uint Signature { set; get; } = 0x13a39ba7;
+        public override uint Signature { get; internal set; } = 0x13a39ba7;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_worldUpWS = br.ReadVector4();
@@ -30,7 +30,7 @@ namespace HKX3
             br.Position += 7;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteVector4(m_worldUpWS);
@@ -39,7 +39,7 @@ namespace HKX3
             bw.Position += 7;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_worldUpWS = xd.ReadVector4(xe, nameof(m_worldUpWS));
@@ -47,7 +47,7 @@ namespace HKX3
             m_defaultEventMode = xd.ReadFlag<EventMode, sbyte>(xe, nameof(m_defaultEventMode));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_worldUpWS), m_worldUpWS);

@@ -22,9 +22,9 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<string?> m_selfTransitionNames { set; get; } = Array.Empty<string?>();
 
-        public override uint Signature { set; get; } = 0xca0888ca;
+        public override uint Signature { get; internal set; } = 0xca0888ca;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_type = br.ReadByte();
@@ -34,7 +34,7 @@ namespace HKX3
             m_selfTransitionNames = des.ReadStringPointerArray(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteByte(m_type);
@@ -44,7 +44,7 @@ namespace HKX3
             s.WriteStringPointerArray(bw, m_selfTransitionNames);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_type = xd.ReadFlag<NodeType, byte>(xe, nameof(m_type));
@@ -53,7 +53,7 @@ namespace HKX3
             m_selfTransitionNames = xd.ReadStringArray(xe, nameof(m_selfTransitionNames));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteEnum<NodeType, byte>(xe, nameof(m_type), m_type);

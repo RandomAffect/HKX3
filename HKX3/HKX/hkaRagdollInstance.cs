@@ -25,9 +25,9 @@ namespace HKX3
         [field: HavokValueMember]
         public hkaSkeleton? m_skeleton { set; get; }
 
-        public override uint Signature { set; get; } = 0x154948e8;
+        public override uint Signature { get; internal set; } = 0x154948e8;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_rigidBodies = des.ReadClassPointerArray<hkpRigidBody>(br);
@@ -36,7 +36,7 @@ namespace HKX3
             m_skeleton = des.ReadClassPointer<hkaSkeleton>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointerArray(bw, m_rigidBodies);
@@ -45,7 +45,7 @@ namespace HKX3
             s.WriteClassPointer(bw, m_skeleton);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_rigidBodies = xd.ReadClassPointerArray<hkpRigidBody>(xe, nameof(m_rigidBodies));
@@ -54,7 +54,7 @@ namespace HKX3
             m_skeleton = xd.ReadClassPointer<hkaSkeleton>(xe, nameof(m_skeleton));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_rigidBodies), m_rigidBodies);

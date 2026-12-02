@@ -16,9 +16,9 @@ namespace HKX3
         [field: HavokValueMember]
         public FixedArray<Vector4> m_spheres { get; } = new(8);
 
-        public override uint Signature { set; get; } = 0x61a590fc;
+        public override uint Signature { get; internal set; } = 0x61a590fc;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_numSpheres = br.ReadInt32();
@@ -26,7 +26,7 @@ namespace HKX3
             des.ReadVector4CStyleArray(br, m_spheres.Storage);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteInt32(m_numSpheres);
@@ -34,14 +34,14 @@ namespace HKX3
             s.WriteVector4CStyleArray(bw, m_spheres.Storage);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_numSpheres = xd.ReadInt32(xe, nameof(m_numSpheres));
             xd.ReadVector4CStyleArray(xe, nameof(m_spheres), m_spheres.Storage);
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_numSpheres), m_numSpheres);

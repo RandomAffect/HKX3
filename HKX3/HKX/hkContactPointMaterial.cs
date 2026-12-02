@@ -23,9 +23,15 @@ namespace HKX3
         [field: HavokValueMember]
         public byte m_flags { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x4e32287c;
+        public virtual uint Signature { get; internal set; } = 0x4e32287c;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_userData = br.ReadUInt64();
             m_friction = br.ReadByte();
@@ -35,7 +41,7 @@ namespace HKX3
             br.Position += 4;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteUInt64(m_userData);
             bw.WriteByte(m_friction);
@@ -45,7 +51,7 @@ namespace HKX3
             bw.Position += 4;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_userData = xd.ReadUInt64(xe, nameof(m_userData));
             m_friction = xd.ReadByte(xe, nameof(m_friction));
@@ -54,7 +60,7 @@ namespace HKX3
             m_flags = xd.ReadByte(xe, nameof(m_flags));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_userData), m_userData);
             xs.WriteNumber(xe, nameof(m_friction), m_friction);

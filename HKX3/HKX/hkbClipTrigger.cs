@@ -24,9 +24,15 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_isAnnotation { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x7eb45cea;
+        public virtual uint Signature { get; internal set; } = 0x7eb45cea;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_localTime = br.ReadSingle();
             br.Position += 4;
@@ -37,7 +43,7 @@ namespace HKX3
             br.Position += 5;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteSingle(m_localTime);
             bw.Position += 4;
@@ -48,7 +54,7 @@ namespace HKX3
             bw.Position += 5;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_localTime = xd.ReadSingle(xe, nameof(m_localTime));
             m_event = xd.ReadClass<hkbEventProperty>(xe, nameof(m_event));
@@ -57,7 +63,7 @@ namespace HKX3
             m_isAnnotation = xd.ReadBoolean(xe, nameof(m_isAnnotation));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteFloat(xe, nameof(m_localTime), m_localTime);
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_event), m_event);

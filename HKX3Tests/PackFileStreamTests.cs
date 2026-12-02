@@ -10,6 +10,9 @@ namespace HKX3.Tests
     [TestClass]
     public class PackFileStreamTests
     {
+        private static readonly PropertyInfo OldHandleProperty = typeof(hkbEvaluateHandleModifier)
+            .GetProperty("m_oldHandle", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
         [TestMethod]
         public void ReadHKXAndWriteXMLPreserveValuesAndSharedReferences()
         {
@@ -59,10 +62,10 @@ namespace HKX3.Tests
             var modifier = new hkbEvaluateHandleModifier
             {
                 m_handle = new hkbHandle { m_animationBoneIndex = 11, m_frame = parentFrame },
-                m_oldHandle = new hkbHandle { m_animationBoneIndex = 17, m_frame = sharedFrame },
                 m_handlePositionOut = new Vector4(1.25f, -2.5f, 3.75f, 1f),
                 m_isValidOut = true
             };
+            OldHandleProperty.SetValue(modifier, new hkbHandle { m_animationBoneIndex = 17, m_frame = sharedFrame });
             var original = new hkRootLevelContainer
             {
                 m_namedVariants = new[]
@@ -100,21 +103,24 @@ namespace HKX3.Tests
             {
                 var actualModifier = (hkbEvaluateHandleModifier)root.m_namedVariants[0]!.m_variant!;
                 var parentFrame = (hkSimpleLocalFrame)root.m_namedVariants[1]!.m_variant!;
+                var oldHandle = (hkbHandle)OldHandleProperty.GetValue(actualModifier)!;
                 Assert.AreSame(parentFrame, actualModifier.m_handle!.m_frame);
-                Assert.AreSame(parentFrame.m_children.Single(), actualModifier.m_oldHandle.m_frame);
-                Assert.AreEqual((short)17, actualModifier.m_oldHandle.m_animationBoneIndex);
+                Assert.AreSame(parentFrame.m_children.Single(), oldHandle.m_frame);
+                Assert.AreEqual((short)17, oldHandle.m_animationBoneIndex);
             }
         }
 
         [TestMethod]
         public void HKXThroughXMLPreservesIntegersAcrossCultures()
         {
-            var source = new hkbBehaviorEventsInfo
-            {
-                m_characterId = ulong.MaxValue,
-                m_externalEventIds = [short.MinValue, -1, 0, short.MaxValue],
-                m_padding = int.MinValue
-            };
+            var source = new hkbBehaviorEventsInfo();
+            source.ReadXML(new XMLDeserializer(), XElement.Parse("""
+                <hkobject>
+                  <hkparam name="characterId">18446744073709551615</hkparam>
+                  <hkparam name="externalEventIds">-32768 -1 0 32767</hkparam>
+                  <hkparam name="padding">-2147483648</hkparam>
+                </hkobject>
+                """));
             var header = HKXHeader.SkyrimSE();
             byte[] expected = PackFileFixture.WriteHKX(source, header);
             using var xml = new MemoryStream();
@@ -129,6 +135,8 @@ namespace HKX3.Tests
                 var node = XDocument.Load(xml).Descendants("hkobject").Single();
                 var array = node.Elements("hkparam").Single(field => (string?)field.Attribute("name") == "externalEventIds");
                 Assert.AreEqual("-32768 -1 0 32767", array.Value);
+                Assert.AreEqual("-2147483648", node.Elements("hkparam")
+                    .Single(field => (string?)field.Attribute("name") == "padding").Value);
 
                 // Some runtimes accept an ASCII minus sign as a fallback for the Unicode minus sign.
                 var readCulture = (CultureInfo)CultureInfo.GetCultureInfo("en-US").Clone();
@@ -611,17 +619,20 @@ namespace HKX3.Tests
         [TestMethod]
         public void HKXThroughXMLPreservesInlineHandleAndItsFrameReference()
         {
-            var modifier = new hkbEvaluateHandleModifier
+            var modifier = new hkbEvaluateHandleModifier();
+            var reader = new XMLDeserializer();
+            modifier.ReadXML(reader, XElement.Parse("""
+                <hkobject>
+                  <hkparam name="memSizeAndFlags">42</hkparam>
+                  <hkparam name="referenceCount">-3</hkparam>
+                  <hkparam name="padModifier" type="hkFixedArray3">true false true</hkparam>
+                </hkobject>
+                """));
+            OldHandleProperty.SetValue(modifier, new hkbHandle
             {
-                m_memSizeAndFlags = 42,
-                m_referenceCount = -3,
-                m_padModifier = { [0] = true, [2] = true },
-                m_oldHandle = new hkbHandle
-                {
-                    m_animationBoneIndex = 17,
-                    m_frame = new hkSimpleLocalFrame { m_name = "local frame" }
-                }
-            };
+                m_animationBoneIndex = 17,
+                m_frame = new hkSimpleLocalFrame { m_name = "local frame" }
+            });
             var header = HKXHeader.SkyrimSE();
             var packFile = Util.ReadHKX(PackFileFixture.WriteHKX(modifier, header));
 
@@ -631,6 +642,10 @@ namespace HKX3.Tests
             var definitions = XDocument.Load(xml).Root!.Element("hksection")!.Elements("hkobject").ToArray();
             CollectionAssert.AreEqual(new[] { nameof(hkbEvaluateHandleModifier), nameof(hkSimpleLocalFrame) },
                 definitions.Select(obj => (string?)obj.Attribute("class")).ToArray());
+            Assert.AreEqual((ushort)42, reader.ReadUInt16(definitions[0], "memSizeAndFlags"));
+            Assert.AreEqual((short)-3, reader.ReadInt16(definitions[0], "referenceCount"));
+            CollectionAssert.AreEqual(new[] { true, false, true },
+                reader.ReadBooleanCStyleArray(definitions[0], "padModifier", 3));
             var inlineHandle = definitions[0].Elements("hkparam")
                 .Single(parameter => (string?)parameter.Attribute("name") == "oldHandle").Element("hkobject")!;
             Assert.AreEqual((string?)definitions[1].Attribute("name"), inlineHandle.Elements("hkparam")
@@ -638,11 +653,10 @@ namespace HKX3.Tests
 
             xml.Position = 0;
             var actual = (hkbEvaluateHandleModifier)Util.ReadXML(xml, header).Root;
-            Assert.AreEqual((ushort)42, actual.m_memSizeAndFlags);
-            Assert.AreEqual((short)-3, actual.m_referenceCount);
-            CollectionAssert.AreEqual(modifier.m_padModifier.ToArray(), actual.m_padModifier.ToArray());
-            Assert.AreEqual((short)17, actual.m_oldHandle.m_animationBoneIndex);
-            Assert.AreEqual("local frame", ((hkSimpleLocalFrame)actual.m_oldHandle.m_frame!).m_name);
+            Assert.AreEqual(packFile.Root, actual);
+            var oldHandle = (hkbHandle)OldHandleProperty.GetValue(actual)!;
+            Assert.AreEqual((short)17, oldHandle.m_animationBoneIndex);
+            Assert.AreEqual("local frame", ((hkSimpleLocalFrame)oldHandle.m_frame!).m_name);
         }
 
         [TestMethod]
@@ -1245,7 +1259,7 @@ namespace HKX3.Tests
         {
             private readonly hkSimpleLocalFrame _target = new();
 
-            public override void Write(PackFileSerializer serializer, BinaryWriterEx writer)
+            internal override void Write(PackFileSerializer serializer, BinaryWriterEx writer)
             {
                 base.Write(serializer, writer);
                 serializer.WriteClassPointer(writer, _target);

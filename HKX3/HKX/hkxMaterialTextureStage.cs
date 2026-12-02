@@ -18,30 +18,36 @@ namespace HKX3
         [field: HavokValueMember]
         public int m_tcoordChannel { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xfa6facb2;
+        public virtual uint Signature { get; internal set; } = 0xfa6facb2;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_texture = des.ReadClassPointer<hkReferencedObject>(br);
             m_usageHint = br.ReadInt32();
             m_tcoordChannel = br.ReadInt32();
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteClassPointer(bw, m_texture);
             bw.WriteInt32(m_usageHint);
             bw.WriteInt32(m_tcoordChannel);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_texture = xd.ReadClassPointer<hkReferencedObject>(xe, nameof(m_texture));
             m_usageHint = xd.ReadFlag<TextureType, int>(xe, nameof(m_usageHint));
             m_tcoordChannel = xd.ReadInt32(xe, nameof(m_tcoordChannel));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClassPointer(xe, nameof(m_texture), m_texture);
             xs.WriteEnum<TextureType, int>(xe, nameof(m_usageHint), m_usageHint);

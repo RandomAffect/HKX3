@@ -30,9 +30,9 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<hkaAnnotationTrack> m_annotationTracks { set; get; } = Array.Empty<hkaAnnotationTrack>();
 
-        public override uint Signature { set; get; } = 0xa6fa7e88;
+        public override uint Signature { get; internal set; } = 0xa6fa7e88;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_type = br.ReadInt32();
@@ -43,7 +43,7 @@ namespace HKX3
             m_annotationTracks = des.ReadClassArray<hkaAnnotationTrack>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteInt32(m_type);
@@ -54,7 +54,7 @@ namespace HKX3
             s.WriteClassArray(bw, m_annotationTracks, nameof(m_annotationTracks));
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_type = xd.ReadFlag<AnimationType, int>(xe, nameof(m_type));
@@ -65,7 +65,7 @@ namespace HKX3
             m_annotationTracks = xd.ReadClassArray<hkaAnnotationTrack>(xe, nameof(m_annotationTracks));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteEnum<AnimationType, int>(xe, nameof(m_type), m_type);

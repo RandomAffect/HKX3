@@ -41,9 +41,9 @@ namespace HKX3
         [field: HavokValueMember]
         public hkbBehaviorGraphStringData? m_stringData { set; get; }
 
-        public override uint Signature { set; get; } = 0x95aca5d;
+        public override uint Signature { get; internal set; } = 0x95aca5d;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_attributeDefaults = des.ReadSingleArray(br);
@@ -56,7 +56,7 @@ namespace HKX3
             m_stringData = des.ReadClassPointer<hkbBehaviorGraphStringData>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteSingleArray(bw, m_attributeDefaults);
@@ -69,7 +69,7 @@ namespace HKX3
             s.WriteClassPointer(bw, m_stringData);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_attributeDefaults = xd.ReadSingleArray(xe, nameof(m_attributeDefaults));
@@ -82,7 +82,7 @@ namespace HKX3
             m_stringData = xd.ReadClassPointer<hkbBehaviorGraphStringData>(xe, nameof(m_stringData));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteFloatArray(xe, nameof(m_attributeDefaults), m_attributeDefaults);

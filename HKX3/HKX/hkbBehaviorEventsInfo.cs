@@ -17,11 +17,11 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<short> m_externalEventIds { set; get; } = Array.Empty<short>();
         [field: HavokValueMember]
-        public int m_padding { set; get; }
+        private int m_padding { set; get; }
 
-        public override uint Signature { set; get; } = 0x66840004;
+        public override uint Signature { get; internal set; } = 0x66840004;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_characterId = br.ReadUInt64();
@@ -30,7 +30,7 @@ namespace HKX3
             br.Position += 4;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteUInt64(m_characterId);
@@ -39,7 +39,7 @@ namespace HKX3
             bw.Position += 4;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_characterId = xd.ReadUInt64(xe, nameof(m_characterId));
@@ -47,7 +47,7 @@ namespace HKX3
             m_padding = xd.ReadInt32(xe, nameof(m_padding));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_characterId), m_characterId);

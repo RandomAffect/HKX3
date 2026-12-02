@@ -61,9 +61,9 @@ namespace HKX3
         [field: HavokValueMember]
         private bool m_deletePoseLocal { set; get; }
 
-        public override uint Signature { set; get; } = 0x3088a5c5;
+        public override uint Signature { get; internal set; } = 0x3088a5c5;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_nearbyCharacters = des.ReadClassPointerArray<hkbCharacter>(br);
@@ -86,7 +86,7 @@ namespace HKX3
             throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointerArray(bw, m_nearbyCharacters);
@@ -109,7 +109,7 @@ namespace HKX3
             throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_nearbyCharacters = xd.ReadClassPointerArray<hkbCharacter>(xe, nameof(m_nearbyCharacters));
@@ -133,7 +133,7 @@ namespace HKX3
             xd.ReadEmptyBoolean(xe, nameof(m_deletePoseLocal));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_nearbyCharacters), m_nearbyCharacters);

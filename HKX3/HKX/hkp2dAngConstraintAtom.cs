@@ -11,29 +11,29 @@ namespace HKX3
         [field: HavokValueMember]
         public byte m_freeRotationAxis { set; get; }
 
-        public override uint Signature { set; get; } = 0xdcdb8b8b;
+        public override uint Signature { get; internal set; } = 0xdcdb8b8b;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_freeRotationAxis = br.ReadByte();
             br.Position += 1;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteByte(m_freeRotationAxis);
             bw.Position += 1;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_freeRotationAxis = xd.ReadByte(xe, nameof(m_freeRotationAxis));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_freeRotationAxis), m_freeRotationAxis);

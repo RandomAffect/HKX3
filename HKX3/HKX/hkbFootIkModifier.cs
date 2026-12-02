@@ -70,7 +70,7 @@ namespace HKX3
         public sbyte m_alignMode { set; get; }
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
-        public IList<hkbFootIkModifierInternalLegData> m_internalLegData { set; get; } = Array.Empty<hkbFootIkModifierInternalLegData>();
+        private IList<hkbFootIkModifierInternalLegData> m_internalLegData { set; get; } = Array.Empty<hkbFootIkModifierInternalLegData>();
         [field: HavokValueMember]
         private float m_prevIsFootIkEnabled { set; get; }
         [field: HavokValueMember]
@@ -80,9 +80,9 @@ namespace HKX3
         [field: HavokValueMember]
         private float m_timeStep { set; get; }
 
-        public override uint Signature { set; get; } = 0xed8966c0;
+        public override uint Signature { get; internal set; } = 0xed8966c0;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_gains.Read(des, br);
@@ -111,7 +111,7 @@ namespace HKX3
             br.Position += 12;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             m_gains.Write(s, bw);
@@ -140,7 +140,7 @@ namespace HKX3
             bw.Position += 12;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_gains = xd.ReadClass<hkbFootIkGains>(xe, nameof(m_gains));
@@ -167,7 +167,7 @@ namespace HKX3
             m_timeStep = xd.ReadSingle(xe, nameof(m_timeStep));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClass<hkbFootIkGains>(xe, nameof(m_gains), m_gains);

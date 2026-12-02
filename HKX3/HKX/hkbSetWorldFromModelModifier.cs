@@ -21,9 +21,9 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_setRotation { set; get; }
 
-        public override uint Signature { set; get; } = 0xafcfa211;
+        public override uint Signature { get; internal set; } = 0xafcfa211;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_translation = br.ReadVector4();
@@ -33,7 +33,7 @@ namespace HKX3
             br.Position += 14;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteVector4(m_translation);
@@ -43,7 +43,7 @@ namespace HKX3
             bw.Position += 14;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_translation = xd.ReadVector4(xe, nameof(m_translation));
@@ -52,7 +52,7 @@ namespace HKX3
             m_setRotation = xd.ReadBoolean(xe, nameof(m_setRotation));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteVector4(xe, nameof(m_translation), m_translation);

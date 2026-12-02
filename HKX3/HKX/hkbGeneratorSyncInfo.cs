@@ -36,9 +36,15 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_isAdditive { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xa3c341f8;
+        public virtual uint Signature { get; internal set; } = 0xa3c341f8;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             des.ReadStructCStyleArray<hkbGeneratorSyncInfoSyncPoint>(br, m_syncPoints.Storage);
             br.Position += 8;
@@ -51,7 +57,7 @@ namespace HKX3
             m_isAdditive = br.ReadBoolean();
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteStructCStyleArray(bw, m_syncPoints.Storage, nameof(m_syncPoints));
             bw.Position += 8;
@@ -64,7 +70,7 @@ namespace HKX3
             bw.WriteBoolean(m_isAdditive);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             xd.ReadClassCStyleArray<hkbGeneratorSyncInfoSyncPoint>(xe, nameof(m_syncPoints), m_syncPoints.Storage);
             m_baseFrequency = xd.ReadSingle(xe, nameof(m_baseFrequency));
@@ -76,7 +82,7 @@ namespace HKX3
             m_isAdditive = xd.ReadBoolean(xe, nameof(m_isAdditive));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteClassArray(xe, nameof(m_syncPoints), m_syncPoints.Storage, fixedLength: SyncPointCount);
             xs.WriteFloat(xe, nameof(m_baseFrequency), m_baseFrequency);

@@ -22,9 +22,9 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<hkpConstraintChainInstance?> m_chains { set; get; } = Array.Empty<hkpConstraintChainInstance?>();
 
-        public override uint Signature { set; get; } = 0x7a77ef5;
+        public override uint Signature { get; internal set; } = 0x7a77ef5;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_links = des.ReadClassArray<hkpPoweredChainMapperLinkInfo>(br);
@@ -32,7 +32,7 @@ namespace HKX3
             m_chains = des.ReadClassPointerArray<hkpConstraintChainInstance>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassArray(bw, m_links, nameof(m_links));
@@ -40,7 +40,7 @@ namespace HKX3
             s.WriteClassPointerArray(bw, m_chains);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_links = xd.ReadClassArray<hkpPoweredChainMapperLinkInfo>(xe, nameof(m_links));
@@ -48,7 +48,7 @@ namespace HKX3
             m_chains = xd.ReadClassPointerArray<hkpConstraintChainInstance>(xe, nameof(m_chains));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_links), m_links);

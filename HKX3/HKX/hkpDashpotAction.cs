@@ -22,9 +22,9 @@ namespace HKX3
         [field: HavokValueMember]
         public Vector4 m_impulse { set; get; }
 
-        public override uint Signature { set; get; } = 0x50746c6e;
+        public override uint Signature { get; internal set; } = 0x50746c6e;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             des.ReadVector4CStyleArray(br, m_point.Storage);
@@ -34,7 +34,7 @@ namespace HKX3
             m_impulse = br.ReadVector4();
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteVector4CStyleArray(bw, m_point.Storage);
@@ -44,7 +44,7 @@ namespace HKX3
             bw.WriteVector4(m_impulse);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             xd.ReadVector4CStyleArray(xe, nameof(m_point), m_point.Storage);
@@ -53,7 +53,7 @@ namespace HKX3
             m_impulse = xd.ReadVector4(xe, nameof(m_impulse));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteVector4Array(xe, nameof(m_point), m_point.Storage, fixedLength: 2);

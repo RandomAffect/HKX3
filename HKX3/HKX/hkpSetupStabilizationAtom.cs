@@ -16,11 +16,11 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_maxAngle { set; get; }
         [field: HavokValueMember]
-        public FixedArray<byte> m_padding { get; } = new(8);
+        private FixedArray<byte> m_padding { get; } = new(8);
 
-        public override uint Signature { set; get; } = 0xf05d137e;
+        public override uint Signature { get; internal set; } = 0xf05d137e;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_enabled = br.ReadBoolean();
@@ -29,7 +29,7 @@ namespace HKX3
             des.ReadByteCStyleArray(br, m_padding.Storage);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteBoolean(m_enabled);
@@ -38,7 +38,7 @@ namespace HKX3
             s.WriteByteCStyleArray(bw, m_padding.Storage);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_enabled = xd.ReadBoolean(xe, nameof(m_enabled));
@@ -46,7 +46,7 @@ namespace HKX3
             xd.ReadByteCStyleArray(xe, nameof(m_padding), m_padding.Storage);
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_enabled), m_enabled);

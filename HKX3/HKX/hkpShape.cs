@@ -14,9 +14,9 @@ namespace HKX3
         [field: HavokValueMember]
         private uint m_type { set; get; }
 
-        public override uint Signature { set; get; } = 0x666490a1;
+        public override uint Signature { get; internal set; } = 0x666490a1;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_userData = br.ReadUInt64();
@@ -24,7 +24,7 @@ namespace HKX3
             br.Position += 4;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteUInt64(m_userData);
@@ -32,14 +32,14 @@ namespace HKX3
             bw.Position += 4;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_userData = xd.ReadUInt64(xe, nameof(m_userData));
             m_type = xd.ReadUInt32(xe, nameof(m_type));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_userData), m_userData);

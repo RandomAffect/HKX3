@@ -17,9 +17,15 @@ namespace HKX3
         [field: HavokValueMember]
         public sbyte m_type { set; get; }
 
-        public virtual uint Signature { set; get; } = 0x23aadfb6;
+        public virtual uint Signature { get; internal set; } = 0x23aadfb6;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_visible = br.ReadBoolean();
             br.Position += 7;
@@ -28,7 +34,7 @@ namespace HKX3
             br.Position += 7;
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteBoolean(m_visible);
             bw.Position += 7;
@@ -37,14 +43,14 @@ namespace HKX3
             bw.Position += 7;
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_visible = xd.ReadBoolean(xe, nameof(m_visible));
             m_label = xd.ReadString(xe, nameof(m_label));
             m_type = xd.ReadFlag<GizmoType, sbyte>(xe, nameof(m_type));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteBoolean(xe, nameof(m_visible), m_visible);
             xs.WriteString(xe, nameof(m_label), m_label);

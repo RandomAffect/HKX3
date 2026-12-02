@@ -24,9 +24,9 @@ namespace HKX3
         [field: HavokValueMember]
         public Matrix4x4 m_initSkinTransform { set; get; }
 
-        public override uint Signature { set; get; } = 0x5a93f338;
+        public override uint Signature { get; internal set; } = 0x5a93f338;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_mesh = des.ReadClassPointer<hkxMesh>(br);
@@ -36,7 +36,7 @@ namespace HKX3
             m_initSkinTransform = des.ReadMatrix4(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointer(bw, m_mesh);
@@ -46,7 +46,7 @@ namespace HKX3
             s.WriteMatrix4(bw, m_initSkinTransform);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_mesh = xd.ReadClassPointer<hkxMesh>(xe, nameof(m_mesh));
@@ -55,7 +55,7 @@ namespace HKX3
             m_initSkinTransform = xd.ReadMatrix4(xe, nameof(m_initSkinTransform));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_mesh), m_mesh);

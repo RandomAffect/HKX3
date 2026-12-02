@@ -17,9 +17,9 @@ namespace HKX3
         [field: HavokValueMember]
         public int m_variableIndex { set; get; }
 
-        public override uint Signature { set; get; } = 0x37416fce;
+        public override uint Signature { get; internal set; } = 0x37416fce;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_samples = des.ReadClassArray<hkbBoolVariableSequencedDataSample>(br);
@@ -27,7 +27,7 @@ namespace HKX3
             br.Position += 4;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassArray(bw, m_samples, nameof(m_samples));
@@ -35,14 +35,14 @@ namespace HKX3
             bw.Position += 4;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_samples = xd.ReadClassArray<hkbBoolVariableSequencedDataSample>(xe, nameof(m_samples));
             m_variableIndex = xd.ReadInt32(xe, nameof(m_variableIndex));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_samples), m_samples);

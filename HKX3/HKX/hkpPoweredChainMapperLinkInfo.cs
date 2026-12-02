@@ -18,30 +18,36 @@ namespace HKX3
         [field: HavokValueMember]
         public hkpConstraintInstance? m_limitConstraint { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xcf071a1b;
+        public virtual uint Signature { get; internal set; } = 0xcf071a1b;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_firstTargetIdx = br.ReadInt32();
             m_numTargets = br.ReadInt32();
             m_limitConstraint = des.ReadClassPointer<hkpConstraintInstance>(br);
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteInt32(m_firstTargetIdx);
             bw.WriteInt32(m_numTargets);
             s.WriteClassPointer(bw, m_limitConstraint);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             m_firstTargetIdx = xd.ReadInt32(xe, nameof(m_firstTargetIdx));
             m_numTargets = xd.ReadInt32(xe, nameof(m_numTargets));
             m_limitConstraint = xd.ReadClassPointer<hkpConstraintInstance>(xe, nameof(m_limitConstraint));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumber(xe, nameof(m_firstTargetIdx), m_firstTargetIdx);
             xs.WriteNumber(xe, nameof(m_numTargets), m_numTargets);

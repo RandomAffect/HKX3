@@ -21,9 +21,9 @@ namespace HKX3
         public hkbEventRangeDataArray? m_eventRanges { set; get; }
         private IList<object> m_wasActiveInPreviousFrame { set; get; } = Array.Empty<object>();
 
-        public override uint Signature { set; get; } = 0xbc561b6e;
+        public override uint Signature { get; internal set; } = 0xbc561b6e;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_inputValue = br.ReadSingle();
@@ -32,7 +32,7 @@ namespace HKX3
             des.ReadEmptyArray(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteSingle(m_inputValue);
@@ -41,7 +41,7 @@ namespace HKX3
             s.WriteVoidArray(bw);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_inputValue = xd.ReadSingle(xe, nameof(m_inputValue));
@@ -50,7 +50,7 @@ namespace HKX3
             xd.ReadEmptyArray(xe, nameof(m_wasActiveInPreviousFrame));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_inputValue), m_inputValue);

@@ -34,9 +34,9 @@ namespace HKX3
         private float m_timeStep { set; get; }
         private object? m_pSkeletonMemory { set; get; }
 
-        public override uint Signature { set; get; } = 0x8ea971e5;
+        public override uint Signature { get; internal set; } = 0x8ea971e5;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_limitAngleDegrees = br.ReadSingle();
@@ -51,7 +51,7 @@ namespace HKX3
             des.ReadEmptyPointer(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteSingle(m_limitAngleDegrees);
@@ -66,7 +66,7 @@ namespace HKX3
             s.WriteVoidPointer(bw);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_limitAngleDegrees = xd.ReadSingle(xe, nameof(m_limitAngleDegrees));
@@ -80,7 +80,7 @@ namespace HKX3
             xd.ReadEmptyPointer(xe, nameof(m_pSkeletonMemory));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_limitAngleDegrees), m_limitAngleDegrees);

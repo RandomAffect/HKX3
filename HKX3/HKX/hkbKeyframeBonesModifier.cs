@@ -18,30 +18,30 @@ namespace HKX3
         [field: HavokValueMember]
         public hkbBoneIndexArray? m_keyframedBonesList { set; get; }
 
-        public override uint Signature { set; get; } = 0x95f66629;
+        public override uint Signature { get; internal set; } = 0x95f66629;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_keyframeInfo = des.ReadClassArray<hkbKeyframeBonesModifierKeyframeInfo>(br);
             m_keyframedBonesList = des.ReadClassPointer<hkbBoneIndexArray>(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassArray(bw, m_keyframeInfo, nameof(m_keyframeInfo));
             s.WriteClassPointer(bw, m_keyframedBonesList);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_keyframeInfo = xd.ReadClassArray<hkbKeyframeBonesModifierKeyframeInfo>(xe, nameof(m_keyframeInfo));
             m_keyframedBonesList = xd.ReadClassPointer<hkbBoneIndexArray>(xe, nameof(m_keyframedBonesList));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_keyframeInfo), m_keyframeInfo);

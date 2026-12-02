@@ -36,9 +36,9 @@ namespace HKX3
         private object? m_mirroredSkeleton { set; get; }
         private object? m_characterPropertyIdMap { set; get; }
 
-        public override uint Signature { set; get; } = 0xe5a2a413;
+        public override uint Signature { get; internal set; } = 0xe5a2a413;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_retargetingSkeletonMappers = des.ReadClassPointerArray<hkaSkeletonMapper>(br);
@@ -51,7 +51,7 @@ namespace HKX3
             des.ReadEmptyPointer(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointerArray(bw, m_retargetingSkeletonMappers);
@@ -64,7 +64,7 @@ namespace HKX3
             s.WriteVoidPointer(bw);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_retargetingSkeletonMappers = xd.ReadClassPointerArray<hkaSkeletonMapper>(xe, nameof(m_retargetingSkeletonMappers));
@@ -77,7 +77,7 @@ namespace HKX3
             xd.ReadEmptyPointer(xe, nameof(m_characterPropertyIdMap));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointerArray(xe, nameof(m_retargetingSkeletonMappers), m_retargetingSkeletonMappers);

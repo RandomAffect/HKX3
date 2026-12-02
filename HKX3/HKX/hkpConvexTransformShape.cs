@@ -12,27 +12,27 @@ namespace HKX3
         [field: HavokValueMember]
         public Matrix4x4 m_transform { set; get; }
 
-        public override uint Signature { set; get; } = 0xae3e5017;
+        public override uint Signature { get; internal set; } = 0xae3e5017;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_transform = des.ReadTransform(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteTransform(bw, m_transform);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_transform = xd.ReadTransform(xe, nameof(m_transform));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteTransform(xe, nameof(m_transform), m_transform);

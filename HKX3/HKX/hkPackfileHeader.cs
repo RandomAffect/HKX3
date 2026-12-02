@@ -45,9 +45,15 @@ namespace HKX3
         [field: HavokValueMember]
         public FixedArray<int> m_pad { get; } = new(1);
 
-        public virtual uint Signature { set; get; } = 0x79f9ffda;
+        public virtual uint Signature { get; internal set; } = 0x79f9ffda;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             des.ReadInt32CStyleArray(br, m_magic.Storage);
             m_userTag = br.ReadInt32();
@@ -63,7 +69,7 @@ namespace HKX3
             des.ReadInt32CStyleArray(br, m_pad.Storage);
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteInt32CStyleArray(bw, m_magic.Storage);
             bw.WriteInt32(m_userTag);
@@ -79,7 +85,7 @@ namespace HKX3
             s.WriteInt32CStyleArray(bw, m_pad.Storage);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             xd.ReadInt32CStyleArray(xe, nameof(m_magic), m_magic.Storage);
             m_userTag = xd.ReadInt32(xe, nameof(m_userTag));
@@ -95,7 +101,7 @@ namespace HKX3
             xd.ReadInt32CStyleArray(xe, nameof(m_pad), m_pad.Storage);
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumberArray(xe, nameof(m_magic), m_magic.Storage, fixedLength: 2);
             xs.WriteNumber(xe, nameof(m_userTag), m_userTag);

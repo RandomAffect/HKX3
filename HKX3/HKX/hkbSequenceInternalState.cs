@@ -28,9 +28,9 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_isEnabled { set; get; }
 
-        public override uint Signature { set; get; } = 0x419b9a05;
+        public override uint Signature { get; internal set; } = 0x419b9a05;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_nextSampleEvents = des.ReadInt32Array(br);
@@ -42,7 +42,7 @@ namespace HKX3
             br.Position += 3;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteInt32Array(bw, m_nextSampleEvents);
@@ -54,7 +54,7 @@ namespace HKX3
             bw.Position += 3;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_nextSampleEvents = xd.ReadInt32Array(xe, nameof(m_nextSampleEvents));
@@ -65,7 +65,7 @@ namespace HKX3
             m_isEnabled = xd.ReadBoolean(xe, nameof(m_isEnabled));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumberArray(xe, nameof(m_nextSampleEvents), m_nextSampleEvents);

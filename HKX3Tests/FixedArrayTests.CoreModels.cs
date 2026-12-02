@@ -16,7 +16,5 @@ public partial class FixedArrayTests
         (typeof(hkPackfileHeader), nameof(hkPackfileHeader.m_layoutRules), 4),
         (typeof(hkPackfileHeader), nameof(hkPackfileHeader.m_pad), 1),
         (typeof(hkbGeneratorSyncInfo), nameof(hkbGeneratorSyncInfo.m_syncPoints), 8),
-        (typeof(hkbModifier), nameof(hkbModifier.m_padModifier), 3),
-        (typeof(hkbNode), nameof(hkbNode.m_padNode), 1),
     ];
 }

@@ -11,29 +11,29 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_timeStep { set; get; }
 
-        public override uint Signature { set; get; } = 0xbda33bfe;
+        public override uint Signature { get; internal set; } = 0xbda33bfe;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_timeStep = br.ReadSingle();
             br.Position += 4;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.WriteSingle(m_timeStep);
             bw.Position += 4;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_timeStep = xd.ReadSingle(xe, nameof(m_timeStep));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteFloat(xe, nameof(m_timeStep), m_timeStep);

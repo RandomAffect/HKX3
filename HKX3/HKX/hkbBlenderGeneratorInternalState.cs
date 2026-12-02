@@ -35,9 +35,9 @@ namespace HKX3
         [field: HavokValueMember]
         public bool m_doSubtractiveBlend { set; get; }
 
-        public override uint Signature { set; get; } = 0x84717488;
+        public override uint Signature { get; internal set; } = 0x84717488;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_childrenInternalStates = des.ReadClassArray<hkbBlenderGeneratorChildInternalState>(br);
@@ -51,7 +51,7 @@ namespace HKX3
             br.Position += 2;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassArray(bw, m_childrenInternalStates, nameof(m_childrenInternalStates));
@@ -65,7 +65,7 @@ namespace HKX3
             bw.Position += 2;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_childrenInternalStates = xd.ReadClassArray<hkbBlenderGeneratorChildInternalState>(xe, nameof(m_childrenInternalStates));
@@ -78,7 +78,7 @@ namespace HKX3
             m_doSubtractiveBlend = xd.ReadBoolean(xe, nameof(m_doSubtractiveBlend));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_childrenInternalStates), m_childrenInternalStates);

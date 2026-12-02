@@ -22,9 +22,9 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_scale { set; get; }
 
-        public override uint Signature { set; get; } = 0x97b6e143;
+        public override uint Signature { get; internal set; } = 0x97b6e143;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_storage = des.ReadUInt16Array(br);
@@ -35,7 +35,7 @@ namespace HKX3
             br.Position += 4;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteUInt16Array(bw, m_storage);
@@ -46,7 +46,7 @@ namespace HKX3
             bw.Position += 4;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_storage = xd.ReadUInt16Array(xe, nameof(m_storage));
@@ -55,7 +55,7 @@ namespace HKX3
             m_scale = xd.ReadSingle(xe, nameof(m_scale));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteNumberArray(xe, nameof(m_storage), m_storage);

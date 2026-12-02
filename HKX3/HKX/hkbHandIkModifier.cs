@@ -19,9 +19,9 @@ namespace HKX3
         public sbyte m_fadeInOutCurve { set; get; }
         private IList<object> m_internalHandData { set; get; } = Array.Empty<object>();
 
-        public override uint Signature { set; get; } = 0xef8bc2f7;
+        public override uint Signature { get; internal set; } = 0xef8bc2f7;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_hands = des.ReadClassArray<hkbHandIkModifierHand>(br);
@@ -30,7 +30,7 @@ namespace HKX3
             des.ReadEmptyArray(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassArray(bw, m_hands, nameof(m_hands));
@@ -39,7 +39,7 @@ namespace HKX3
             s.WriteVoidArray(bw);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_hands = xd.ReadClassArray<hkbHandIkModifierHand>(xe, nameof(m_hands));
@@ -47,7 +47,7 @@ namespace HKX3
             xd.ReadEmptyArray(xe, nameof(m_internalHandData));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassArray(xe, nameof(m_hands), m_hands);

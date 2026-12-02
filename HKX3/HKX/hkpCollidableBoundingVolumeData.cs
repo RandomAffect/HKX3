@@ -29,7 +29,7 @@ namespace HKX3
         [field: HavokValueMember]
         public FixedArray<byte> m_expansionMax { get; } = new(3);
         [field: HavokValueMember]
-        public byte m_padding { set; get; }
+        private byte m_padding { set; get; }
         [field: HavokValueMember]
         private ushort m_numChildShapeAabbs { set; get; }
         [field: HavokValueMember]
@@ -37,9 +37,15 @@ namespace HKX3
         private object? m_childShapeAabbs { set; get; }
         private object? m_childShapeKeys { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xb5f0e6b1;
+        public virtual uint Signature { get; internal set; } = 0xb5f0e6b1;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             des.ReadUInt32CStyleArray(br, m_min.Storage);
             des.ReadByteCStyleArray(br, m_expansionMin.Storage);
@@ -54,7 +60,7 @@ namespace HKX3
             des.ReadEmptyPointer(br);
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteUInt32CStyleArray(bw, m_min.Storage);
             s.WriteByteCStyleArray(bw, m_expansionMin.Storage);
@@ -69,7 +75,7 @@ namespace HKX3
             s.WriteVoidPointer(bw);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             xd.ReadUInt32CStyleArray(xe, nameof(m_min), m_min.Storage);
             xd.ReadByteCStyleArray(xe, nameof(m_expansionMin), m_expansionMin.Storage);
@@ -83,7 +89,7 @@ namespace HKX3
             xd.ReadEmptyPointer(xe, nameof(m_childShapeKeys));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteNumberArray(xe, nameof(m_min), m_min.Storage, fixedLength: 3);
             xs.WriteNumberArray(xe, nameof(m_expansionMin), m_expansionMin.Storage, fixedLength: 3);

@@ -16,30 +16,30 @@ namespace HKX3
         [field: HavokValueMember]
         public IList<float> m_times { set; get; } = Array.Empty<float>();
 
-        public override uint Signature { set; get; } = 0x185da6fd;
+        public override uint Signature { get; internal set; } = 0x185da6fd;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_strings = des.ReadStringPointerArray(br);
             m_times = des.ReadSingleArray(br);
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteStringPointerArray(bw, m_strings);
             s.WriteSingleArray(bw, m_times);
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_strings = xd.ReadStringArray(xe, nameof(m_strings));
             m_times = xd.ReadSingleArray(xe, nameof(m_times));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteStringArray(xe, nameof(m_strings), m_strings);

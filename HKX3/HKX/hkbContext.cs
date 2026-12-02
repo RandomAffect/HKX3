@@ -31,9 +31,15 @@ namespace HKX3
         private object? m_attachmentManager { set; get; }
         private object? m_animationCache { set; get; }
 
-        public virtual uint Signature { set; get; } = 0xe0c4d4a7;
+        public virtual uint Signature { get; internal set; } = 0xe0c4d4a7;
 
-        public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
+        uint IHavokObject.Signature { get => Signature; set => Signature = value; }
+        void IHavokObject.Read(PackFileDeserializer des, BinaryReaderEx br) => Read(des, br);
+        void IHavokObject.Write(PackFileSerializer s, BinaryWriterEx bw) => Write(s, bw);
+        void IHavokObject.ReadXML(XMLDeserializer xd, XElement xe) => ReadXML(xd, xe);
+        void IHavokObject.WriteXML(XMLSerializer xs, XElement xe) => WriteXML(xs, xe);
+
+        internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             des.ReadEmptyPointer(br);
             des.ReadEmptyPointer(br);
@@ -48,7 +54,7 @@ namespace HKX3
             des.ReadEmptyPointer(br);
         }
 
-        public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteVoidPointer(bw);
             s.WriteVoidPointer(bw);
@@ -63,7 +69,7 @@ namespace HKX3
             s.WriteVoidPointer(bw);
         }
 
-        public virtual void ReadXML(XMLDeserializer xd, XElement xe)
+        internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
             xd.ReadEmptyPointer(xe, nameof(m_character));
             xd.ReadEmptyPointer(xe, nameof(m_behavior));
@@ -77,7 +83,7 @@ namespace HKX3
             xd.ReadEmptyPointer(xe, nameof(m_animationCache));
         }
 
-        public virtual void WriteXML(XMLSerializer xs, XElement xe)
+        internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
             xs.WriteEmptyPointer(xe, nameof(m_character));
             xs.WriteEmptyPointer(xe, nameof(m_behavior));

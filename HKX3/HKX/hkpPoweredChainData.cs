@@ -39,9 +39,9 @@ namespace HKX3
         [field: HavokValueMember]
         public float m_maxErrorDistance { set; get; }
 
-        public override uint Signature { set; get; } = 0x38aeafc3;
+        public override uint Signature { get; internal set; } = 0x38aeafc3;
 
-        public override void Read(PackFileDeserializer des, BinaryReaderEx br)
+        internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_atoms.Read(des, br);
@@ -56,7 +56,7 @@ namespace HKX3
             br.Position += 4;
         }
 
-        public override void Write(PackFileSerializer s, BinaryWriterEx bw)
+        internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             m_atoms.Write(s, bw);
@@ -71,7 +71,7 @@ namespace HKX3
             bw.Position += 4;
         }
 
-        public override void ReadXML(XMLDeserializer xd, XElement xe)
+        internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_atoms = xd.ReadClass<hkpBridgeAtoms>(xe, nameof(m_atoms));
@@ -85,7 +85,7 @@ namespace HKX3
             m_maxErrorDistance = xd.ReadSingle(xe, nameof(m_maxErrorDistance));
         }
 
-        public override void WriteXML(XMLSerializer xs, XElement xe)
+        internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClass<hkpBridgeAtoms>(xe, nameof(m_atoms), m_atoms);
