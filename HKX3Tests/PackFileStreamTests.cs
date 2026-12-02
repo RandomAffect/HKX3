@@ -253,6 +253,36 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
+        [DataRow(false, "AA67452301BB4523CC")]
+        [DataRow(true, "AA01234567BB2345CC")]
+        public void BinaryWriterFillsTypedReservationsWithoutMovingTheCursor(bool bigEndian, string expectedHex)
+        {
+            const string name = "offset";
+            using var stream = new MemoryStream();
+            var writer = new BinaryWriterEx(bigEndian, uSizeLong: false, stream: stream);
+            writer.WriteByte(0xAA);
+            writer.ReserveUInt32(name);
+            Assert.ThrowsExactly<ArgumentException>(() => writer.ReserveUInt32(name));
+            writer.WriteByte(0xBB);
+            writer.ReserveInt16(name);
+            writer.WriteByte(0xCC);
+            CollectionAssert.AreEqual(Convert.FromHexString("AAFEFEFEFEBBFEFECC"), stream.ToArray());
+
+            const long returnPosition = 2;
+            writer.Position = returnPosition;
+            Assert.ThrowsExactly<ArgumentException>(() => writer.FillUInt16(name, 0));
+
+            writer.FillInt16(name, 0x2345);
+            Assert.AreEqual(returnPosition, writer.Position);
+            writer.FillUInt32(name, 0x0123_4567);
+            Assert.AreEqual(returnPosition, writer.Position);
+
+            Assert.ThrowsExactly<ArgumentException>(() => writer.FillUInt32(name, 0));
+            Assert.AreEqual(returnPosition, writer.Position);
+            CollectionAssert.AreEqual(Convert.FromHexString(expectedHex), stream.ToArray());
+        }
+
+        [TestMethod]
         public void XMLPreservesHalfScalarAndArrayBitsAcrossCultures()
         {
             const short signalingNaNBits = 0x7C15;

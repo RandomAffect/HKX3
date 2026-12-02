@@ -1,4 +1,5 @@
 ﻿using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Xml.Linq;
 
 namespace HKX3.Tests
 {
@@ -167,6 +168,20 @@ namespace HKX3.Tests
 
             Assert.AreEqual("FLAG_RAGDOLL|-32768", role.m_flags.ToFlagString<RoleFlags, short>());
             Assert.AreEqual(role.m_flags, RoundTripXML(role).m_flags);
+        }
+
+        [TestMethod]
+        public void XMLReadsMixedFlagTokensAndDefaultsAnOmittedFieldToZero()
+        {
+            var element = XElement.Parse("""
+                <hkobject>
+                  <hkparam name="flags"> | FLAG_RAGDOLL | | 0xC0 | </hkparam>
+                </hkobject>
+                """);
+            var reader = new XMLDeserializer();
+
+            Assert.AreEqual((short)0xC1, reader.ReadFlag<RoleFlags, short>(element, "m_flags"));
+            Assert.AreEqual((short)0, reader.ReadFlag<RoleFlags, short>(element, "m_missing"));
         }
 
         [Flags]

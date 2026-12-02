@@ -230,7 +230,29 @@ public partial class FixedArrayTests
     }
 
     [TestMethod]
-    public void XMLMatrixReadersPreserveComponentPositionsAcrossScalarAndArrayForms()
+    [DataRow("(1 2 3 4) (5 6 7)", "Expected a tuple of 4 components in element 2")]
+    [DataRow("(1 2 3 4)", "Expected 2 elements, found 1")]
+    [DataRow("not-a-number 2 3 4", "Expected 2 elements, found 1")]
+    public void InvalidFixedTupleShapeOrCountLeavesSlotsUntouched(string payload, string diagnostic)
+    {
+        var xml = XElement.Parse($"""
+            <hkobject><hkparam name="point" type="hkFixedArray2">{payload}</hkparam></hkobject>
+            """);
+        var first = new Vector4(10, 11, 12, 13);
+        var second = new Vector4(20, 21, 22, 23);
+        var action = new hkpDashpotAction { m_point = { [0] = first, [1] = second } };
+
+        var error = Assert.ThrowsExactly<FormatException>(() => action.ReadXML(new XMLDeserializer(), xml));
+
+        StringAssert.Contains(error.Message, diagnostic);
+        Assert.AreEqual(first, action.m_point[0]);
+        Assert.AreEqual(second, action.m_point[1]);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void XMLMatrixReadersPreserveComponentPositionsAcrossScalarAndArrayForms(bool flat)
     {
         var xml = XElement.Parse("""
             <hkobject>
@@ -240,6 +262,11 @@ public partial class FixedArrayTests
               <hkparam name="qsTransform" wcomponents="4 12">(1 2 3)(5 6 7 18)(9 10 11)</hkparam>
             </hkobject>
             """);
+        if (flat)
+        {
+            foreach (var parameter in xml.Elements("hkparam"))
+                parameter.Value = parameter.Value.Replace('(', ' ').Replace(')', ' ');
+        }
         var matrix3 = new Matrix4x4(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0, 0, 0, 0);
         var matrix4 = new Matrix4x4(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
         var transform = new Matrix4x4(1, 2, 3, 0, 5, 6, 7, 0, 9, 10, 11, 0, 13, 14, 15, 1);

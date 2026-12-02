@@ -81,14 +81,16 @@ namespace HKX3
                 WriteByte(0xFE);
         }
 
-        private long Fill(string name, string typeName)
+        /// \brief Consumes a typed reservation and writes its value before returning to the original position.
+        private void Fill<T>(string name, string typeName, T value, Action<T> write)
         {
             name = $"{name}:{typeName}";
-            if (!reservations.TryGetValue(name, out var jump))
+            if (!reservations.Remove(name, out long offset))
                 throw new ArgumentException("Key is not reserved: " + name);
 
-            reservations.Remove(name);
-            return jump;
+            StepIn(offset);
+            write(value);
+            StepOut();
         }
 
         public void StepIn(long offset)
@@ -154,12 +156,7 @@ namespace HKX3
             Reserve(name, "Boolean", 1);
         }
 
-        public void FillBoolean(string name, bool value)
-        {
-            StepIn(Fill(name, "Boolean"));
-            WriteBoolean(value);
-            StepOut();
-        }
+        public void FillBoolean(string name, bool value) => Fill(name, "Boolean", value, WriteBoolean);
 
         #endregion
 
@@ -175,12 +172,7 @@ namespace HKX3
             Reserve(name, "SByte", 1);
         }
 
-        public void FillSByte(string name, sbyte value)
-        {
-            StepIn(Fill(name, "SByte"));
-            WriteSByte(value);
-            StepOut();
-        }
+        public void FillSByte(string name, sbyte value) => Fill(name, "SByte", value, WriteSByte);
 
         #endregion
 
@@ -196,12 +188,7 @@ namespace HKX3
             Reserve(name, "Byte", 1);
         }
 
-        public void FillByte(string name, byte value)
-        {
-            StepIn(Fill(name, "Byte"));
-            WriteByte(value);
-            StepOut();
-        }
+        public void FillByte(string name, byte value) => Fill(name, "Byte", value, WriteByte);
 
         #endregion
 
@@ -220,12 +207,7 @@ namespace HKX3
             Reserve(name, "Int16", 2);
         }
 
-        public void FillInt16(string name, short value)
-        {
-            StepIn(Fill(name, "Int16"));
-            WriteInt16(value);
-            StepOut();
-        }
+        public void FillInt16(string name, short value) => Fill(name, "Int16", value, WriteInt16);
 
         #endregion
 
@@ -244,12 +226,7 @@ namespace HKX3
             Reserve(name, "UInt16", 2);
         }
 
-        public void FillUInt16(string name, ushort value)
-        {
-            StepIn(Fill(name, "UInt16"));
-            WriteUInt16(value);
-            StepOut();
-        }
+        public void FillUInt16(string name, ushort value) => Fill(name, "UInt16", value, WriteUInt16);
 
         #endregion
 
@@ -268,12 +245,7 @@ namespace HKX3
             Reserve(name, "Int32", 4);
         }
 
-        public void FillInt32(string name, int value)
-        {
-            StepIn(Fill(name, "Int32"));
-            WriteInt32(value);
-            StepOut();
-        }
+        public void FillInt32(string name, int value) => Fill(name, "Int32", value, WriteInt32);
 
         #endregion
 
@@ -292,12 +264,7 @@ namespace HKX3
             Reserve(name, "UInt32", 4);
         }
 
-        public void FillUInt32(string name, uint value)
-        {
-            StepIn(Fill(name, "UInt32"));
-            WriteUInt32(value);
-            StepOut();
-        }
+        public void FillUInt32(string name, uint value) => Fill(name, "UInt32", value, WriteUInt32);
 
         #endregion
 
@@ -316,12 +283,7 @@ namespace HKX3
             Reserve(name, "Int64", 8);
         }
 
-        public void FillInt64(string name, long value)
-        {
-            StepIn(Fill(name, "Int64"));
-            WriteInt64(value);
-            StepOut();
-        }
+        public void FillInt64(string name, long value) => Fill(name, "Int64", value, WriteInt64);
 
         #endregion
 
@@ -340,12 +302,7 @@ namespace HKX3
             Reserve(name, "UInt64", 8);
         }
 
-        public void FillUInt64(string name, ulong value)
-        {
-            StepIn(Fill(name, "UInt64"));
-            WriteUInt64(value);
-            StepOut();
-        }
+        public void FillUInt64(string name, ulong value) => Fill(name, "UInt64", value, WriteUInt64);
 
         #endregion
 
@@ -364,12 +321,7 @@ namespace HKX3
             Reserve(name, "Half", 2);
         }
 
-        public void FillHalf(string name, Half value)
-        {
-            StepIn(Fill(name, "Half"));
-            WriteHalf(value);
-            StepOut();
-        }
+        public void FillHalf(string name, Half value) => Fill(name, "Half", value, WriteHalf);
 
         #endregion
 
@@ -388,12 +340,7 @@ namespace HKX3
             Reserve(name, "Single", 4);
         }
 
-        public void FillSingle(string name, float value)
-        {
-            StepIn(Fill(name, "Single"));
-            WriteSingle(value);
-            StepOut();
-        }
+        public void FillSingle(string name, float value) => Fill(name, "Single", value, WriteSingle);
 
         #endregion
 
@@ -413,12 +360,7 @@ namespace HKX3
             Reserve(name, "Double", 8);
         }
 
-        public void FillDouble(string name, double value)
-        {
-            StepIn(Fill(name, "Double"));
-            WriteDouble(value);
-            StepOut();
-        }
+        public void FillDouble(string name, double value) => Fill(name, "Double", value, WriteDouble);
 
         #endregion
 

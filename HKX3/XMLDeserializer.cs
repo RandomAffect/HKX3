@@ -942,33 +942,80 @@ namespace HKX3
 
         public IList<float> ReadSingleArray(XElement element, string name) => ReadScalarArray<float>(element, name, ParseSingle);
 
-        /// \brief Groups components into complete elements while retaining explicitly written tuple boundaries.
-        private static List<float[]> ReadArrayTuples(XElement parameter, string name, params int[] tupleWidths)
+        /// \brief Reads typed elements from parenthesized tuples or a legacy flat list of components.
+        /// \details Fixed arrays validate shape and count before writing any slots in the destination.
+        private static IList<T> ReadArrayTuples<T>(XElement parameter, string name, ReadOnlySpan<int> tupleWidths,
+            Func<ReadOnlySpan<float>, T> create, int? fixedLength = null, T[]? destination = null)
         {
-            string text = ReadArrayText(parameter, name);
-            int elementWidth = tupleWidths.Sum();
-            if (!text.Contains('(') && !text.Contains(')'))
-            {
-                // Older input can spell tuple arrays as a flat list of components.
-                var tokens = Normalize(text).ToArray();
-                if (tokens.Length % elementWidth != 0)
-                    throw ArrayFormatError(parameter, name, $"Expected complete elements of {elementWidth} components, found {tokens.Length} components.");
+            int elementWidth = 0;
+            foreach (int tupleWidth in tupleWidths)
+                elementWidth += tupleWidth;
 
-                return tokens.Chunk(elementWidth)
-                    .Select(tuple => tuple.Select(token => ParseArrayToken(parameter, name, token, ParseSingle)).ToArray())
-                    .ToList();
+            var text = ReadArrayText(parameter, name).AsSpan();
+            bool parenthesized = text.ContainsAny('(', ')');
+            int count = 0;
+            if (!parenthesized)
+            {
+                int componentCount = CountArrayTokens(text, SplitCharList);
+                if (componentCount % elementWidth != 0)
+                    throw ArrayFormatError(parameter, name, $"Expected complete elements of {elementWidth} components, found {componentCount} components.");
+                count = componentCount / elementWidth;
+            }
+            else if (fixedLength.HasValue)
+            {
+                var remaining = text.TrimStart(" \r\n\t,");
+                while (!remaining.IsEmpty)
+                    remaining = ReadTupleElement(parameter, name, remaining, tupleWidths, ++count);
             }
 
-            var items = new List<float[]>();
-            var remaining = text.AsSpan().TrimStart(" \r\n\t,");
-            while (!remaining.IsEmpty)
+            IList<T> items;
+            if (fixedLength is int length)
             {
-                var item = new float[elementWidth];
-                remaining = ReadTupleElement(parameter, name, remaining, tupleWidths, items.Count + 1, item);
-                items.Add(item);
+                ValidateFixedArrayCount(parameter, name, count, length);
+                items = destination ?? new T[length];
+            }
+            else
+            {
+                items = new List<T>(count);
             }
 
+            Span<float> components = stackalloc float[elementWidth];
+            int index = 0;
+            if (parenthesized)
+            {
+                var remaining = text.TrimStart(" \r\n\t,");
+                while (!remaining.IsEmpty)
+                {
+                    remaining = ReadTupleElement(parameter, name, remaining, tupleWidths, index + 1, components);
+                    AppendElement(create(components));
+                }
+            }
+            else
+            {
+                int component = 0;
+                foreach (var range in text.SplitAny(SplitCharList))
+                {
+                    var token = text[range].Trim();
+                    if (token.IsEmpty)
+                        continue;
+                    components[component++] = ParseArrayToken<float>(parameter, name, token, ParseSingle);
+                    if (component == elementWidth)
+                    {
+                        AppendElement(create(components));
+                        component = 0;
+                    }
+                }
+            }
             return items;
+
+            void AppendElement(T item)
+            {
+                if (fixedLength.HasValue)
+                    items[index] = item;
+                else
+                    items.Add(item);
+                index++;
+            }
         }
 
         /// \brief Reads the parenthesized tuples of one element, or validates their shape when components is empty.
@@ -1008,9 +1055,7 @@ namespace HKX3
             if (ele is null)
                 return Array.Empty<Vector4>();
 
-            var vec4Arr = ReadArrayTuples(ele, name, 4);
-            return vec4Arr.Select(vec => new Vector4(vec[0], vec[1], vec[2], vec[3]))
-                          .ToList();
+            return ReadArrayTuples(ele, name, [4], CreateVector4);
         }
 
         public IList<Matrix4x4> ReadMatrix3Array(XElement element, string name)
@@ -1019,8 +1064,7 @@ namespace HKX3
             if (ele is null)
                 return Array.Empty<Matrix4x4>();
 
-            var tuples = ReadArrayTuples(ele, name, 3, 3, 3);
-            var matrices = tuples.Select(components => CreateMatrix3(components)).ToList();
+            var matrices = ReadArrayTuples(ele, name, [3, 3, 3], CreateMatrix3);
             return ReadMatrixWComponents(ele, matrices, XMLMatrixWLayout.Matrix3);
         }
 
@@ -1030,8 +1074,7 @@ namespace HKX3
             if (ele is null)
                 return Array.Empty<Matrix4x4>();
 
-            var tuples = ReadArrayTuples(ele, name, 4, 4, 4, 4);
-            return tuples.Select(components => CreateMatrix4(components)).ToList();
+            return ReadArrayTuples(ele, name, [4, 4, 4, 4], CreateMatrix4);
         }
 
         public IList<Matrix4x4> ReadTransformArray(XElement element, string name)
@@ -1040,8 +1083,7 @@ namespace HKX3
             if (ele is null)
                 return Array.Empty<Matrix4x4>();
 
-            var tuples = ReadArrayTuples(ele, name, 3, 3, 3, 3);
-            var matrices = tuples.Select(components => CreateTransform(components)).ToList();
+            var matrices = ReadArrayTuples(ele, name, [3, 3, 3, 3], CreateTransform);
             return ReadMatrixWComponents(ele, matrices, XMLMatrixWLayout.Transform);
         }
 
@@ -1056,8 +1098,7 @@ namespace HKX3
             if (ele == null)
                 return Array.Empty<Matrix4x4>();
 
-            var tuples = ReadArrayTuples(ele, name, 3, 4, 3);
-            var matrices = tuples.Select(components => CreateQSTransform(components)).ToList();
+            var matrices = ReadArrayTuples(ele, name, [3, 4, 3], CreateQSTransform);
             return ReadMatrixWComponents(ele, matrices, XMLMatrixWLayout.QSTransform);
         }
 
@@ -1067,16 +1108,21 @@ namespace HKX3
             if (ele == null)
                 return Array.Empty<Quaternion>();
 
-            var quantArr = ReadArrayTuples(ele, name, 4);
-            return quantArr.Select(quant => new Quaternion(quant[0], quant[1], quant[2], quant[3])).ToList();
+            return ReadArrayTuples(ele, name, [4], CreateQuaternion);
         }
+
+        private static Vector4 CreateVector4(ReadOnlySpan<float> components) =>
+            new(components[0], components[1], components[2], components[3]);
+
+        private static Quaternion CreateQuaternion(ReadOnlySpan<float> components) =>
+            new(components[0], components[1], components[2], components[3]);
 
         public TValue ReadFlag<TEnum, TValue>(XElement element, string name) where TEnum : Enum where TValue : IBinaryInteger<TValue>
         {
             var ele = GetPropertyElement(element, name);
             if (ele is null)
                 return TValue.Zero;
-            return ele.Value.Split("|", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToFlagValue<TEnum, TValue>();
+            return ele.Value.ToFlagValue<TEnum, TValue>();
         }
 
         public TValue ReadEnum<TEnum, TValue>(XElement element, string name) where TEnum : Enum where TValue : IBinaryInteger<TValue>
@@ -1149,56 +1195,10 @@ namespace HKX3
             return destination;
         }
 
-        /// \brief Validates tuple boundaries and decodes each element using scratch space for one tuple group.
+        /// \brief Reads into the supplied fixed array or allocates one of the required length.
         private static T[] ReadFixedArrayTuples<T>(XElement parameter, string name, int length, ReadOnlySpan<int> tupleWidths,
-            Func<ReadOnlySpan<float>, T> create, T[]? destination = null)
-        {
-            int elementWidth = 0;
-            foreach (int tupleWidth in tupleWidths)
-                elementWidth += tupleWidth;
-            Span<float> components = stackalloc float[elementWidth];
-
-            var text = ReadArrayText(parameter, name).AsSpan();
-            if (!text.ContainsAny('(', ')'))
-            {
-                int componentCount = CountArrayTokens(text, SplitCharList);
-                if (componentCount % elementWidth != 0)
-                    throw ArrayFormatError(parameter, name, $"Expected complete elements of {elementWidth} components, found {componentCount} components.");
-                ValidateFixedArrayCount(parameter, name, componentCount / elementWidth, length);
-
-                destination ??= new T[length];
-                int component = 0;
-                int index = 0;
-                foreach (var range in text.SplitAny(SplitCharList))
-                {
-                    var token = text[range].Trim();
-                    if (token.IsEmpty)
-                        continue;
-                    components[component++] = ParseArrayToken<float>(parameter, name, token, ParseSingle);
-                    if (component == elementWidth)
-                    {
-                        destination[index++] = create(components);
-                        component = 0;
-                    }
-                }
-                return destination;
-            }
-
-            var remaining = text.TrimStart(" \r\n\t,");
-            int count = 0;
-            while (!remaining.IsEmpty)
-                remaining = ReadTupleElement(parameter, name, remaining, tupleWidths, ++count);
-            ValidateFixedArrayCount(parameter, name, count, length);
-
-            destination ??= new T[length];
-            remaining = text.TrimStart(" \r\n\t,");
-            for (int index = 0; index < length; index++)
-            {
-                remaining = ReadTupleElement(parameter, name, remaining, tupleWidths, index + 1, components);
-                destination[index] = create(components);
-            }
-            return destination;
-        }
+            Func<ReadOnlySpan<float>, T> create, T[]? destination = null) =>
+            (T[])ReadArrayTuples(parameter, name, tupleWidths, create, length, destination);
 
         public bool[] ReadBooleanCStyleArray(XElement element, string name, short length)
             => ReadFixedScalarArray<bool>(element, name, length, bool.Parse);
@@ -1263,8 +1263,7 @@ namespace HKX3
         private static Vector4[] ReadFixedVectorArray(XElement element, string name, int length, Vector4[]? destination)
         {
             var parameter = GetRequiredFixedArrayParameter(element, name, length);
-            return ReadFixedArrayTuples(parameter, name, length, [4],
-                static values => new Vector4(values[0], values[1], values[2], values[3]), destination);
+            return ReadFixedArrayTuples(parameter, name, length, [4], CreateVector4, destination);
         }
 
         public Matrix4x4[] ReadMatrix3CStyleArray(XElement element, string name, short length)
@@ -1306,8 +1305,7 @@ namespace HKX3
         public Quaternion[] ReadQuaternionCStyleArray(XElement element, string name, short length)
         {
             var parameter = GetRequiredFixedArrayParameter(element, name, length);
-            return ReadFixedArrayTuples(parameter, name, length, [4],
-                static values => new Quaternion(values[0], values[1], values[2], values[3]));
+            return ReadFixedArrayTuples(parameter, name, length, [4], CreateQuaternion);
         }
 
         #endregion
