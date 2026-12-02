@@ -13,9 +13,12 @@ namespace HKX3
 {
     public class PackFileDeserializer
     {
-        private sealed record ReadSections(HKXSection Class, HKXSection Data, HKXClassNames ClassNames)
+        private sealed record ReadSections(HKXSection Class, HKXSection Types, HKXSection Data, HKXClassNames ClassNames)
         {
             public readonly Dictionary<uint, IHavokObject> Objects = new();
+            public readonly HashSet<uint> RepresentedLocalFixups = new();
+            public readonly HashSet<uint> RepresentedGlobalFixups = new();
+            public readonly Dictionary<uint, uint> EmptyArrayFixups = new();
         }
 
         private ReadSections? _sections;
@@ -197,7 +200,6 @@ namespace HKX3
             _objectDepth = 0;
             DeepestObject = null;
             RequirePackfileSignature(br);
-            bool validate = br.ValidationIssue is not null;
 
             br.StepIn(0x11);
             br.BigEndian = br.ReadByte() == 0x0;
@@ -209,20 +211,16 @@ namespace HKX3
             var typeSection = new HKXSection(br, header.ContentsVersionString, 1, "__types__");
             var dataSection = new HKXSection(br, header.ContentsVersionString, 2, "__data__");
             HKXSection[] sections = { classSection, typeSection, dataSection };
-            HKXSection.ValidateSectionBoundaries(sections, br.Position);
+            HKXSection.ValidateSectionBoundaries(sections, br.Position, br.Length);
             foreach (var section in sections)
-                section.ReadContents(br, validate);
+                section.ReadContents(br);
 
-            // Process the class names
-            var classNames = classSection.ReadClassnames(br, validate);
-            if (br.ValidationIssue is { } report)
-            {
-                Action<long, uint>? repairUInt32 = _proposeRepair is { } proposeRepair
-                    ? (offset, value) => proposeRepair(offset, sizeof(uint), value)
-                    : null;
-                HKXSection.ValidatePackFileFixups(header, classNames, sections, dataSection, report, repairUInt32);
-            }
-            var sectionState = new ReadSections(classSection, dataSection, classNames);
+            var classNames = classSection.ReadClassnames(br);
+            Action<long, uint>? repairUInt32 = _proposeRepair is { } proposeRepair
+                ? (offset, value) => proposeRepair(offset, sizeof(uint), value)
+                : null;
+            HKXSection.ValidatePackFileFixups(header, classNames, sections, dataSection, br.ValidationIssue, repairUInt32);
+            var sectionState = new ReadSections(classSection, typeSection, dataSection, classNames);
             _header = header;
             _sections = sectionState;
         }
@@ -290,6 +288,12 @@ namespace HKX3
                     throw new InvalidDataException($"Object at {dataSection.SectionTag}+0x{offset:X} is outside the section.");
                 ConstructVirtualClass(br2, offset);
             }
+            foreach (var fixup in dataSection.LocalFixups)
+                if (!sections.RepresentedLocalFixups.Contains(fixup.Src))
+                    throw new InvalidDataException($"Unrepresented local HKX fixup for __data__+0x{fixup.Src:X} at file offset 0x{fixup.FileOffset:X}.");
+            foreach (var fixup in dataSection.GlobalFixups)
+                if (!sections.RepresentedGlobalFixups.Contains(fixup.Src))
+                    throw new InvalidDataException($"Unrepresented global HKX fixup for __data__+0x{fixup.Src:X} at file offset 0x{fixup.FileOffset:X}.");
             importedDisconnected = reachableOffsets is null ? null : objects
                 .Where(entry => !reachableOffsets.Contains(entry.Key)).Select(entry => entry.Value).ToArray();
             return root;
@@ -324,8 +328,9 @@ namespace HKX3
             br.PreservePadding(end);
         }
 
-        /// \brief Reads the packfile and its standalone object definitions.
+        /// \brief Reads the packfile and verifies that its original binary can be reproduced.
         /// \throws InvalidDataException If an object reference points to an incompatible Havok class.
+        /// \throws HKXUnsupportedFormatException If unmodeled content would change on serialization.
         /// \throws HKXObjectDepthException If the graph is too deep to read safely.
         /// \throws InvalidOperationException If another packfile read is in progress on this reader.
         public PackFile Deserialize(BinaryReaderEx br)
@@ -348,8 +353,10 @@ namespace HKX3
                 var root = DeserializeImplementation(br, out var importedDisconnected);
 
                 var sections = Sections;
-                var layout = PackFileLayout.Capture(Header, sections.Class, sections.Data, _preservedBytes, _stringFieldOffsets);
+                var layout = PackFileLayout.Capture(Header, sections.Class, sections.Types, sections.Data,
+                    _preservedBytes, _stringFieldOffsets, sections.EmptyArrayFixups);
                 var pack = new PackFile(Header, root, sections.Objects, importedDisconnected, layout);
+                VerifyOriginalBytes(br.Stream, pack);
                 definitions = fingerprints is null ? null : sections.Objects.OrderBy(entry => entry.Key)
                     .Select(entry => (entry.Key, entry.Value, fingerprints[entry.Key])).ToArray();
                 return pack;
@@ -367,6 +374,44 @@ namespace HKX3
             }
         }
 
+        /// \brief Compares the untouched pack with the same writer used for binary conversion.
+        private static void VerifyOriginalBytes(Stream source, PackFile pack)
+        {
+            if (source.Length > Array.MaxLength)
+                throw new HKXUnsupportedFormatException("The HKX packfile exceeds the maximum length supported for binary verification.");
+
+            using var written = new MemoryStream();
+            Util.WriteHKX(pack, written);
+            var generated = written.GetBuffer().AsSpan(0, checked((int)written.Length));
+            long originalPosition = source.Position;
+            try
+            {
+                source.Position = 0;
+                Span<byte> buffer = stackalloc byte[4096];
+                int commonLength = (int)Math.Min(source.Length, generated.Length);
+                for (int offset = 0; offset < commonLength;)
+                {
+                    int count = Math.Min(buffer.Length, commonLength - offset);
+                    var original = buffer[..count];
+                    source.ReadExactly(original);
+                    int equalLength = original.CommonPrefixLength(generated.Slice(offset, count));
+                    if (equalLength < count)
+                        throw UnreproducibleByte(offset + equalLength);
+                    offset += count;
+                }
+
+                if (source.Length != generated.Length)
+                    throw UnreproducibleByte(commonLength);
+            }
+            finally
+            {
+                source.Position = originalPosition;
+            }
+
+            static HKXUnsupportedFormatException UnreproducibleByte(int offset) =>
+                new($"HKX cannot be reproduced without changes at file offset 0x{offset:X}.");
+        }
+
         /// \brief Checks all definitions and reports each value issue once at its physical file offset.
         internal static void ValidatePackFile(Stream input, Action<HKXIssueKind, string> report)
         {
@@ -379,7 +424,7 @@ namespace HKX3
                         report(kind, $"File offset 0x{offset:X}: {message}");
                 }
             };
-            new PackFileDeserializer().DeserializeImplementation(reader, out _);
+            new PackFileDeserializer().Deserialize(reader);
         }
 
         /// \brief Normalizes stored TYPE_TRANSFORM W components and global fixup order in the original layout.
@@ -592,7 +637,11 @@ namespace HKX3
             if (size == 0)
             {
                 if (fixup is not null)
+                {
+                    Sections.EmptyArrayFixups.TryAdd(fixup.Src, fixup.Dst);
+                    Sections.RepresentedLocalFixups.Add(fixup.Src);
                     AppendFingerprintPart(FingerprintPart.Array);
+                }
                 return result;
             }
             if (fixup is null)
@@ -614,6 +663,7 @@ namespace HKX3
                 if (br.ValidationIssue is not null && br.Position > br.Length)
                     throw PointerError(offset, "has array data extending past the data section");
                 AppendFingerprintBytes(FingerprintPart.Array, fixup.Dst, br.Position);
+                Sections.RepresentedLocalFixups.Add(fixup.Src);
             }
             finally
             {
@@ -655,7 +705,9 @@ namespace HKX3
             if (global.Dst >= dataSection.SectionData.Length || !dataSection._virtualMap.ContainsKey(global.Dst))
                 throw PointerError(offset, $"does not reference an object definition at 0x{global.Dst:X}");
 
-            return (T)ConstructVirtualClass(br, global.Dst, (offset, typeof(T)));
+            var target = (T)ConstructVirtualClass(br, global.Dst, (offset, typeof(T)));
+            Sections.RepresentedGlobalFixups.Add(global.Src);
+            return target;
         }
 
         /// \brief Reads object references in order, including null entries.
@@ -679,6 +731,7 @@ namespace HKX3
                 var value = br.ReadASCII();
                 PreserveTrailingPadding(br, padding);
                 AppendFingerprintBytes(FingerprintPart.String, fixup.Dst, br.Position);
+                Sections.RepresentedLocalFixups.Add(fixup.Src);
                 return value;
             }
             finally

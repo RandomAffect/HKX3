@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" toplevelobject="urn:uuid:0acdfd77-1db2-4ff1-88ee-5cf937270c62">
+<hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1" toplevelobject="urn:uuid:0acdfd77-1db2-4ff1-88ee-5cf937270c62">
   <hksection name="__data__">
     <hkobject name="urn:uuid:0acdfd77-1db2-4ff1-88ee-5cf937270c62" class="hkRootLevelContainer" signature="0x2772c11e">
       <hkparam name="namedVariants" numelements="2">

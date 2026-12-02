@@ -2,6 +2,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace HKX3.Tests
 {
@@ -11,9 +12,12 @@ namespace HKX3.Tests
             | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
         // The binary writer recomputes these offsets when it rebuilds the file layout.
-        private static readonly FieldInfo[] HeaderFields = typeof(HKXHeader).GetFields(InstanceFields)
-            .Where(field => field.Name is not (nameof(HKXHeader.ContentsSectionOffset)
+        private static readonly PropertyInfo[] HeaderProperties = typeof(HKXHeader)
+            .GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+            .Where(property => property.Name is not (nameof(HKXHeader.ContentsSectionOffset)
                 or nameof(HKXHeader.ContentsClassNameSectionOffset))).ToArray();
+        private static readonly FieldInfo[] HeaderFields = typeof(HKXHeader).GetFields(InstanceFields)
+            .Where(field => !field.IsDefined(typeof(CompilerGeneratedAttribute))).ToArray();
 
         private static readonly ConcurrentDictionary<System.Type, FieldInfo[]> ObjectFields = new();
 
@@ -23,6 +27,8 @@ namespace HKX3.Tests
             var references = new Dictionary<IHavokObject, IHavokObject>(ReferenceEqualityComparer.Instance);
             var targets = new HashSet<IHavokObject>(ReferenceEqualityComparer.Instance);
 
+            foreach (var property in HeaderProperties)
+                Compare(property.GetValue(expected.Header), property.GetValue(actual.Header), $"Header.{property.Name}");
             foreach (var field in HeaderFields)
                 Compare(field.GetValue(expected.Header), field.GetValue(actual.Header), $"Header.{field.Name}");
             Compare(expected.Root, actual.Root, "Root");

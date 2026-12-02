@@ -18,6 +18,17 @@ internal static class PackFileFixture
         return stream.ToArray();
     }
 
+    /// \brief Creates a Skyrim SE binary fixture with explicit header metadata.
+    internal static byte[] WriteHKXWithHeaderMetadata(int userTag, int flags, short maxPredicate)
+    {
+        var header = HKXHeader.SkyrimSE();
+        header.UserTag = userTag;
+        byte[] bytes = WriteHKX(new hkRootLevelContainer(), header);
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(0x38), flags);
+        BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(0x3C), maxPredicate);
+        return bytes;
+    }
+
     internal static byte[] WriteHKXWithIncompatibleEventPayload(bool targetAlreadyRead = true)
     {
         const int dataHeader = 0x40 + 2 * 0x30;
@@ -47,7 +58,7 @@ internal static class PackFileFixture
     {
         using var writer = new StreamWriter(stream, leaveOpen: true);
         writer.Write($"""
-            <hkx3packfile toplevelobject="{RootEventId}">
+            <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1" toplevelobject="{RootEventId}">
               <hksection name="__data__">
                 <hkobject name="{RootEventId}" class="hkbEvent">
                   <hkparam name="payload">{target}</hkparam>
@@ -121,7 +132,7 @@ internal static class PackFileFixture
     internal static void WriteParentChainXML(Stream output, int length)
     {
         using var writer = new StreamWriter(output, leaveOpen: true);
-        writer.WriteLine($"""<hkx3packfile toplevelobject="{ParentChainId(1)}">""");
+        writer.WriteLine($"""<hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1" toplevelobject="{ParentChainId(1)}">""");
         writer.WriteLine("""<hksection name="__data__">""");
         for (int level = 1; level <= length; level++)
         {

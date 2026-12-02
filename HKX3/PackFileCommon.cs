@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -8,30 +9,32 @@ namespace HKX3
     public class HKXHeader
     {
         private const int ContentsVersionSize = 16;
+        private const int SectionHeaderExtensionSize = 16;
         private const string SkyrimSEContentsVersion = "hk_2010.2.0-r1";
 
-        public byte BaseClass;
-        public int ContentsClassNameSectionIndex;
-        public int ContentsClassNameSectionOffset;
-        public int ContentsSectionIndex;
-        public int ContentsSectionOffset;
-        public string ContentsVersionString;
-        public byte Endian;
-        public int FileVersion;
-        public int Flags;
-        public uint Magic0;
-        public uint Magic1;
-        public short MaxPredicate;
-        public byte PaddingOption;
-        public byte PointerSize;
-        public int SectionCount;
-        public short SectionOffset;
-        public short Unk40;
-        public short Unk42;
-        public uint Unk44;
-        public uint Unk48;
-        public uint Unk4C;
+        public byte BaseClass { get; private init; }
+        public int ContentsClassNameSectionIndex { get; internal set; }
+        public int ContentsClassNameSectionOffset { get; internal set; }
+        public int ContentsSectionIndex { get; internal set; }
+        public int ContentsSectionOffset { get; internal set; }
+        public string ContentsVersionString { get; internal set; }
+        public byte Endian { get; private init; }
+        public int FileVersion { get; internal set; }
+        public int Flags { get; internal set; }
+        public uint Magic0 { get; private init; }
+        public uint Magic1 { get; private init; }
+        public short MaxPredicate { get; internal set; }
+        public byte PaddingOption { get; private init; }
+        public byte PointerSize { get; private init; }
+        public int SectionCount { get; private init; }
+        public short SectionOffset { get; private set; }
         public int UserTag;
+
+        private short Unk40;
+        private short Unk42;
+        private uint Unk44;
+        private uint Unk48;
+        private uint Unk4C;
 
         private HKXHeader(string contentsVersionString)
         {
@@ -39,6 +42,43 @@ namespace HKX3
         }
 
         internal HKXHeader Copy() => (HKXHeader)MemberwiseClone();
+
+        /// \brief Encodes the Skyrim SE header extension in the same byte order as the packfile.
+        internal byte[]? GetSectionHeaderExtension()
+        {
+            if (SectionOffset != SectionHeaderExtensionSize)
+                return null;
+
+            var bytes = new byte[SectionHeaderExtensionSize];
+            BinaryPrimitives.WriteInt16LittleEndian(bytes, Unk40);
+            BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(2), Unk42);
+            BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(4), Unk44);
+            BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(8), Unk48);
+            BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(12), Unk4C);
+            return bytes;
+        }
+
+        /// \brief Copies the header with a supported section table offset and its matching extension.
+        internal HKXHeader WithSectionHeaderOffset(short offset, byte[]? extension)
+        {
+            if (offset is not (-1 or 0 or SectionHeaderExtensionSize))
+                throw new InvalidDataException($"Unsupported HKX section header offset {offset}.");
+            if (offset == SectionHeaderExtensionSize ? extension?.Length != SectionHeaderExtensionSize : extension is not null)
+                throw new InvalidDataException($"The HKX section header extension must contain {Math.Max(0, (int)offset)} bytes for section offset {offset}.");
+
+            var header = Copy();
+            header.SectionOffset = offset;
+            if (extension is not null)
+            {
+                var bytes = extension.AsSpan();
+                header.Unk40 = BinaryPrimitives.ReadInt16LittleEndian(bytes);
+                header.Unk42 = BinaryPrimitives.ReadInt16LittleEndian(bytes[2..]);
+                header.Unk44 = BinaryPrimitives.ReadUInt32LittleEndian(bytes[4..]);
+                header.Unk48 = BinaryPrimitives.ReadUInt32LittleEndian(bytes[8..]);
+                header.Unk4C = BinaryPrimitives.ReadUInt32LittleEndian(bytes[12..]);
+            }
+            return header;
+        }
 
         private void ValidateFileVersion()
         {
@@ -88,15 +128,17 @@ namespace HKX3
             ContentsSectionOffset = br.ReadInt32();
             ContentsClassNameSectionIndex = br.ReadInt32();
             ContentsClassNameSectionOffset = br.ReadInt32();
-            ContentsVersionString = br.ReadFixStr(ContentsVersionSize);
+            ContentsVersionString = br.ReadFixStr(ContentsVersionSize, 0xFF, "contents version");
             RequireSkyrimSELayout();
             Flags = br.ReadInt32();
             MaxPredicate = br.ReadInt16();
             SectionOffset = br.ReadInt16();
             if (SectionOffset < -1)
                 throw new InvalidDataException($"Invalid HKX section header offset {SectionOffset} at file offset 0x3E.");
+            if (SectionOffset is not (-1 or 0 or SectionHeaderExtensionSize))
+                throw new HKXUnsupportedFormatException($"Unsupported HKX section header offset {SectionOffset} at file offset 0x3E.");
 
-            if (SectionOffset != 16) return;
+            if (SectionOffset != SectionHeaderExtensionSize) return;
 
             Unk40 = br.ReadInt16();
             Unk42 = br.ReadInt16();
@@ -127,7 +169,7 @@ namespace HKX3
             bw.WriteInt16(MaxPredicate);
             bw.WriteInt16(SectionOffset);
 
-            if (SectionOffset != 16) return;
+            if (SectionOffset != SectionHeaderExtensionSize) return;
 
             bw.WriteInt16(Unk40);
             bw.WriteInt16(Unk42);
@@ -233,10 +275,12 @@ namespace HKX3
 
         internal LocalFixup(BinaryReaderEx br)
         {
+            FileOffset = br.Position;
             Src = br.ReadUInt32();
             Dst = br.ReadUInt32();
         }
 
+        internal long FileOffset { get; }
         public uint Src { get; set; }
         public uint Dst { get; set; }
 
@@ -381,7 +425,7 @@ namespace HKX3
     {
         public Dictionary<uint, HKXClassName> OffsetClassNamesMap = new();
 
-        public void Read(BinaryReaderEx br, bool validate = false)
+        public void Read(BinaryReaderEx br)
         {
             OffsetClassNamesMap.Clear();
             while (true)
@@ -391,18 +435,16 @@ namespace HKX3
                     break;
                 }
 
+                long recordStart = br.Position;
                 br.ReadUInt32(); // signature
                 var separator = br.ReadByte();
+                br.Position = recordStart;
                 if (separator != 0x09)
-                {
-                    if (validate) br.Position -= 5;
                     break;
-                }
-                br.Position -= 5;
 
                 var stringStart = (uint)br.Position + 5;
                 var className = new HKXClassName(br);
-                if (validate && className.ClassName.Length == 0)
+                if (className.ClassName.Length == 0)
                     throw new InvalidDataException($"Empty HKX class name at __classnames__+0x{stringStart:X}.");
                 OffsetClassNamesMap.Add(stringStart, className);
                 if (br.Position == br.Length) break;
@@ -428,6 +470,7 @@ namespace HKX3
         private uint VirtualFixupsOffset { get; }
         private uint ExportsOffset { get; }
         private uint ImportsOffset { get; }
+        internal PackFileSectionPadding Padding { get; private set; }
         public int SectionID;
 
         public string SectionTag;
@@ -447,7 +490,7 @@ namespace HKX3
             SectionID = sectionId;
             ContentsVersionString = contentsVersionString;
             long headerOffset = br.Position;
-            SectionTag = br.ReadFixStr(19);
+            SectionTag = br.ReadFixStr(19, 0, $"section tag '{expectedTag}'");
             if (SectionTag != expectedTag)
                 throw new InvalidDataException($"Expected HKX section '{expectedTag}', found '{SectionTag}' at file offset 0x{headerOffset:X}.");
             br.AssertByte(0xFF);
@@ -466,8 +509,8 @@ namespace HKX3
                 throw new InvalidDataException($"Invalid region bounds in HKX section '{SectionTag}' at file offset 0x{headerOffset:X}.");
         }
 
-        /// \brief Checks the section ranges against the full header table and each other before reading their contents.
-        internal static void ValidateSectionBoundaries(HKXSection[] sections, long sectionHeadersEnd)
+        /// \brief Requires the section ranges to cover the file in header order, immediately after the header table.
+        internal static void ValidateSectionBoundaries(HKXSection[] sections, long sectionHeadersEnd, long fileLength)
         {
             for (int i = 0; i < sections.Length; i++)
             {
@@ -481,29 +524,56 @@ namespace HKX3
                         throw new InvalidDataException($"HKX sections '{section.SectionTag}' and '{other.SectionTag}' overlap at file offset 0x{Math.Max(section.AbsoluteDataStart, other.AbsoluteDataStart):X}.");
                 }
             }
+
+            long expectedStart = sectionHeadersEnd;
+            foreach (var section in sections)
+            {
+                if (section.AbsoluteDataStart > expectedStart)
+                    throw new HKXUnsupportedFormatException($"Unsupported gap before HKX section '{section.SectionTag}' at file offset 0x{expectedStart:X}.");
+                if (section.AbsoluteDataStart < expectedStart)
+                    throw new HKXUnsupportedFormatException($"Unsupported order for HKX section '{section.SectionTag}' at file offset 0x{section.AbsoluteDataStart:X}.");
+                expectedStart = section.AbsoluteDataEnd;
+            }
+            if (expectedStart < fileLength)
+                throw new HKXUnsupportedFormatException($"Unsupported bytes after the last HKX section at file offset 0x{expectedStart:X}.");
         }
 
         /// \brief Reads modeled contents and rejects non-padding bytes in regions the writer cannot represent.
-        internal void ReadContents(BinaryReaderEx br, bool validate)
+        internal void ReadContents(BinaryReaderEx br)
         {
             br.StepIn(AbsoluteDataStart);
             try
             {
                 long dataEnd = (long)AbsoluteDataStart + LocalFixupsOffset;
-                long exportsStart = (long)AbsoluteDataStart + ExportsOffset;
                 if (SectionTag == "__types__")
-                    RequirePaddingOnly(br, dataEnd, "type data");
+                    Padding = Padding with { Data = RequirePaddingOnly(br, dataEnd, "type data") };
                 else
                     SectionData = br.ReadBytes((int)LocalFixupsOffset);
 
                 if (SectionTag == "__data__")
-                    ReadDataFixups(br, validate);
+                {
+                    // A preceding padding region can shift the data section off absolute alignment.
+                    int alignmentLength = SectionData.Length % 16;
+                    if (SectionData.AsSpan(SectionData.Length - alignmentLength).IndexOfAnyExcept((byte)0xFF) == -1)
+                        Padding = Padding with
+                        {
+                            Data = GetNoncanonicalPaddingLength(dataEnd - alignmentLength, alignmentLength)
+                        };
+                    ReadDataFixups(br);
+                }
                 else
-                    RequirePaddingOnly(br, exportsStart, "fixup tables outside __data__");
+                    Padding = Padding with
+                    {
+                        LocalFixups = RequirePaddingOnly(br, (long)AbsoluteDataStart + GlobalFixupsOffset, "fixup tables outside __data__"),
+                        GlobalFixups = RequirePaddingOnly(br, (long)AbsoluteDataStart + VirtualFixupsOffset, "fixup tables outside __data__"),
+                        VirtualFixups = RequirePaddingOnly(br, (long)AbsoluteDataStart + ExportsOffset, "fixup tables outside __data__"),
+                    };
 
-                br.Position = exportsStart;
-                RequirePaddingOnly(br, (long)AbsoluteDataStart + ImportsOffset, "exports");
-                RequirePaddingOnly(br, AbsoluteDataEnd, "external pointer imports");
+                Padding = Padding with
+                {
+                    Exports = RequirePaddingOnly(br, (long)AbsoluteDataStart + ImportsOffset, "exports", align: false),
+                    Imports = RequirePaddingOnly(br, AbsoluteDataEnd, "external pointer imports", align: false),
+                };
             }
             finally
             {
@@ -511,7 +581,15 @@ namespace HKX3
             }
         }
 
-        private void RequirePaddingOnly(BinaryReaderEx br, long end, string content)
+        private int? RequirePaddingOnly(BinaryReaderEx br, long end, string content, bool align = true)
+        {
+            int? length = GetNoncanonicalPaddingLength(br.Position, end - br.Position, align);
+            if (FindNonPaddingByte(br, end) is { } offset)
+                throw new HKXUnsupportedFormatException($"Unsupported {content} in HKX section '{SectionTag}' at file offset 0x{offset:X}.");
+            return length;
+        }
+
+        private static long? FindNonPaddingByte(BinaryReaderEx br, long end)
         {
             Span<byte> buffer = stackalloc byte[256];
             while (br.Position < end)
@@ -521,72 +599,83 @@ namespace HKX3
                 br.Stream.ReadExactly(chunk);
                 int index = chunk.IndexOfAnyExcept((byte)0xFF);
                 if (index >= 0)
-                    throw new HKXUnsupportedFormatException($"Unsupported {content} in HKX section '{SectionTag}' at file offset 0x{start + index:X}.");
+                    return start + index;
             }
+            return null;
         }
 
-        private void ReadDataFixups(BinaryReaderEx br, bool validate)
+        private static int? GetNoncanonicalPaddingLength(long start, long length, bool align = true)
+        {
+            long canonicalLength = align ? (16 - start % 16) % 16 : 0;
+            if (length == canonicalLength)
+                return null;
+            if (length > int.MaxValue)
+                throw new HKXUnsupportedFormatException($"Unsupported HKX padding length {length} at file offset 0x{start:X}.");
+            return (int)length;
+        }
+
+        private void ReadDataFixups(BinaryReaderEx br)
         {
             // Local fixups
             for (var i = 0; i < (GlobalFixupsOffset - LocalFixupsOffset) / 8; i++)
-                if (br.ReadUInt32() != 0xFFFFFFFF)
-                {
-                    br.Position -= 4;
-                    var f = new LocalFixup(br);
-                    if (!_localMap.TryAdd(f.Src, f))
-                        throw new InvalidDataException($"Duplicate local fixup for {DescribeLocation(f.Src)} at table file offset 0x{br.Position - 8:X}.");
-                    LocalFixups.Add(f);
-                }
-                else if (validate) break;
+            {
+                uint source = br.ReadUInt32();
+                br.Position -= sizeof(uint);
+                if (source == uint.MaxValue)
+                    break;
+                var f = new LocalFixup(br);
+                if (!_localMap.TryAdd(f.Src, f))
+                    throw new InvalidDataException($"Duplicate local fixup for {DescribeLocation(f.Src)} at table file offset 0x{f.FileOffset:X}.");
+                LocalFixups.Add(f);
+            }
 
-            if (validate)
-                ValidatePadding(br, (long)AbsoluteDataStart + GlobalFixupsOffset, $"local fixup table in '{SectionTag}'");
+            int? localPadding = ReadTablePadding(br, (long)AbsoluteDataStart + GlobalFixupsOffset, $"local fixup table in '{SectionTag}'");
 
             // Global fixups
-            br.Position = (long)AbsoluteDataStart + GlobalFixupsOffset;
             for (var i = 0; i < (VirtualFixupsOffset - GlobalFixupsOffset) / 12; i++)
-                if (br.ReadUInt32() != 0xFFFFFFFF)
-                {
-                    br.Position -= 4;
-                    var f = new GlobalFixup(br);
-                    if (!_globalMap.TryAdd(f.Src, f))
-                        throw new InvalidDataException($"Duplicate global fixup for {DescribeLocation(f.Src)} at table file offset 0x{br.Position - 12:X}.");
-                    GlobalFixups.Add(f);
-                }
-                else if (validate) break;
+            {
+                uint source = br.ReadUInt32();
+                br.Position -= sizeof(uint);
+                if (source == uint.MaxValue)
+                    break;
+                var f = new GlobalFixup(br);
+                if (!_globalMap.TryAdd(f.Src, f))
+                    throw new InvalidDataException($"Duplicate global fixup for {DescribeLocation(f.Src)} at table file offset 0x{f.FileOffset:X}.");
+                GlobalFixups.Add(f);
+            }
 
-            if (validate)
-                ValidatePadding(br, (long)AbsoluteDataStart + VirtualFixupsOffset, $"global fixup table in '{SectionTag}'");
+            int? globalPadding = ReadTablePadding(br, (long)AbsoluteDataStart + VirtualFixupsOffset, $"global fixup table in '{SectionTag}'");
 
             // Virtual fixups
-            br.Position = (long)AbsoluteDataStart + VirtualFixupsOffset;
             for (var i = 0; i < (ExportsOffset - VirtualFixupsOffset) / 12; i++)
-                if (br.ReadUInt32() != 0xFFFFFFFF)
-                {
-                    br.Position -= 4;
-                    var f = new VirtualFixup(br);
-                    if (!_virtualMap.TryAdd(f.Src, f))
-                        throw new InvalidDataException($"Duplicate virtual fixup for {DescribeLocation(f.Src)} at table file offset 0x{br.Position - 12:X}.");
-                    VirtualFixups.Add(f);
-                }
-                else if (validate) break;
+            {
+                uint source = br.ReadUInt32();
+                br.Position -= sizeof(uint);
+                if (source == uint.MaxValue)
+                    break;
+                var f = new VirtualFixup(br);
+                if (!_virtualMap.TryAdd(f.Src, f))
+                    throw new InvalidDataException($"Duplicate virtual fixup for {DescribeLocation(f.Src)} at table file offset 0x{br.Position - 12:X}.");
+                VirtualFixups.Add(f);
+            }
 
-            if (validate)
-                ValidatePadding(br, (long)AbsoluteDataStart + ExportsOffset, $"virtual fixup table in '{SectionTag}'");
+            int? virtualPadding = ReadTablePadding(br, (long)AbsoluteDataStart + ExportsOffset, $"virtual fixup table in '{SectionTag}'");
+            Padding = Padding with { LocalFixups = localPadding, GlobalFixups = globalPadding, VirtualFixups = virtualPadding };
         }
 
-        /// \brief Checks padding after the final complete record in a packfile table.
-        private static void ValidatePadding(BinaryReaderEx br, long end, string table, long fileOffsetBase = 0)
+        /// \brief Checks and measures padding after the final complete record in a packfile table.
+        private static int? ReadTablePadding(BinaryReaderEx br, long end, string table, long fileOffsetBase = 0)
         {
-            while (br.Position < end)
-                if (br.ReadByte() != 0xFF)
-                    throw new InvalidDataException($"Unexpected bytes after the last record in the HKX {table} at file offset 0x{fileOffsetBase + br.Position - 1:X}.");
+            int? length = GetNoncanonicalPaddingLength(fileOffsetBase + br.Position, end - br.Position);
+            if (FindNonPaddingByte(br, end) is { } offset)
+                throw new InvalidDataException($"Unexpected bytes after the last record in the HKX {table} at file offset 0x{fileOffsetBase + offset:X}.");
+            return length;
         }
 
         /// \brief Validates fixup records and reports recoverable layout issues.
         internal static void ValidatePackFileFixups(HKXHeader header, HKXClassNames classNames,
             HKXSection[] sections, HKXSection dataSection,
-            Action<long, HKXIssueKind, string> report, Action<long, uint>? repairUInt32 = null)
+            Action<long, HKXIssueKind, string>? report, Action<long, uint>? repairUInt32 = null)
         {
             var signatures = new Dictionary<string, uint>(StringComparer.Ordinal);
             foreach (var section in sections)
@@ -607,7 +696,7 @@ namespace HKX3
                     if (fixup.DstSectionIndex >= sections.Length || fixup.Dst >= sections[fixup.DstSectionIndex].SectionData.Length)
                         throw new InvalidDataException($"Global HKX fixup at {section.DescribeLocation(fixup.Src)} targets invalid section {fixup.DstSectionIndex} or offset 0x{fixup.Dst:X}.");
                     if (previousGlobalFixup is not null && fixup.Src < previousGlobalFixup.Src)
-                        report(fixup.FileOffset, HKXIssueKind.Structure,
+                        report?.Invoke(fixup.FileOffset, HKXIssueKind.Structure,
                             $"Unsorted global fixup in '{section.SectionTag}': source 0x{fixup.Src:X} follows 0x{previousGlobalFixup.Src:X}.");
                     previousGlobalFixup = fixup;
                 }
@@ -616,7 +705,7 @@ namespace HKX3
                 {
                     if (fixup.Src >= section.SectionData.Length || fixup.DstSectionIndex != 0 ||
                         !classNames.OffsetClassNamesMap.TryGetValue(fixup.Dst, out var className))
-                        throw new InvalidDataException($"Virtual HKX fixup at {section.DescribeLocation(fixup.Src)} has an invalid source or class name reference.");
+                        throw new InvalidDataException($"Invalid class-name virtual fixup at {section.DescribeLocation(fixup.Src)}.");
                     if (signatures.TryGetValue(className.ClassName, out var signature))
                     {
                         if (signature != className.Signature)
@@ -638,7 +727,7 @@ namespace HKX3
             bool wrongSection = header.ContentsClassNameSectionIndex != root.DstSectionIndex;
             bool wrongOffset = header.ContentsClassNameSectionOffset != root.Dst;
             if (wrongSection || wrongOffset)
-                report(wrongSection ? 0x20 : 0x24, HKXIssueKind.Structure,
+                report?.Invoke(wrongSection ? 0x20 : 0x24, HKXIssueKind.Structure,
                     $"The HKX header's root class name reference differs from the root object's virtual fixup to section {root.DstSectionIndex}+0x{root.Dst:X}.");
             if (wrongSection)
                 repairUInt32?.Invoke(0x20, root.DstSectionIndex);
@@ -678,32 +767,70 @@ namespace HKX3
 
         public void WriteData(BinaryWriterEx bw) => WriteData(bw, new ArraySegment<byte>(SectionData));
 
-        /// \brief Writes the logical section bytes and fixups without copying the writer's buffer.
-        internal void WriteData(BinaryWriterEx bw, ArraySegment<byte> sectionData)
+        /// \brief Writes the logical section bytes and fixups, retaining source padding lengths when supplied.
+        internal void WriteData(BinaryWriterEx bw, ArraySegment<byte> sectionData, PackFileSectionPadding padding = default)
         {
-            var absoluteOffset = (uint)bw.Position;
+            int dataPadding = GetPaddingLength(bw.Position + sectionData.Count, padding.Data);
+            long dataLength = (long)sectionData.Count + dataPadding;
+            RequireWritableLength(bw.Position + dataLength);
+            foreach (var fixup in LocalFixups)
+                if (fixup.Dst >= dataLength)
+                    throw new InvalidDataException($"Local HKX fixup for {SectionTag}+0x{fixup.Src:X} targets 0x{fixup.Dst:X} outside the emitted section data.");
+
+            var absoluteOffset = checked((uint)bw.Position);
             bw.FillUInt32("absoffset" + SectionID, absoluteOffset);
             bw.Stream.Write(sectionData.Array!, sectionData.Offset, sectionData.Count);
-            while (bw.Position % 16 != 0) bw.WriteByte(0xFF); // 16 byte align
+            WritePadding(bw, dataPadding);
 
             // Local fixups
-            bw.FillUInt32("locoffset" + SectionID, (uint)bw.Position - absoluteOffset);
+            bw.FillUInt32("locoffset" + SectionID, checked((uint)(bw.Position - absoluteOffset)));
             foreach (var loc in LocalFixups) loc.Write(bw);
-            while (bw.Position % 16 != 0) bw.WriteByte(0xFF); // 16 byte align
+            WritePadding(bw, padding.LocalFixups);
 
             // Global fixups
-            bw.FillUInt32("globoffset" + SectionID, (uint)bw.Position - absoluteOffset);
+            bw.FillUInt32("globoffset" + SectionID, checked((uint)(bw.Position - absoluteOffset)));
             foreach (var glob in GlobalFixups) glob.Write(bw);
-            while (bw.Position % 16 != 0) bw.WriteByte(0xFF); // 16 byte align
+            WritePadding(bw, padding.GlobalFixups);
 
             // Virtual fixups
-            bw.FillUInt32("virtoffset" + SectionID, (uint)bw.Position - absoluteOffset);
+            bw.FillUInt32("virtoffset" + SectionID, checked((uint)(bw.Position - absoluteOffset)));
             foreach (var virt in VirtualFixups) virt.Write(bw);
-            while (bw.Position % 16 != 0) bw.WriteByte(0xFF); // 16 byte align
+            WritePadding(bw, padding.VirtualFixups);
 
-            bw.FillUInt32("expoffset" + SectionID, (uint)bw.Position - absoluteOffset);
-            bw.FillUInt32("impoffset" + SectionID, (uint)bw.Position - absoluteOffset);
-            bw.FillUInt32("endoffset" + SectionID, (uint)bw.Position - absoluteOffset);
+            bw.FillUInt32("expoffset" + SectionID, checked((uint)(bw.Position - absoluteOffset)));
+            WritePadding(bw, padding.Exports, align: false);
+
+            bw.FillUInt32("impoffset" + SectionID, checked((uint)(bw.Position - absoluteOffset)));
+            WritePadding(bw, padding.Imports, align: false);
+
+            bw.FillUInt32("endoffset" + SectionID, checked((uint)(bw.Position - absoluteOffset)));
+        }
+
+        private static void WritePadding(BinaryWriterEx bw, int? length, bool align = true)
+        {
+            int remaining = GetPaddingLength(bw.Position, length, align);
+            ArgumentOutOfRangeException.ThrowIfNegative(remaining);
+            RequireWritableLength(bw.Position + remaining);
+            if (remaining == 0)
+                return;
+
+            Span<byte> buffer = stackalloc byte[256];
+            buffer.Fill(0xFF);
+            while (remaining > 0)
+            {
+                int count = Math.Min(remaining, buffer.Length);
+                bw.Stream.Write(buffer[..count]);
+                remaining -= count;
+            }
+        }
+
+        private static int GetPaddingLength(long position, int? length, bool align = true) =>
+            length ?? (align ? (int)((16 - position % 16) % 16) : 0);
+
+        private static void RequireWritableLength(long length)
+        {
+            if (length > Array.MaxLength)
+                throw new HKXUnsupportedFormatException("The HKX packfile exceeds the maximum length supported for binary verification.");
         }
 
         /// \brief Rewrites parsed global fixups in source-offset order using their existing table slots.
@@ -722,7 +849,7 @@ namespace HKX3
         }
 
         // Only use for a classnames structure after preliminary deserialization
-        internal HKXClassNames ReadClassnames(BinaryReaderEx _br, bool validate = false)
+        internal HKXClassNames ReadClassnames(BinaryReaderEx _br)
         {
             var br = new BinaryReaderEx(_br.BigEndian, _br.USizeLong, SectionData)
             {
@@ -731,9 +858,8 @@ namespace HKX3
                     : null
             };
             var classnames = new HKXClassNames();
-            classnames.Read(br, validate);
-            if (validate)
-                ValidatePadding(br, br.Length, "class name table", AbsoluteDataStart);
+            classnames.Read(br);
+            Padding = Padding with { Data = ReadTablePadding(br, br.Length, "class name table", AbsoluteDataStart) };
             return classnames;
         }
     }

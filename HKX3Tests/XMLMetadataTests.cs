@@ -11,7 +11,7 @@ public class XMLMetadataTests
     internal const string FirstDuplicate = "urn:uuid:767b249f-fd0a-421b-987b-5029b2704c8a";
     internal const string SecondDuplicate = "urn:uuid:37c419bf-79e3-4328-bd38-be278d536def";
     internal static readonly string CollidingDefinitions = $$"""
-        <hkx3packfile toplevelobject="{{RootId}}">
+        <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1" toplevelobject="{{RootId}}">
           <hksection name="__data__">
             <hkobject name="{{RootId}}" class="hkSimpleLocalFrame">
               <hkparam name="parentFrame">urn:uuid:00000000-0000-0000-0000-000000000001</hkparam>
@@ -32,7 +32,7 @@ public class XMLMetadataTests
     public void ReadXMLReportsMissingRequiredMetadata(string definition, string attribute, string element, int line)
     {
         var source = $"""
-            <hkx3packfile toplevelobject="{RootId}">
+            <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1" toplevelobject="{RootId}">
               <hksection name="__data__">
                 {definition}
               </hksection>
@@ -53,7 +53,7 @@ public class XMLMetadataTests
     public void ReadXMLReportsMissingOrInvalidUuidOnADisconnectedDefinition(string attribute)
     {
         var source = $"""
-            <hkx3packfile toplevelobject="{RootId}">
+            <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1" toplevelobject="{RootId}">
               <hksection name="__data__">
                 <hkobject name="{RootId}" class="hkRootLevelContainer" />
                 <hkobject{attribute} class="hkbProjectStringData" />

@@ -1,5 +1,6 @@
 using HKX3.Tests.Support;
 using System.Buffers.Binary;
+using System.Reflection;
 using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -8,6 +9,25 @@ namespace HKX3.Tests
     [TestClass]
     public class PackFileHeaderTests
     {
+        private const string AdditionalHeaderAttributes = "usertag=\"0\" flags=\"0\" maxpredicate=\"-1\"";
+        private const string SkyrimHeaderAttributes = "classversion=\"8\" contentsversion=\"hk_2010.2.0-r1\" "
+            + AdditionalHeaderAttributes;
+
+        [TestMethod]
+        public void PublicHeaderApiOnlyAllowsUserTagToBeSet()
+        {
+            const BindingFlags publicInstance = BindingFlags.Public | BindingFlags.Instance;
+            var header = typeof(HKXHeader);
+            var writable = header.GetFields(publicInstance).Where(field => !field.IsInitOnly).Select(field => field.Name)
+                .Concat(header.GetProperties(publicInstance).Where(property => property.SetMethod?.IsPublic == true)
+                    .Select(property => property.Name)).ToArray();
+
+            CollectionAssert.AreEqual(new[] { nameof(HKXHeader.UserTag) }, writable);
+            foreach (string name in new[] { "Unk40", "Unk42", "Unk44", "Unk48", "Unk4C" })
+                Assert.IsTrue(header.GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)?.IsPrivate == true,
+                    $"{name} must be private.");
+        }
+
         [TestMethod]
         [DataRow("1E0DB0CACEFA11D0", "legacy Havok binary tagfile")]
         [DataRow("4000000854414730", "Havok TAG0 tagfile")]
@@ -136,11 +156,8 @@ namespace HKX3.Tests
         [TestMethod]
         public void BinaryHeaderMetadataSurvivesXML()
         {
-            var originalHeader = HKXHeader.SkyrimSE();
-            originalHeader.UserTag = 17;
-            originalHeader.Flags = unchecked((int)0x8000_0100);
-            originalHeader.MaxPredicate = 12;
-            byte[] original = PackFileFixture.WriteHKX(new hkRootLevelContainer(), originalHeader);
+            byte[] original = PackFileFixture.WriteHKXWithHeaderMetadata(
+                userTag: 17, flags: unchecked((int)0x8000_0100), maxPredicate: 12);
 
             using var xml = new MemoryStream();
             Util.WriteXML(Util.ReadHKX(original), xml);
@@ -154,40 +171,52 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
-        public void XMLWithOmittedMetadataUsesSuppliedHeader()
+        [DataRow("classversion")]
+        [DataRow("contentsversion")]
+        [DataRow("usertag")]
+        [DataRow("flags")]
+        [DataRow("maxpredicate")]
+        public void XMLWithMissingHeaderMetadataIsRejected(string missingAttribute)
         {
+            string attributes = string.Join(' ', SkyrimHeaderAttributes.Split(' ')
+                .Where(attribute => !attribute.StartsWith($"{missingAttribute}=", StringComparison.Ordinal)));
+            using var xml = CreateXML(attributes);
             var header = HKXHeader.SkyrimSE();
-            header.UserTag = 17;
-            header.Flags = 0x100;
-            header.MaxPredicate = 12;
-            using var xml = CreateXML();
 
-            var restored = Util.ReadXML(xml, header).Header;
+            var readError = Assert.ThrowsExactly<FormatException>(() => Util.ReadXML(xml, header));
+            xml.Position = 0;
+            var deserializeError = Assert.ThrowsExactly<FormatException>(
+                () => new XMLDeserializer().Deserialize(xml, header));
+            xml.Position = 0;
+            using var normalized = new MemoryStream();
+            var normalizeError = Assert.ThrowsExactly<FormatException>(() => Util.NormalizeXMLObjectIds(xml, normalized));
 
-            Assert.AreEqual(header.UserTag, restored.UserTag);
-            Assert.AreEqual(header.Flags, restored.Flags);
-            Assert.AreEqual(header.MaxPredicate, restored.MaxPredicate);
+            StringAssert.Contains(readError.Message, $"Missing required XML attribute '{missingAttribute}' on <hkx3packfile>");
+            Assert.AreEqual(readError.Message, deserializeError.Message);
+            Assert.AreEqual(readError.Message, normalizeError.Message);
+            Assert.AreEqual(0L, normalized.Length);
         }
 
         [TestMethod]
-        [DataRow("contentsversion=\"0123456789abcdef0\"", "contentsversion")]
-        [DataRow("contentsversion=\"hk_2010.2.0-ré\"", "contentsversion")]
-        public void UnrepresentableXMLHeaderIsRejected(string attribute, string field)
+        [DataRow("0123456789abcdef0")]
+        [DataRow("hk_2010.2.0-ré")]
+        public void UnrepresentableXMLHeaderIsRejected(string contentsVersion)
         {
-            using var xml = CreateXML(attribute);
+            using var xml = CreateXML(SkyrimHeaderAttributes.Replace("hk_2010.2.0-r1", contentsVersion,
+                StringComparison.Ordinal));
 
             var error = Assert.ThrowsExactly<InvalidDataException>(
                 () => Util.ReadXML(xml, HKXHeader.SkyrimSE()));
 
-            StringAssert.Contains(error.Message, field);
+            StringAssert.Contains(error.Message, "contentsversion");
         }
 
         [TestMethod]
-        [DataRow("classversion=\"9\"", "classversion 9")]
+        [DataRow("classversion=\"9\" contentsversion=\"hk_2010.2.0-r1\"", "classversion 9")]
         [DataRow("classversion=\"11\" contentsversion=\"hk_2014.1.0-r1\"", "hk_2014.1.0-r1")]
         public void UnsupportedXMLLayoutIsRejectedBeforeReadingObjects(string attributes, string diagnostic)
         {
-            using var xml = new MemoryStream(Encoding.UTF8.GetBytes($"<hkx3packfile {attributes} />"));
+            using var xml = new MemoryStream(Encoding.UTF8.GetBytes($"<hkx3packfile {attributes} {AdditionalHeaderAttributes} />"));
             var header = HKXHeader.SkyrimSE();
 
             var readError = Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => Util.ReadXML(xml, header));
@@ -222,7 +251,7 @@ namespace HKX3.Tests
             StringAssert.Contains(error.Message, "hkx3packfile");
         }
 
-        private static MemoryStream CreateXML(string attributes = "")
+        private static MemoryStream CreateXML(string attributes)
         {
             return new MemoryStream(Encoding.UTF8.GetBytes($"""
                 <hkx3packfile {attributes}>

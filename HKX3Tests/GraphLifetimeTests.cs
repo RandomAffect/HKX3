@@ -148,7 +148,7 @@ public class GraphLifetimeTests
         using var xml = new MemoryStream();
         using (var writer = new StreamWriter(xml, leaveOpen: true))
             writer.Write($"""
-                <hkx3packfile toplevelobject="{rootId}">
+                <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1" toplevelobject="{rootId}">
                   <hksection name="__data__">
                     <hkobject name="{rootId}" class="hkSimpleLocalFrame" />
                     <hkobject name="{disconnectedId}" class="hkSimpleLocalFrame">

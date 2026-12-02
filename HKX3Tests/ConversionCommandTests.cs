@@ -16,7 +16,7 @@ public class ConversionCommandTests
     private static readonly TimeSpan ProcessCleanupTimeout = TimeSpan.FromSeconds(5);
 
     private const string SampleXML = """
-        <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="17" toplevelobject="urn:uuid:807e26af-cd72-438f-9ed7-32ee66b096bd">
+        <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="17" flags="0" maxpredicate="-1" toplevelobject="urn:uuid:807e26af-cd72-438f-9ed7-32ee66b096bd">
           <hksection name="__data__">
             <hkobject name="urn:uuid:807e26af-cd72-438f-9ed7-32ee66b096bd" class="hkRootLevelContainer"/>
           </hksection>
@@ -683,6 +683,28 @@ public class ConversionCommandTests
     });
 
     [TestMethod]
+    [DataRow("hkx-to-xml")]
+    [DataRow("check-hkx")]
+    public Task BinaryCommandsRejectTrailingBytesWithoutPublishingOutput(string command) =>
+        WithScratchDirectory(async directory =>
+        {
+            const string fileName = "trailing-bytes.hkx";
+            string path = Path.Combine(directory, fileName);
+            byte[] complete = PackFileFixture.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE());
+            byte[] input = [.. complete, 0x42];
+            File.WriteAllBytes(path, input);
+
+            var result = await Run(command, directory, fileName);
+
+            Assert.AreEqual(1, result.Code, $"{result.Output}\n{result.Error}");
+            Assert.AreEqual(string.Empty, result.Output);
+            StringAssert.Contains(result.Error, "bytes after the last HKX section");
+            StringAssert.Contains(result.Error, $"file offset 0x{complete.Length:X}");
+            CollectionAssert.AreEqual(input, File.ReadAllBytes(path));
+            CollectionAssert.AreEqual(new[] { path }, Directory.GetFileSystemEntries(directory));
+        });
+
+    [TestMethod]
     [DataRow("hkx3packfile", 11, "hk_2014.1.0-r1", DisplayName = "Rejects a non-Skyrim layout in HKX3 XML")]
     [DataRow("hkpackfile", 8, "hk_2010.2.0-r1", DisplayName = "Rejects generic Havok XML with Skyrim SE version attributes")]
     public Task XmlConverterRejectsUnsupportedDocumentsWithoutWritingOutput(string rootName, int classVersion,
@@ -706,6 +728,33 @@ public class ConversionCommandTests
         CollectionAssert.AreEqual(input, File.ReadAllBytes(path));
         CollectionAssert.AreEqual(new[] { path }, Directory.GetFileSystemEntries(directory));
     });
+
+    [TestMethod]
+    [DataRow(true, "classversion", DisplayName = "Rejects XML without header metadata")]
+    [DataRow(false, "maxpredicate", DisplayName = "Rejects XML with incomplete header metadata")]
+    public Task XmlConverterReportsMissingHeaderMetadataWithoutWritingOutput(bool omitAllMetadata, string missingAttribute) =>
+        WithScratchDirectory(async directory =>
+        {
+            const string fileName = "source.xml";
+            string path = Path.Combine(directory, fileName);
+            var document = XDocument.Parse(SampleXML);
+            XElement packfile = document.Root!;
+            if (omitAllMetadata)
+                packfile.Attributes().Where(attribute => attribute.Name != "toplevelobject").Remove();
+            else
+                packfile.Attribute(missingAttribute)!.Remove();
+            document.Save(path);
+            byte[] input = File.ReadAllBytes(path);
+
+            var result = await Run("xml-to-hkx", directory, "--sidecar", fileName);
+
+            Assert.AreEqual(1, result.Code, result.Error);
+            Assert.AreEqual(string.Empty, result.Output);
+            StringAssert.StartsWith(result.Error, $"xml-to-hkx: {fileName}: ");
+            StringAssert.Contains(result.Error, $"Missing required XML attribute '{missingAttribute}'");
+            CollectionAssert.AreEqual(input, File.ReadAllBytes(path));
+            CollectionAssert.AreEqual(new[] { path }, Directory.GetFileSystemEntries(directory));
+        });
 
     [TestMethod]
     public Task XmlConverterReportsMalformedXmlWithoutWritingOutput() => WithScratchDirectory(async directory =>

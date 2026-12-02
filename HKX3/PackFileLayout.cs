@@ -19,6 +19,10 @@ internal readonly record struct PreservedPackFileByte(int Offset, PackFileByteKi
     };
 }
 
+/// \brief Original lengths of section padding where they differ from the writer's default.
+internal readonly record struct PackFileSectionPadding(int? Data, int? LocalFixups, int? GlobalFixups,
+    int? VirtualFixups, int? Exports, int? Imports);
+
 /// \brief Source layout details that are absent from the Havok object model.
 internal sealed class PackFileLayout
 {
@@ -28,17 +32,25 @@ internal sealed class PackFileLayout
     internal string? DataLayoutHash { get; init; }
     internal (int Section, int Offset)? RootClassReference { get; init; }
     internal PreservedPackFileByte[]? PreservedBytes { get; init; }
+    internal PackFileSectionPadding[]? SectionPadding { get; init; }
+    internal (uint Source, uint Destination)[]? EmptyArrayFixups { get; init; }
 
-    internal static PackFileLayout? Capture(HKXHeader header, HKXSection classNames, HKXSection data,
-        IReadOnlyDictionary<int, PreservedPackFileByte> bytes, IReadOnlyCollection<uint> stringOffsets)
+    internal static PackFileLayout? Capture(HKXHeader header, HKXSection classNames, HKXSection types, HKXSection data,
+        IReadOnlyDictionary<int, PreservedPackFileByte> bytes, IReadOnlyCollection<uint> stringOffsets,
+        IReadOnlyDictionary<uint, uint> emptyArrayFixups)
     {
-        var local = CaptureSourceOrder(data.LocalFixups, fixup => fixup.Dst, fixup => fixup.Src);
+        bool hasEmptyArrayFixups = emptyArrayFixups.Count != 0;
+        var local = hasEmptyArrayFixups
+            ? data.LocalFixups.Select(fixup => fixup.Src).ToArray()
+            : CaptureSourceOrder(data.LocalFixups, fixup => fixup.Dst, fixup => fixup.Src);
         var global = CaptureSourceOrder(data.GlobalFixups, fixup => fixup.Src, fixup => fixup.Src);
         var virtualOrder = CaptureSourceOrder(data.VirtualFixups, fixup => fixup.Src, fixup => fixup.Src);
         var root = data._virtualMap[(uint)header.ContentsSectionOffset];
         bool inconsistentRootClass = header.ContentsClassNameSectionIndex != root.DstSectionIndex
             || header.ContentsClassNameSectionOffset != root.Dst;
-        if (local is null && global is null && virtualOrder is null && !inconsistentRootClass && bytes.Count == 0)
+        bool hasSectionPadding = classNames.Padding != default || types.Padding != default || data.Padding != default;
+        if (local is null && global is null && virtualOrder is null && !inconsistentRootClass
+            && bytes.Count == 0 && !hasSectionPadding)
             return null;
 
         var storedStrings = bytes.Values.Any(value => value.Kind == PackFileByteKind.String) ? stringOffsets : null;
@@ -47,11 +59,14 @@ internal sealed class PackFileLayout
             LocalFixupOrder = local,
             GlobalFixupOrder = global,
             VirtualFixupOrder = virtualOrder,
-            DataLayoutHash = inconsistentRootClass || bytes.Count != 0
-                ? GetDataLayoutHash(header, classNames.SectionData, data, data.SectionData.Length, storedStrings) : null,
+            DataLayoutHash = inconsistentRootClass || bytes.Count != 0 || hasEmptyArrayFixups
+                ? GetDataLayoutHash(header, classNames.SectionData, data, data.SectionData.Length & ~15, storedStrings) : null,
             RootClassReference = inconsistentRootClass
                 ? (header.ContentsClassNameSectionIndex, header.ContentsClassNameSectionOffset) : null,
             PreservedBytes = bytes.Count == 0 ? null : bytes.Values.OrderBy(value => value.Offset).ToArray(),
+            SectionPadding = hasSectionPadding ? [classNames.Padding, types.Padding, data.Padding] : null,
+            EmptyArrayFixups = hasEmptyArrayFixups
+                ? emptyArrayFixups.OrderBy(fixup => fixup.Key).Select(fixup => (fixup.Key, fixup.Value)).ToArray() : null,
         };
     }
 

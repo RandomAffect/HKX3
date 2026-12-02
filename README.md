@@ -26,7 +26,7 @@ HKX2Library's XML reader could handle only a small part of the packfile content 
 HKX3 uses `<hkx3packfile>` as the root of its XML format. It reports Havok XML documents with an `<hkpackfile>` root as unsupported.
 
 - The reader indexes named objects in `__data__` and uses `toplevelobject` to select the root. It registers each object before reading its fields, which lets it resolve forward references, shared targets, and cycles. It keeps standalone definitions in document order, including definitions disconnected from the root. Inline objects stay embedded in their owners.
-- The reader copies the supplied binary header and applies `classversion`, `contentsversion`, `usertag`, `flags`, and `maxpredicate` from XML wherever present. The supplied header selects the binary layout. Class signatures are retained, and a binary write rejects conflicting signatures for the same class.
+- The `<hkx3packfile>` root requires `classversion`, `contentsversion`, `usertag`, `flags`, and `maxpredicate`. The reader applies these values to a copy of the supplied binary header and raises `FormatException` if an attribute is missing. Class signatures are retained, and a binary write rejects conflicting signatures for the same class.
 - The writer uses UUID URNs for standalone definitions, pointer targets, and `toplevelobject`. The reader selects the root container when `toplevelobject` is absent and treats a missing `rootPath` as null. Use `Util.NormalizeXMLObjectIds` to migrate legacy numeric names such as `#0050` before import.
 - Scalar and array strings preserve the difference between null and empty. An empty element marked `null="true"` represents null, while an unmarked empty element represents an empty string. The reader accepts the legacy `␀` marker for a null scalar string. Binary strings require ASCII without embedded NUL characters.
 - Integer scalars and array elements use invariant decimal text. The reader also accepts the Unicode minus sign that older exports could emit. The `float` and `Half` codecs use invariant round-trip formatting. `NaN:<hex>` preserves the exact bits, using eight hexadecimal digits for `float` and four for `Half`. The codecs preserve unknown numeric enum and flag values, store opaque buffers as hexadecimal bytes, and use `wcomponents` for the additional stored lanes of transforms, matrices, and QSTransforms. Fields marked `SERIALIZE_IGNORED` can be omitted. When supplying one of those fields in XML, keep its matching comment.
@@ -39,9 +39,10 @@ See the [XML reader](HKX3/XMLDeserializer.cs), [XML writer](HKX3/XMLSerializer.c
 - Reads return a [`PackFile`](HKX3/PackFile.cs) that owns the root and standalone definitions already disconnected on import. HKX and XML writers use `PackFile.SortedObjects`. UUID and source-order associations are weak, so detached objects can be collected. A surviving definition keeps its UUID and relative source order when reattached. Newly reachable standalone definitions follow in depth-first order. The root can appear anywhere in that order.
 - [Binary member roles](HKX3/HKX/hkxBinaryMember.cs) identify pointer, inline, and ignored fields. The serializers preserve null pointer slots in arrays and reject null inline array entries with field and index details. [Model equality and hashing](HKX3/HavokValueEquality.cs) account for concrete type, signature, stored values, collection order, and pointer sharing and cycles. Inline objects compare by value. Floating-point equality follows .NET value semantics, while the codecs preserve the serialized bits.
 - Optional `hkx3:layout` XML metadata records noncanonical local, global, and virtual fixup order in `__data__`. A binary write reuses that order when the source slots match and computes the destinations from the current object graph. Changed source slots use deterministic ordering.
-- The same layout metadata can retain noncanonical boolean bytes, malformed payload string bytes, nonzero padding, and a redundant root-class reference that disagrees with the root virtual fixup. The XML values expose the decoded forms, such as `true` and replacement `?` characters. For an edit that makes the preserved byte locations ambiguous, the writer reports a layout error. To rebuild intentionally with canonical values, remove the preserved `hkx3:byte` elements, both root-class attributes if present, and `dataLayoutSha256`. Remove the entire layout element to also discard its fixup ordering.
+- The same layout metadata can retain noncanonical boolean bytes, malformed payload string bytes, nonzero padding, a redundant root-class reference, and local fixups for arrays that are present but empty. The XML values expose the decoded forms, such as `true` and replacement `?` characters. If an edit makes the preserved locations ambiguous, the writer reports a layout error. To rebuild with canonical values after such an edit, remove the preserved `hkx3:byte` and `hkx3:emptyArrayFixup` elements, both root-class attributes if present, and `dataLayoutSha256`.
+- Layout metadata also preserves supported section-header variants and the lengths of declared `0xFF` padding. Removing the entire layout element discards all preserved binary layout details.
 
-The reader supports Skyrim SE packfiles with class version 8, contents version `hk_2010.2.0-r1`, and 64-bit little-endian layout. Legacy binary tagfiles, Havok `TAG0` tagfiles, other packfile layouts, and XML declaring a different packfile version raise `HKXUnsupportedFormatException`. Checking and conversion also raise `HKXUnsupportedFormatException` for bytes other than `0xFF` padding in `__types__` data, export or import tables, and fixup tables outside `__data__`. The reader also rejects unknown Havok classes. Compressed animation data and other opaque payloads are carried as bytes. See the [binary reader](HKX3/PackFileDeserializer.cs) and [binary writer](HKX3/PackFileSerializer.cs).
+The reader supports Skyrim SE packfiles with class version 8, contents version `hk_2010.2.0-r1`, and 64-bit little-endian layout. Legacy binary tagfiles, Havok `TAG0` tagfiles, other packfile layouts, and XML declaring a different packfile version raise `HKXUnsupportedFormatException`. Checking and conversion share section and fixup validation, including checks for gaps, trailing bytes, and unused fixups. Both verify that serializing the untouched binary model reproduces the input byte-for-byte. A mismatch prevents conversion and reports the first differing file offset when comparison can complete. Verification stages the replay in memory and limits the binary size to the managed byte-array limit. Compressed animation data and other modeled opaque payloads are carried as bytes. See the [binary reader](HKX3/PackFileDeserializer.cs) and [binary writer](HKX3/PackFileSerializer.cs).
 
 ### Projects and tools
 
@@ -81,7 +82,7 @@ dotnet run --project hkx-to-xml -- --sidecar "skeleton-edited.hkx"
 
 Use a copy of the XML for this sequence because the second command replaces `skeleton-edited.xml`. With `-s` or `--sidecar`, the first command writes `skeleton-edited.hkx.ids.json` beside the binary and preserves each definition's XML UUID. The second checks the fingerprint-rule version, the whole-file SHA-256, and the offset and SHA-256 of every standalone definition before restoring IDs. A stale sidecar stops the conversion. Run `hkx-id-sidecar` to replace it and start a new tracing history. Without `--sidecar`, `hkx-to-xml` assigns fresh UUIDs. Keep the sidecar beside its HKX, use one writer at a time for each pair, and wait for it to finish before using the pair.
 
-Every standalone XML definition, including the root and disconnected definitions, requires a unique `urn:uuid:` in its `name` attribute. If several definitions reuse the same UUID, `xml-to-hkx` reports all collisions so you can correct the XML before retrying. [XML object ID requirements](docs/hkx3-xml-object-id-requirements.md)
+Every standalone XML definition, including the root and disconnected definitions, requires a unique `urn:uuid:` in its `name` attribute. If several definitions reuse the same UUID, `xml-to-hkx` reports all collisions so you can correct the XML before retrying. [XML object ID requirements](docs/hkx3-requirements.md#xml-object-ids-and-sidecars)
 
 ### Check and repair a packfile
 
@@ -104,7 +105,7 @@ Recursive object traversal is limited to 10,000 levels, with the root at level 1
 | `2` | Invalid arguments | Invalid arguments |
 | `3` | | File access error |
 
-Results go to standard output and command errors go to standard error, including when `check-hkx` runs without `--diagnostic`. A pointer to an incompatible Havok class stops processing with status `1` and a message naming the expected and actual classes.
+Results go to standard output and command errors go to standard error, including when `check-hkx` runs without `--diagnostic`. Missing XML header metadata causes `xml-to-hkx` to return `1` and identify the missing attribute. A pointer to an incompatible Havok class stops processing with status `1` and a message naming the expected and actual classes.
 
 ## Use HKX3 from C#
 
@@ -124,6 +125,7 @@ Util.WriteHKX(imported, binary, ids);
 ```
 
 - Use `PackFile.Root` to access the decoded root and `PackFile.SortedObjects` to inspect standalone definitions. For an XML import without a source binary header, pass `HKXHeader.SkyrimSE()` to `Util.ReadXML`.
+- `PackFile.Header` exposes read-only packfile metadata to library callers. `UserTag` is writable.
 - Use `Util.WriteHKX(pack, output)` for binary-only output. The path overload of `Util.WriteXML` publishes the file after serialization succeeds.
 - `Util.ReadHKX(path)` automatically loads an adjacent `.hkx.ids.json` when present. For another sidecar location, pass separate streams to `Util.ReadHKX(hkxStream, sidecarStream)`. `Util.UpdateHKXIdSidecar(hkxPath)` creates a missing sidecar or retains the IDs of a valid sidecar for the same snapshot. To explicitly start a new tracing history, call `Util.WriteHKXIdSidecar(hkxPath, sidecarPath)`.
 - To migrate legacy XML object names to UUID URNs, call `Util.NormalizeXMLObjectIds(input, output)` with separate streams. It rewrites named definitions, their linked references, and the top-level identifier.
@@ -163,7 +165,7 @@ The test runner versions below were verified with SDK 10.0.113 and target `net10
 ## Project documentation
 
 - [HKX3 code quality review](docs/hkx3-code-quality-review.md)
-- [HKX3 XML object ID requirements](docs/hkx3-xml-object-id-requirements.md)
+- [HKX3 product requirements](docs/hkx3-requirements.md)
 
 ## License
 

@@ -418,7 +418,7 @@ namespace HKX3.Tests
         {
             const string uri = "urn:uuid:179ca8bd-a09f-41a3-92c9-fde69e7ddf31";
             string input = $$"""
-                <hkx3packfile toplevelobject="#0042">
+                <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1" toplevelobject="#0042">
                   <hksection name="__data__">
                     <hkobject name="{{uri}}" class="hkSimpleLocalFrame">
                       <hkparam name="name">existing</hkparam>
@@ -547,7 +547,7 @@ namespace HKX3.Tests
         public void ReadXMLUsesRootLevelContainerWhenToplevelObjectIsOmitted()
         {
             const string xmlText = """
-                <hkx3packfile>
+                <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1">
                   <hksection name="__data__">
                     <hkobject name="urn:uuid:74450464-0586-407a-9688-26fc27902181" class="hkRootLevelContainer" signature="0x2772c11e" />
                   </hksection>
@@ -565,10 +565,8 @@ namespace HKX3.Tests
         {
             var child = new hkSimpleLocalFrame { m_name = "  \t\r\n  ", Signature = 456 };
             var root = new hkSimpleLocalFrame { m_name = "  root  ", Signature = 123, m_children = new[] { child } };
-            var header = HKXHeader.SkyrimSE();
-            header.UserTag = 29;
-            header.Flags = 0x200;
-            header.MaxPredicate = 7;
+            byte[] headerFixture = PackFileFixture.WriteHKXWithHeaderMetadata(userTag: 29, flags: 0x200, maxPredicate: 7);
+            var header = Util.ReadHKX(headerFixture).Header;
             var input = new PackFile(header, root, new Dictionary<uint, IHavokObject> { [0] = child, [16] = root });
             using var xml = new MemoryStream();
             Util.WriteXML(input, xml);
@@ -621,7 +619,10 @@ namespace HKX3.Tests
                     new XAttribute("numelements", 3), $"{lateId} {earlyId} {lateId}")),
                 ["late"] = Frame(lateId, "late", new XElement("hkparam", new XAttribute("name", "parentFrame"), earlyId))
             };
-            var document = new XDocument(new XElement("hkx3packfile", new XAttribute("toplevelobject", rootId),
+            var document = new XDocument(new XElement("hkx3packfile",
+                new XAttribute("classversion", 8), new XAttribute("contentsversion", "hk_2010.2.0-r1"),
+                new XAttribute("usertag", 0), new XAttribute("flags", 0), new XAttribute("maxpredicate", -1),
+                new XAttribute("toplevelobject", rootId),
                 new XElement("hksection", new XAttribute("name", "__data__"), definitions[first], definitions[second], definitions[third])));
             using var xml = new MemoryStream();
             document.Save(xml);
@@ -650,7 +651,7 @@ namespace HKX3.Tests
         public void WriteHKXPreservesXMLDefinitionOrderWithRootInTheMiddle(bool includeSidecar)
         {
             const string input = """
-                <hkx3packfile toplevelobject="urn:uuid:807e26af-cd72-438f-9ed7-32ee66b096bd">
+                <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1" toplevelobject="urn:uuid:807e26af-cd72-438f-9ed7-32ee66b096bd">
                   <hksection name="__data__">
                     <hkobject name="urn:uuid:45bc3c61-6935-40c5-bad5-4b0320f9fd56" class="hkSimpleLocalFrame">
                       <hkparam name="name">first</hkparam>
@@ -1048,7 +1049,7 @@ namespace HKX3.Tests
         private static hkbProjectStringData ReadXMLProjectStrings(string parameters)
         {
             string xmlText = $"""
-                <hkx3packfile toplevelobject="urn:uuid:74450464-0586-407a-9688-26fc27902181">
+                <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1" toplevelobject="urn:uuid:74450464-0586-407a-9688-26fc27902181">
                   <hksection name="__data__">
                     <hkobject name="urn:uuid:74450464-0586-407a-9688-26fc27902181" class="hkbProjectStringData" signature="0x076ad60a">
                       {parameters}

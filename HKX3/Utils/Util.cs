@@ -189,6 +189,7 @@ namespace HKX3
         }
 
         /// \brief Reads XML object definitions and retains their order and XML header values in a packfile.
+        /// \throws FormatException If required XML header metadata is missing.
         public static PackFile ReadXML(Stream stream, HKXHeader header)
         {
             return new XMLDeserializer().DeserializePackFile(stream, header);
@@ -201,6 +202,7 @@ namespace HKX3
         }
 
         /// \brief Rewrites legacy object names and linked references as UUID URNs in an XML copy.
+        /// \throws FormatException If required XML header metadata is missing.
         public static void NormalizeXMLObjectIds(Stream input, Stream output)
         {
             if (ReferenceEquals(input, output))

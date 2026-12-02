@@ -174,21 +174,17 @@ namespace HKX3
             if (b <= 1)
                 return b == 1;
 
+            if (ValidationIssue is null && PreserveByte is null)
+                throw new InvalidDataException($"ReadBoolean encountered non-boolean value: 0x{b:X2}");
+
+            long offset = Position - 1;
             if (ValidationIssue is { } report)
             {
-                long offset = Position - 1;
                 report(offset, HKXIssueKind.Structure, $"Noncanonical hkBool byte 0x{b:X2}; expected 0 or 1.");
                 ProposeRepair?.Invoke(offset, sizeof(byte), 1);
             }
-            else if (PreserveByte is { } preserve)
-            {
-                preserve(Position - 1, PackFileByteKind.Boolean, b);
-            }
-            else
-            {
-                throw new InvalidDataException($"ReadBoolean encountered non-boolean value: 0x{b:X2}");
-            }
 
+            PreserveByte?.Invoke(offset, PackFileByteKind.Boolean, b);
             return true;
         }
 
@@ -451,9 +447,9 @@ namespace HKX3
             {
                 if (report is not null)
                     CheckAsciiByte(report, Position - 1, b);
-                else if (preserve is not null)
+                if (preserve is not null)
                     b = PreserveAsciiByte(preserve, Position - 1, b);
-                else if (b > 0x7F)
+                else if (report is null && b > 0x7F)
                     throw new InvalidDataException($"Non-ASCII byte 0x{b:X2} in a NUL-terminated string at offset 0x{Position - 1:X}.");
 
                 bytes.Add(b);
@@ -478,28 +474,36 @@ namespace HKX3
                 {
                     if (report is not null)
                         CheckAsciiByte(report, fieldOffset + i, text[i]);
-                    else if (preserve is not null)
+                    if (preserve is not null)
                         text[i] = PreserveAsciiByte(preserve, fieldOffset + i, text[i]);
                 }
             }
             return Encoding.ASCII.GetString(bytes);
         }
 
-        public string ReadFixStr(int size)
+        public string ReadFixStr(int size) => ReadFixStr(size, null, "fixed-width ASCII field");
+
+        /// \brief Reads an ASCII field and optionally validates every byte after its terminator.
+        internal string ReadFixStr(int size, byte? padding, string field)
         {
             var bytes = ReadBytes(size);
-            int terminator;
-            for (terminator = 0; terminator < size; terminator++)
-                if (bytes[terminator] == 0)
-                    break;
+            int terminator = bytes.AsSpan().IndexOf((byte)0);
+            int textLength = terminator < 0 ? size : terminator;
+            long offset = Position - size;
+            if (padding is { } fill && terminator >= 0)
+            {
+                int paddingStart = terminator + 1;
+                int invalid = bytes.AsSpan(paddingStart).IndexOfAnyExcept(fill);
+                if (invalid >= 0)
+                    throw new HKXUnsupportedFormatException($"Unsupported bytes after the terminator in HKX {field} at file offset 0x{offset + paddingStart + invalid:X}.");
+            }
 
             if (ValidationIssue is { } report)
             {
-                long offset = Position - size;
-                for (int i = 0; i < terminator; i++)
+                for (int i = 0; i < textLength; i++)
                     CheckAsciiByte(report, offset + i, bytes[i]);
             }
-            return Encoding.ASCII.GetString(bytes, 0, terminator);
+            return Encoding.ASCII.GetString(bytes, 0, textLength);
         }
 
         #endregion

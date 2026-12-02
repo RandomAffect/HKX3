@@ -253,7 +253,7 @@ namespace HKX3.Tests
             const string secondId = "urn:uuid:45A5AF90-FDF4-46E6-8E78-1F740D555A5F";
             string secondReference = secondId.ToLowerInvariant();
             string input = $$"""
-                <hkx3packfile toplevelobject="{{rootId}}">
+                <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1" toplevelobject="{{rootId}}">
                   <hksection name="__data__">
                     <hkobject name="{{rootId}}" class="hkSimpleLocalFrame">
                       <hkparam name="children" numelements="3">{{firstId}} {{secondReference}} {{secondReference}}</hkparam>

@@ -1,4 +1,5 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Numerics;
 using System.Text;
 using System.Xml.Linq;
 
@@ -67,6 +68,23 @@ public class XMLVariableArrayTests
     }
 
     [TestMethod]
+    public void WriteVectorArrayAvoidsQuadraticAllocations()
+    {
+        const int tupleCount = 1024;
+        var values = Enumerable.Repeat(new Vector4(1, 2, 3, 4), tupleCount).ToArray();
+        var writer = new XMLSerializer();
+        writer.WriteVector4Array(new XElement("hkobject"), "vectors", new[] { values[0] });
+        var node = new XElement("hkobject");
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        var parameter = writer.WriteVector4Array(node, "vectors", values);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.AreEqual(string.Concat(Enumerable.Repeat("(1 2 3 4)", tupleCount)), parameter.Value);
+        Assert.IsLessThan(1024 * 1024L, allocated, $"Writing {tupleCount} vectors allocated {allocated:N0} bytes.");
+    }
+
+    [TestMethod]
     [DataRow("bad<hkcstring>good</hkcstring>")]
     [DataRow("<wrong/><hkcstring>good</hkcstring>")]
     public void ReadXMLRejectsUnexpectedStringArrayContent(string payload)
@@ -81,7 +99,7 @@ public class XMLVariableArrayTests
     private static PackFile ReadFrames(string attribute)
     {
         using var xml = new MemoryStream(Encoding.UTF8.GetBytes($"""
-            <hkx3packfile toplevelobject="urn:uuid:45bc3c61-6935-40c5-bad5-4b0320f9fd56">
+            <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1" toplevelobject="urn:uuid:45bc3c61-6935-40c5-bad5-4b0320f9fd56">
               <hksection name="__data__">
                 <hkobject name="urn:uuid:45bc3c61-6935-40c5-bad5-4b0320f9fd56" class="hkSimpleLocalFrame">
                   <hkparam name="children" {attribute}>urn:uuid:a58e373b-e179-4f88-ae30-7329c394b7c7 null</hkparam>

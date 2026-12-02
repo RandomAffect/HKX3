@@ -13,23 +13,48 @@ internal static class PackFileLayoutXml
     private static readonly XNamespace s_namespace = "urn:hkx3:layout";
     private static readonly XName s_layoutName = s_namespace + "layout";
     private static readonly XName s_byteName = s_namespace + "byte";
+    private static readonly XName s_paddingName = s_namespace + "padding";
+    private static readonly XName s_emptyArrayFixupName = s_namespace + "emptyArrayFixup";
+    private static readonly string[] s_sections = ["__classnames__", "__types__", "__data__"];
 
-    internal static XElement? Write(PackFileLayout? layout)
+    internal static XElement? Write(PackFileLayout? layout, HKXHeader header)
     {
-        if (layout is null)
+        if (layout is null && header.SectionOffset == -1)
             return null;
 
         var element = new XElement(s_layoutName,
             new XAttribute(XNamespace.Xmlns + "hkx3", s_namespace.NamespaceName),
-            WriteOrder("localFixups", layout.LocalFixupOrder),
-            WriteOrder("globalFixups", layout.GlobalFixupOrder),
-            WriteOrder("virtualFixups", layout.VirtualFixupOrder));
+            WriteOrder("localFixups", layout?.LocalFixupOrder),
+            WriteOrder("globalFixups", layout?.GlobalFixupOrder),
+            WriteOrder("virtualFixups", layout?.VirtualFixupOrder));
 
-        if (layout.DataLayoutHash is { } hash)
+        if (header.SectionOffset != -1)
+            element.Add(new XAttribute("sectionOffset", header.SectionOffset));
+        if (header.GetSectionHeaderExtension() is { } extension)
+            element.Add(new XAttribute("sectionHeaderExtension", Convert.ToHexString(extension)));
+        if (layout?.DataLayoutHash is { } hash)
             element.Add(new XAttribute("dataLayoutSha256", hash));
-        if (layout.RootClassReference is { } root)
+        if (layout?.RootClassReference is { } root)
             element.Add(new XAttribute("rootClassSection", root.Section), new XAttribute("rootClassOffset", root.Offset));
-        if (layout.PreservedBytes is { } preservedBytes)
+        if (layout?.EmptyArrayFixups is { } emptyArrayFixups)
+        {
+            foreach (var (source, destination) in emptyArrayFixups)
+                element.Add(new XElement(s_emptyArrayFixupName, new XAttribute("source", source),
+                    new XAttribute("destination", destination)));
+        }
+        if (layout?.SectionPadding is { } padding)
+        {
+            for (int i = 0; i < padding.Length; i++)
+            {
+                var section = padding[i];
+                if (section != default)
+                    element.Add(new XElement(s_paddingName, new XAttribute("section", s_sections[i]),
+                        WriteLength("data", section.Data), WriteLength("localFixups", section.LocalFixups),
+                        WriteLength("globalFixups", section.GlobalFixups), WriteLength("virtualFixups", section.VirtualFixups),
+                        WriteLength("exports", section.Exports), WriteLength("imports", section.Imports)));
+            }
+        }
+        if (layout?.PreservedBytes is { } preservedBytes)
         {
             foreach (var preserved in preservedBytes)
             {
@@ -43,32 +68,36 @@ internal static class PackFileLayoutXml
         return element;
     }
 
-    internal static PackFileLayout? Read(XElement packfile)
+    internal static (PackFileLayout? Layout, HKXHeader Header) Read(XElement packfile, HKXHeader header)
     {
         var layouts = packfile.Elements(s_layoutName).Take(2).ToArray();
         if (layouts.Length == 0)
-            return null;
+            return (null, header);
         if (layouts.Length > 1)
             throw InvalidMetadata(layouts[1], "Duplicate HKX3 layout element");
 
         var element = layouts[0];
         ValidateAttributes(element, "localFixups", "globalFixups", "virtualFixups", "dataLayoutSha256",
-            "rootClassSection", "rootClassOffset");
+            "rootClassSection", "rootClassOffset", "sectionOffset", "sectionHeaderExtension");
         if (HasText(element))
             throw InvalidMetadata(element, "Unexpected text in HKX3 layout");
+        foreach (var child in element.Elements())
+            if (child.Name != s_byteName && child.Name != s_paddingName && child.Name != s_emptyArrayFixupName)
+                throw InvalidMetadata(child, "Unexpected element in HKX3 layout");
 
         var root = ReadRootClassReference(element);
         var bytes = ReadPreservedBytes(element);
+        var emptyArrayFixups = ReadEmptyArrayFixups(element);
         string? hash = (string?)element.Attribute("dataLayoutSha256");
         if (hash is not null && (hash.Length != 64 || !hash.All(Uri.IsHexDigit)))
             throw InvalidMetadata(element, "The dataLayoutSha256 attribute requires 64 hexadecimal digits");
-        bool needsHash = root is not null || bytes is not null;
+        bool needsHash = root is not null || bytes is not null || emptyArrayFixups is not null;
         if (hash is null && needsHash)
-            throw InvalidMetadata(element, "The dataLayoutSha256 attribute is required with preserved bytes or a root class reference");
+            throw InvalidMetadata(element, "The dataLayoutSha256 attribute is required with preserved bytes, empty-array fixups, or a root class reference");
         if (hash is not null && !needsHash)
-            throw InvalidMetadata(element, "The dataLayoutSha256 attribute requires preserved bytes or a root class reference");
+            throw InvalidMetadata(element, "The dataLayoutSha256 attribute requires preserved bytes, empty-array fixups, or a root class reference");
 
-        return new PackFileLayout
+        var layout = new PackFileLayout
         {
             LocalFixupOrder = ReadOrder(element.Attribute("localFixups")),
             GlobalFixupOrder = ReadOrder(element.Attribute("globalFixups")),
@@ -76,7 +105,69 @@ internal static class PackFileLayoutXml
             DataLayoutHash = hash?.ToUpperInvariant(),
             RootClassReference = root,
             PreservedBytes = bytes,
+            EmptyArrayFixups = emptyArrayFixups,
+            SectionPadding = ReadSectionPadding(element),
         };
+        return (layout, ReadSectionHeader(element, header));
+    }
+
+    private static HKXHeader ReadSectionHeader(XElement element, HKXHeader header)
+    {
+        var offsetAttribute = element.Attribute("sectionOffset");
+        var extensionAttribute = element.Attribute("sectionHeaderExtension");
+        if (offsetAttribute is null && extensionAttribute is null)
+            return header;
+        if (offsetAttribute is null || !short.TryParse(offsetAttribute.Value, NumberStyles.AllowLeadingSign,
+            CultureInfo.InvariantCulture, out short offset) || offset is not (-1 or 0 or 16))
+            throw InvalidMetadata(element, "The sectionOffset attribute requires -1, 0, or 16");
+        if (offset == 16)
+        {
+            if (extensionAttribute?.Value is not { Length: 32 } extension || !extension.All(Uri.IsHexDigit))
+                throw InvalidMetadata(element, "A sectionOffset of 16 requires 32 hexadecimal digits in sectionHeaderExtension");
+            return header.WithSectionHeaderOffset(offset, Convert.FromHexString(extension));
+        }
+        if (extensionAttribute is not null)
+            throw InvalidMetadata(extensionAttribute, "The sectionHeaderExtension attribute requires a sectionOffset of 16");
+        return header.WithSectionHeaderOffset(offset, null);
+    }
+
+    private static XAttribute? WriteLength(string name, int? length) =>
+        length is { } value ? new XAttribute(name, value) : null;
+
+    private static PackFileSectionPadding[]? ReadSectionPadding(XElement element)
+    {
+        PackFileSectionPadding[]? padding = null;
+        foreach (var child in element.Elements(s_paddingName))
+        {
+            if (child.HasElements || HasText(child))
+                throw InvalidMetadata(child, "Expected an empty HKX3 layout padding element");
+            ValidateAttributes(child, "section", "data", "localFixups", "globalFixups", "virtualFixups", "exports", "imports");
+            int section = Array.IndexOf(s_sections, (string?)child.Attribute("section"));
+            if (section < 0)
+                throw InvalidMetadata(child, "Unknown section in HKX3 layout padding");
+
+            padding ??= new PackFileSectionPadding[s_sections.Length];
+            if (padding[section] != default)
+                throw InvalidMetadata(child, $"Duplicate HKX3 layout padding for {s_sections[section]}");
+            var lengths = new PackFileSectionPadding(ReadLength("data"), ReadLength("localFixups"),
+                ReadLength("globalFixups"), ReadLength("virtualFixups"), ReadLength("exports"), ReadLength("imports"));
+            if (lengths == default)
+                throw InvalidMetadata(child, $"Invalid HKX3 layout padding for {s_sections[section]}");
+            if (s_sections[section] == "__data__" && lengths.Data is > 15)
+                throw InvalidMetadata(child, "HKX3 __data__ body padding requires a length from 0 to 15");
+            padding[section] = lengths;
+
+            int? ReadLength(string name)
+            {
+                var attribute = child.Attribute(name);
+                if (attribute is null)
+                    return null;
+                if (!int.TryParse(attribute.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int length))
+                    throw InvalidMetadata(attribute, "A padding length requires a nonnegative decimal integer");
+                return length;
+            }
+        }
+        return padding;
     }
 
     private static XAttribute? WriteOrder(string name, uint[]? order) => order is null ? null :
@@ -118,13 +209,40 @@ internal static class PackFileLayoutXml
         return (sectionValue, offsetValue);
     }
 
+    private static (uint Source, uint Destination)[]? ReadEmptyArrayFixups(XElement element)
+    {
+        var fixups = new List<(uint Source, uint Destination)>();
+        var sources = new HashSet<uint>();
+        foreach (var child in element.Elements(s_emptyArrayFixupName))
+        {
+            if (child.HasElements || HasText(child))
+                throw InvalidMetadata(child, "Expected an empty HKX3 layout emptyArrayFixup element");
+            ValidateAttributes(child, "source", "destination");
+
+            uint source = ReadOffset(child, "source");
+            uint destination = ReadOffset(child, "destination");
+            if (!sources.Add(source))
+                throw InvalidMetadata(child, $"Duplicate empty-array fixup at source offset {source}");
+            fixups.Add((source, destination));
+        }
+        return fixups.Count == 0 ? null : fixups.ToArray();
+
+        static uint ReadOffset(XElement fixup, string name)
+        {
+            if (!uint.TryParse((string?)fixup.Attribute(name), NumberStyles.None, CultureInfo.InvariantCulture, out uint offset)
+                || offset == uint.MaxValue)
+                throw InvalidMetadata(fixup, $"An empty-array fixup requires a decimal {name} offset below 4294967295");
+            return offset;
+        }
+    }
+
     private static PreservedPackFileByte[]? ReadPreservedBytes(XElement element)
     {
         var bytes = new List<PreservedPackFileByte>();
         var offsets = new HashSet<int>();
-        foreach (var child in element.Elements())
+        foreach (var child in element.Elements(s_byteName))
         {
-            if (child.Name != s_byteName || child.HasElements || HasText(child))
+            if (child.HasElements || HasText(child))
                 throw InvalidMetadata(child, "Expected an empty HKX3 layout byte element");
             ValidateAttributes(child, "offset", "kind", "value");
 

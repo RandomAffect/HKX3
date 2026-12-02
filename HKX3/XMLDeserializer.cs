@@ -27,20 +27,20 @@ namespace HKX3
 
         private ReadOperation? _operation;
 
-        /// \throws FormatException If an object reference points to an incompatible Havok class.
+        /// \throws FormatException If required header metadata is missing or an object reference points to an incompatible Havok class.
         /// \throws HKXObjectDepthException If an object reference chain cannot be read safely.
         /// \throws InvalidOperationException If this deserializer is already reading XML.
         public IHavokObject Deserialize(Stream stream, HKXHeader header) =>
             WithReadOperation(operation =>
             {
                 var packfile = LoadPackfile(stream);
-                var section = IndexDefinitions(operation, packfile, (stream as FileStream)?.Name);
                 ReadHeader(packfile, header);
+                var section = IndexDefinitions(operation, packfile, (stream as FileStream)?.Name);
                 return DeserializeObjects(operation, packfile, section).Root;
             });
 
-        /// \brief Retains named definitions in XML document order and applies XML metadata to a copy of the supplied header.
-        /// \throws FormatException If an object reference points to an incompatible Havok class.
+        /// \brief Retains named definitions in XML document order and applies required XML metadata to a copy of the supplied header.
+        /// \throws FormatException If required header metadata is missing or an object reference points to an incompatible Havok class.
         /// \throws HKXUnsupportedFormatException If the XML declares a packfile layout outside Skyrim SE.
         /// \throws HKXObjectDepthException If an object reference chain cannot be read safely.
         /// \throws InvalidOperationException If this deserializer is already reading XML.
@@ -48,17 +48,18 @@ namespace HKX3
             DeserializePackFile(stream, header, inputPath: null);
 
         /// \brief Imports the packfile and includes the supplied input path in object UUID diagnostics.
-        /// \throws FormatException If object UUIDs are invalid or an object reference points to an incompatible Havok class.
+        /// \throws FormatException If required header metadata is missing, object UUIDs are invalid, or an object reference points to an incompatible Havok class.
         /// \throws HKXObjectDepthException If an object reference chain cannot be read safely.
         /// \throws InvalidOperationException If this deserializer is already reading XML.
         public PackFile DeserializePackFile(Stream stream, HKXHeader header, string? inputPath) =>
             WithReadOperation(operation =>
             {
                 var packfile = LoadPackfile(stream);
-                var dataSection = IndexDefinitions(operation, packfile, inputPath ?? (stream as FileStream)?.Name);
                 var xmlHeader = ReadHeader(packfile, header);
+                var (layout, restoredHeader) = PackFileLayoutXml.Read(packfile, xmlHeader);
+                var dataSection = IndexDefinitions(operation, packfile, inputPath ?? (stream as FileStream)?.Name);
                 var (root, section) = DeserializeObjects(operation, packfile, dataSection);
-                return CreatePackFile(operation, xmlHeader, root, section, PackFileLayoutXml.Read(packfile));
+                return CreatePackFile(operation, restoredHeader, root, section, layout);
             });
 
         /// \brief Keeps graph lookups available to model readers for the duration of a document read.
@@ -80,13 +81,12 @@ namespace HKX3
         private static HKXHeader ReadHeader(XElement packfile, HKXHeader header)
         {
             var xmlHeader = header.Copy();
-            xmlHeader.FileVersion = (int?)packfile.Attribute("classversion") ?? header.FileVersion;
-            xmlHeader.ContentsVersionString = (string?)packfile.Attribute("contentsversion") ?? header.ContentsVersionString;
+            xmlHeader.FileVersion = (int)RequireAttribute(packfile, "classversion");
+            xmlHeader.ContentsVersionString = RequireAttribute(packfile, "contentsversion").Value;
+            xmlHeader.UserTag = (int)RequireAttribute(packfile, "usertag");
+            xmlHeader.Flags = (int)RequireAttribute(packfile, "flags");
+            xmlHeader.MaxPredicate = XmlConvert.ToInt16(RequireAttribute(packfile, "maxpredicate").Value);
             xmlHeader.RequireSkyrimSELayout();
-            xmlHeader.UserTag = (int?)packfile.Attribute("usertag") ?? header.UserTag;
-            xmlHeader.Flags = (int?)packfile.Attribute("flags") ?? header.Flags;
-            if (packfile.Attribute("maxpredicate") is { } maxPredicate)
-                xmlHeader.MaxPredicate = XmlConvert.ToInt16(maxPredicate.Value);
             return xmlHeader;
         }
 
@@ -95,8 +95,8 @@ namespace HKX3
             WithReadOperation(operation =>
             {
                 var packfile = LoadPackfile(stream);
-                var dataSection = IndexDefinitions(operation, packfile, (stream as FileStream)?.Name, allowLegacyNames: true);
                 var header = ReadHeader(packfile, HKXHeader.SkyrimSE());
+                var dataSection = IndexDefinitions(operation, packfile, (stream as FileStream)?.Name, allowLegacyNames: true);
                 var (root, section) = DeserializeObjects(operation, packfile, dataSection);
                 var packFile = CreatePackFile(operation, header, root, section);
                 var replacements = new Dictionary<string, string>();

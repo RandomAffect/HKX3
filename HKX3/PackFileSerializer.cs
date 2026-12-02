@@ -16,6 +16,7 @@ namespace HKX3
             public readonly List<GlobalFixup> GlobalFixups = new();
             public readonly Dictionary<IHavokObject, uint> ObjectOffsets = new(ReferenceEqualityComparer.Instance);
             public readonly List<LocalFixup> LocalFixups = new();
+            public Dictionary<uint, uint>? EmptyArrayFixups;
             public readonly List<Queue<Action>> LocalWriteQueues = new() { new() };
             public readonly Dictionary<IHavokObject, List<uint>> PendingGlobals = new(ReferenceEqualityComparer.Instance);
             public List<Queue<IHavokObject>>? SerializationQueues;
@@ -105,6 +106,8 @@ namespace HKX3
         {
             _header = header.Copy();
             bw.BigEndian = _header.Endian == 0;
+            if (layout?.EmptyArrayFixups is { } emptyArrayFixups)
+                state.EmptyArrayFixups = emptyArrayFixups.ToDictionary(fixup => fixup.Source, fixup => fixup.Destination);
 
             var classesByName = new Dictionary<string, (uint Offset, uint Signature)>();
 
@@ -214,6 +217,8 @@ namespace HKX3
                 var target = state.PendingGlobals.Keys.First();
                 throw new InvalidDataException($"The packfile order is missing a standalone definition for '{target.GetType().Name}'.");
             }
+            if (state.EmptyArrayFixups is { Count: > 0 } unmatchedEmptyArrays)
+                throw new InvalidDataException($"Cannot restore the HKX empty-array fixup at __data__+0x{unmatchedEmptyArrays.First().Key:X}.");
 
             // A final model may skip to an aligned end without a later write extending the buffer.
             if (datams.Position > datams.Length)
@@ -243,9 +248,10 @@ namespace HKX3
             types.WriteHeader(bw);
             data.WriteHeader(bw);
 
-            classNames.WriteData(bw, classNameData);
-            types.WriteData(bw);
-            data.WriteData(bw, objectData);
+            var padding = layout?.SectionPadding;
+            classNames.WriteData(bw, classNameData, padding?[classNames.SectionID] ?? default);
+            types.WriteData(bw, new ArraySegment<byte>(types.SectionData), padding?[types.SectionID] ?? default);
+            data.WriteData(bw, objectData, padding?[data.SectionID] ?? default);
         }
 
         /// \brief Uses the imported order when it is a permutation of the emitted source slots.
@@ -269,7 +275,7 @@ namespace HKX3
             if (layout?.DataLayoutHash is not { } hash)
                 return;
             if (PackFileLayout.GetDataLayoutHash(header, classNameData, data, objectData.Length, stringFieldOffsets) != hash)
-                throw new InvalidDataException("The HKX layout changed, so the original opaque bytes or root class reference cannot be restored.");
+                throw new InvalidDataException("The HKX layout changed, so the preserved bytes, root class reference, or empty-array fixups cannot be restored.");
 
             if (layout.RootClassReference is { } root)
             {
@@ -329,7 +335,12 @@ namespace HKX3
             bw.WriteUInt32(size);
             bw.WriteUInt32(size | ((uint)0x80 << 24));
 
-            if (size <= 0) return;
+            if (size == 0)
+            {
+                if (_state is { EmptyArrayFixups: { } emptyArrays } activeState && emptyArrays.Remove(src, out uint destination))
+                    activeState.LocalFixups.Add(new LocalFixup { Src = src, Dst = destination });
+                return;
+            }
 
             var state = State;
             var lfu = new LocalFixup { Src = src };

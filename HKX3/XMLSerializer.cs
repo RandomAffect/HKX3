@@ -56,7 +56,7 @@ namespace HKX3
                         new XAttribute("maxpredicate", packFile.Header.MaxPredicate),
                         new XAttribute("toplevelobject", rootId),
                         dataSection,
-                        PackFileLayoutXml.Write(packFile.Layout)));
+                        PackFileLayoutXml.Write(packFile.Layout, packFile.Header)));
                 using var writer = XmlWriter.Create(stream, new XmlWriterSettings
                 {
                     Encoding = Encoding.ASCII,
@@ -153,7 +153,7 @@ namespace HKX3
             xe.Add(new XComment(value));
         }
 
-        private XElement WriteParam(XElement xe, string paramName, params object[] value)
+        private XElement WriteParam(XElement xe, string paramName, params object?[] value)
         {
             if (paramName.StartsWith("m_"))
             {
@@ -285,6 +285,13 @@ namespace HKX3
             return FormatMatrix3(value) + FormatTuple(value.M41, value.M42, value.M43);
         }
 
+        /// \brief Joins tuple text before it reaches LINQ to XML, omitting content for empty arrays.
+        private static string? JoinTupleText(IEnumerable<string> tuples)
+        {
+            string text = string.Concat(tuples);
+            return text.Length == 0 ? null : text;
+        }
+
         public XElement WriteFloat<T>(XElement xe, string paramName, T value) where T : IFloatingPoint<T>
         {
             return WriteParam(xe, paramName, FormatFloat(value));
@@ -315,9 +322,7 @@ namespace HKX3
         internal XElement WriteVector4Array(XElement xe, string paramName, IList<Vector4> value, int? fixedLength)
         {
             var parameter = WriteArrayParam(xe, paramName, value, fixedLength);
-            var formatted = value.Select(x => FormatTuple(x.X, x.Y, x.Z, x.W))
-                                .Select(x => string.Join(" ", x));
-            parameter.Add(formatted);
+            parameter.Add(JoinTupleText(value.Select(x => FormatTuple(x.X, x.Y, x.Z, x.W))));
             return parameter;
         }
 
@@ -328,9 +333,7 @@ namespace HKX3
 
         public XElement WriteQuaternionArray(XElement xe, string paramName, IList<Quaternion> value)
         {
-            var formatted = value.Select(x => FormatTuple(x.X, x.Y, x.Z, x.W))
-                                .Select(x => string.Join(" ", x));
-            return WriteParam(xe, paramName, formatted);
+            return WriteParam(xe, paramName, JoinTupleText(value.Select(x => FormatTuple(x.X, x.Y, x.Z, x.W))));
         }
 
         public XElement WriteMatrix3(XElement xe, string paramName, Matrix4x4 value)
@@ -340,9 +343,7 @@ namespace HKX3
 
         public XElement WriteMatrix3Array(XElement xe, string paramName, IList<Matrix4x4> value)
         {
-            var formatted = value.Select(FormatMatrix3)
-                                .Select(x => string.Join(" ", x));
-            return WriteMatrixWComponents(WriteParam(xe, paramName, formatted),
+            return WriteMatrixWComponents(WriteParam(xe, paramName, JoinTupleText(value.Select(FormatMatrix3))),
                 value, includeMiddleW: true);
         }
 
@@ -363,9 +364,7 @@ namespace HKX3
 
         public XElement WriteQSTransformArray(XElement xe, string paramName, IList<Matrix4x4> value)
         {
-            var formatted = value.Select(FormatQSTransform)
-                                .Select(x => string.Join(" ", x));
-            return WriteMatrixWComponents(WriteParam(xe, paramName, formatted),
+            return WriteMatrixWComponents(WriteParam(xe, paramName, JoinTupleText(value.Select(FormatQSTransform))),
                 value, includeMiddleW: false);
         }
 
@@ -434,9 +433,7 @@ namespace HKX3
         public XElement WriteMatrix4Array(XElement xe, string paramName, IList<Matrix4x4> value)
         {
             // TODO: verify
-            var formatted = value.Select(FormatMatrix4)
-                                .Select(x => string.Join(" ", x));
-            return WriteParam(xe, paramName, formatted);
+            return WriteParam(xe, paramName, JoinTupleText(value.Select(FormatMatrix4)));
         }
 
         public XElement WriteTransform(XElement xe, string paramName, Matrix4x4 value)
@@ -451,9 +448,7 @@ namespace HKX3
         internal XElement WriteTransformArray(XElement xe, string paramName, IList<Matrix4x4> value, int? fixedLength)
         {
             var parameter = WriteArrayParam(xe, paramName, value, fixedLength);
-            var formatted = value.Select(FormatTransform)
-                                .Select(x => string.Join(" ", x));
-            parameter.Add(formatted);
+            parameter.Add(JoinTupleText(value.Select(FormatTransform)));
             return WriteMatrixWComponents(parameter, value, includeMiddleW: true, includeTranslationW: true);
         }
 
