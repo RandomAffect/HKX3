@@ -261,28 +261,32 @@ namespace HKX3
 
                 action(obj);
 
-                const BindingFlags fields = BindingFlags.Instance
-                                            | BindingFlags.Public
-                                            | BindingFlags.NonPublic
-                                            | BindingFlags.DeclaredOnly;
-
                 // Walk stored C# references, including inherited fields and inline Havok records.
-                for (System.Type? type = obj.GetType(); type is not null; type = type.BaseType)
+                foreach (var field in EnumerateInstanceFields(obj.GetType()))
                 {
-                    foreach (var field in type.GetFields(fields))
+                    if (typeof(IHavokObject).IsAssignableFrom(field.FieldType))
                     {
-                        if (typeof(IHavokObject).IsAssignableFrom(field.FieldType))
-                        {
-                            Visit((IHavokObject?)field.GetValue(obj), depth + 1);
-                        }
-                        else if (typeof(IEnumerable<IHavokObject>).IsAssignableFrom(field.FieldType)
-                                 && field.GetValue(obj) is IEnumerable<IHavokObject?> children)
-                        {
-                            foreach (var child in children)
-                                Visit(child, depth + 1);
-                        }
+                        Visit((IHavokObject?)field.GetValue(obj), depth + 1);
+                    }
+                    else if (typeof(IEnumerable<IHavokObject>).IsAssignableFrom(field.FieldType)
+                             && field.GetValue(obj) is IEnumerable<IHavokObject?> children)
+                    {
+                        foreach (var child in children)
+                            Visit(child, depth + 1);
                     }
                 }
+            }
+        }
+
+        /// \brief Enumerates public and nonpublic instance fields from the given type through its base types.
+        internal static IEnumerable<FieldInfo> EnumerateInstanceFields(System.Type type)
+        {
+            const BindingFlags fields = BindingFlags.Instance | BindingFlags.Public
+                | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+            for (System.Type? current = type; current is not null; current = current.BaseType)
+            {
+                foreach (var field in current.GetFields(fields))
+                    yield return field;
             }
         }
     }

@@ -142,18 +142,13 @@ public class PackFile
 
     private static (FieldInfo Field, bool IsPointer)[] GetBinaryMembers(System.Type type)
     {
-        const BindingFlags fields = BindingFlags.Instance | BindingFlags.Public
-            | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
         var members = new List<(FieldInfo Field, bool IsPointer)>();
-        for (System.Type? current = type; current is not null; current = current.BaseType)
+        foreach (var field in Util.EnumerateInstanceFields(type))
         {
-            foreach (var field in current.GetFields(fields))
-            {
-                var member = field.GetCustomAttribute<HKXBinaryMemberAttribute>();
-                if (member is null || member.Kind == HKXBinaryMemberKind.Ignored) continue;
+            var member = field.GetCustomAttribute<HKXBinaryMemberAttribute>();
+            if (member is null || member.Kind == HKXBinaryMemberKind.Ignored) continue;
 
-                members.Add((field, member.Kind == HKXBinaryMemberKind.Pointer));
-            }
+            members.Add((field, member.Kind == HKXBinaryMemberKind.Pointer));
         }
         return members.ToArray();
     }

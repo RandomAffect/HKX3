@@ -28,20 +28,16 @@ internal static class HavokValueMembers
 
     private static HavokValueMember[] DiscoverMembers(System.Type type)
     {
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
         var members = new List<HavokValueMember>();
-        for (System.Type? current = type; current is not null; current = current.BaseType)
+        foreach (var field in Util.EnumerateInstanceFields(type))
         {
-            foreach (FieldInfo field in current.GetFields(flags))
-            {
-                var valueMember = field.GetCustomAttribute<HavokValueMemberAttribute>();
-                if (valueMember is null)
-                    continue;
+            var valueMember = field.GetCustomAttribute<HavokValueMemberAttribute>();
+            if (valueMember is null)
+                continue;
 
-                var binaryRole = field.GetCustomAttribute<HKXBinaryMemberAttribute>();
-                members.Add(new HavokValueMember(field, binaryRole?.Kind == HKXBinaryMemberKind.Pointer,
-                    valueMember.Projection));
-            }
+            var binaryRole = field.GetCustomAttribute<HKXBinaryMemberAttribute>();
+            members.Add(new HavokValueMember(field, binaryRole?.Kind == HKXBinaryMemberKind.Pointer,
+                valueMember.Projection));
         }
         return members.ToArray();
     }

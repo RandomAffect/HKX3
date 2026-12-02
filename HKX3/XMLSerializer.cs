@@ -202,11 +202,7 @@ namespace HKX3
         internal XElement WriteBooleanArray(XElement xe, string paramName, IList<bool> value, int? fixedLength)
         {
             var parameter = WriteArrayParam(xe, paramName, value, fixedLength);
-            var formatted = value.Select(x => x ? "true" : "false")
-                                .Chunk(16)
-                                .Select(x => string.Join(" ", x));
-
-            parameter.Add(new XText(string.Join(" ", formatted)));
+            parameter.Add(new XText(string.Join(" ", value.Select(x => x ? "true" : "false"))));
             return parameter;
         }
 
@@ -226,11 +222,7 @@ namespace HKX3
         internal XElement WriteNumberArray<T>(XElement xe, string paramName, IList<T> value, int? fixedLength) where T : IBinaryInteger<T>
         {
             var parameter = WriteArrayParam(xe, paramName, value, fixedLength);
-            var formatted = value.Select(FormatInteger)
-                                .Chunk(16)
-                                .Select(x => string.Join(" ", x));
-
-            parameter.Add(string.Join(" ", formatted));
+            parameter.Add(string.Join(" ", value.Select(FormatInteger)));
             return parameter;
         }
 
@@ -303,11 +295,7 @@ namespace HKX3
         internal XElement WriteFloatArray<T>(XElement xe, string paramName, IList<T> value, int? fixedLength) where T : IFloatingPoint<T>
         {
             var parameter = WriteArrayParam(xe, paramName, value, fixedLength);
-            var formatted = value.Select(FormatFloat)
-                                .Chunk(16)
-                                .Select(x => string.Join(" ", x));
-
-            parameter.Add(string.Join(" ", formatted));
+            parameter.Add(string.Join(" ", value.Select(FormatFloat)));
             return parameter;
         }
 

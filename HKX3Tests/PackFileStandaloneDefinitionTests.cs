@@ -50,6 +50,10 @@ namespace HKX3.Tests
             using var hkx = new MemoryStream();
 
             AssertDefinitions(packFile, hkx, body, root, frame);
+
+            bool visitedIgnored = false;
+            Util.TraverseDepthFirst(root, value => visitedIgnored |= ReferenceEquals(value, ignored));
+            Assert.IsTrue(visitedIgnored, "Utility traversal should visit the target of the private inherited field.");
         }
 
         private static void AssertDefinitions(PackFile packFile, Stream hkx, params IHavokObject[] expected)

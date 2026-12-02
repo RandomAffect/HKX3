@@ -68,6 +68,31 @@ public class XMLVariableArrayTests
     }
 
     [TestMethod]
+    [DataRow(0, "", "", "")]
+    [DataRow(16,
+        "true false true false true false true false true false true false true false true false",
+        "-8 -7 -6 -5 -4 -3 -2 -1 0 1 2 3 4 5 6 7",
+        "0.5 1.5 2.5 3.5 4.5 5.5 6.5 7.5 8.5 9.5 10.5 11.5 12.5 13.5 14.5 15.5")]
+    [DataRow(17,
+        "true false true false true false true false true false true false true false true false true",
+        "-8 -7 -6 -5 -4 -3 -2 -1 0 1 2 3 4 5 6 7 8",
+        "0.5 1.5 2.5 3.5 4.5 5.5 6.5 7.5 8.5 9.5 10.5 11.5 12.5 13.5 14.5 15.5 16.5")]
+    public void WriteScalarArraysUseSingleSpaces(int count, string booleanText, string integerText, string floatText)
+    {
+        var values = Enumerable.Range(0, count).ToArray();
+        var node = new XElement("hkobject");
+        var writer = new XMLSerializer();
+
+        var booleans = writer.WriteBooleanArray(node, "booleans", values.Select(value => value % 2 == 0).ToArray());
+        var integers = writer.WriteNumberArray(node, "integers", values.Select(value => value - 8).ToArray());
+        var floats = writer.WriteFloatArray(node, "floats", values.Select(value => value + 0.5f).ToArray());
+
+        Assert.AreEqual($"<hkparam name=\"booleans\">{booleanText}</hkparam>", booleans.ToString(SaveOptions.DisableFormatting));
+        Assert.AreEqual($"<hkparam name=\"integers\">{integerText}</hkparam>", integers.ToString(SaveOptions.DisableFormatting));
+        Assert.AreEqual($"<hkparam name=\"floats\">{floatText}</hkparam>", floats.ToString(SaveOptions.DisableFormatting));
+    }
+
+    [TestMethod]
     public void WriteVectorArrayAvoidsQuadraticAllocations()
     {
         const int tupleCount = 1024;

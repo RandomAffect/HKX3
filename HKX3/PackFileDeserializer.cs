@@ -705,13 +705,23 @@ namespace HKX3
             return local;
         }
 
-        private List<T> ReadArrayBase<T>(Func<BinaryReaderEx, T>? readElement, BinaryReaderEx br,
-            Action<BinaryReaderEx, List<T>, int>? readBulk = null)
+        private List<T> ReadArrayBase<T>(Func<BinaryReaderEx, T> readElement, BinaryReaderEx br) =>
+            ReadArrayPayload(br, (reader, count) =>
+            {
+                var result = new List<T>();
+                for (uint i = 0; i < count; i++)
+                    result.Add(readElement(reader));
+                return result;
+            });
+
+        /// \brief Resolves the array storage and records its alignment and fixup after reading the payload.
+        /// \param rawByteCountLimit For one-byte elements, bounds the count by both available data and the backing array's limit.
+        private List<T> ReadArrayPayload<T>(BinaryReaderEx br, Func<BinaryReaderEx, uint, List<T>> readPayload,
+            int? rawByteCountLimit = null)
         {
             var fixup = ReadLocalPointer(br, out var offset);
             var size = br.ReadUInt32();
             br.AssertUInt32(size | 0x8000_0000); // Capacity and flags
-            var result = new List<T>();
             if (size == 0)
             {
                 if (fixup is not null)
@@ -721,42 +731,40 @@ namespace HKX3
                     Sections.RepresentedLocalFixups.Add(fixup.Src);
                     AppendFingerprintPart(FingerprintPart.Array);
                 }
-                return result;
+                return new List<T>();
             }
             if (fixup is null)
                 throw PointerError(offset, "has a nonempty array with no local storage fixup");
-            if ((br.ValidationIssue is not null || readBulk is not null) && size > br.Length - fixup.Dst)
+            if ((br.ValidationIssue is not null || rawByteCountLimit is not null) && size > br.Length - fixup.Dst)
                 throw PointerError(offset, $"has an array count of {size} exceeding the bytes available at 0x{fixup.Dst:X}");
-            if (readBulk is not null && size > Array.MaxLength)
+            if (rawByteCountLimit is int limit && size > limit)
                 throw PointerError(offset, $"has an array count of {size} exceeding the maximum array length");
 
             br.StepIn(fixup.Dst);
             try
             {
-                if (readBulk is not null)
-                    readBulk(br, result, (int)size);
-                else
-                    for (uint i = 0; i < size; i++)
-                        result.Add(readElement!(br));
+                var result = readPayload(br, size);
                 PreserveTrailingPadding(br, 16);
                 if (br.ValidationIssue is not null && br.Position > br.Length)
                     throw PointerError(offset, "has array data extending past the data section");
                 AppendFingerprintBytes(FingerprintPart.Array, fixup.Dst, br.Position);
                 Sections.RepresentedLocalFixups.Add(fixup.Src);
+                return result;
             }
             finally
             {
                 br.StepOut();
             }
-            return result;
         }
 
         /// \brief Fills the list's storage directly for signed and unsigned one-byte elements.
-        private static void ReadRawBytes<T>(BinaryReaderEx br, List<T> result, int count) where T : struct
+        private static List<T> ReadRawBytes<T>(BinaryReaderEx br, uint count) where T : struct
         {
-            result.Capacity = count;
-            CollectionsMarshal.SetCount(result, count);
+            int length = checked((int)count);
+            var result = new List<T>(length);
+            CollectionsMarshal.SetCount(result, length);
             br.Stream.ReadExactly(MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(result)));
+            return result;
         }
 
         public List<T> ReadClassArray<T>(BinaryReaderEx br) where T : IHavokObject, new()
@@ -843,7 +851,7 @@ namespace HKX3
 
         public List<byte> ReadByteArray(BinaryReaderEx br)
         {
-            return ReadArrayBase<byte>(null, br, ReadRawBytes);
+            return ReadArrayPayload(br, ReadRawBytes<byte>, rawByteCountLimit: Array.MaxLength);
         }
 
         public sbyte ReadSByte(BinaryReaderEx br)
@@ -853,7 +861,7 @@ namespace HKX3
 
         public List<sbyte> ReadSByteArray(BinaryReaderEx br)
         {
-            return ReadArrayBase<sbyte>(null, br, ReadRawBytes);
+            return ReadArrayPayload(br, ReadRawBytes<sbyte>, rawByteCountLimit: Array.MaxLength);
         }
 
         public ushort ReadUInt16(BinaryReaderEx br)
