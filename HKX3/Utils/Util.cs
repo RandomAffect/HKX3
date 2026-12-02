@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Reflection;
 using System.Xml;
 
@@ -214,29 +213,31 @@ namespace HKX3
         }
 
         /// \brief Compares element multiplicities, including null entries, regardless of order.
+        /// \details Enumerates each input at most once.
         public static bool ScrambledEquals<T>(this IEnumerable<T?>? list1, IEnumerable<T?>? list2)
         {
             if (list1 is null && list2 is null) return true;
             if (list1 is null || list2 is null) return false;
-            if (!list1.Any() && !list2.Any()) return true;
-            if (list1.Count() != list2.Count()) return false;
 
             // A tuple key retains the element's equality semantics and can represent null.
-            var counts = new Dictionary<ValueTuple<T?>, int>();
+            var counts = new Dictionary<ValueTuple<T?>, long>();
             foreach (var item in list1)
             {
                 var key = ValueTuple.Create<T?>(item);
-                counts.TryGetValue(key, out int count);
+                counts.TryGetValue(key, out long count);
                 counts[key] = count + 1;
             }
             foreach (var item in list2)
             {
                 var key = ValueTuple.Create<T?>(item);
-                if (!counts.TryGetValue(key, out int count))
+                if (!counts.TryGetValue(key, out long count))
                     return false;
-                counts[key] = count - 1;
+                if (count == 1)
+                    counts.Remove(key);
+                else
+                    counts[key] = count - 1;
             }
-            return counts.Values.All(count => count == 0);
+            return counts.Count == 0;
         }
         
         /// \brief Visits each object instance once in depth-first order.

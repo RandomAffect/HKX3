@@ -56,25 +56,25 @@ namespace HKX3
 
         public static string ToFlagString<TEnum, TValue>(this TValue value) where TEnum : Enum where TValue : IBinaryInteger<TValue>
         {
+            if (value == TValue.Zero)
+                return value.ToEnumName<TEnum, TValue>();
+
+            TValue remaining = value;
             var result = new List<string>();
             var enums = (TEnum[])Enum.GetValues(typeof(TEnum));
             for (var i = enums.Length - 1; i >= 0; i--)
             {
                 TValue flag = enums[i].ToEnumValue<TEnum, TValue>();
-                if (flag == TValue.Zero || (flag & value) != flag)
+                if (flag == TValue.Zero || (flag & remaining) != flag)
                     continue;
 
                 result.Add(enums[i].ToString());
-                value &= ~flag;
-                if (value == TValue.Zero)
-                {
+                remaining &= ~flag;
+                if (remaining == TValue.Zero)
                     break;
-                }
             }
-            if (value != TValue.Zero)
-                result.Add(value.ToString(null, CultureInfo.InvariantCulture));
-            else if (result.Count == 0)
-                result.Add(value.ToEnumName<TEnum, TValue>());
+            if (remaining != TValue.Zero)
+                result.Add(remaining.ToString(null, CultureInfo.InvariantCulture));
 
             return string.Join("|", result);
         }

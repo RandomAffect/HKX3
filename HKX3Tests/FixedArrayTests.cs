@@ -230,6 +230,42 @@ public partial class FixedArrayTests
     }
 
     [TestMethod]
+    public void XMLMatrixReadersPreserveComponentPositionsAcrossScalarAndArrayForms()
+    {
+        var xml = XElement.Parse("""
+            <hkobject>
+              <hkparam name="matrix3" wcomponents="4 8 12">(1 2 3)(5 6 7)(9 10 11)</hkparam>
+              <hkparam name="matrix4">(1 2 3 4)(5 6 7 8)(9 10 11 12)(13 14 15 16)</hkparam>
+              <hkparam name="transform">(1 2 3)(5 6 7)(9 10 11)(13 14 15)</hkparam>
+              <hkparam name="qsTransform" wcomponents="4 12">(1 2 3)(5 6 7 18)(9 10 11)</hkparam>
+            </hkobject>
+            """);
+        var matrix3 = new Matrix4x4(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0, 0, 0, 0);
+        var matrix4 = new Matrix4x4(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
+        var transform = new Matrix4x4(1, 2, 3, 0, 5, 6, 7, 0, 9, 10, 11, 0, 13, 14, 15, 1);
+        var qsTransform = new Matrix4x4(1, 2, 3, 4, 5, 6, 7, 18, 9, 10, 11, 12, 0, 0, 0, 0);
+        var reader = new XMLDeserializer();
+
+        Assert.AreEqual(matrix3, reader.ReadMatrix3(xml, "matrix3"));
+        Assert.AreEqual(matrix4, reader.ReadMatrix4(xml, "matrix4"));
+        Assert.AreEqual(transform, reader.ReadTransform(xml, "transform"));
+        Assert.AreEqual(qsTransform, reader.ReadQSTransform(xml, "qsTransform"));
+
+        Assert.AreEqual(matrix3, reader.ReadMatrix3Array(xml, "matrix3").Single());
+        Assert.AreEqual(matrix4, reader.ReadMatrix4Array(xml, "matrix4").Single());
+        Assert.AreEqual(transform, reader.ReadTransformArray(xml, "transform").Single());
+        Assert.AreEqual(qsTransform, reader.ReadQSTransformArray(xml, "qsTransform").Single());
+
+        foreach (var parameter in xml.Elements("hkparam"))
+            parameter.SetAttributeValue("type", "hkFixedArray1");
+
+        Assert.AreEqual(matrix3, reader.ReadMatrix3CStyleArray(xml, "matrix3", 1).Single());
+        Assert.AreEqual(matrix4, reader.ReadMatrix4CStyleArray(xml, "matrix4", 1).Single());
+        Assert.AreEqual(transform, reader.ReadTransformCStyleArray(xml, "transform", 1).Single());
+        Assert.AreEqual(qsTransform, reader.ReadQSTransformCStyleArray(xml, "qsTransform", 1).Single());
+    }
+
+    [TestMethod]
     public void FixedBinaryBytesReadAcrossShortChunksAndRejectATruncatedBuffer()
     {
         var value = new hkpAgent1nSector();

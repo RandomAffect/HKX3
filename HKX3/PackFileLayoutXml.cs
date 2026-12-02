@@ -261,9 +261,7 @@ internal static class PackFileLayoutXml
             string? text = (string?)child.Attribute("value");
             if (text is not { Length: 2 } || !byte.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out byte value))
                 throw InvalidMetadata(child, "A preserved byte requires a value of two hexadecimal digits");
-            if ((kind == PackFileByteKind.Boolean && value <= 1)
-                || (kind == PackFileByteKind.String && value <= 0x7F && (value >= 0x20 || value is 9 or 10 or 13))
-                || (kind == PackFileByteKind.Padding && value == 0))
+            if (PreservedPackFileByte.IsRepresentable(kind, value))
                 throw InvalidMetadata(child, $"The value '{text}' is already representable as {kind.ToString().ToLowerInvariant()}");
             bytes.Add(new PreservedPackFileByte(offset, kind, value));
         }

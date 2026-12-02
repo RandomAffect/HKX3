@@ -616,51 +616,35 @@ namespace HKX3
 
         private void ReadDataFixups(BinaryReaderEx br)
         {
-            // Local fixups
-            for (var i = 0; i < (GlobalFixupsOffset - LocalFixupsOffset) / 8; i++)
-            {
-                uint source = br.ReadUInt32();
-                br.Position -= sizeof(uint);
-                if (source == uint.MaxValue)
-                    break;
-                var f = new LocalFixup(br);
-                if (!_localMap.TryAdd(f.Src, f))
-                    throw new InvalidDataException($"Duplicate local fixup for {DescribeLocation(f.Src)} at table file offset 0x{f.FileOffset:X}.");
-                LocalFixups.Add(f);
-            }
-
-            int? localPadding = ReadTablePadding(br, (long)AbsoluteDataStart + GlobalFixupsOffset, $"local fixup table in '{SectionTag}'");
-
-            // Global fixups
-            for (var i = 0; i < (VirtualFixupsOffset - GlobalFixupsOffset) / 12; i++)
-            {
-                uint source = br.ReadUInt32();
-                br.Position -= sizeof(uint);
-                if (source == uint.MaxValue)
-                    break;
-                var f = new GlobalFixup(br);
-                if (!_globalMap.TryAdd(f.Src, f))
-                    throw new InvalidDataException($"Duplicate global fixup for {DescribeLocation(f.Src)} at table file offset 0x{f.FileOffset:X}.");
-                GlobalFixups.Add(f);
-            }
-
-            int? globalPadding = ReadTablePadding(br, (long)AbsoluteDataStart + VirtualFixupsOffset, $"global fixup table in '{SectionTag}'");
-
-            // Virtual fixups
-            for (var i = 0; i < (ExportsOffset - VirtualFixupsOffset) / 12; i++)
-            {
-                uint source = br.ReadUInt32();
-                br.Position -= sizeof(uint);
-                if (source == uint.MaxValue)
-                    break;
-                var f = new VirtualFixup(br);
-                if (!_virtualMap.TryAdd(f.Src, f))
-                    throw new InvalidDataException($"Duplicate virtual fixup for {DescribeLocation(f.Src)} at table file offset 0x{br.Position - 12:X}.");
-                VirtualFixups.Add(f);
-            }
-
-            int? virtualPadding = ReadTablePadding(br, (long)AbsoluteDataStart + ExportsOffset, $"virtual fixup table in '{SectionTag}'");
+            int? localPadding = ReadFixupTable(br, GlobalFixupsOffset, 2 * sizeof(uint), "local",
+                _localMap, LocalFixups, static reader => new LocalFixup(reader));
+            int? globalPadding = ReadFixupTable(br, VirtualFixupsOffset, 3 * sizeof(uint), "global",
+                _globalMap, GlobalFixups, static reader => new GlobalFixup(reader));
+            int? virtualPadding = ReadFixupTable(br, ExportsOffset, 3 * sizeof(uint), "virtual",
+                _virtualMap, VirtualFixups, static reader => new VirtualFixup(reader));
             Padding = Padding with { LocalFixups = localPadding, GlobalFixups = globalPadding, VirtualFixups = virtualPadding };
+        }
+
+        /// \brief Indexes fixups in file order and consumes the remaining padding up to the table boundary.
+        private int? ReadFixupTable<T>(BinaryReaderEx br, uint endOffset, int recordSize, string kind,
+            Dictionary<uint, T> bySource, List<T> records, Func<BinaryReaderEx, T> readRecord) where T : Fixup
+        {
+            long end = (long)AbsoluteDataStart + endOffset;
+            while (end - br.Position >= recordSize)
+            {
+                long recordOffset = br.Position;
+                uint source = br.ReadUInt32();
+                br.Position = recordOffset;
+                if (source == uint.MaxValue)
+                    break;
+
+                var fixup = readRecord(br);
+                if (!bySource.TryAdd(source, fixup))
+                    throw new InvalidDataException($"Duplicate {kind} fixup for {DescribeLocation(source)} at table file offset 0x{recordOffset:X}.");
+                records.Add(fixup);
+            }
+
+            return ReadTablePadding(br, end, $"{kind} fixup table in '{SectionTag}'");
         }
 
         /// \brief Checks and measures padding after the final complete record in a packfile table.

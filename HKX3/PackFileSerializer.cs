@@ -192,28 +192,21 @@ namespace HKX3
 
                 // Write local data (such as array contents and strings)
                 var queues = state.LocalWriteQueues;
-                while (queues.Count > 1 || queues[0].Count > 0)
+                while (true)
                 {
-                    var q = queues.Last();
-                    while (q.Count == 0 && queues.Count > 1)
+                    int queueIndex = queues.Count - 1;
+                    state.CurrentLocalWriteQueue = queueIndex;
+                    if (queues[queueIndex].TryDequeue(out var write))
                     {
-                        if (queues.Count > 1) queues.RemoveAt(queues.Count - 1);
-
-                        q = queues.Last();
-
-                        // Do alignment at the popping of a queue frame
-                        databw.Pad(16);
-                    }
-
-                    if (q.Count == 0)
-                    {
-                        state.CurrentLocalWriteQueue = queues.Count - 1;
+                        write();
                         continue;
                     }
 
-                    var act = q.Dequeue();
-                    state.CurrentLocalWriteQueue = queues.Count - 1;
-                    act.Invoke();
+                    if (queueIndex == 0)
+                        break;
+
+                    queues.RemoveAt(queueIndex);
+                    databw.Pad(16);
                 }
 
                 databw.Pad(16);

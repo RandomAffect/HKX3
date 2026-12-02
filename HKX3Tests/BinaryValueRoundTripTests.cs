@@ -1,6 +1,7 @@
 using HKX3.Tests.Support;
 using System.Buffers.Binary;
 using System.Numerics;
+using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace HKX3.Tests
@@ -147,6 +148,36 @@ namespace HKX3.Tests
             bone.m_lockTranslation = false;
             binary[booleanOffset] = 0;
             CollectionAssert.AreEqual(binary, WritePackFile(restored));
+        }
+
+        [TestMethod]
+        [DataRow("padding", "00")]
+        [DataRow("boolean", "00")]
+        [DataRow("boolean", "01")]
+        [DataRow("string", "09")]
+        [DataRow("string", "0A")]
+        [DataRow("string", "0D")]
+        [DataRow("string", "20")]
+        [DataRow("string", "7F")]
+        public void XMLRejectsPreservedBytesAlreadyRepresentedByTheModel(string kind, string value)
+        {
+            var header = HKXHeader.SkyrimSE();
+            byte[] binary = PackFileFixture.WriteHKX(new hkaBone { m_lockTranslation = true }, header);
+            binary[ReadDataStart(binary) + sizeof(ulong)] = 0xFE;
+            using var xml = new MemoryStream();
+            Util.WriteXML(Util.ReadHKX(binary), xml);
+            xml.Position = 0;
+            var document = XDocument.Load(xml);
+            XNamespace layout = "urn:hkx3:layout";
+            var preserved = document.Descendants(layout + "byte").Single();
+            preserved.SetAttributeValue("kind", kind);
+            preserved.SetAttributeValue("value", value);
+            using var edited = new MemoryStream();
+            document.Save(edited);
+            edited.Position = 0;
+
+            var error = Assert.ThrowsExactly<FormatException>(() => Util.ReadXML(edited, header));
+            StringAssert.Contains(error.Message, $"The value '{value}' is already representable as {kind}");
         }
 
         [TestMethod]

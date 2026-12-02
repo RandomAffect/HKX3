@@ -146,7 +146,7 @@ namespace HKX3
                 for (long offset = start; offset < end; offset++)
                 {
                     byte original = br.ReadByte();
-                    if (original != 0)
+                    if (!PreservedPackFileByte.IsRepresentable(PackFileByteKind.Padding, original))
                         preserve(offset, PackFileByteKind.Padding, original);
                 }
             }
@@ -186,7 +186,7 @@ namespace HKX3
         public bool ReadBoolean()
         {
             var b = ReadByte();
-            if (b <= 1)
+            if (PreservedPackFileByte.IsRepresentable(PackFileByteKind.Boolean, b))
                 return b == 1;
 
             if (ValidationIssue is null && PreserveByte is null && !AcceptNoncanonicalPayload)
@@ -425,12 +425,9 @@ namespace HKX3
 
         #region String
 
-        private static bool IsUnrepresentableAsciiByte(byte value) =>
-            value > 0x7F || (value < 0x20 && value is not (0x09 or 0x0A or 0x0D));
-
         private void CheckAsciiByte(Action<long, HKXIssueKind, string> report, long offset, byte value)
         {
-            if (!IsUnrepresentableAsciiByte(value))
+            if (PreservedPackFileByte.IsRepresentable(PackFileByteKind.String, value))
                 return;
 
             string problem = value > 0x7F
@@ -442,7 +439,7 @@ namespace HKX3
 
         private static byte DecodeAsciiByte(Action<long, PackFileByteKind, byte>? preserve, long offset, byte value)
         {
-            if (!IsUnrepresentableAsciiByte(value))
+            if (PreservedPackFileByte.IsRepresentable(PackFileByteKind.String, value))
                 return value;
 
             preserve?.Invoke(offset, PackFileByteKind.String, value);

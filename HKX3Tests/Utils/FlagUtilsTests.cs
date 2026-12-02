@@ -92,6 +92,21 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
+        public void ValueToFlagStringUsesDecimalZeroWhenUnnamed()
+        {
+            Assert.AreEqual("0", 0.ToFlagString<OverlappingFlags, int>());
+        }
+
+        [TestMethod]
+        public void ValueToFlagStringPreservesCompositeOrderAndAliasSpelling()
+        {
+            int flagValue = 1 | 2 | 4 | 8;
+            string fourth = OverlappingFlags.Fourth.ToString();
+
+            Assert.AreEqual($"{fourth}|SecondAndThird|First", flagValue.ToFlagString<OverlappingFlags, int>());
+        }
+
+        [TestMethod]
         public void FlagStringToValue()
         {
             string flagString = "FLAG_NOT_VARIABLE| FLAG_NORMALIZED | FLAG_RAGDOLL";
@@ -152,6 +167,18 @@ namespace HKX3.Tests
 
             Assert.AreEqual("FLAG_RAGDOLL|-32768", role.m_flags.ToFlagString<RoleFlags, short>());
             Assert.AreEqual(role.m_flags, RoundTripXML(role).m_flags);
+        }
+
+        [Flags]
+        private enum OverlappingFlags
+        {
+            First = 1,
+            Second = 2,
+            FirstAndSecond = First | Second,
+            Third = 4,
+            SecondAndThird = Second | Third,
+            Fourth = 8,
+            FourthAlias = Fourth,
         }
 
         private static T RoundTripXML<T>(T root) where T : IHavokObject

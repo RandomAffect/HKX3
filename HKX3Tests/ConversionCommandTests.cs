@@ -572,22 +572,36 @@ public class ConversionCommandTests
     });
 
     [TestMethod]
-    public Task CheckerIdentifiesDuplicateFixupRecordsOnStderr() => WithScratchDirectory(async directory =>
+    [DataRow("local", 0x18, 2 * sizeof(uint))]
+    [DataRow("global", 0x1C, 3 * sizeof(uint))]
+    [DataRow("virtual", 0x20, 3 * sizeof(uint))]
+    public Task CheckerIdentifiesDuplicateFixupRecordsOnStderr(string kind, int tableField, int recordSize) => WithScratchDirectory(async directory =>
     {
         string path = Path.Combine(directory, "duplicate-fixup.hkx");
-        byte[] bytes = PackFileFixture.WriteHKX(new hkbProjectStringData(), HKXHeader.SkyrimSE());
+        var root = new hkSimpleLocalFrame
+        {
+            m_transform = Matrix4x4.Identity,
+            m_name = "root",
+            m_children =
+            [
+                new hkSimpleLocalFrame { m_transform = Matrix4x4.Identity },
+                new hkSimpleLocalFrame { m_transform = Matrix4x4.Identity }
+            ]
+        };
+        byte[] bytes = PackFileFixture.WriteHKX(root, HKXHeader.SkyrimSE());
         const int dataHeader = 0x40 + 2 * 0x30;
         int dataStart = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(dataHeader + 0x14));
-        int localFixups = dataStart + BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(dataHeader + 0x18));
-        int secondRecord = localFixups + 2 * sizeof(uint);
-        bytes.AsSpan(localFixups, sizeof(uint)).CopyTo(bytes.AsSpan(secondRecord));
+        int firstRecord = dataStart + BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(dataHeader + tableField));
+        int secondRecord = firstRecord + recordSize;
+        uint source = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(firstRecord));
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(secondRecord), source);
         File.WriteAllBytes(path, bytes);
 
         var check = await Run("check-hkx", directory, "-d", path);
         Assert.AreEqual(1, check.Code, check.Error);
         Assert.AreEqual(string.Empty, check.Output);
         StringAssert.Contains(check.Error, path);
-        StringAssert.Contains(check.Error, "Duplicate local fixup");
+        StringAssert.Contains(check.Error, $"Duplicate {kind} fixup for __data__+0x{source:X}");
         StringAssert.Contains(check.Error, $"table file offset 0x{secondRecord:X}");
     });
 

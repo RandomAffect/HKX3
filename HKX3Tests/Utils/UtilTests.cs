@@ -7,6 +7,51 @@ namespace HKX3Tests.Utils
     public class UtilTests
     {
         [TestMethod]
+        public void ScrambledEqualsComparesMultiplicitiesIgnoringOrder()
+        {
+            string?[] values = ["a", null, "a", "b"];
+
+            Assert.IsTrue(values.ScrambledEquals(["b", "a", null, "a"]));
+            Assert.IsFalse(values.ScrambledEquals(["b", "a", null, null]));
+            Assert.IsFalse(values.ScrambledEquals(["b", "a", null]));
+            Assert.IsFalse(values.ScrambledEquals(["b", "a", null, "a", "a"]));
+        }
+
+        [TestMethod]
+        public void ScrambledEqualsDistinguishesNullAndEmptySequences()
+        {
+            IEnumerable<string?>? missing = null;
+            var empty = Array.Empty<string?>();
+
+            Assert.IsTrue(missing.ScrambledEquals(null));
+            Assert.IsTrue(empty.ScrambledEquals([]));
+            Assert.IsFalse(missing.ScrambledEquals(empty));
+            Assert.IsFalse(empty.ScrambledEquals(missing));
+            Assert.IsFalse(empty.ScrambledEquals([null]));
+        }
+
+        [TestMethod]
+        public void ScrambledEqualsEnumeratesEachInputOnce()
+        {
+            Assert.IsTrue(SinglePass([1, 1, 2]).ScrambledEquals(SinglePass([2, 1, 1])));
+
+            static IEnumerable<int> SinglePass(int[] values)
+            {
+                bool started = false;
+                return Enumerate();
+
+                IEnumerable<int> Enumerate()
+                {
+                    if (started)
+                        throw new InvalidOperationException("This sequence can only be enumerated once.");
+                    started = true;
+                    foreach (int value in values)
+                        yield return value;
+                }
+            }
+        }
+
+        [TestMethod]
         public void WriteXMLPathCreatesAndReplacesOnlyOnSuccess()
         {
             var directory = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));

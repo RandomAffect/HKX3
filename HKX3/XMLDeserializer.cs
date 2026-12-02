@@ -718,11 +718,8 @@ namespace HKX3
             if (ele is null)
                 return new Matrix4x4();
 
-            var mat3 = Normalize(ele.Value).Select(ParseSingle).ToArray();
-            var matrix = new Matrix4x4(mat3[0], mat3[1], mat3[2], 0,
-                                       mat3[3], mat3[4], mat3[5], 0,
-                                       mat3[6], mat3[7], mat3[8], 0,
-                                       0, 0, 0, 0);
+            var components = Normalize(ele.Value).Select(ParseSingle).ToArray();
+            var matrix = CreateMatrix3(components);
             return ReadMatrixWComponents(ele, new[] { matrix }, false)[0];
         }
 
@@ -732,11 +729,8 @@ namespace HKX3
             if (ele is null)
                 return new Matrix4x4();
 
-            var mat4 = Normalize(ele.Value).Select(ParseSingle).ToArray();
-            return new Matrix4x4(mat4[0], mat4[1], mat4[2], mat4[3],
-                                 mat4[4], mat4[5], mat4[6], mat4[7],
-                                 mat4[8], mat4[9], mat4[10], mat4[11],
-                                 mat4[12], mat4[13], mat4[14], mat4[15]);
+            var components = Normalize(ele.Value).Select(ParseSingle).ToArray();
+            return CreateMatrix4(components);
         }
 
         public Matrix4x4 ReadTransform(XElement element, string name)
@@ -745,11 +739,8 @@ namespace HKX3
             if (ele is null)
                 return new Matrix4x4();
 
-            var trans = Normalize(ele.Value).Select(ParseSingle).ToArray();
-            var matrix = new Matrix4x4(trans[0], trans[1], trans[2], 0,
-                                       trans[3], trans[4], trans[5], 0,
-                                       trans[6], trans[7], trans[8], 0,
-                                       trans[9], trans[10], trans[11], 1);
+            var components = Normalize(ele.Value).Select(ParseSingle).ToArray();
+            var matrix = CreateTransform(components);
             return ReadMatrixWComponents(ele, new[] { matrix }, hasRotationW: false, includeTranslationW: true)[0];
         }
 
@@ -764,13 +755,37 @@ namespace HKX3
             if (ele == null)
                 return new Matrix4x4();
 
-            var qs = Normalize(ele.Value).Select(ParseSingle).ToArray();
-            var matrix = new Matrix4x4(qs[0], qs[1], qs[2], 0,
-                                       qs[3], qs[4], qs[5], qs[6],
-                                       qs[7], qs[8], qs[9], 0,
-                                       0, 0, 0, 0);
+            var components = Normalize(ele.Value).Select(ParseSingle).ToArray();
+            var matrix = CreateQSTransform(components);
             return ReadMatrixWComponents(ele, new[] { matrix }, true)[0];
         }
+
+        /// \brief Maps three XYZ rows, filling the unused components with zero.
+        private static Matrix4x4 CreateMatrix3(ReadOnlySpan<float> components) =>
+            new(components[0], components[1], components[2], 0,
+                components[3], components[4], components[5], 0,
+                components[6], components[7], components[8], 0,
+                0, 0, 0, 0);
+
+        private static Matrix4x4 CreateMatrix4(ReadOnlySpan<float> components) =>
+            new(components[0], components[1], components[2], components[3],
+                components[4], components[5], components[6], components[7],
+                components[8], components[9], components[10], components[11],
+                components[12], components[13], components[14], components[15]);
+
+        /// \brief Maps four XYZ rows with the default affine W components.
+        private static Matrix4x4 CreateTransform(ReadOnlySpan<float> components) =>
+            new(components[0], components[1], components[2], 0,
+                components[3], components[4], components[5], 0,
+                components[6], components[7], components[8], 0,
+                components[9], components[10], components[11], 1);
+
+        /// \brief Maps translation, rotation, and scale, including the quaternion W in the rotation row.
+        private static Matrix4x4 CreateQSTransform(ReadOnlySpan<float> components) =>
+            new(components[0], components[1], components[2], 0,
+                components[3], components[4], components[5], components[6],
+                components[7], components[8], components[9], 0,
+                0, 0, 0, 0);
 
         /// \brief Restores explicit W components, retaining tuple defaults for legacy XML.
         private static T ReadMatrixWComponents<T>(XElement parameter, T matrices, bool hasRotationW,
@@ -1010,11 +1025,8 @@ namespace HKX3
             if (ele is null)
                 return Array.Empty<Matrix4x4>();
 
-            var mat3Arr = ReadArrayTuples(ele, name, 3, 3, 3);
-            var matrices = mat3Arr.Select(vec => new Matrix4x4(vec[0], vec[1], vec[2], 0,
-                                                       vec[3], vec[4], vec[5], 0,
-                                                       vec[6], vec[7], vec[8], 0,
-                                                       0, 0, 0, 0)).ToList();
+            var tuples = ReadArrayTuples(ele, name, 3, 3, 3);
+            var matrices = tuples.Select(components => CreateMatrix3(components)).ToList();
             return ReadMatrixWComponents(ele, matrices, false);
         }
 
@@ -1024,11 +1036,8 @@ namespace HKX3
             if (ele is null)
                 return Array.Empty<Matrix4x4>();
 
-            var mat4Arr = ReadArrayTuples(ele, name, 4, 4, 4, 4);
-            return mat4Arr.Select(vec => new Matrix4x4(vec[0], vec[1], vec[2], vec[3],
-                                                       vec[4], vec[5], vec[6], vec[7],
-                                                       vec[8], vec[9], vec[10], vec[11],
-                                                       vec[12], vec[13], vec[14], vec[15])).ToList();
+            var tuples = ReadArrayTuples(ele, name, 4, 4, 4, 4);
+            return tuples.Select(components => CreateMatrix4(components)).ToList();
         }
 
         public IList<Matrix4x4> ReadTransformArray(XElement element, string name)
@@ -1037,11 +1046,8 @@ namespace HKX3
             if (ele is null)
                 return Array.Empty<Matrix4x4>();
 
-            var transArr = ReadArrayTuples(ele, name, 3, 3, 3, 3);
-            var matrices = transArr.Select(trans => new Matrix4x4(trans[0], trans[1], trans[2], 0,
-                                                          trans[3], trans[4], trans[5], 0,
-                                                          trans[6], trans[7], trans[8], 0,
-                                                          trans[9], trans[10], trans[11], 1)).ToList();
+            var tuples = ReadArrayTuples(ele, name, 3, 3, 3, 3);
+            var matrices = tuples.Select(components => CreateTransform(components)).ToList();
             return ReadMatrixWComponents(ele, matrices, hasRotationW: false, includeTranslationW: true);
         }
 
@@ -1056,11 +1062,8 @@ namespace HKX3
             if (ele == null)
                 return Array.Empty<Matrix4x4>();
 
-            var qsArr = ReadArrayTuples(ele, name, 3, 4, 3);
-            var matrices = qsArr.Select(qs => new Matrix4x4(qs[0], qs[1], qs[2], 0,
-                                                    qs[3], qs[4], qs[5], qs[6],
-                                                    qs[7], qs[8], qs[9], 0,
-                                                    0, 0, 0, 0)).ToList();
+            var tuples = ReadArrayTuples(ele, name, 3, 4, 3);
+            var matrices = tuples.Select(components => CreateQSTransform(components)).ToList();
             return ReadMatrixWComponents(ele, matrices, true);
         }
 
@@ -1273,22 +1276,14 @@ namespace HKX3
         public Matrix4x4[] ReadMatrix3CStyleArray(XElement element, string name, short length)
         {
             var parameter = GetRequiredFixedArrayParameter(element, name, length);
-            var matrices = ReadFixedArrayTuples(parameter, name, length, [3, 3, 3],
-                static values => new Matrix4x4(values[0], values[1], values[2], 0,
-                                               values[3], values[4], values[5], 0,
-                                               values[6], values[7], values[8], 0,
-                                               0, 0, 0, 0));
+            var matrices = ReadFixedArrayTuples(parameter, name, length, [3, 3, 3], CreateMatrix3);
             return ReadMatrixWComponents(parameter, matrices, false);
         }
 
         public Matrix4x4[] ReadMatrix4CStyleArray(XElement element, string name, short length)
         {
             var parameter = GetRequiredFixedArrayParameter(element, name, length);
-            return ReadFixedArrayTuples(parameter, name, length, [4, 4, 4, 4],
-                static values => new Matrix4x4(values[0], values[1], values[2], values[3],
-                                               values[4], values[5], values[6], values[7],
-                                               values[8], values[9], values[10], values[11],
-                                               values[12], values[13], values[14], values[15]));
+            return ReadFixedArrayTuples(parameter, name, length, [4, 4, 4, 4], CreateMatrix4);
         }
 
         public Matrix4x4[] ReadTransformCStyleArray(XElement element, string name, short length)
@@ -1300,11 +1295,7 @@ namespace HKX3
         private static Matrix4x4[] ReadFixedTransformArray(XElement element, string name, int length, Matrix4x4[]? destination)
         {
             var parameter = GetRequiredFixedArrayParameter(element, name, length);
-            var matrices = ReadFixedArrayTuples(parameter, name, length, [3, 3, 3, 3],
-                static values => new Matrix4x4(values[0], values[1], values[2], 0,
-                                               values[3], values[4], values[5], 0,
-                                               values[6], values[7], values[8], 0,
-                                               values[9], values[10], values[11], 1), destination);
+            var matrices = ReadFixedArrayTuples(parameter, name, length, [3, 3, 3, 3], CreateTransform, destination);
             return ReadMatrixWComponents(parameter, matrices, hasRotationW: false, includeTranslationW: true);
         }
 
@@ -1314,11 +1305,7 @@ namespace HKX3
         public Matrix4x4[] ReadQSTransformCStyleArray(XElement element, string name, short length)
         {
             var parameter = GetRequiredFixedArrayParameter(element, name, length);
-            var matrices = ReadFixedArrayTuples(parameter, name, length, [3, 4, 3],
-                static values => new Matrix4x4(values[0], values[1], values[2], 0,
-                                               values[3], values[4], values[5], values[6],
-                                               values[7], values[8], values[9], 0,
-                                               0, 0, 0, 0));
+            var matrices = ReadFixedArrayTuples(parameter, name, length, [3, 4, 3], CreateQSTransform);
             return ReadMatrixWComponents(parameter, matrices, true);
         }
 
