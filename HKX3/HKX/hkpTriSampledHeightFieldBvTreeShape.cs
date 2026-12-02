@@ -30,7 +30,7 @@ namespace HKX3
             m_childContainer.Read(des, br);
             m_childSize = br.ReadInt32();
             m_wantAabbRejectionTest = br.ReadBoolean();
-            m_padding.CopyFrom(des.ReadByteCStyleArray(br, 12), nameof(m_padding));
+            des.ReadByteCStyleArray(br, m_padding.Storage);
             br.Position += 7;
         }
 
@@ -50,7 +50,7 @@ namespace HKX3
             m_childContainer = xd.ReadClass<hkpSingleShapeContainer>(xe, nameof(m_childContainer));
             m_childSize = xd.ReadInt32(xe, nameof(m_childSize));
             m_wantAabbRejectionTest = xd.ReadBoolean(xe, nameof(m_wantAabbRejectionTest));
-            m_padding.CopyFrom(xd.ReadByteCStyleArray(xe, nameof(m_padding), 12), nameof(m_padding));
+            xd.ReadByteCStyleArray(xe, nameof(m_padding), m_padding.Storage);
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)

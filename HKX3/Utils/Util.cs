@@ -172,20 +172,8 @@ namespace HKX3
             if (!hkxStage.CanRead || !hkxStage.CanWrite || !hkxStage.CanSeek || hkxStage.Length != 0 || hkxStage.Position != 0)
                 throw new ArgumentException("The HKX stage must be empty, readable, writable, and seekable at position zero.", nameof(hkxStage));
 
-            var objectOffsets = new PackFileSerializer().SerializeWithOffsets(packFile, new BinaryWriterEx(hkxStage));
-            var snapshot = HKXIdSidecar.ReadOwnedSnapshot(hkxStage);
-            var writtenObjects = objectOffsets.ToDictionary(entry => entry.Value, entry => entry.Key);
-            var definitions = snapshot.Definitions;
-            if (definitions.Count != writtenObjects.Count)
-                throw new InvalidDataException("The written HKX definition count does not match its object offsets.");
-            foreach (var (offset, value, _) in definitions)
-            {
-                if (!writtenObjects.TryGetValue(offset, out var original))
-                    throw new InvalidDataException($"The written HKX definition at __data__ offset 0x{offset:X} has no corresponding object.");
-                snapshot.Pack.SetObjectId(value, packFile.GetObjectId(original));
-            }
-
-            HKXIdSidecar.Write(snapshot, sidecarStage);
+            var written = new PackFileSerializer().SerializeWithOffsets(packFile, new BinaryWriterEx(hkxStage));
+            HKXIdSidecar.WriteEmittedSnapshot(hkxStage, packFile, written, sidecarStage);
         }
 
         /// \brief Reads XML object definitions and retains their order and XML header values in a packfile.

@@ -49,10 +49,10 @@ namespace HKX3
 
         public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_magic.CopyFrom(des.ReadInt32CStyleArray(br, 2), nameof(m_magic));
+            des.ReadInt32CStyleArray(br, m_magic.Storage);
             m_userTag = br.ReadInt32();
             m_fileVersion = br.ReadInt32();
-            m_layoutRules.CopyFrom(des.ReadByteCStyleArray(br, 4), nameof(m_layoutRules));
+            des.ReadByteCStyleArray(br, m_layoutRules.Storage);
             m_numSections = br.ReadInt32();
             m_contentsSectionIndex = br.ReadInt32();
             m_contentsSectionOffset = br.ReadInt32();
@@ -60,7 +60,7 @@ namespace HKX3
             m_contentsClassNameSectionOffset = br.ReadInt32();
             m_contentsVersion = br.ReadASCII(16).TrimEnd('\0');
             m_flags = br.ReadInt32();
-            m_pad.CopyFrom(des.ReadInt32CStyleArray(br, 1), nameof(m_pad));
+            des.ReadInt32CStyleArray(br, m_pad.Storage);
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -81,10 +81,10 @@ namespace HKX3
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            m_magic.CopyFrom(xd.ReadInt32CStyleArray(xe, nameof(m_magic), 2), nameof(m_magic));
+            xd.ReadInt32CStyleArray(xe, nameof(m_magic), m_magic.Storage);
             m_userTag = xd.ReadInt32(xe, nameof(m_userTag));
             m_fileVersion = xd.ReadInt32(xe, nameof(m_fileVersion));
-            m_layoutRules.CopyFrom(xd.ReadByteCStyleArray(xe, nameof(m_layoutRules), 4), nameof(m_layoutRules));
+            xd.ReadByteCStyleArray(xe, nameof(m_layoutRules), m_layoutRules.Storage);
             m_numSections = xd.ReadInt32(xe, nameof(m_numSections));
             m_contentsSectionIndex = xd.ReadInt32(xe, nameof(m_contentsSectionIndex));
             m_contentsSectionOffset = xd.ReadInt32(xe, nameof(m_contentsSectionOffset));
@@ -92,7 +92,7 @@ namespace HKX3
             m_contentsClassNameSectionOffset = xd.ReadInt32(xe, nameof(m_contentsClassNameSectionOffset));
             m_contentsVersion = xd.ReadString(xe, nameof(m_contentsVersion));
             m_flags = xd.ReadInt32(xe, nameof(m_flags));
-            m_pad.CopyFrom(xd.ReadInt32CStyleArray(xe, nameof(m_pad), 1), nameof(m_pad));
+            xd.ReadInt32CStyleArray(xe, nameof(m_pad), m_pad.Storage);
         }
 
         public virtual void WriteXML(XMLSerializer xs, XElement xe)

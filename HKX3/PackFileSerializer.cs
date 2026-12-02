@@ -9,6 +9,10 @@ namespace HKX3
 {
     public class PackFileSerializer
     {
+        /// \brief The original definitions in emitted order and their offsets relative to __data__.
+        internal readonly record struct WrittenDefinitions(IReadOnlyList<IHavokObject> Order,
+            IReadOnlyDictionary<IHavokObject, uint> Offsets);
+
         private sealed class WriteState
         {
             public int CurrentLocalWriteQueue;
@@ -78,13 +82,15 @@ namespace HKX3
             SerializeWithOffsets(packFile, bw);
         }
 
-        /// \brief Writes a packfile and returns the emitted definition offsets for its matching sidecar.
-        internal IReadOnlyDictionary<IHavokObject, uint> SerializeWithOffsets(PackFile packFile, BinaryWriterEx bw)
+        /// \brief Writes a packfile and returns the definition order and offsets for its matching sidecar.
+        internal WrittenDefinitions SerializeWithOffsets(PackFile packFile, BinaryWriterEx bw)
         {
-            return Serialize(packFile.Root, bw, packFile.Header, packFile);
+            var (order, offsets) = Serialize(packFile.Root, bw, packFile.Header, packFile);
+            return new WrittenDefinitions(order!, offsets);
         }
 
-        private IReadOnlyDictionary<IHavokObject, uint> Serialize(IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header,
+        private (IReadOnlyList<IHavokObject>? Order, IReadOnlyDictionary<IHavokObject, uint> Offsets) Serialize(
+            IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header,
             PackFile? packFile)
         {
             var state = new WriteState();
@@ -92,8 +98,9 @@ namespace HKX3
                 throw new InvalidOperationException("A packfile write is already in progress on this serializer.");
             try
             {
-                WritePackFile(rootObject, bw, header, packFile?.SortedObjects, packFile?.Layout, state);
-                return state.ObjectOffsets;
+                var order = packFile?.SortedObjects;
+                WritePackFile(rootObject, bw, header, order, packFile?.Layout, state);
+                return (order, state.ObjectOffsets);
             }
             finally
             {

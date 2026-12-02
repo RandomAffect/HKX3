@@ -37,7 +37,7 @@ namespace HKX3
             m_previousTargetAnglesOffset = br.ReadInt16();
             br.Position += 8;
             m_target_bRca = des.ReadMatrix3(br);
-            m_motors.CopyFrom(des.ReadClassPointerCStyleArray<hkpConstraintMotor>(br, 3), nameof(m_motors));
+            des.ReadClassPointerCStyleArray<hkpConstraintMotor>(br, m_motors.Storage);
             br.Position += 8;
         }
 
@@ -61,7 +61,7 @@ namespace HKX3
             m_initializedOffset = xd.ReadInt16(xe, nameof(m_initializedOffset));
             m_previousTargetAnglesOffset = xd.ReadInt16(xe, nameof(m_previousTargetAnglesOffset));
             m_target_bRca = xd.ReadMatrix3(xe, nameof(m_target_bRca));
-            m_motors.CopyFrom(xd.ReadClassPointerCStyleArray<hkpConstraintMotor>(xe, nameof(m_motors), 3), nameof(m_motors));
+            xd.ReadClassPointerCStyleArray<hkpConstraintMotor>(xe, nameof(m_motors), m_motors.Storage);
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)

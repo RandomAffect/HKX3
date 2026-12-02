@@ -66,7 +66,7 @@ namespace HKX3
             des.ReadEmptyPointer(br);
             m_data = des.ReadClassPointer<hkpConstraintData>(br);
             m_constraintModifiers = des.ReadClassPointer<hkpModifierConstraintAtom>(br);
-            des.ReadClassPointerCStyleArray<hkpEntity>(br, EntityCount).CopyTo(m_entities, 0);
+            des.ReadClassPointerCStyleArray(br, m_entities);
             m_priority = br.ReadByte();
             m_wantRuntime = br.ReadBoolean();
             m_destructionRemapInfo = br.ReadByte();
@@ -104,7 +104,7 @@ namespace HKX3
             xd.ReadEmptyPointer(xe, nameof(m_owner));
             m_data = xd.ReadClassPointer<hkpConstraintData>(xe, nameof(m_data));
             m_constraintModifiers = xd.ReadClassPointer<hkpModifierConstraintAtom>(xe, nameof(m_constraintModifiers));
-            xd.ReadClassPointerCStyleArray<hkpEntity>(xe, nameof(m_entities), EntityCount).CopyTo(m_entities, 0);
+            xd.ReadClassPointerCStyleArray(xe, nameof(m_entities), m_entities);
             m_priority = xd.ReadFlag<ConstraintPriority, byte>(xe, nameof(m_priority));
             m_wantRuntime = xd.ReadBoolean(xe, nameof(m_wantRuntime));
             m_destructionRemapInfo = xd.ReadFlag<OnDestructionRemapInfo, byte>(xe, nameof(m_destructionRemapInfo));

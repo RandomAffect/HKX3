@@ -24,9 +24,9 @@ namespace HKX3
         {
             base.Read(des, br);
             br.Position += 32;
-            m_prepad.CopyFrom(des.ReadUInt32CStyleArray(br, 2), nameof(m_prepad));
+            des.ReadUInt32CStyleArray(br, m_prepad.Storage);
             m_type = br.ReadUInt32();
-            m_postpad.CopyFrom(des.ReadUInt32CStyleArray(br, 3), nameof(m_postpad));
+            des.ReadUInt32CStyleArray(br, m_postpad.Storage);
         }
 
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -41,9 +41,9 @@ namespace HKX3
         public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
-            m_prepad.CopyFrom(xd.ReadUInt32CStyleArray(xe, nameof(m_prepad), 2), nameof(m_prepad));
+            xd.ReadUInt32CStyleArray(xe, nameof(m_prepad), m_prepad.Storage);
             m_type = xd.ReadFlag<hkpFilterType, uint>(xe, nameof(m_type));
-            m_postpad.CopyFrom(xd.ReadUInt32CStyleArray(xe, nameof(m_postpad), 3), nameof(m_postpad));
+            xd.ReadUInt32CStyleArray(xe, nameof(m_postpad), m_postpad.Storage);
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)

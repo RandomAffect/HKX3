@@ -25,9 +25,9 @@ namespace HKX3
         {
             base.Read(des, br);
             m_nextFreeSystemGroup = br.ReadInt32();
-            m_collisionLookupTable.CopyFrom(des.ReadUInt32CStyleArray(br, 32), nameof(m_collisionLookupTable));
+            des.ReadUInt32CStyleArray(br, m_collisionLookupTable.Storage);
             br.Position += 4;
-            m_pad256.CopyFrom(des.ReadVector4CStyleArray(br, 4), nameof(m_pad256));
+            des.ReadVector4CStyleArray(br, m_pad256.Storage);
         }
 
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -43,8 +43,8 @@ namespace HKX3
         {
             base.ReadXML(xd, xe);
             m_nextFreeSystemGroup = xd.ReadInt32(xe, nameof(m_nextFreeSystemGroup));
-            m_collisionLookupTable.CopyFrom(xd.ReadUInt32CStyleArray(xe, nameof(m_collisionLookupTable), 32), nameof(m_collisionLookupTable));
-            m_pad256.CopyFrom(xd.ReadVector4CStyleArray(xe, nameof(m_pad256), 4), nameof(m_pad256));
+            xd.ReadUInt32CStyleArray(xe, nameof(m_collisionLookupTable), m_collisionLookupTable.Storage);
+            xd.ReadVector4CStyleArray(xe, nameof(m_pad256), m_pad256.Storage);
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)

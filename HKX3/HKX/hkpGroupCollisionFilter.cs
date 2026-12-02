@@ -22,7 +22,7 @@ namespace HKX3
             base.Read(des, br);
             m_noGroupCollisionEnabled = br.ReadBoolean();
             br.Position += 3;
-            m_collisionGroups.CopyFrom(des.ReadUInt32CStyleArray(br, 32), nameof(m_collisionGroups));
+            des.ReadUInt32CStyleArray(br, m_collisionGroups.Storage);
             br.Position += 4;
         }
 
@@ -39,7 +39,7 @@ namespace HKX3
         {
             base.ReadXML(xd, xe);
             m_noGroupCollisionEnabled = xd.ReadBoolean(xe, nameof(m_noGroupCollisionEnabled));
-            m_collisionGroups.CopyFrom(xd.ReadUInt32CStyleArray(xe, nameof(m_collisionGroups), 32), nameof(m_collisionGroups));
+            xd.ReadUInt32CStyleArray(xe, nameof(m_collisionGroups), m_collisionGroups.Storage);
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)

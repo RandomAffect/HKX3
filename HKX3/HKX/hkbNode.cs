@@ -32,7 +32,7 @@ namespace HKX3
             m_name = des.ReadStringPointer(br);
             m_id = br.ReadInt16();
             m_cloneState = br.ReadSByte();
-            m_padNode.CopyFrom(des.ReadBooleanCStyleArray(br, 1), nameof(m_padNode));
+            des.ReadBooleanCStyleArray(br, m_padNode.Storage);
             br.Position += 4;
         }
 
@@ -54,7 +54,7 @@ namespace HKX3
             m_name = xd.ReadString(xe, nameof(m_name));
             m_id = xd.ReadInt16(xe, nameof(m_id));
             m_cloneState = xd.ReadSByte(xe, nameof(m_cloneState));
-            m_padNode.CopyFrom(xd.ReadBooleanCStyleArray(xe, nameof(m_padNode), 1, allowOmitted: true), nameof(m_padNode));
+            xd.ReadBooleanCStyleArray(xe, nameof(m_padNode), m_padNode.Storage, allowOmitted: true);
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)

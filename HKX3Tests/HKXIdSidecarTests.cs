@@ -1,6 +1,7 @@
 using HKX3.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Buffers.Binary;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -238,10 +239,25 @@ namespace HKX3.Tests
 
                 string Digest(byte[] binary)
                 {
-                    File.WriteAllBytes(hkx, binary);
-                    Util.WriteHKXIdSidecar(hkx, sidecar);
+                    AssertPairedSidecarMatchesSnapshot(binary, hkx, sidecar);
                     return ReadEntries(sidecar).Single().Fingerprint;
                 }
+            });
+        }
+
+        [TestMethod]
+        public void PairedOutputFingerprintsPreservedBooleanAndAsciiBytes()
+        {
+            WithBinaryFile((hkx, sidecar) =>
+            {
+                byte[] bytes = PackFileFixture.WriteHKX(
+                    new hkaBone { m_name = "bone name", m_lockTranslation = true }, HKXHeader.SkyrimSE());
+                int nameStart = bytes.AsSpan().IndexOf("bone name\0"u8);
+                Assert.IsGreaterThanOrEqualTo(0, nameStart);
+                bytes[nameStart] = 0xE9;
+                bytes[DataStart(bytes) + sizeof(ulong)] = 0xFE;
+
+                AssertPairedSidecarMatchesSnapshot(bytes, hkx, sidecar);
             });
         }
 
@@ -251,6 +267,7 @@ namespace HKX3.Tests
             const string rootId = "urn:uuid:1feca9d4-abde-4d2b-ae38-a2e52cb17bdd";
             const string firstId = "urn:uuid:7957877d-de0e-4d59-b319-cef0afb07415";
             const string secondId = "urn:uuid:45A5AF90-FDF4-46E6-8E78-1F740D555A5F";
+            const string disconnectedId = "urn:uuid:1d795d05-2fae-45b1-b826-50db3a162df2";
             string secondReference = secondId.ToLowerInvariant();
             string input = $$"""
                 <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1" toplevelobject="{{rootId}}">
@@ -265,6 +282,9 @@ namespace HKX3.Tests
                     <hkobject name="{{secondId}}" class="hkSimpleLocalFrame">
                       <hkparam name="name">identical</hkparam>
                       <hkparam name="parentFrame">{{rootId}}</hkparam>
+                    </hkobject>
+                    <hkobject name="{{disconnectedId}}" class="hkSimpleLocalFrame">
+                      <hkparam name="name">disconnected</hkparam>
                     </hkobject>
                   </hksection>
                 </hkx3packfile>
@@ -311,10 +331,32 @@ namespace HKX3.Tests
             var document = WriteXML(reloaded);
             var definitions = Definitions(document);
             Assert.AreEqual(rootId, (string?)document.Root!.Attribute("toplevelobject"));
-            CollectionAssert.AreEquivalent(new[] { rootId, firstId, secondId }, definitions.Select(ObjectId).ToArray());
+            CollectionAssert.AreEquivalent(new[] { rootId, firstId, secondId, disconnectedId }, definitions.Select(ObjectId).ToArray());
             var rootDefinition = definitions.Single(definition => ObjectId(definition) == rootId);
             Assert.AreEqual($"{secondId} {firstId} {secondId}", rootDefinition.Elements("hkparam")
                 .Single(param => (string?)param.Attribute("name") == "children").Value);
+        }
+
+        private static void AssertPairedSidecarMatchesSnapshot(byte[] binary, string hkxPath, string sidecarPath)
+        {
+            File.WriteAllBytes(hkxPath, binary);
+            Util.WriteHKXIdSidecar(hkxPath, sidecarPath);
+            var pack = Util.ReadHKX(hkxPath);
+
+            using var hkx = new MemoryStream();
+            using var sidecar = new MemoryStream();
+            Util.WriteStagedHKX(pack, hkx, sidecar);
+
+            CollectionAssert.AreEqual(binary, hkx.ToArray());
+            CollectionAssert.AreEqual(File.ReadAllBytes(sidecarPath), sidecar.ToArray());
+            sidecar.Position = 0;
+            using var json = JsonDocument.Parse(sidecar);
+            Assert.AreEqual(2, json.RootElement.GetProperty("version").GetInt32());
+            Assert.AreEqual(Convert.ToHexStringLower(SHA256.HashData(binary)),
+                json.RootElement.GetProperty("hkxSha256").GetString());
+            hkx.Position = 0;
+            sidecar.Position = 0;
+            Util.ReadHKX(hkx, sidecar);
         }
 
         private static hkRootLevelContainer CreateRoot(params string[] names) => new()

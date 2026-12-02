@@ -36,15 +36,8 @@ public sealed class FixedArray<T> : IReadOnlyList<T>
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    /// \brief Provides storage to codecs that serialize ordinary arrays.
+    /// \brief Provides the fixed slots to readers and writers.
     internal T[] Storage => values;
-
-    /// \brief Copies decoded values into the existing slots after checking their count.
-    internal void CopyFrom(T[] source, string fieldName)
-    {
-        FixedArray.ValidateLength(source.Length, values.Length, fieldName);
-        source.CopyTo(values, 0);
-    }
 }
 
 internal static class FixedArray

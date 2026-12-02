@@ -332,7 +332,7 @@ namespace HKX3
             des.ReadEmptyPointer(br);
             des.ReadEmptyPointer(br);
             br.Position += 328;
-            m_broadPhaseExtents.CopyFrom(des.ReadVector4CStyleArray(br, 2), nameof(m_broadPhaseExtents));
+            des.ReadVector4CStyleArray(br, m_broadPhaseExtents.Storage);
             m_broadPhaseNumMarkers = br.ReadInt32();
             m_sizeOfToiEventQueue = br.ReadInt32();
             m_broadPhaseQuerySize = br.ReadInt32();
@@ -528,7 +528,7 @@ namespace HKX3
             xd.ReadEmptyPointer(xe, nameof(m_broadPhaseBorder));
             xd.ReadEmptyPointer(xe, nameof(m_destructionWorld));
             xd.ReadEmptyPointer(xe, nameof(m_npWorld));
-            m_broadPhaseExtents.CopyFrom(xd.ReadVector4CStyleArray(xe, nameof(m_broadPhaseExtents), 2), nameof(m_broadPhaseExtents));
+            xd.ReadVector4CStyleArray(xe, nameof(m_broadPhaseExtents), m_broadPhaseExtents.Storage);
             m_broadPhaseNumMarkers = xd.ReadInt32(xe, nameof(m_broadPhaseNumMarkers));
             m_sizeOfToiEventQueue = xd.ReadInt32(xe, nameof(m_sizeOfToiEventQueue));
             m_broadPhaseQuerySize = xd.ReadInt32(xe, nameof(m_broadPhaseQuerySize));

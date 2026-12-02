@@ -37,7 +37,7 @@ namespace HKX3
             m_maxFrictionForce = br.ReadSingle();
             m_angularConstrainedDOF = br.ReadSByte();
             br.Position += 3;
-            m_transform_OS_KS.CopyFrom(des.ReadTransformCStyleArray(br, 2), nameof(m_transform_OS_KS));
+            des.ReadTransformCStyleArray(br, m_transform_OS_KS.Storage);
         }
 
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -58,7 +58,7 @@ namespace HKX3
             m_path = xd.ReadClassPointer<hkpParametricCurve>(xe, nameof(m_path));
             m_maxFrictionForce = xd.ReadSingle(xe, nameof(m_maxFrictionForce));
             m_angularConstrainedDOF = xd.ReadFlag<OrientationConstraintType, sbyte>(xe, nameof(m_angularConstrainedDOF));
-            m_transform_OS_KS.CopyFrom(xd.ReadTransformCStyleArray(xe, nameof(m_transform_OS_KS), 2), nameof(m_transform_OS_KS));
+            xd.ReadTransformCStyleArray(xe, nameof(m_transform_OS_KS), m_transform_OS_KS.Storage);
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)

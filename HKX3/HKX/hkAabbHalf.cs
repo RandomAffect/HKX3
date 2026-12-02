@@ -19,8 +19,8 @@ namespace HKX3
 
         public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_data.CopyFrom(des.ReadUInt16CStyleArray(br, 6), nameof(m_data));
-            m_extras.CopyFrom(des.ReadUInt16CStyleArray(br, 2), nameof(m_extras));
+            des.ReadUInt16CStyleArray(br, m_data.Storage);
+            des.ReadUInt16CStyleArray(br, m_extras.Storage);
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -31,8 +31,8 @@ namespace HKX3
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            m_data.CopyFrom(xd.ReadUInt16CStyleArray(xe, nameof(m_data), 6), nameof(m_data));
-            m_extras.CopyFrom(xd.ReadUInt16CStyleArray(xe, nameof(m_extras), 2), nameof(m_extras));
+            xd.ReadUInt16CStyleArray(xe, nameof(m_data), m_data.Storage);
+            xd.ReadUInt16CStyleArray(xe, nameof(m_extras), m_extras.Storage);
         }
 
         public virtual void WriteXML(XMLSerializer xs, XElement xe)

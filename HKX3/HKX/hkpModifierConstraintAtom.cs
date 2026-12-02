@@ -32,7 +32,7 @@ namespace HKX3
             m_childSize = br.ReadUInt16();
             br.Position += 4;
             m_child = des.ReadClassPointer<hkpConstraintAtom>(br);
-            m_pad.CopyFrom(des.ReadUInt32CStyleArray(br, 2), nameof(m_pad));
+            des.ReadUInt32CStyleArray(br, m_pad.Storage);
             br.Position += 8;
         }
 
@@ -54,7 +54,7 @@ namespace HKX3
             m_modifierAtomSize = xd.ReadUInt16(xe, nameof(m_modifierAtomSize));
             m_childSize = xd.ReadUInt16(xe, nameof(m_childSize));
             m_child = xd.ReadClassPointer<hkpConstraintAtom>(xe, nameof(m_child));
-            m_pad.CopyFrom(xd.ReadUInt32CStyleArray(xe, nameof(m_pad), 2), nameof(m_pad));
+            xd.ReadUInt32CStyleArray(xe, nameof(m_pad), m_pad.Storage);
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)

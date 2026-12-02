@@ -32,7 +32,7 @@ namespace HKX3
             m_pad0 = br.ReadUInt32();
             m_pad1 = br.ReadUInt32();
             m_pad2 = br.ReadUInt32();
-            m_data.CopyFrom(des.ReadByteCStyleArray(br, 496), nameof(m_data));
+            des.ReadByteCStyleArray(br, m_data.Storage);
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -50,7 +50,7 @@ namespace HKX3
             m_pad0 = xd.ReadUInt32(xe, nameof(m_pad0));
             m_pad1 = xd.ReadUInt32(xe, nameof(m_pad1));
             m_pad2 = xd.ReadUInt32(xe, nameof(m_pad2));
-            m_data.CopyFrom(xd.ReadByteCStyleArray(xe, nameof(m_data), 496), nameof(m_data));
+            xd.ReadByteCStyleArray(xe, nameof(m_data), m_data.Storage);
         }
 
         public virtual void WriteXML(XMLSerializer xs, XElement xe)

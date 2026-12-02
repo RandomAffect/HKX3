@@ -41,7 +41,7 @@ namespace HKX3
             br.Position += 12;
             m_aabbHalfExtents = br.ReadVector4();
             m_aabbCenter = br.ReadVector4();
-            m_enabledChildren.CopyFrom(des.ReadUInt32CStyleArray(br, 8), nameof(m_enabledChildren));
+            des.ReadUInt32CStyleArray(br, m_enabledChildren.Storage);
         }
 
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -64,7 +64,7 @@ namespace HKX3
             m_numDisabledChildren = xd.ReadUInt16(xe, nameof(m_numDisabledChildren));
             m_aabbHalfExtents = xd.ReadVector4(xe, nameof(m_aabbHalfExtents));
             m_aabbCenter = xd.ReadVector4(xe, nameof(m_aabbCenter));
-            m_enabledChildren.CopyFrom(xd.ReadUInt32CStyleArray(xe, nameof(m_enabledChildren), 8), nameof(m_enabledChildren));
+            xd.ReadUInt32CStyleArray(xe, nameof(m_enabledChildren), m_enabledChildren.Storage);
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)

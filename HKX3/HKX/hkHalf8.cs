@@ -16,7 +16,7 @@ namespace HKX3
 
         public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_quad.CopyFrom(des.ReadHalfCStyleArray(br, 8), nameof(m_quad));
+            des.ReadHalfCStyleArray(br, m_quad.Storage);
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -26,7 +26,7 @@ namespace HKX3
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            m_quad.CopyFrom(xd.ReadHalfCStyleArray(xe, nameof(m_quad), 8), nameof(m_quad));
+            xd.ReadHalfCStyleArray(xe, nameof(m_quad), m_quad.Storage);
         }
 
         public virtual void WriteXML(XMLSerializer xs, XElement xe)

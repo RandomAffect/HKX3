@@ -37,7 +37,7 @@ namespace HKX3
             m_pivotInB = br.ReadVector4();
             m_aTc = des.ReadQuaternion(br);
             m_bTc = des.ReadQuaternion(br);
-            m_motors.CopyFrom(des.ReadClassPointerCStyleArray<hkpConstraintMotor>(br, 3), nameof(m_motors));
+            des.ReadClassPointerCStyleArray<hkpConstraintMotor>(br, m_motors.Storage);
             m_switchBodies = br.ReadBoolean();
             br.Position += 7;
         }
@@ -59,7 +59,7 @@ namespace HKX3
             m_pivotInB = xd.ReadVector4(xe, nameof(m_pivotInB));
             m_aTc = xd.ReadQuaternion(xe, nameof(m_aTc));
             m_bTc = xd.ReadQuaternion(xe, nameof(m_bTc));
-            m_motors.CopyFrom(xd.ReadClassPointerCStyleArray<hkpConstraintMotor>(xe, nameof(m_motors), 3), nameof(m_motors));
+            xd.ReadClassPointerCStyleArray<hkpConstraintMotor>(xe, nameof(m_motors), m_motors.Storage);
             m_switchBodies = xd.ReadBoolean(xe, nameof(m_switchBodies));
         }
 

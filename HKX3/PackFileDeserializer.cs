@@ -25,6 +25,7 @@ namespace HKX3
         private ReadSections Sections => _sections ??
             throw new InvalidOperationException("Read the HKX packfile sections before reading their contents.");
         private int _readInProgress;
+        private bool _readingEmittedDefinitions;
         private Dictionary<uint, string>? _objectFingerprints;
         private IncrementalHash? _objectFingerprint;
         private HashSet<int>? _transformOffsets;
@@ -79,19 +80,57 @@ namespace HKX3
         private IHavokObject ConstructVirtualClass(BinaryReaderEx br, uint offset,
             (uint Slot, System.Type ExpectedType)? pointer = null)
         {
-            var sections = Sections;
-            if (sections.Objects.TryGetValue(offset, out var existing))
+            if (Sections.Objects.TryGetValue(offset, out var existing))
             {
-                RequireCompatibleType(existing.GetType());
+                RequireCompatibleType(existing.GetType(), offset, pointer);
                 return existing;
             }
 
+            var className = GetVirtualClassName(offset);
+            using var fingerprint = _objectFingerprints is null ? null : IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            var value = ReadVirtualClass(br, offset, className, fingerprint, out var digest, pointer);
+            if (digest is not null)
+                _objectFingerprints!.Add(offset, digest);
+            return value;
+        }
+
+        private HKXClassName GetVirtualClassName(uint offset)
+        {
+            var sections = Sections;
             var dataSection = sections.Data;
             if (!dataSection._virtualMap.TryGetValue(offset, out var fixup)
                 || fixup.DstSectionIndex != sections.Class.SectionID
                 || !sections.ClassNames.OffsetClassNamesMap.TryGetValue(fixup.Dst, out var className))
                 throw new InvalidDataException($"Object at {dataSection.SectionTag}+0x{offset:X} has no valid class-name virtual fixup.");
+            return className;
+        }
 
+        private System.Type GetHavokClassType(BinaryReaderEx br, uint offset, string className)
+        {
+            bool validate = br.ValidationIssue is not null;
+            string typeName = $"HKX3.{className}";
+            var hkClass = validate ? typeof(IHavokObject).Assembly.GetType(typeName) : System.Type.GetType(typeName);
+            if (validate && (hkClass is null || hkClass.IsAbstract || !typeof(IHavokObject).IsAssignableFrom(hkClass)
+                || hkClass.GetConstructor(System.Type.EmptyTypes) is null))
+            {
+                var dataSection = Sections.Data;
+                throw new NotSupportedException($"Unsupported Havok class '{className}' at {dataSection.SectionTag}+0x{offset:X} (file offset 0x{(long)dataSection.AbsoluteDataStart + offset:X}).");
+            }
+            return hkClass ?? throw new Exception($@"Havok class type '{className}' not found!");
+        }
+
+        private void RequireCompatibleType(System.Type actualType, uint offset, (uint Slot, System.Type ExpectedType)? pointer)
+        {
+            if (pointer is { } reference && !reference.ExpectedType.IsAssignableFrom(actualType))
+                throw PointerError(reference.Slot,
+                    $"expects '{reference.ExpectedType.Name}' but refers to '{actualType.Name}' at 0x{offset:X}");
+        }
+
+        /// \brief Reads the same model record for graph construction or a standalone fingerprint.
+        private IHavokObject ReadVirtualClass(BinaryReaderEx br, uint offset, HKXClassName className,
+            IncrementalHash? fingerprint, out string? digest, (uint Slot, System.Type ExpectedType)? pointer = null)
+        {
+            var dataSection = Sections.Data;
             var hkClassName = className.ClassName;
             int depth = _objectDepth + 1;
             if (!HKXGraphDepth.CanEnter(depth))
@@ -99,21 +138,15 @@ namespace HKX3
                     $"'{hkClassName}' at {dataSection.SectionTag}+0x{offset:X} (file offset 0x{(long)dataSection.AbsoluteDataStart + offset:X})");
 
             bool validate = br.ValidationIssue is not null;
-            string typeName = $"HKX3.{hkClassName}";
-            var hkClass = validate ? typeof(IHavokObject).Assembly.GetType(typeName) : System.Type.GetType(typeName);
-            if (validate && (hkClass is null || hkClass.IsAbstract || !typeof(IHavokObject).IsAssignableFrom(hkClass)
-                || hkClass.GetConstructor(System.Type.EmptyTypes) is null))
-                throw new NotSupportedException($"Unsupported Havok class '{hkClassName}' at {dataSection.SectionTag}+0x{offset:X} (file offset 0x{(long)dataSection.AbsoluteDataStart + offset:X}).");
-            if (hkClass is null) throw new Exception($@"Havok class type '{hkClassName}' not found!");
-            RequireCompatibleType(hkClass);
-
+            var hkClass = GetHavokClassType(br, offset, hkClassName);
+            RequireCompatibleType(hkClass, offset, pointer);
             if (Activator.CreateInstance(hkClass) is not IHavokObject ret)
                 throw new InvalidDataException($"Havok class '{hkClassName}' did not produce a Havok object.");
 
             ret.Signature = className.Signature;
             // Register the instance before reading fields so cyclic references resolve to it.
-            sections.Objects.Add(offset, ret);
-            using var fingerprint = _objectFingerprints is null ? null : IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            if (!_readingEmittedDefinitions)
+                Sections.Objects.Add(offset, ret);
             var previousFingerprint = _objectFingerprint;
             br.StepIn(offset);
             _objectFingerprint = fingerprint;
@@ -136,13 +169,16 @@ namespace HKX3
 
                 ret.Read(this, br);
                 PreserveTrailingPadding(br, 16);
-                if (validate && br.Position > br.Length)
+                if ((validate || _readingEmittedDefinitions) && br.Position > br.Length)
                     throw new InvalidDataException($"Object '{hkClassName}' at {dataSection.SectionTag}+0x{offset:X} extends past the data section.");
 
+                digest = null;
                 if (fingerprint is not null)
                 {
                     AppendFingerprintBytes(FingerprintPart.Body, offset, br.Position);
-                    _objectFingerprints!.Add(offset, Convert.ToHexString(fingerprint.GetHashAndReset()).ToLowerInvariant());
+                    Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
+                    fingerprint.GetHashAndReset(hash);
+                    digest = Convert.ToHexStringLower(hash);
                 }
             }
             catch (EndOfStreamException error) when (validate)
@@ -163,13 +199,6 @@ namespace HKX3
             }
 
             return ret;
-
-            void RequireCompatibleType(System.Type actualType)
-            {
-                if (pointer is { } reference && !reference.ExpectedType.IsAssignableFrom(actualType))
-                    throw PointerError(reference.Slot,
-                        $"expects '{reference.ExpectedType.Name}' but refers to '{actualType.Name}' at 0x{offset:X}");
-            }
         }
 
         /// \brief Reads the header and sections for one packfile before replacing the active section state.
@@ -248,38 +277,11 @@ namespace HKX3
         {
             ReadPackFileSections(br);
 
-            var header = Header;
+            var br2 = CreateDataReader(br, out uint rootOffset);
+            var root = ConstructVirtualClass(br2, rootOffset);
             var sections = Sections;
-            var dataSection = sections.Data;
-            int rootOffset = header.ContentsSectionOffset;
-            if (header.ContentsSectionIndex != dataSection.SectionID
-                || rootOffset < 0 || rootOffset >= dataSection.SectionData.Length)
-                throw new InvalidDataException($"Invalid HKX root location in section {header.ContentsSectionIndex} at offset 0x{rootOffset:X}.");
-
-            // Deserialize the objects
-            var br2 = new BinaryReaderEx(header.Endian == 0, header.PointerSize == 8, dataSection.SectionData);
-            if (_preservedBytes is not null)
-            {
-                _dataAllocationOffsets = dataSection._virtualMap.Keys
-                    .Concat(dataSection.LocalFixups.Select(fixup => fixup.Dst)).Distinct().Order().ToArray();
-                br2.PreserveByte = PreserveByte;
-                br2.ReadStringField = offset => _stringFieldOffsets!.Add(checked((uint)offset));
-            }
-            if (br.ValidationIssue is { } report)
-            {
-                br2.ValidationIssue = (offset, issue, message) =>
-                {
-                    string location = $"{dataSection.SectionTag}+0x{offset:X}";
-                    if (_validationObject is { } owner)
-                        location += $" in {owner.ClassName} at {dataSection.SectionTag}+0x{owner.Offset:X}";
-                    report((long)dataSection.AbsoluteDataStart + offset, issue, $"{location}: {message}");
-                };
-            }
-            if (_proposeRepair is { } proposeRepair)
-                br2.ProposeRepair = (offset, width, bits) =>
-                    proposeRepair((long)dataSection.AbsoluteDataStart + offset, width, bits);
-            var root = ConstructVirtualClass(br2, (uint)rootOffset);
             var objects = sections.Objects;
+            var dataSection = sections.Data;
             var reachableOffsets = _preservedBytes is not null && objects.Count < dataSection.VirtualFixups.Count
                 ? new HashSet<uint>(objects.Keys) : null;
             foreach (uint offset in dataSection._virtualMap.Keys)
@@ -288,15 +290,91 @@ namespace HKX3
                     throw new InvalidDataException($"Object at {dataSection.SectionTag}+0x{offset:X} is outside the section.");
                 ConstructVirtualClass(br2, offset);
             }
+            ValidateRepresentedFixups();
+            importedDisconnected = reachableOffsets is null ? null : objects
+                .Where(entry => !reachableOffsets.Contains(entry.Key)).Select(entry => entry.Value).ToArray();
+            return root;
+        }
+
+        private BinaryReaderEx CreateDataReader(BinaryReaderEx source, out uint rootOffset)
+        {
+            var header = Header;
+            var dataSection = Sections.Data;
+            int contentsOffset = header.ContentsSectionOffset;
+            if (header.ContentsSectionIndex != dataSection.SectionID
+                || contentsOffset < 0 || contentsOffset >= dataSection.SectionData.Length)
+                throw new InvalidDataException($"Invalid HKX root location in section {header.ContentsSectionIndex} at offset 0x{contentsOffset:X}.");
+            rootOffset = (uint)contentsOffset;
+
+            var reader = new BinaryReaderEx(header.Endian == 0, header.PointerSize == 8, dataSection.SectionData)
+            {
+                AcceptNoncanonicalPayload = _readingEmittedDefinitions
+            };
+            if (_preservedBytes is not null)
+            {
+                _dataAllocationOffsets = dataSection._virtualMap.Keys
+                    .Concat(dataSection.LocalFixups.Select(fixup => fixup.Dst)).Distinct().Order().ToArray();
+                reader.PreserveByte = PreserveByte;
+                reader.ReadStringField = offset => _stringFieldOffsets!.Add(checked((uint)offset));
+            }
+            if (source.ValidationIssue is { } report)
+            {
+                reader.ValidationIssue = (offset, issue, message) =>
+                {
+                    string location = $"{dataSection.SectionTag}+0x{offset:X}";
+                    if (_validationObject is { } owner)
+                        location += $" in {owner.ClassName} at {dataSection.SectionTag}+0x{owner.Offset:X}";
+                    report((long)dataSection.AbsoluteDataStart + offset, issue, $"{location}: {message}");
+                };
+            }
+            if (_proposeRepair is { } proposeRepair)
+                reader.ProposeRepair = (offset, width, bits) =>
+                    proposeRepair((long)dataSection.AbsoluteDataStart + offset, width, bits);
+            return reader;
+        }
+
+        private void ValidateRepresentedFixups()
+        {
+            var sections = Sections;
+            var dataSection = sections.Data;
             foreach (var fixup in dataSection.LocalFixups)
                 if (!sections.RepresentedLocalFixups.Contains(fixup.Src))
                     throw new InvalidDataException($"Unrepresented local HKX fixup for __data__+0x{fixup.Src:X} at file offset 0x{fixup.FileOffset:X}.");
             foreach (var fixup in dataSection.GlobalFixups)
                 if (!sections.RepresentedGlobalFixups.Contains(fixup.Src))
                     throw new InvalidDataException($"Unrepresented global HKX fixup for __data__+0x{fixup.Src:X} at file offset 0x{fixup.FileOffset:X}.");
-            importedDisconnected = reachableOffsets is null ? null : objects
-                .Where(entry => !reachableOffsets.Contains(entry.Key)).Select(entry => entry.Value).ToArray();
-            return root;
+        }
+
+        /// \brief Reads the fingerprints of a freshly emitted binary in the serializer's definition order.
+        /// \details The callback receives the definition's ordinal, section-relative offset, and digest.
+        /// The offset index is checked against the binary's virtual fixups. Each decoded record is temporary.
+        internal static void ReadEmittedFingerprints(BinaryReaderEx source, PackFileSerializer.WrittenDefinitions written,
+            Action<int, uint, string> receive)
+        {
+            var deserializer = new PackFileDeserializer { _readingEmittedDefinitions = true };
+            deserializer.ReadPackFileSections(source);
+            var reader = deserializer.CreateDataReader(source, out uint rootOffset);
+            deserializer.GetVirtualClassName(rootOffset);
+
+            var (order, offsets) = written;
+            if (order.Count != offsets.Count || offsets.Count != deserializer.Sections.Data._virtualMap.Count)
+                throw new InvalidDataException("The written HKX definition count does not match its object offsets.");
+
+            using var fingerprint = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            uint previousOffset = 0;
+            for (int index = 0; index < order.Count; index++)
+            {
+                uint offset = offsets[order[index]];
+                if (index != 0 && offset <= previousOffset)
+                    throw new InvalidDataException($"The written HKX definition at __data__ offset 0x{offset:X} is out of order.");
+
+                var className = deserializer.GetVirtualClassName(offset);
+                deserializer.ReadVirtualClass(reader, offset, className, fingerprint, out string? digest);
+                receive(index, offset, digest!);
+                previousOffset = offset;
+            }
+
+            deserializer.ValidateRepresentedFixups();
         }
 
         private void PreserveByte(long offset, PackFileByteKind kind, byte value)
@@ -638,7 +716,8 @@ namespace HKX3
             {
                 if (fixup is not null)
                 {
-                    Sections.EmptyArrayFixups.TryAdd(fixup.Src, fixup.Dst);
+                    if (_preservedBytes is not null)
+                        Sections.EmptyArrayFixups.TryAdd(fixup.Src, fixup.Dst);
                     Sections.RepresentedLocalFixups.Add(fixup.Src);
                     AppendFingerprintPart(FingerprintPart.Array);
                 }
@@ -705,7 +784,17 @@ namespace HKX3
             if (global.Dst >= dataSection.SectionData.Length || !dataSection._virtualMap.ContainsKey(global.Dst))
                 throw PointerError(offset, $"does not reference an object definition at 0x{global.Dst:X}");
 
-            var target = (T)ConstructVirtualClass(br, global.Dst, (offset, typeof(T)));
+            T? target = default;
+            if (_readingEmittedDefinitions)
+            {
+                // The fixup was hashed by ReadPointerSlot. Validate its target type without linking scratch records.
+                var className = GetVirtualClassName(global.Dst);
+                RequireCompatibleType(GetHavokClassType(br, global.Dst, className.ClassName), global.Dst, (offset, typeof(T)));
+            }
+            else
+            {
+                target = (T)ConstructVirtualClass(br, global.Dst, (offset, typeof(T)));
+            }
             Sections.RepresentedGlobalFixups.Add(global.Src);
             return target;
         }
@@ -974,108 +1063,109 @@ namespace HKX3
 
 
         #region C Style Array
-        private T[] ReadCStyleArrayBase<T>(Func<BinaryReaderEx, T> func, BinaryReaderEx br, short length)
+        private T[] ReadCStyleArrayBase<T>(BinaryReaderEx br, short length,
+            Func<PackFileDeserializer, BinaryReaderEx, T> read)
         {
-            var res = new T[length];
-            for (int i = 0; i < length; i++)
-            {
-                res[i] = (func(br));
-            }
-            return res;
+            var result = new T[length];
+            ReadCStyleArrayBase(br, result, read);
+            return result;
+        }
+
+        /// \brief Fills the model's fixed slots in binary order using its element codec.
+        private void ReadCStyleArrayBase<T>(BinaryReaderEx br, T[] destination,
+            Func<PackFileDeserializer, BinaryReaderEx, T> read)
+        {
+            for (int index = 0; index < destination.Length; index++)
+                destination[index] = read(this, br);
         }
 
         public bool[] ReadBooleanCStyleArray(BinaryReaderEx br, short length)
-        {
-            return ReadCStyleArrayBase(ReadBoolean, br, length);
-        }
+            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadBoolean(reader));
+
+        internal void ReadBooleanCStyleArray(BinaryReaderEx br, bool[] destination)
+            => ReadCStyleArrayBase(br, destination, static (des, reader) => des.ReadBoolean(reader));
 
         public byte[] ReadByteCStyleArray(BinaryReaderEx br, short length)
-        {
-            return ReadCStyleArrayBase(ReadByte, br, length);
-        }
+            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadByte(reader));
+
+        internal void ReadByteCStyleArray(BinaryReaderEx br, byte[] destination)
+            => br.ReadBytes(destination);
 
         public sbyte[] ReadSByteCStyleArray(BinaryReaderEx br, short length)
-        {
-            return ReadCStyleArrayBase(ReadSByte, br, length);
-        }
+            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadSByte(reader));
 
         public short[] ReadInt16CStyleArray(BinaryReaderEx br, short length)
-        {
-            return ReadCStyleArrayBase(ReadInt16, br, length);
-        }
+            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadInt16(reader));
+
+        internal void ReadInt16CStyleArray(BinaryReaderEx br, short[] destination)
+            => ReadCStyleArrayBase(br, destination, static (des, reader) => des.ReadInt16(reader));
 
         public ushort[] ReadUInt16CStyleArray(BinaryReaderEx br, short length)
-        {
-            return ReadCStyleArrayBase(ReadUInt16, br, length);
-        }
+            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadUInt16(reader));
+
+        internal void ReadUInt16CStyleArray(BinaryReaderEx br, ushort[] destination)
+            => ReadCStyleArrayBase(br, destination, static (des, reader) => des.ReadUInt16(reader));
+
         public int[] ReadInt32CStyleArray(BinaryReaderEx br, short length)
-        {
-            return ReadCStyleArrayBase(ReadInt32, br, length);
-        }
+            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadInt32(reader));
+
+        internal void ReadInt32CStyleArray(BinaryReaderEx br, int[] destination)
+            => ReadCStyleArrayBase(br, destination, static (des, reader) => des.ReadInt32(reader));
+
         public uint[] ReadUInt32CStyleArray(BinaryReaderEx br, short length)
-        {
-            return ReadCStyleArrayBase(ReadUInt32, br, length);
-        }
+            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadUInt32(reader));
+
+        internal void ReadUInt32CStyleArray(BinaryReaderEx br, uint[] destination)
+            => ReadCStyleArrayBase(br, destination, static (des, reader) => des.ReadUInt32(reader));
 
         public long[] ReadInt64CStyleArray(BinaryReaderEx br, short length)
-        {
-            return ReadCStyleArrayBase(ReadInt64, br, length);
-        }
+            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadInt64(reader));
 
         public ulong[] ReadUInt64CStyleArray(BinaryReaderEx br, short length)
-        {
-            return ReadCStyleArrayBase(ReadUInt64, br, length);
-        }
+            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadUInt64(reader));
 
         public Half[] ReadHalfCStyleArray(BinaryReaderEx br, short length)
-        {
-            return ReadCStyleArrayBase(ReadHalf, br, length);
-        }
+            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadHalf(reader));
+
+        internal void ReadHalfCStyleArray(BinaryReaderEx br, Half[] destination)
+            => ReadCStyleArrayBase(br, destination, static (des, reader) => des.ReadHalf(reader));
 
         public float[] ReadSingleCStyleArray(BinaryReaderEx br, short length)
-        {
-            return ReadCStyleArrayBase(ReadSingle, br, length);
-        }
+            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadSingle(reader));
 
         public Vector4[] ReadVector4CStyleArray(BinaryReaderEx br, short length)
-        {
-            return ReadCStyleArrayBase(ReadVector4, br, length);
-        }
+            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadVector4(reader));
+
+        internal void ReadVector4CStyleArray(BinaryReaderEx br, Vector4[] destination)
+            => ReadCStyleArrayBase(br, destination, static (des, reader) => des.ReadVector4(reader));
 
         public Quaternion[] ReadQuaternionCStyleArray(BinaryReaderEx br, short length)
-        {
-            return ReadCStyleArrayBase(ReadQuaternion, br, length);
-        }
+            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadQuaternion(reader));
+
         public Matrix4x4[] ReadMatrix3CStyleArray(BinaryReaderEx br, short length)
-        {
-            return ReadCStyleArrayBase(ReadMatrix3, br, length);
-        }
+            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadMatrix3(reader));
 
         public Matrix4x4[] ReadRotationCStyleArray(BinaryReaderEx br, short length)
-        {
-            return ReadCStyleArrayBase(ReadMatrix3, br, length);
-        }
+            => ReadMatrix3CStyleArray(br, length);
 
         public Matrix4x4[] ReadQSTransformCStyleArray(BinaryReaderEx br, short length)
-        {
-            return ReadCStyleArrayBase(ReadQSTransform, br, length);
-        }
+            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadQSTransform(reader));
 
         public Matrix4x4[] ReadMatrix4CStyleArray(BinaryReaderEx br, short length)
-        {
-            return ReadCStyleArrayBase(ReadMatrix4, br, length);
-        }
+            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadMatrix4(reader));
 
         public Matrix4x4[] ReadTransformCStyleArray(BinaryReaderEx br, short length)
-        {
-            return ReadCStyleArrayBase(ReadTransform, br, length);
-        }
+            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadTransform(reader));
+
+        internal void ReadTransformCStyleArray(BinaryReaderEx br, Matrix4x4[] destination)
+            => ReadCStyleArrayBase(br, destination, static (des, reader) => des.ReadTransform(reader));
 
         /// \brief Reads a fixed-length array of object references, including null entries.
         public T?[] ReadClassPointerCStyleArray<T>(BinaryReaderEx br, short length) where T : IHavokObject, new()
-        {
-            return ReadCStyleArrayBase(ReadClassPointer<T>, br, length);
-        }
+            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadClassPointer<T>(reader));
+
+        internal void ReadClassPointerCStyleArray<T>(BinaryReaderEx br, T?[] destination) where T : IHavokObject, new()
+            => ReadCStyleArrayBase(br, destination, static (des, reader) => des.ReadClassPointer<T>(reader));
 
         public void ReadEmptyPointerCStyleArray(BinaryReaderEx br, short length)
         {
@@ -1087,14 +1177,19 @@ namespace HKX3
 
         public T[] ReadStructCStyleArray<T>(BinaryReaderEx br, short length) where T : IHavokObject, new()
         {
-            var res = new T[length];
-            for (int i = 0; i < length; i++)
+            var result = new T[length];
+            ReadStructCStyleArray(br, result);
+            return result;
+        }
+
+        internal void ReadStructCStyleArray<T>(BinaryReaderEx br, T[] destination) where T : IHavokObject, new()
+        {
+            for (int index = 0; index < destination.Length; index++)
             {
-                var s = new T();
-                s.Read(this, br);
-                res[i] = s;
+                var value = new T();
+                value.Read(this, br);
+                destination[index] = value;
             }
-            return res;
         }
 
         #endregion

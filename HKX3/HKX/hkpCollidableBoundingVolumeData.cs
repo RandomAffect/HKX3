@@ -41,11 +41,11 @@ namespace HKX3
 
         public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_min.CopyFrom(des.ReadUInt32CStyleArray(br, 3), nameof(m_min));
-            m_expansionMin.CopyFrom(des.ReadByteCStyleArray(br, 3), nameof(m_expansionMin));
+            des.ReadUInt32CStyleArray(br, m_min.Storage);
+            des.ReadByteCStyleArray(br, m_expansionMin.Storage);
             m_expansionShift = br.ReadByte();
-            m_max.CopyFrom(des.ReadUInt32CStyleArray(br, 3), nameof(m_max));
-            m_expansionMax.CopyFrom(des.ReadByteCStyleArray(br, 3), nameof(m_expansionMax));
+            des.ReadUInt32CStyleArray(br, m_max.Storage);
+            des.ReadByteCStyleArray(br, m_expansionMax.Storage);
             m_padding = br.ReadByte();
             m_numChildShapeAabbs = br.ReadUInt16();
             m_capacityChildShapeAabbs = br.ReadUInt16();
@@ -71,11 +71,11 @@ namespace HKX3
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            m_min.CopyFrom(xd.ReadUInt32CStyleArray(xe, nameof(m_min), 3), nameof(m_min));
-            m_expansionMin.CopyFrom(xd.ReadByteCStyleArray(xe, nameof(m_expansionMin), 3), nameof(m_expansionMin));
+            xd.ReadUInt32CStyleArray(xe, nameof(m_min), m_min.Storage);
+            xd.ReadByteCStyleArray(xe, nameof(m_expansionMin), m_expansionMin.Storage);
             m_expansionShift = xd.ReadByte(xe, nameof(m_expansionShift));
-            m_max.CopyFrom(xd.ReadUInt32CStyleArray(xe, nameof(m_max), 3), nameof(m_max));
-            m_expansionMax.CopyFrom(xd.ReadByteCStyleArray(xe, nameof(m_expansionMax), 3), nameof(m_expansionMax));
+            xd.ReadUInt32CStyleArray(xe, nameof(m_max), m_max.Storage);
+            xd.ReadByteCStyleArray(xe, nameof(m_expansionMax), m_expansionMax.Storage);
             m_padding = xd.ReadByte(xe, nameof(m_padding));
             m_numChildShapeAabbs = xd.ReadUInt16(xe, nameof(m_numChildShapeAabbs));
             m_capacityChildShapeAabbs = xd.ReadUInt16(xe, nameof(m_capacityChildShapeAabbs));

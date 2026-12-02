@@ -15,7 +15,7 @@ namespace HKX3
 
         public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            unk0.CopyFrom(br.ReadBytes(8), nameof(unk0));
+            br.ReadBytes(unk0.Storage);
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -25,7 +25,7 @@ namespace HKX3
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            unk0.CopyFrom(xd.ReadHexBytes(xe, nameof(unk0), 8), nameof(unk0));
+            xd.ReadHexBytes(xe, nameof(unk0), unk0.Storage);
         }
 
         public virtual void WriteXML(XMLSerializer xs, XElement xe)

@@ -16,7 +16,7 @@ namespace HKX3
         public override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_pad16.CopyFrom(des.ReadUInt32CStyleArray(br, 3), nameof(m_pad16));
+            des.ReadUInt32CStyleArray(br, m_pad16.Storage);
             br.Position += 4;
         }
 
@@ -30,7 +30,7 @@ namespace HKX3
         public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
-            m_pad16.CopyFrom(xd.ReadUInt32CStyleArray(xe, nameof(m_pad16), 3, allowOmitted: true), nameof(m_pad16));
+            xd.ReadUInt32CStyleArray(xe, nameof(m_pad16), m_pad16.Storage, allowOmitted: true);
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)

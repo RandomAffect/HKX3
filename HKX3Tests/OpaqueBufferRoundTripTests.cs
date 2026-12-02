@@ -68,7 +68,7 @@ namespace HKX3.Tests
         public void HexReaderAllowsWhitespaceAndLowercaseAndDefaultsOmittedBuffers()
         {
             var node = new XElement("hkobject",
-                new XElement("hkparam", new XAttribute("name", "unk0"), new XAttribute("type", "hkFixedArray2"), "  ab\n\tCd  "));
+                new XElement("hkparam", new XAttribute("name", "unk0"), new XAttribute("type", "hkFixedArray2"), "  ab\n\t\u2003Cd  "));
 
             CollectionAssert.AreEqual(new byte[] { 0xab, 0xcd }, new XMLDeserializer().ReadHexBytes(node, "unk0", 2));
             CollectionAssert.AreEqual(new byte[8], new XMLDeserializer().ReadHexBytes(node, "absent", 8));

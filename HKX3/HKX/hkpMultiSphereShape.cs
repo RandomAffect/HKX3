@@ -23,7 +23,7 @@ namespace HKX3
             base.Read(des, br);
             m_numSpheres = br.ReadInt32();
             br.Position += 12;
-            m_spheres.CopyFrom(des.ReadVector4CStyleArray(br, 8), nameof(m_spheres));
+            des.ReadVector4CStyleArray(br, m_spheres.Storage);
         }
 
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -38,7 +38,7 @@ namespace HKX3
         {
             base.ReadXML(xd, xe);
             m_numSpheres = xd.ReadInt32(xe, nameof(m_numSpheres));
-            m_spheres.CopyFrom(xd.ReadVector4CStyleArray(xe, nameof(m_spheres), 8), nameof(m_spheres));
+            xd.ReadVector4CStyleArray(xe, nameof(m_spheres), m_spheres.Storage);
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)

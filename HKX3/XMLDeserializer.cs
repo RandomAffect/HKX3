@@ -433,18 +433,27 @@ namespace HKX3
         }
 
         public T[] ReadClassCStyleArray<T>(XElement element, string name, short length) where T : IHavokObject, new()
+            => ReadFixedClassArray<T>(element, name, length, null);
+
+        internal void ReadClassCStyleArray<T>(XElement element, string name, T[] destination) where T : IHavokObject, new()
+            => ReadFixedClassArray(element, name, destination.Length, destination);
+
+        /// \brief Validates and decodes each inline object into its own fixed slot.
+        private T[] ReadFixedClassArray<T>(XElement element, string name, int length, T[]? destination)
+            where T : IHavokObject, new()
         {
             var parameter = GetRequiredFixedArrayParameter(element, name, length);
-            var items = ReadArrayElements(parameter, name, "hkobject");
-            ValidateFixedArrayCount(parameter, name, items.Length, length);
-            var arr = new T[length];
-            for (int index = 0; index < arr.Length; index++)
+            var items = GetArrayElements(parameter, name, "hkobject");
+            ValidateFixedArrayCount(parameter, name, items.Count(), length);
+            destination ??= new T[length];
+            int index = 0;
+            foreach (var item in items)
             {
                 var cls = new T();
-                cls.ReadXML(this, items[index]);
-                arr[index] = cls;
+                cls.ReadXML(this, item);
+                destination[index++] = cls;
             }
-            return arr;
+            return destination;
         }
 
         /// \brief Resolves a non-null pointer while reading a document.
@@ -479,15 +488,29 @@ namespace HKX3
         }
 
         public T?[] ReadClassPointerCStyleArray<T>(XElement element, string name, short length) where T : IHavokObject, new()
+            => ReadFixedPointerArray<T>(element, name, length, null);
+
+        internal void ReadClassPointerCStyleArray<T>(XElement element, string name, T?[] destination) where T : IHavokObject, new()
+            => ReadFixedPointerArray(element, name, destination.Length, destination);
+
+        /// \brief Checks the slot count before resolving each non-null reference.
+        private T?[] ReadFixedPointerArray<T>(XElement element, string name, int length, T?[]? destination)
+            where T : IHavokObject, new()
         {
             var parameter = GetRequiredFixedArrayParameter(element, name, length);
-            var refNames = ReadArrayTokens(parameter, name);
-            ValidateFixedArrayCount(parameter, name, refNames.Length, length);
+            var text = ReadArrayText(parameter, name).AsSpan();
+            ValidateFixedArrayCount(parameter, name, CountArrayTokens(text, SplitSpaceList), length);
             _operation?.ReferenceParameters?.TryAdd(parameter, false);
-            var arr = new T?[length];
-            foreach (var (refName, i) in refNames.Select((v, i) => (v, i)))
-                arr[i] = refName == "null" ? default : ReadDefinition<T>(refName, parameter, name);
-            return arr;
+
+            destination ??= new T?[length];
+            int index = 0;
+            foreach (var range in text.SplitAny(SplitSpaceList))
+            {
+                var token = text[range].Trim();
+                if (!token.IsEmpty)
+                    destination[index++] = token.SequenceEqual("null") ? default : ReadDefinition<T>(token.ToString(), parameter, name);
+            }
+            return destination;
         }
 
         /// \brief Reads an optional string while distinguishing null from empty text.
@@ -512,22 +535,33 @@ namespace HKX3
 
         /// \brief Reads a fixed-length opaque buffer, allowing arbitrary whitespace between hexadecimal bytes.
         public byte[] ReadHexBytes(XElement element, string name, int expectedLength)
+            => ReadFixedHexBytes(element, name, expectedLength, null);
+
+        internal void ReadHexBytes(XElement element, string name, byte[] destination)
+            => ReadFixedHexBytes(element, name, destination.Length, destination);
+
+        private static byte[] ReadFixedHexBytes(XElement element, string name, int length, byte[]? destination)
         {
-            var parameter = GetFixedArrayParameter(element, name, expectedLength, allowOmitted: true);
+            var parameter = GetFixedArrayParameter(element, name, length, allowOmitted: true);
             if (parameter is null)
-                return new byte[expectedLength];
+                return ClearFixedArray(length, destination);
 
-            var tokens = ReadArrayText(parameter, name).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            ValidateFixedArrayCount(parameter, name, tokens.Length, expectedLength);
+            var text = ReadArrayText(parameter, name).AsSpan();
+            ValidateFixedArrayCount(parameter, name, CountArrayTokens(text, default), length);
 
-            var bytes = new byte[expectedLength];
-            for (int i = 0; i < tokens.Length; i++)
+            destination ??= new byte[length];
+            int index = 0;
+            foreach (var range in text.SplitAny(ReadOnlySpan<char>.Empty))
             {
-                if (tokens[i].Length != 2 || !byte.TryParse(tokens[i], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out bytes[i]))
-                    throw ArrayFormatError(parameter, name, $"Invalid hexadecimal byte '{tokens[i]}' at index {i}.");
+                var token = text[range];
+                if (token.IsEmpty)
+                    continue;
+                if (token.Length != 2 || !byte.TryParse(token, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out byte value))
+                    throw ArrayFormatError(parameter, name, $"Invalid hexadecimal byte '{token}' at index {index}.");
+                destination[index++] = value;
             }
 
-            return bytes;
+            return destination;
         }
 
         public bool ReadBoolean(XElement element, string name)
@@ -540,8 +574,14 @@ namespace HKX3
 
         /// \brief Parses invariant decimal integers, accepting the Unicode minus sign emitted by older exports.
         private static T ParseInteger<T>(string text) where T : IBinaryInteger<T>
+            => ParseInteger<T>(text.AsSpan());
+
+        private static T ParseInteger<T>(ReadOnlySpan<char> text) where T : IBinaryInteger<T>
         {
-            return T.Parse(text.Replace('\u2212', '-'), NumberStyles.Integer, CultureInfo.InvariantCulture);
+            if (text.Contains('\u2212'))
+                return T.Parse(text.ToString().Replace('\u2212', '-'), NumberStyles.Integer, CultureInfo.InvariantCulture);
+
+            return T.Parse(text, NumberStyles.Integer, CultureInfo.InvariantCulture);
         }
 
         public byte ReadByte(XElement element, string name)
@@ -619,8 +659,11 @@ namespace HKX3
         private const string NaNPrefix = "NaN:";
 
         private static float ParseSingle(string value)
+            => ParseSingle(value.AsSpan());
+
+        private static float ParseSingle(ReadOnlySpan<char> value)
         {
-            var token = value.AsSpan().Trim();
+            var token = value.Trim();
             if (token.SequenceEqual("-1.#IND00"))
                 return BitConverter.UInt32BitsToSingle(0xFFC0_0000);
             if (!token.StartsWith(NaNPrefix, StringComparison.Ordinal))
@@ -636,8 +679,11 @@ namespace HKX3
         }
 
         private static Half ParseHalf(string value)
+            => ParseHalf(value.AsSpan());
+
+        private static Half ParseHalf(ReadOnlySpan<char> value)
         {
-            var token = value.AsSpan().Trim();
+            var token = value.Trim();
             if (!token.StartsWith(NaNPrefix, StringComparison.Ordinal))
                 return Half.Parse(token, NumberStyles.Float, CultureInfo.InvariantCulture);
 
@@ -733,22 +779,33 @@ namespace HKX3
             if (parameter.Attribute(XMLSerializer.MatrixWComponentsAttribute) is not { } attribute)
                 return matrices;
 
-            var components = Normalize(attribute.Value).Select(ParseSingle).ToArray();
             int componentsPerMatrix = includeTranslationW ? 4 : hasRotationW ? 2 : 3;
-            if (components.Length != matrices.Count * componentsPerMatrix)
+            var text = attribute.Value.AsSpan();
+            if (CountArrayTokens(text, SplitCharList) != matrices.Count * (long)componentsPerMatrix)
                 throw new FormatException($"Invalid W component count for '{(string?)parameter.Attribute("name")}'.");
 
-            int next = 0;
-            for (int i = 0; i < matrices.Count; i++)
+            Span<float> components = stackalloc float[4];
+            int component = 0;
+            int index = 0;
+            foreach (var range in text.SplitAny(SplitCharList))
             {
-                var matrix = matrices[i];
+                var token = text[range].Trim();
+                if (token.IsEmpty)
+                    continue;
+                components[component++] = ParseSingle(token);
+                if (component != componentsPerMatrix)
+                    continue;
+
+                var matrix = matrices[index];
+                int next = 0;
                 matrix.M14 = components[next++];
                 if (componentsPerMatrix != 2)
                     matrix.M24 = components[next++];
                 matrix.M34 = components[next++];
                 if (includeTranslationW)
                     matrix.M44 = components[next++];
-                matrices[i] = matrix;
+                matrices[index++] = matrix;
+                component = 0;
             }
 
             return matrices;
@@ -792,16 +849,29 @@ namespace HKX3
         private static string[] ReadArrayTokens(XElement parameter, string name) =>
             ReadArrayText(parameter, name).Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
-        private static XElement[] ReadArrayElements(XElement parameter, string name, XName childName)
+        /// \brief Counts nonempty, trimmed tokens using the same separators as array parsing.
+        private static int CountArrayTokens(ReadOnlySpan<char> text, ReadOnlySpan<char> separators)
+        {
+            int count = 0;
+            foreach (var range in text.SplitAny(separators))
+                if (!text[range].Trim().IsEmpty)
+                    count++;
+            return count;
+        }
+
+        private static XElement[] ReadArrayElements(XElement parameter, string name, XName childName) =>
+            GetArrayElements(parameter, name, childName).ToArray();
+
+        private static IEnumerable<XElement> GetArrayElements(XElement parameter, string name, XName childName)
         {
             if (parameter.Nodes().Any(node => node is XElement child && child.Name != childName ||
                                               node is XText text && !string.IsNullOrWhiteSpace(text.Value)))
                 throw ArrayFormatError(parameter, name, $"Expected only <{childName}> elements and whitespace.");
 
-            return parameter.Elements(childName).ToArray();
+            return parameter.Elements(childName);
         }
 
-        private static T ParseArrayToken<T>(XElement parameter, string name, string token, Func<string, T> parse)
+        private static T ParseArrayToken<T>(XElement parameter, string name, ReadOnlySpan<char> token, Func<ReadOnlySpan<char>, T> parse)
         {
             try
             {
@@ -813,7 +883,7 @@ namespace HKX3
             }
         }
 
-        private static IList<T> ReadScalarArray<T>(XElement element, string name, Func<string, T> parse)
+        private static IList<T> ReadScalarArray<T>(XElement element, string name, Func<ReadOnlySpan<char>, T> parse)
         {
             var parameter = GetVariableArrayParameter(element, name);
             if (parameter is null)
@@ -885,27 +955,42 @@ namespace HKX3
             while (!remaining.IsEmpty)
             {
                 var item = new float[elementWidth];
-                int component = 0;
-                foreach (int tupleWidth in tupleWidths)
-                {
-                    int end = remaining.IndexOf(')');
-                    if (end < 1 || remaining[0] != '(' || remaining[1..end].Contains('('))
-                        throw ArrayFormatError(parameter, name, $"Expected a parenthesized tuple of {tupleWidth} components in element {items.Count + 1}.");
-
-                    var tokens = Normalize(remaining[1..end].ToString()).ToArray();
-                    if (tokens.Length != tupleWidth)
-                        throw ArrayFormatError(parameter, name, $"Expected a tuple of {tupleWidth} components in element {items.Count + 1}, found {tokens.Length}.");
-
-                    foreach (string token in tokens)
-                        item[component++] = ParseArrayToken(parameter, name, token, ParseSingle);
-
-                    remaining = remaining[(end + 1)..].TrimStart(" \r\n\t,");
-                }
-
+                remaining = ReadTupleElement(parameter, name, remaining, tupleWidths, items.Count + 1, item);
                 items.Add(item);
             }
 
             return items;
+        }
+
+        /// \brief Reads the parenthesized tuples of one element, or validates their shape when components is empty.
+        private static ReadOnlySpan<char> ReadTupleElement(XElement parameter, string name, ReadOnlySpan<char> remaining,
+            scoped ReadOnlySpan<int> tupleWidths, int elementNumber, scoped Span<float> components = default)
+        {
+            int component = 0;
+            foreach (int tupleWidth in tupleWidths)
+            {
+                int end = remaining.IndexOf(')');
+                if (end < 1 || remaining[0] != '(' || remaining[1..end].Contains('('))
+                    throw ArrayFormatError(parameter, name, $"Expected a parenthesized tuple of {tupleWidth} components in element {elementNumber}.");
+
+                var tuple = remaining[1..end];
+                int count = CountArrayTokens(tuple, SplitCharList);
+                if (count != tupleWidth)
+                    throw ArrayFormatError(parameter, name, $"Expected a tuple of {tupleWidth} components in element {elementNumber}, found {count}.");
+
+                if (!components.IsEmpty)
+                {
+                    foreach (var range in tuple.SplitAny(SplitCharList))
+                    {
+                        var token = tuple[range].Trim();
+                        if (!token.IsEmpty)
+                            components[component++] = ParseArrayToken<float>(parameter, name, token, ParseSingle);
+                    }
+                }
+
+                remaining = remaining[(end + 1)..].TrimStart(" \r\n\t,");
+            }
+            return remaining;
         }
 
         public IList<Vector4> ReadVector4Array(XElement element, string name)
@@ -1037,32 +1122,98 @@ namespace HKX3
                 throw ArrayFormatError(parameter, name, $"Expected {length} elements, found {actualCount}.");
         }
 
-        private static T[] ReadFixedScalarArray<T>(XElement element, string name, int length, Func<string, T> parse, bool allowOmitted = false)
+        private static T[] ClearFixedArray<T>(int length, T[]? destination)
+        {
+            if (destination is null)
+                return new T[length];
+            Array.Clear(destination);
+            return destination;
+        }
+
+        /// \brief Validates the fixed scalar count before decoding each token into its destination slot.
+        private static T[] ReadFixedScalarArray<T>(XElement element, string name, int length,
+            Func<ReadOnlySpan<char>, T> parse, T[]? destination = null, bool allowOmitted = false)
         {
             var parameter = GetFixedArrayParameter(element, name, length, allowOmitted);
             if (parameter is null)
-                return new T[length];
+                return ClearFixedArray(length, destination);
 
-            var tokens = ReadArrayTokens(parameter, name);
-            ValidateFixedArrayCount(parameter, name, tokens.Length, length);
-            return tokens.Select(token => ParseArrayToken(parameter, name, token, parse)).ToArray();
+            var text = ReadArrayText(parameter, name).AsSpan();
+            ValidateFixedArrayCount(parameter, name, CountArrayTokens(text, SplitSpaceList), length);
+
+            destination ??= new T[length];
+            int index = 0;
+            foreach (var range in text.SplitAny(SplitSpaceList))
+            {
+                var token = text[range].Trim();
+                if (!token.IsEmpty)
+                    destination[index++] = ParseArrayToken(parameter, name, token, parse);
+            }
+            return destination;
         }
 
-        private static List<float[]> ReadFixedArrayTuples(XElement parameter, string name, int length, params int[] tupleWidths)
+        /// \brief Validates tuple boundaries and decodes each element using scratch space for one tuple group.
+        private static T[] ReadFixedArrayTuples<T>(XElement parameter, string name, int length, ReadOnlySpan<int> tupleWidths,
+            Func<ReadOnlySpan<float>, T> create, T[]? destination = null)
         {
-            var tuples = ReadArrayTuples(parameter, name, tupleWidths);
-            ValidateFixedArrayCount(parameter, name, tuples.Count, length);
-            return tuples;
+            int elementWidth = 0;
+            foreach (int tupleWidth in tupleWidths)
+                elementWidth += tupleWidth;
+            Span<float> components = stackalloc float[elementWidth];
+
+            var text = ReadArrayText(parameter, name).AsSpan();
+            if (!text.ContainsAny('(', ')'))
+            {
+                int componentCount = CountArrayTokens(text, SplitCharList);
+                if (componentCount % elementWidth != 0)
+                    throw ArrayFormatError(parameter, name, $"Expected complete elements of {elementWidth} components, found {componentCount} components.");
+                ValidateFixedArrayCount(parameter, name, componentCount / elementWidth, length);
+
+                destination ??= new T[length];
+                int component = 0;
+                int index = 0;
+                foreach (var range in text.SplitAny(SplitCharList))
+                {
+                    var token = text[range].Trim();
+                    if (token.IsEmpty)
+                        continue;
+                    components[component++] = ParseArrayToken<float>(parameter, name, token, ParseSingle);
+                    if (component == elementWidth)
+                    {
+                        destination[index++] = create(components);
+                        component = 0;
+                    }
+                }
+                return destination;
+            }
+
+            var remaining = text.TrimStart(" \r\n\t,");
+            int count = 0;
+            while (!remaining.IsEmpty)
+                remaining = ReadTupleElement(parameter, name, remaining, tupleWidths, ++count);
+            ValidateFixedArrayCount(parameter, name, count, length);
+
+            destination ??= new T[length];
+            remaining = text.TrimStart(" \r\n\t,");
+            for (int index = 0; index < length; index++)
+            {
+                remaining = ReadTupleElement(parameter, name, remaining, tupleWidths, index + 1, components);
+                destination[index] = create(components);
+            }
+            return destination;
         }
 
         public bool[] ReadBooleanCStyleArray(XElement element, string name, short length)
             => ReadFixedScalarArray<bool>(element, name, length, bool.Parse);
 
-        internal bool[] ReadBooleanCStyleArray(XElement element, string name, short length, bool allowOmitted)
-            => ReadFixedScalarArray<bool>(element, name, length, bool.Parse, allowOmitted);
+        internal void ReadBooleanCStyleArray(XElement element, string name, bool[] destination, bool allowOmitted = false)
+            => ReadFixedScalarArray(element, name, destination.Length, bool.Parse, destination, allowOmitted);
 
         public byte[] ReadByteCStyleArray(XElement element, string name, short length)
             => ReadFixedScalarArray<byte>(element, name, length, ParseInteger<byte>);
+
+        internal void ReadByteCStyleArray(XElement element, string name, byte[] destination)
+            => ReadFixedScalarArray(element, name, destination.Length, ParseInteger<byte>, destination);
 
         public sbyte[] ReadSByteCStyleArray(XElement element, string name, short length)
             => ReadFixedScalarArray<sbyte>(element, name, length, ParseInteger<sbyte>);
@@ -1070,17 +1221,26 @@ namespace HKX3
         public ushort[] ReadUInt16CStyleArray(XElement element, string name, short length)
             => ReadFixedScalarArray<ushort>(element, name, length, ParseInteger<ushort>);
 
+        internal void ReadUInt16CStyleArray(XElement element, string name, ushort[] destination)
+            => ReadFixedScalarArray(element, name, destination.Length, ParseInteger<ushort>, destination);
+
         public short[] ReadInt16CStyleArray(XElement element, string name, short length)
             => ReadFixedScalarArray<short>(element, name, length, ParseInteger<short>);
+
+        internal void ReadInt16CStyleArray(XElement element, string name, short[] destination)
+            => ReadFixedScalarArray(element, name, destination.Length, ParseInteger<short>, destination);
 
         public uint[] ReadUInt32CStyleArray(XElement element, string name, short length)
             => ReadFixedScalarArray<uint>(element, name, length, ParseInteger<uint>);
 
-        internal uint[] ReadUInt32CStyleArray(XElement element, string name, short length, bool allowOmitted)
-            => ReadFixedScalarArray<uint>(element, name, length, ParseInteger<uint>, allowOmitted);
+        internal void ReadUInt32CStyleArray(XElement element, string name, uint[] destination, bool allowOmitted = false)
+            => ReadFixedScalarArray(element, name, destination.Length, ParseInteger<uint>, destination, allowOmitted);
 
         public int[] ReadInt32CStyleArray(XElement element, string name, short length)
             => ReadFixedScalarArray<int>(element, name, length, ParseInteger<int>);
+
+        internal void ReadInt32CStyleArray(XElement element, string name, int[] destination)
+            => ReadFixedScalarArray(element, name, destination.Length, ParseInteger<int>, destination);
 
         public ulong[] ReadUInt64CStyleArray(XElement element, string name, short length)
             => ReadFixedScalarArray<ulong>(element, name, length, ParseInteger<ulong>);
@@ -1091,45 +1251,60 @@ namespace HKX3
         public Half[] ReadHalfCStyleArray(XElement element, string name, short length)
             => ReadFixedScalarArray<Half>(element, name, length, ParseHalf);
 
+        internal void ReadHalfCStyleArray(XElement element, string name, Half[] destination)
+            => ReadFixedScalarArray(element, name, destination.Length, ParseHalf, destination);
+
         public float[] ReadSingleCStyleArray(XElement element, string name, short length)
             => ReadFixedScalarArray<float>(element, name, length, ParseSingle);
 
         public Vector4[] ReadVector4CStyleArray(XElement element, string name, short length)
+            => ReadFixedVectorArray(element, name, length, null);
+
+        internal void ReadVector4CStyleArray(XElement element, string name, Vector4[] destination)
+            => ReadFixedVectorArray(element, name, destination.Length, destination);
+
+        private static Vector4[] ReadFixedVectorArray(XElement element, string name, int length, Vector4[]? destination)
         {
             var parameter = GetRequiredFixedArrayParameter(element, name, length);
-            var entries = ReadFixedArrayTuples(parameter, name, length, 4);
-            return entries.Select(vec => new Vector4(vec[0], vec[1], vec[2], vec[3])).ToArray();
+            return ReadFixedArrayTuples(parameter, name, length, [4],
+                static values => new Vector4(values[0], values[1], values[2], values[3]), destination);
         }
 
         public Matrix4x4[] ReadMatrix3CStyleArray(XElement element, string name, short length)
         {
             var parameter = GetRequiredFixedArrayParameter(element, name, length);
-            var entries = ReadFixedArrayTuples(parameter, name, length, 3, 3, 3);
-            var matrices = entries.Select(vec => new Matrix4x4(vec[0], vec[1], vec[2], 0,
-                                                               vec[3], vec[4], vec[5], 0,
-                                                               vec[6], vec[7], vec[8], 0,
-                                                               0, 0, 0, 0)).ToArray();
+            var matrices = ReadFixedArrayTuples(parameter, name, length, [3, 3, 3],
+                static values => new Matrix4x4(values[0], values[1], values[2], 0,
+                                               values[3], values[4], values[5], 0,
+                                               values[6], values[7], values[8], 0,
+                                               0, 0, 0, 0));
             return ReadMatrixWComponents(parameter, matrices, false);
         }
 
         public Matrix4x4[] ReadMatrix4CStyleArray(XElement element, string name, short length)
         {
             var parameter = GetRequiredFixedArrayParameter(element, name, length);
-            var entries = ReadFixedArrayTuples(parameter, name, length, 4, 4, 4, 4);
-            return entries.Select(vec => new Matrix4x4(vec[0], vec[1], vec[2], vec[3],
-                                                       vec[4], vec[5], vec[6], vec[7],
-                                                       vec[8], vec[9], vec[10], vec[11],
-                                                       vec[12], vec[13], vec[14], vec[15])).ToArray();
+            return ReadFixedArrayTuples(parameter, name, length, [4, 4, 4, 4],
+                static values => new Matrix4x4(values[0], values[1], values[2], values[3],
+                                               values[4], values[5], values[6], values[7],
+                                               values[8], values[9], values[10], values[11],
+                                               values[12], values[13], values[14], values[15]));
         }
 
         public Matrix4x4[] ReadTransformCStyleArray(XElement element, string name, short length)
+            => ReadFixedTransformArray(element, name, length, null);
+
+        internal void ReadTransformCStyleArray(XElement element, string name, Matrix4x4[] destination)
+            => ReadFixedTransformArray(element, name, destination.Length, destination);
+
+        private static Matrix4x4[] ReadFixedTransformArray(XElement element, string name, int length, Matrix4x4[]? destination)
         {
             var parameter = GetRequiredFixedArrayParameter(element, name, length);
-            var entries = ReadFixedArrayTuples(parameter, name, length, 3, 3, 3, 3);
-            var matrices = entries.Select(trans => new Matrix4x4(trans[0], trans[1], trans[2], 0,
-                                                                 trans[3], trans[4], trans[5], 0,
-                                                                 trans[6], trans[7], trans[8], 0,
-                                                                 trans[9], trans[10], trans[11], 1)).ToArray();
+            var matrices = ReadFixedArrayTuples(parameter, name, length, [3, 3, 3, 3],
+                static values => new Matrix4x4(values[0], values[1], values[2], 0,
+                                               values[3], values[4], values[5], 0,
+                                               values[6], values[7], values[8], 0,
+                                               values[9], values[10], values[11], 1), destination);
             return ReadMatrixWComponents(parameter, matrices, hasRotationW: false, includeTranslationW: true);
         }
 
@@ -1139,19 +1314,19 @@ namespace HKX3
         public Matrix4x4[] ReadQSTransformCStyleArray(XElement element, string name, short length)
         {
             var parameter = GetRequiredFixedArrayParameter(element, name, length);
-            var entries = ReadFixedArrayTuples(parameter, name, length, 3, 4, 3);
-            var matrices = entries.Select(qs => new Matrix4x4(qs[0], qs[1], qs[2], 0,
-                                                              qs[3], qs[4], qs[5], qs[6],
-                                                              qs[7], qs[8], qs[9], 0,
-                                                              0, 0, 0, 0)).ToArray();
+            var matrices = ReadFixedArrayTuples(parameter, name, length, [3, 4, 3],
+                static values => new Matrix4x4(values[0], values[1], values[2], 0,
+                                               values[3], values[4], values[5], values[6],
+                                               values[7], values[8], values[9], 0,
+                                               0, 0, 0, 0));
             return ReadMatrixWComponents(parameter, matrices, true);
         }
 
         public Quaternion[] ReadQuaternionCStyleArray(XElement element, string name, short length)
         {
             var parameter = GetRequiredFixedArrayParameter(element, name, length);
-            var entries = ReadFixedArrayTuples(parameter, name, length, 4);
-            return entries.Select(quant => new Quaternion(quant[0], quant[1], quant[2], quant[3])).ToArray();
+            return ReadFixedArrayTuples(parameter, name, length, [4],
+                static values => new Quaternion(values[0], values[1], values[2], values[3]));
         }
 
         #endregion

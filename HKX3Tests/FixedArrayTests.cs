@@ -185,4 +185,94 @@ public partial class FixedArrayTests
         CollectionAssert.AreEqual(slots.ToArray(), ((hkHalf8)restored.Root).m_quad.ToArray());
         PackFileAssert.AreEqual(binary, restored, "Fixed array round trip");
     }
+
+    [TestMethod]
+    public void RereadingXmlWithOmittedFixedFieldsRestoresDefaults()
+    {
+        var node = new hkbModifier { m_padNode = { [0] = true }, m_padModifier = { [0] = true, [2] = true } };
+        var sphere = new hkpSphereShape { m_pad16 = { [0] = 1, [2] = 2 } };
+        var opaque = new hkpShapeContainer();
+        var reader = new XMLDeserializer();
+        var empty = new XElement("hkobject");
+        var full = XElement.Parse("""
+            <hkobject><hkparam name="unk0" type="hkFixedArray8">FE FD FC FB FA F9 F8 F7</hkparam></hkobject>
+            """);
+        opaque.ReadXML(reader, full);
+
+        node.ReadXML(reader, empty);
+        sphere.ReadXML(reader, empty);
+        opaque.ReadXML(reader, empty);
+
+        Assert.IsFalse(node.m_padNode[0]);
+        Assert.IsTrue(node.m_padModifier.All(value => !value));
+        Assert.IsTrue(sphere.m_pad16.All(value => value == 0));
+        using var binary = new MemoryStream();
+        opaque.Write(new PackFileSerializer(), new BinaryWriterEx(binary));
+        CollectionAssert.AreEqual(new byte[8], binary.ToArray());
+    }
+
+    [TestMethod]
+    [DataRow("(1 0 0)(0 1 0)(0 0 1)(2 3 4) (1 0 0)(0 1 0)(0 0 1)(5 6 7)")]
+    [DataRow("1 0 0  0 1 0  0 0 1  2 3 4  1 0 0  0 1 0  0 0 1  5 6 7")]
+    public void FixedTransformsKeepTupleGroupingAndExplicitWValues(string payload)
+    {
+        var xml = XElement.Parse($"""
+            <hkobject><hkparam name="transform_OS_KS" type="hkFixedArray2" wcomponents="2 -0 4 5 6 7 8 9">{payload}</hkparam></hkobject>
+            """);
+        var constraint = new hkpPointToPathConstraintData();
+        constraint.ReadXML(new XMLDeserializer(), xml);
+
+        var first = constraint.m_transform_OS_KS[0];
+        Assert.AreEqual(new Matrix4x4(1, 0, 0, 2, 0, 1, 0, -0.0f, 0, 0, 1, 4, 2, 3, 4, 5), first);
+        Assert.AreEqual(int.MinValue, BitConverter.SingleToInt32Bits(first.M24));
+        Assert.AreEqual(new Matrix4x4(1, 0, 0, 6, 0, 1, 0, 7, 0, 0, 1, 8, 5, 6, 7, 9),
+            constraint.m_transform_OS_KS[1]);
+    }
+
+    [TestMethod]
+    public void FixedBinaryBytesReadAcrossShortChunksAndRejectATruncatedBuffer()
+    {
+        var value = new hkpAgent1nSector();
+        byte[] record = new byte[16 + value.m_data.Count];
+        record[16] = 0xA5;
+        record[^1] = 0x7C;
+        using var chunked = new SmallChunkStream(record);
+        var deserializer = new PackFileDeserializer();
+
+        value.Read(deserializer, new BinaryReaderEx(chunked));
+
+        Assert.AreEqual((byte)0xA5, value.m_data[0]);
+        Assert.AreEqual((byte)0x7C, value.m_data[^1]);
+        using var truncated = new MemoryStream(new byte[record.Length - 1]);
+        Assert.ThrowsExactly<EndOfStreamException>(() => value.Read(deserializer, new BinaryReaderEx(truncated)));
+        Assert.AreEqual((byte)0xA5, value.m_data[0]);
+        Assert.AreEqual((byte)0x7C, value.m_data[^1]);
+    }
+
+    [TestMethod]
+    public void FixedBinaryBytesReadWithoutASecondBufferAllocation()
+    {
+        const int reads = 1000;
+        var value = new hkpAgent1nSector();
+        using var stream = new MemoryStream(new byte[16 + value.m_data.Count]);
+        var reader = new BinaryReaderEx(stream);
+        var deserializer = new PackFileDeserializer();
+        value.Read(deserializer, reader);
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int index = 0; index < reads; index++)
+        {
+            stream.Position = 0;
+            value.Read(deserializer, reader);
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.IsLessThan((long)reads * value.m_data.Count, allocated,
+            $"Reading {reads} records allocated {allocated:N0} bytes.");
+    }
+
+    private sealed class SmallChunkStream(byte[] record) : MemoryStream(record)
+    {
+        public override int Read(Span<byte> buffer) => base.Read(buffer[..Math.Min(buffer.Length, 7)]);
+    }
 }

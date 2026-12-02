@@ -36,7 +36,7 @@ namespace HKX3
             m_internalData0 = br.ReadSingle();
             m_rollingFrictionMultiplier = br.ReadHalf();
             m_internalData1 = br.ReadHalf();
-            m_data.CopyFrom(des.ReadUInt32CStyleArray(br, 5), nameof(m_data));
+            des.ReadUInt32CStyleArray(br, m_data.Storage);
         }
 
         public virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -56,7 +56,7 @@ namespace HKX3
             m_internalData0 = xd.ReadSingle(xe, nameof(m_internalData0));
             m_rollingFrictionMultiplier = xd.ReadHalf(xe, nameof(m_rollingFrictionMultiplier));
             m_internalData1 = xd.ReadHalf(xe, nameof(m_internalData1));
-            m_data.CopyFrom(xd.ReadUInt32CStyleArray(xe, nameof(m_data), 5), nameof(m_data));
+            xd.ReadUInt32CStyleArray(xe, nameof(m_data), m_data.Storage);
         }
 
         public virtual void WriteXML(XMLSerializer xs, XElement xe)

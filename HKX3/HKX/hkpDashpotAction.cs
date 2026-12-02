@@ -27,7 +27,7 @@ namespace HKX3
         public override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_point.CopyFrom(des.ReadVector4CStyleArray(br, 2), nameof(m_point));
+            des.ReadVector4CStyleArray(br, m_point.Storage);
             m_strength = br.ReadSingle();
             m_damping = br.ReadSingle();
             br.Position += 8;
@@ -47,7 +47,7 @@ namespace HKX3
         public override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
-            m_point.CopyFrom(xd.ReadVector4CStyleArray(xe, nameof(m_point), 2), nameof(m_point));
+            xd.ReadVector4CStyleArray(xe, nameof(m_point), m_point.Storage);
             m_strength = xd.ReadSingle(xe, nameof(m_strength));
             m_damping = xd.ReadSingle(xe, nameof(m_damping));
             m_impulse = xd.ReadVector4(xe, nameof(m_impulse));

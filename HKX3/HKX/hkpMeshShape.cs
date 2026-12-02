@@ -46,7 +46,7 @@ namespace HKX3
             m_weldingType = br.ReadByte();
             br.Position += 3;
             m_radius = br.ReadSingle();
-            m_pad.CopyFrom(des.ReadInt32CStyleArray(br, 3), nameof(m_pad));
+            des.ReadInt32CStyleArray(br, m_pad.Storage);
             br.Position += 4;
         }
 
@@ -74,7 +74,7 @@ namespace HKX3
             m_weldingInfo = xd.ReadUInt16Array(xe, nameof(m_weldingInfo));
             m_weldingType = xd.ReadFlag<WeldingType, byte>(xe, nameof(m_weldingType));
             m_radius = xd.ReadSingle(xe, nameof(m_radius));
-            m_pad.CopyFrom(xd.ReadInt32CStyleArray(xe, nameof(m_pad), 3), nameof(m_pad));
+            xd.ReadInt32CStyleArray(xe, nameof(m_pad), m_pad.Storage);
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)

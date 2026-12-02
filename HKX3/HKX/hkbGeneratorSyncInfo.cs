@@ -40,8 +40,7 @@ namespace HKX3
 
         public virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_syncPoints.CopyFrom(des.ReadStructCStyleArray<hkbGeneratorSyncInfoSyncPoint>(br, SyncPointCount),
-                nameof(m_syncPoints));
+            des.ReadStructCStyleArray<hkbGeneratorSyncInfoSyncPoint>(br, m_syncPoints.Storage);
             br.Position += 8;
             m_baseFrequency = br.ReadSingle();
             m_localTime = br.ReadSingle();
@@ -67,8 +66,7 @@ namespace HKX3
 
         public virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            m_syncPoints.CopyFrom(xd.ReadClassCStyleArray<hkbGeneratorSyncInfoSyncPoint>(xe, nameof(m_syncPoints), SyncPointCount),
-                nameof(m_syncPoints));
+            xd.ReadClassCStyleArray<hkbGeneratorSyncInfoSyncPoint>(xe, nameof(m_syncPoints), m_syncPoints.Storage);
             m_baseFrequency = xd.ReadSingle(xe, nameof(m_baseFrequency));
             m_localTime = xd.ReadSingle(xe, nameof(m_localTime));
             m_playbackSpeed = xd.ReadSingle(xe, nameof(m_playbackSpeed));

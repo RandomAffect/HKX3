@@ -26,7 +26,7 @@ namespace HKX3
             m_enabled = br.ReadBoolean();
             br.Position += 1;
             m_maxAngle = br.ReadSingle();
-            m_padding.CopyFrom(des.ReadByteCStyleArray(br, 8), nameof(m_padding));
+            des.ReadByteCStyleArray(br, m_padding.Storage);
         }
 
         public override void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -43,7 +43,7 @@ namespace HKX3
             base.ReadXML(xd, xe);
             m_enabled = xd.ReadBoolean(xe, nameof(m_enabled));
             m_maxAngle = xd.ReadSingle(xe, nameof(m_maxAngle));
-            m_padding.CopyFrom(xd.ReadByteCStyleArray(xe, nameof(m_padding), 8), nameof(m_padding));
+            xd.ReadByteCStyleArray(xe, nameof(m_padding), m_padding.Storage);
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)

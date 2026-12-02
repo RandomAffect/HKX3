@@ -18,7 +18,11 @@ internal static class HKXIdSidecar
     };
 
     private sealed record Entry([property: JsonRequired] uint Offset,
-        [property: JsonRequired] string Fingerprint, [property: JsonRequired] string Id);
+        [property: JsonRequired] string Fingerprint)
+    {
+        [JsonRequired]
+        public string Id { get; set; } = "";
+    }
 
     private sealed record Document(JsonElement Version,
         [property: JsonPropertyName("hkxSha256")] string? HKXSha256, Entry[]? Objects);
@@ -33,21 +37,22 @@ internal static class HKXIdSidecar
     {
         using var snapshot = new MemoryStream();
         input.CopyTo(snapshot);
-        return ReadOwnedSnapshot(snapshot, sidecar, hkxPath, sidecarPath);
+        string hash = HashSnapshot(snapshot);
+        return sidecar is null ? ParseSnapshot(snapshot, hash) : ReadValidatedSnapshot(snapshot, hash, sidecar, hkxPath, sidecarPath);
     }
 
-    /// \brief Hashes and parses a readable, seekable snapshot owned by the current operation from its beginning.
-    internal static Snapshot ReadOwnedSnapshot(Stream snapshot, Stream? sidecar = null,
-        string? hkxPath = null, string? sidecarPath = null)
+    /// \brief Hashes an owned snapshot in full and rewinds it for parsing.
+    private static string HashSnapshot(Stream snapshot)
     {
         snapshot.Position = 0;
-        string hash = Convert.ToHexString(SHA256.HashData(snapshot)).ToLowerInvariant();
-        return sidecar is null ? ParseSnapshot(snapshot, hash) : ReadValidatedSnapshot(snapshot, hash, sidecar, hkxPath, sidecarPath);
+        Span<byte> digest = stackalloc byte[SHA256.HashSizeInBytes];
+        SHA256.HashData(snapshot, digest);
+        snapshot.Position = 0;
+        return Convert.ToHexStringLower(digest);
     }
 
     private static Snapshot ParseSnapshot(Stream snapshot, string hash)
     {
-        snapshot.Position = 0;
         var pack = new PackFileDeserializer().Deserialize(new BinaryReaderEx(snapshot), captureObjectFingerprints: true, out var definitions);
         return new Snapshot(pack, hash, definitions!);
     }
@@ -124,7 +129,22 @@ internal static class HKXIdSidecar
     internal static void Write(Snapshot snapshot, Stream output)
     {
         var entries = snapshot.Definitions.Select(entry =>
-            new Entry(entry.Offset, entry.Fingerprint, snapshot.Pack.GetObjectId(entry.Object))).ToArray();
-        JsonSerializer.Serialize(output, new Document(JsonSerializer.SerializeToElement(FingerprintRuleVersion), snapshot.Hash, entries), s_json);
+            new Entry(entry.Offset, entry.Fingerprint) { Id = snapshot.Pack.GetObjectId(entry.Object) }).ToArray();
+        Write(output, snapshot.Hash, entries);
     }
+
+    /// \brief Fingerprints the exact emitted snapshot and uses the original objects to supply the UUIDs.
+    internal static void WriteEmittedSnapshot(Stream binary, PackFile pack, PackFileSerializer.WrittenDefinitions written, Stream output)
+    {
+        string hash = HashSnapshot(binary);
+        var entries = new Entry[written.Order.Count];
+        PackFileDeserializer.ReadEmittedFingerprints(new BinaryReaderEx(binary), written,
+            (index, offset, digest) => entries[index] = new Entry(offset, digest));
+        for (int index = 0; index < entries.Length; index++)
+            entries[index].Id = pack.GetObjectId(written.Order[index]);
+        Write(output, hash, entries);
+    }
+
+    private static void Write(Stream output, string hash, Entry[] entries) =>
+        JsonSerializer.Serialize(output, new Document(JsonSerializer.SerializeToElement(FingerprintRuleVersion), hash, entries), s_json);
 }

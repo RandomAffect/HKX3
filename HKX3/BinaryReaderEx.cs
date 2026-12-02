@@ -50,6 +50,9 @@ namespace HKX3
         /// \brief Captures a raw payload byte at a stream-relative offset when ordinary serialization replaces it.
         internal Action<long, PackFileByteKind, byte>? PreserveByte { get; set; }
 
+        /// \brief Accepts noncanonical payload values while reading their original bytes for fingerprints.
+        internal bool AcceptNoncanonicalPayload { get; init; }
+
         /// \brief Reports the stream-relative start of each payload string read as ASCII.
         internal Action<long>? ReadStringField { get; set; }
 
@@ -73,6 +76,18 @@ namespace HKX3
             if (result.Length != count)
                 throw new EndOfStreamException(ShortReadMessage);
             return result;
+        }
+
+        /// \brief Fills an existing byte buffer, including across short stream reads.
+        /// \throws EndOfStreamException If the buffer cannot be filled.
+        internal void ReadBytes(Span<byte> destination)
+        {
+            if (destination.IsEmpty)
+                return;
+            if (Stream.CanSeek && destination.Length > Length - Position)
+                throw new EndOfStreamException(ShortReadMessage);
+            if (Stream.ReadAtLeast(destination, destination.Length, false) != destination.Length)
+                throw new EndOfStreamException(ShortReadMessage);
         }
 
         private byte[] ReadReversedBytes(int length)
@@ -174,7 +189,7 @@ namespace HKX3
             if (b <= 1)
                 return b == 1;
 
-            if (ValidationIssue is null && PreserveByte is null)
+            if (ValidationIssue is null && PreserveByte is null && !AcceptNoncanonicalPayload)
                 throw new InvalidDataException($"ReadBoolean encountered non-boolean value: 0x{b:X2}");
 
             long offset = Position - 1;
@@ -425,12 +440,12 @@ namespace HKX3
             ProposeRepair?.Invoke(offset, sizeof(byte), (byte)'?');
         }
 
-        private static byte PreserveAsciiByte(Action<long, PackFileByteKind, byte> preserve, long offset, byte value)
+        private static byte DecodeAsciiByte(Action<long, PackFileByteKind, byte>? preserve, long offset, byte value)
         {
             if (!IsUnrepresentableAsciiByte(value))
                 return value;
 
-            preserve(offset, PackFileByteKind.String, value);
+            preserve?.Invoke(offset, PackFileByteKind.String, value);
             return (byte)'?';
         }
 
@@ -447,8 +462,8 @@ namespace HKX3
             {
                 if (report is not null)
                     CheckAsciiByte(report, Position - 1, b);
-                if (preserve is not null)
-                    b = PreserveAsciiByte(preserve, Position - 1, b);
+                if (preserve is not null || AcceptNoncanonicalPayload)
+                    b = DecodeAsciiByte(preserve, Position - 1, b);
                 else if (report is null && b > 0x7F)
                     throw new InvalidDataException($"Non-ASCII byte 0x{b:X2} in a NUL-terminated string at offset 0x{Position - 1:X}.");
 
@@ -466,7 +481,7 @@ namespace HKX3
             var bytes = ReadBytes(length);
             var report = ValidationIssue;
             var preserve = PreserveByte;
-            if (report is not null || preserve is not null)
+            if (report is not null || preserve is not null || AcceptNoncanonicalPayload)
             {
                 long fieldOffset = Position - length;
                 var text = bytes.AsSpan().TrimEnd((byte)0);
@@ -474,8 +489,8 @@ namespace HKX3
                 {
                     if (report is not null)
                         CheckAsciiByte(report, fieldOffset + i, text[i]);
-                    if (preserve is not null)
-                        text[i] = PreserveAsciiByte(preserve, fieldOffset + i, text[i]);
+                    if (preserve is not null || AcceptNoncanonicalPayload)
+                        text[i] = DecodeAsciiByte(preserve, fieldOffset + i, text[i]);
                 }
             }
             return Encoding.ASCII.GetString(bytes);

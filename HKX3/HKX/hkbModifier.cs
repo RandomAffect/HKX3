@@ -20,7 +20,7 @@ namespace HKX3
         {
             base.Read(des, br);
             m_enable = br.ReadBoolean();
-            m_padModifier.CopyFrom(des.ReadBooleanCStyleArray(br, 3), nameof(m_padModifier));
+            des.ReadBooleanCStyleArray(br, m_padModifier.Storage);
             br.Position += 4;
         }
 
@@ -36,7 +36,7 @@ namespace HKX3
         {
             base.ReadXML(xd, xe);
             m_enable = xd.ReadBoolean(xe, nameof(m_enable));
-            m_padModifier.CopyFrom(xd.ReadBooleanCStyleArray(xe, nameof(m_padModifier), 3, allowOmitted: true), nameof(m_padModifier));
+            xd.ReadBooleanCStyleArray(xe, nameof(m_padModifier), m_padModifier.Storage, allowOmitted: true);
         }
 
         public override void WriteXML(XMLSerializer xs, XElement xe)
