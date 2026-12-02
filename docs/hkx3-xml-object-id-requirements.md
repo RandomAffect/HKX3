@@ -4,7 +4,7 @@
 
 External tools use an HKX3 XML object's UUID to link that object to a representative in their own data structures. The UUID lets the external tool apply edits made to its representative back to the corresponding XML object. A sidecar preserves those IDs through the HKX → XML → HKX workflow. A direct change to the HKX bytes by another tool invalidates that tracing history.
 
-These requirements supersede the stale-sidecar proposal in recommendation 3 of the [HKX3 code quality review](hkx3-code-quality-review.md).
+These requirements superseded the stale-sidecar proposal from the original review of `51f3543`. The [HKX3 code quality review](hkx3-code-quality-review.md#changes-since-the-original-review) records the outcome for item 3.
 
 ## UUID assignment and preservation
 
