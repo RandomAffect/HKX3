@@ -63,6 +63,8 @@ public static class SplineTransformCodec
 - **Decode.** `Decode` returns an editable copy in the original track order. An entirely omitted channel is `null` at each affected frame. When a translation or scale channel supplies only some axes, the decoder fills in its omitted axes with their identity values. Edits take effect on the animation object when the caller encodes them.
 - **Encode.** `EncodeInto` requires the target's original track count and frame grid. A spline block can omit a channel when every sample in the block omits it. When a block mixes omitted and supplied values, missing samples contribute identity values. Encoding validates and stages the payload before updating the same animation instance, preserving bindings, annotations, and extracted motion. Failure leaves the animation untouched. [HKX3 binding model](../HKX3/HKX/hkaAnimationBinding.cs)
 
+Binary and XML deserialization populate the spline object’s stored fields. Callers can read its counts, timing, format, and immutable payload and offset arrays. The format discriminator, duration, and both track-count setters are internal on the shared `hkaAnimation` base class. The spline encoder will publish the complete layout and payload together through an internal update on the existing object. [Spline storage](../HKX3/HKX/hkaSplineCompressedAnimation.cs) · [Animation header](../HKX3/HKX/hkaAnimation.cs)
+
 ```csharp
 var samples = SplineTransformCodec.Decode(animation);
 

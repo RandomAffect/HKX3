@@ -1,6 +1,5 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
+using System.Collections.Immutable;
 using System.Xml.Linq;
 
 namespace HKX3
@@ -20,34 +19,69 @@ namespace HKX3
     // m_floatOffsets m_class:  Type.TYPE_ARRAY Type.TYPE_UINT32 arrSize: 0 offset: 136 flags: FLAGS_NONE enum: 
     // m_data m_class:  Type.TYPE_ARRAY Type.TYPE_UINT8 arrSize: 0 offset: 152 flags: FLAGS_NONE enum: 
     // m_endian m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 168 flags: FLAGS_NONE enum: 
+    /// \brief Stores the serialized spline clip shared by binary HKX and HKX3 XML.
+    /// \details The readers retain the stored payload and layout fields. The spline decoder reads them into a separate \ref SampledTransformClip. The encoder must stage the replacement payload and matching metadata before applying them together to this instance, which preserves existing binding references.
     public partial class hkaSplineCompressedAnimation : hkaAnimation, IEquatable<hkaSplineCompressedAnimation?>
     {
+        /// \brief Stores the number of distinct sampled frames per transform track, counting shared block boundaries once.
         [field: HavokValueMember]
-        public int m_numFrames { set; get; }
+        public int m_numFrames { get; private set; }
+
+        /// \brief Stores the number of encoded block windows addressed by \ref m_blockOffsets.
         [field: HavokValueMember]
-        public int m_numBlocks { set; get; }
+        public int m_numBlocks { get; private set; }
+
+        /// \brief Stores the compression block capacity in frames, including the shared boundary frame.
+        /// \details This layout setting determines how sampled frames are split into blocks. A transform edit preserving float data must keep the existing block windows.
         [field: HavokValueMember]
-        public int m_maxFramesPerBlock { set; get; }
+        public int m_maxFramesPerBlock { get; private set; }
+
+        /// \brief Stores the byte count from a block start to its transform payload.
+        /// \details The prefix includes four mask bytes per transform track, one per float track, and padding to a four-byte boundary in the Skyrim SE layout.
         [field: HavokValueMember]
-        public int m_maskAndQuantizationSize { set; get; }
+        public int m_maskAndQuantizationSize { get; private set; }
+
+        /// \brief Stores the full block span in seconds, including for a clip whose last block is shorter.
+        /// \details The encoder calculates this as (block capacity - 1) times the frame interval because adjacent blocks share one frame.
         [field: HavokValueMember]
-        public float m_blockDuration { set; get; }
+        public float m_blockDuration { get; private set; }
+
+        /// \brief Stores the reciprocal of a positive \ref m_blockDuration, in inverse seconds.
         [field: HavokValueMember]
-        public float m_blockInverseDuration { set; get; }
+        public float m_blockInverseDuration { get; private set; }
+
+        /// \brief Stores the uniform interval between frames in seconds, shared by all tracks.
         [field: HavokValueMember]
-        public float m_frameDuration { set; get; }
+        public float m_frameDuration { get; private set; }
+
+        /// \brief Stores the start of each block as a byte offset from the start of \ref m_data.
         [field: HavokValueMember]
-        public IList<uint> m_blockOffsets { set; get; } = Array.Empty<uint>();
+        public ImmutableArray<uint> m_blockOffsets { get; private set; } = ImmutableArray<uint>.Empty;
+
+        /// \brief Stores the float payload start as a byte offset from its own block start.
+        /// \details Add the entry to the corresponding \ref m_blockOffsets entry to index \ref m_data. This offset can be present in clips with zero float tracks.
         [field: HavokValueMember]
-        public IList<uint> m_floatBlockOffsets { set; get; } = Array.Empty<uint>();
+        public ImmutableArray<uint> m_floatBlockOffsets { get; private set; } = ImmutableArray<uint>.Empty;
+
+        /// \brief Stores the auxiliary transform offset table as serialized.
+        /// \details Packfile conversions preserve its entries. The encoder must reject a nonempty table until its layout is verified for rebuilding.
         [field: HavokValueMember]
-        public IList<uint> m_transformOffsets { set; get; } = Array.Empty<uint>();
+        public ImmutableArray<uint> m_transformOffsets { get; private set; } = ImmutableArray<uint>.Empty;
+
+        /// \brief Stores the auxiliary float offset table as serialized.
+        /// \details Packfile conversions preserve its entries. The encoder must reject a nonempty table until its layout is verified for rebuilding.
         [field: HavokValueMember]
-        public IList<uint> m_floatOffsets { set; get; } = Array.Empty<uint>();
+        public ImmutableArray<uint> m_floatOffsets { get; private set; } = ImmutableArray<uint>.Empty;
+
+        /// \brief Stores the compressed blocks, including masks, transform data, float data, and padding.
+        /// \details The transform encoder must preserve the float masks and payload on the existing frame grid. Block offsets and alignment are recalculated when the transform payload changes.
         [field: HavokValueMember]
-        public IList<byte> m_data { set; get; } = Array.Empty<byte>();
+        public ImmutableArray<byte> m_data { get; private set; } = ImmutableArray<byte>.Empty;
+
+        /// \brief Stores the compressed payload's endian marker. Skyrim SE uses zero for the little-endian payload.
+        /// \details The packfile header carries its own endian flag.
         [field: HavokValueMember]
-        public int m_endian { set; get; }
+        public int m_endian { get; private set; }
 
         public override uint Signature { get; internal set; } = 0x792ee0bb;
 
@@ -62,11 +96,11 @@ namespace HKX3
             m_blockInverseDuration = br.ReadSingle();
             m_frameDuration = br.ReadSingle();
             br.Position += 4;
-            m_blockOffsets = des.ReadUInt32Array(br);
-            m_floatBlockOffsets = des.ReadUInt32Array(br);
-            m_transformOffsets = des.ReadUInt32Array(br);
-            m_floatOffsets = des.ReadUInt32Array(br);
-            m_data = des.ReadByteArray(br);
+            m_blockOffsets = des.ReadUInt32Array(br).ToImmutableArray();
+            m_floatBlockOffsets = des.ReadUInt32Array(br).ToImmutableArray();
+            m_transformOffsets = des.ReadUInt32Array(br).ToImmutableArray();
+            m_floatOffsets = des.ReadUInt32Array(br).ToImmutableArray();
+            m_data = des.ReadByteArray(br).ToImmutableArray();
             m_endian = br.ReadInt32();
             br.Position += 4;
         }
@@ -101,11 +135,11 @@ namespace HKX3
             m_blockDuration = xd.ReadSingle(xe, nameof(m_blockDuration));
             m_blockInverseDuration = xd.ReadSingle(xe, nameof(m_blockInverseDuration));
             m_frameDuration = xd.ReadSingle(xe, nameof(m_frameDuration));
-            m_blockOffsets = xd.ReadUInt32Array(xe, nameof(m_blockOffsets));
-            m_floatBlockOffsets = xd.ReadUInt32Array(xe, nameof(m_floatBlockOffsets));
-            m_transformOffsets = xd.ReadUInt32Array(xe, nameof(m_transformOffsets));
-            m_floatOffsets = xd.ReadUInt32Array(xe, nameof(m_floatOffsets));
-            m_data = xd.ReadByteArray(xe, nameof(m_data));
+            m_blockOffsets = xd.ReadUInt32Array(xe, nameof(m_blockOffsets)).ToImmutableArray();
+            m_floatBlockOffsets = xd.ReadUInt32Array(xe, nameof(m_floatBlockOffsets)).ToImmutableArray();
+            m_transformOffsets = xd.ReadUInt32Array(xe, nameof(m_transformOffsets)).ToImmutableArray();
+            m_floatOffsets = xd.ReadUInt32Array(xe, nameof(m_floatOffsets)).ToImmutableArray();
+            m_data = xd.ReadByteArray(xe, nameof(m_data)).ToImmutableArray();
             m_endian = xd.ReadInt32(xe, nameof(m_endian));
         }
 

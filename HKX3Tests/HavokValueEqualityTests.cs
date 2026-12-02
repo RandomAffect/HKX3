@@ -127,8 +127,8 @@ namespace HKX3.Tests
         [TestMethod]
         public void ByteBuffersHashTheSameAcrossCollectionTypes()
         {
-            var first = new hkaSplineCompressedAnimation { m_data = new byte[] { 0x37, 0x48, 0x37 } };
-            var second = new hkaSplineCompressedAnimation { m_data = new List<byte> { 0x37, 0x48, 0x37 } };
+            var first = new hkaQuantizedAnimation { m_data = new byte[] { 0x37, 0x48, 0x37 } };
+            var second = new hkaQuantizedAnimation { m_data = new List<byte> { 0x37, 0x48, 0x37 } };
             Assert.AreEqual(first, second);
             Assert.AreEqual(first.GetHashCode(), second.GetHashCode());
 

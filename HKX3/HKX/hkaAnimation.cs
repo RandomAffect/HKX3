@@ -15,17 +15,34 @@ namespace HKX3
     // m_annotationTracks m_class: hkaAnnotationTrack Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
     public partial class hkaAnimation : hkReferencedObject, IEquatable<hkaAnimation?>
     {
+        /// \brief Stores the serialized animation format discriminator.
+        /// \details Format-specific writers own this value. The spline codec must validate it before interpreting the packed data.
         [field: HavokValueMember]
-        public int m_type { set; get; }
+        public int m_type { get; internal set; }
+
+        /// \brief Stores the total clip duration in seconds.
+        /// \details Retain the stored value when decoding to \ref SampledTransformClip, including differences caused by floating-point rounding of the frame interval.
         [field: HavokValueMember]
-        public float m_duration { set; get; }
+        public float m_duration { get; internal set; }
+
+        /// \brief Stores the number of transform tracks in the animation payload.
+        /// \details The sampled clip uses this count and preserves track order so existing bindings keep their track indices.
         [field: HavokValueMember]
-        public int m_numberOfTransformTracks { set; get; }
+        public int m_numberOfTransformTracks { get; internal set; }
+
+        /// \brief Stores the number of float tracks in the animation payload.
+        /// \details The spline mask layout depends on this count. Transform-only edits preserve the count and the corresponding float data.
         [field: HavokValueMember]
-        public int m_numberOfFloatTracks { set; get; }
+        public int m_numberOfFloatTracks { get; internal set; }
+
+        /// \brief References the animation's extracted root motion, when present.
+        /// \details Transform re-encoding preserves this independent object reference.
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]
         public hkaAnimatedReferenceFrame? m_extractedMotion { set; get; }
+
+        /// \brief Stores timed annotations owned by the animation.
+        /// \details The transform codec preserves these annotations and requires edits to retain the original timing grid.
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]
         public IList<hkaAnnotationTrack> m_annotationTracks { set; get; } = Array.Empty<hkaAnnotationTrack>();
