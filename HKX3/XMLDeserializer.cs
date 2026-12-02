@@ -573,9 +573,6 @@ namespace HKX3
         }
 
         /// \brief Parses invariant decimal integers, accepting the Unicode minus sign emitted by older exports.
-        private static T ParseInteger<T>(string text) where T : IBinaryInteger<T>
-            => ParseInteger<T>(text.AsSpan());
-
         private static T ParseInteger<T>(ReadOnlySpan<char> text) where T : IBinaryInteger<T>
         {
             if (text.Contains('\u2212'))
@@ -584,61 +581,28 @@ namespace HKX3
             return T.Parse(text, NumberStyles.Integer, CultureInfo.InvariantCulture);
         }
 
-        public byte ReadByte(XElement element, string name)
+        /// \brief Reads an invariant decimal integer, defaulting an omitted parameter to zero.
+        private static T ReadInteger<T>(XElement element, string name) where T : IBinaryInteger<T>
         {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null) return 0;
-            return ParseInteger<byte>(ele.Value);
+            var parameter = GetPropertyElement(element, name);
+            return parameter is null ? T.Zero : ParseInteger<T>(parameter.Value.AsSpan());
         }
 
-        public sbyte ReadSByte(XElement element, string name)
-        {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null) return 0;
-            return ParseInteger<sbyte>(ele.Value);
-        }
+        public byte ReadByte(XElement element, string name) => ReadInteger<byte>(element, name);
 
-        public short ReadInt16(XElement element, string name)
-        {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null) return 0;
-            return ParseInteger<short>(ele.Value);
-        }
+        public sbyte ReadSByte(XElement element, string name) => ReadInteger<sbyte>(element, name);
 
-        public ushort ReadUInt16(XElement element, string name)
-        {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null) return 0;
-            return ParseInteger<ushort>(ele.Value);
-        }
+        public short ReadInt16(XElement element, string name) => ReadInteger<short>(element, name);
 
-        public uint ReadUInt32(XElement element, string name)
-        {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null) return 0;
-            return ParseInteger<uint>(ele.Value);
-        }
+        public ushort ReadUInt16(XElement element, string name) => ReadInteger<ushort>(element, name);
 
-        public int ReadInt32(XElement element, string name)
-        {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null) return 0;
-            return ParseInteger<int>(ele.Value);
-        }
+        public uint ReadUInt32(XElement element, string name) => ReadInteger<uint>(element, name);
 
-        public ulong ReadUInt64(XElement element, string name)
-        {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null) return 0;
-            return ParseInteger<ulong>(ele.Value);
-        }
+        public int ReadInt32(XElement element, string name) => ReadInteger<int>(element, name);
 
-        public long ReadInt64(XElement element, string name)
-        {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null) return 0;
-            return ParseInteger<long>(ele.Value);
-        }
+        public ulong ReadUInt64(XElement element, string name) => ReadInteger<ulong>(element, name);
+
+        public long ReadInt64(XElement element, string name) => ReadInteger<long>(element, name);
 
         public Half ReadHalf(XElement element, string name)
         {

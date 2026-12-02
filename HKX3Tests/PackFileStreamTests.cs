@@ -156,6 +156,36 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
+        public void XMLIntegerScalarsDistinguishOmittedFieldsAndEnforceTheirWidths()
+        {
+            var reader = new XMLDeserializer();
+            Check(reader.ReadByte, "255", byte.MaxValue, "256");
+            Check(reader.ReadSByte, "\u2212128", sbyte.MinValue, "-129");
+            Check(reader.ReadInt16, "-32768", short.MinValue, "-32769");
+            Check(reader.ReadUInt16, "65535", ushort.MaxValue, "65536");
+            Check(reader.ReadInt32, "-2147483648", int.MinValue, "-2147483649");
+            Check(reader.ReadUInt32, "4294967295", uint.MaxValue, "4294967296");
+            Check(reader.ReadInt64, "-9223372036854775808", long.MinValue, "-9223372036854775809");
+            Check(reader.ReadUInt64, "18446744073709551615", ulong.MaxValue, "18446744073709551616");
+
+            static void Check<T>(Func<XElement, string, T> read, string valid, T expected, string overflow)
+                where T : IBinaryInteger<T>
+            {
+                const string name = "m_value";
+                var node = new XElement("hkobject");
+                Assert.AreEqual(T.Zero, read(node, name));
+
+                var parameter = new XElement("hkparam", new XAttribute("name", "value"));
+                node.Add(parameter);
+                Assert.ThrowsExactly<FormatException>(() => read(node, name));
+                parameter.Value = valid;
+                Assert.AreEqual(expected, read(node, name));
+                parameter.Value = overflow;
+                Assert.ThrowsExactly<OverflowException>(() => read(node, name));
+            }
+        }
+
+        [TestMethod]
         public void HKXThroughXMLPreservesFloatingPointBitsAcrossCultures()
         {
             static hkaInterleavedUncompressedAnimation GetAnimation(IHavokObject root) =>
