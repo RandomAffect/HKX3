@@ -53,19 +53,9 @@ namespace HKX3
             xs.WriteNumberArray(xe, nameof(m_rigidSkins), m_rigidSkins);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbCharacterSkinInfo);
-        }
-
         public bool Equals(hkbCharacterSkinInfo? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

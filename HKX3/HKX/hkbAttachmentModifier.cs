@@ -123,19 +123,9 @@ namespace HKX3
             xs.WriteEmptyPointer(xe, nameof(m_attachment));
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbAttachmentModifier);
-        }
-
         public bool Equals(hkbAttachmentModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

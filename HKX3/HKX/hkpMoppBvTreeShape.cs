@@ -47,19 +47,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_childSize), m_childSize);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpMoppBvTreeShape);
-        }
-
         public bool Equals(hkpMoppBvTreeShape? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

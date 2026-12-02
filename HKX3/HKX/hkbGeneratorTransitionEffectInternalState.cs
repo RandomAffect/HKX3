@@ -102,19 +102,9 @@ namespace HKX3
             xs.WriteEnum<Stage, sbyte>(xe, nameof(m_stage), m_stage);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbGeneratorTransitionEffectInternalState);
-        }
-
         public bool Equals(hkbGeneratorTransitionEffectInternalState? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -48,19 +48,9 @@ namespace HKX3
             xs.WriteEnum<CollectionType, byte>(xe, nameof(m_collectionType), m_collectionType);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpShapeCollection);
-        }
-
         public bool Equals(hkpShapeCollection? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

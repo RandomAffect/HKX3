@@ -40,19 +40,9 @@ namespace HKX3
             xs.WriteClass<hkpStiffSpringConstraintDataAtoms>(xe, nameof(m_atoms), m_atoms);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpStiffSpringConstraintData);
-        }
-
         public bool Equals(hkpStiffSpringConstraintData? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

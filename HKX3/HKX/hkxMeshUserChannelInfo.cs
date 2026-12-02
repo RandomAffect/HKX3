@@ -44,19 +44,9 @@ namespace HKX3
             xs.WriteString(xe, nameof(m_className), m_className);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkxMeshUserChannelInfo);
-        }
-
         public bool Equals(hkxMeshUserChannelInfo? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

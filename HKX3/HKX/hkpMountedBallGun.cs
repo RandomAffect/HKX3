@@ -38,19 +38,9 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_position), m_position);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpMountedBallGun);
-        }
-
         public bool Equals(hkpMountedBallGun? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

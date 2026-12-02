@@ -55,19 +55,9 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_relativeDirection), m_relativeDirection);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbRegisteredGenerator);
-        }
-
         public bool Equals(hkbRegisteredGenerator? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

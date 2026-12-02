@@ -82,19 +82,9 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_extrusion), m_extrusion);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpTriangleShape);
-        }
-
         public bool Equals(hkpTriangleShape? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

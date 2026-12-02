@@ -46,19 +46,9 @@ namespace HKX3
             xs.WriteClass<hkxVertexDescription>(xe, nameof(m_desc), m_desc);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkxVertexBuffer);
-        }
-
         public bool Equals(hkxVertexBuffer? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -83,19 +83,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_revertBackVelocityOnBreak), m_revertBackVelocityOnBreak);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpBreakableConstraintData);
-        }
-
         public bool Equals(hkpBreakableConstraintData? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

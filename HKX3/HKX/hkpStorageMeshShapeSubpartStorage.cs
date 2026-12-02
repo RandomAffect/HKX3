@@ -74,19 +74,9 @@ namespace HKX3
             xs.WriteNumberArray(xe, nameof(m_materialIndices16), m_materialIndices16);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpStorageMeshShapeSubpartStorage);
-        }
-
         public bool Equals(hkpStorageMeshShapeSubpartStorage? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

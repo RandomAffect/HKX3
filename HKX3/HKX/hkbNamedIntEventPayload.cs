@@ -39,19 +39,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_data), m_data);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbNamedIntEventPayload);
-        }
-
         public bool Equals(hkbNamedIntEventPayload? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

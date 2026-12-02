@@ -104,19 +104,9 @@ namespace HKX3
             xs.WriteClassArray(xe, nameof(m_properties), m_properties);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkxMaterial);
-        }
-
         public bool Equals(hkxMaterial? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -66,19 +66,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_userData2), m_userData2);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpCallbackConstraintMotor);
-        }
-
         public bool Equals(hkpCallbackConstraintMotor? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

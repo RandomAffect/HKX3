@@ -62,19 +62,9 @@ namespace HKX3
             xs.WriteString(xe, nameof(m_originalFilename), m_originalFilename);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkxTextureInplace);
-        }
-
         public bool Equals(hkxTextureInplace? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -72,19 +72,9 @@ namespace HKX3
             xs.WriteEmptyPointer(xe, nameof(m_destructionWorld));
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpProjectileGun);
-        }
-
         public bool Equals(hkpProjectileGun? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -47,19 +47,9 @@ namespace HKX3
             xs.WriteFloatArray(xe, nameof(m_floats), m_floats);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkaInterleavedUncompressedAnimation);
-        }
-
         public bool Equals(hkaInterleavedUncompressedAnimation? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

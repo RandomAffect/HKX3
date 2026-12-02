@@ -46,19 +46,9 @@ namespace HKX3
             xs.WriteNumberArray(xe, nameof(m_numVerticesPerFace), m_numVerticesPerFace);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpConvexVerticesConnectivity);
-        }
-
         public bool Equals(hkpConvexVerticesConnectivity? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

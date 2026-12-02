@@ -71,19 +71,9 @@ namespace HKX3
             xs.WriteTransformArray(xe, nameof(m_boneFromSkinMeshTransforms), m_boneFromSkinMeshTransforms);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkaMeshBinding);
-        }
-
         public bool Equals(hkaMeshBinding? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

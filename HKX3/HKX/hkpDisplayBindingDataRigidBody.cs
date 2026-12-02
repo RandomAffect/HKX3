@@ -54,19 +54,9 @@ namespace HKX3
             xs.WriteMatrix4(xe, nameof(m_rigidBodyFromDisplayObjectTransform), m_rigidBodyFromDisplayObjectTransform);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpDisplayBindingDataRigidBody);
-        }
-
         public bool Equals(hkpDisplayBindingDataRigidBody? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

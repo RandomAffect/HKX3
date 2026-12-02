@@ -40,19 +40,9 @@ namespace HKX3
             xs.WriteClass<hkpRotationalConstraintDataAtoms>(xe, nameof(m_atoms), m_atoms);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpRotationalConstraintData);
-        }
-
         public bool Equals(hkpRotationalConstraintData? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -70,19 +70,9 @@ namespace HKX3
             xs.WriteFloatArray(xe, nameof(m_distance), m_distance);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpLinearParametricCurve);
-        }
-
         public bool Equals(hkpLinearParametricCurve? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -39,19 +39,9 @@ namespace HKX3
             xs.WriteEnum<SimulationState, byte>(xe, nameof(m_simulationState), m_simulationState);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbSimulationStateInfo);
-        }
-
         public bool Equals(hkbSimulationStateInfo? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

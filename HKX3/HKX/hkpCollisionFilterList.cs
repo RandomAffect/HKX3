@@ -40,19 +40,9 @@ namespace HKX3
             xs.WriteClassPointerArray(xe, nameof(m_collisionFilters), m_collisionFilters);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpCollisionFilterList);
-        }
-
         public bool Equals(hkpCollisionFilterList? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

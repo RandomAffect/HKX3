@@ -40,19 +40,9 @@ namespace HKX3
             xs.WriteClassArray(xe, nameof(m_hands), m_hands);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbHandIkControlsModifier);
-        }
-
         public bool Equals(hkbHandIkControlsModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

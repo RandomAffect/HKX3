@@ -40,19 +40,9 @@ namespace HKX3
             xs.WriteClassArray(xe, nameof(m_events), m_events);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbEventSequencedData);
-        }
-
         public bool Equals(hkbEventSequencedData? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

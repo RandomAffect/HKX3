@@ -89,19 +89,9 @@ namespace HKX3
             xs.WriteNumberArray(xe, nameof(m_pad), m_pad);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpMeshShape);
-        }
-
         public bool Equals(hkpMeshShape? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

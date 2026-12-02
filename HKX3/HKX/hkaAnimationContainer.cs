@@ -72,19 +72,9 @@ namespace HKX3
             xs.WriteClassPointerArray(xe, nameof(m_skins), m_skins);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkaAnimationContainer);
-        }
-
         public bool Equals(hkaAnimationContainer? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

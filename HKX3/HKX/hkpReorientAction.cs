@@ -63,19 +63,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_damping), m_damping);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpReorientAction);
-        }
-
         public bool Equals(hkpReorientAction? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

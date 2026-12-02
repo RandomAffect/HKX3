@@ -38,19 +38,9 @@ namespace HKX3
             xs.WriteClass<hkMotionState>(xe, nameof(m_motionState), m_motionState);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpShapePhantom);
-        }
-
         public bool Equals(hkpShapePhantom? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

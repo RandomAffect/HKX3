@@ -46,19 +46,9 @@ namespace HKX3
             xs.WriteClassPointer(xe, nameof(m_spBoneWeight), m_spBoneWeight);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as BSBoneSwitchGeneratorBoneData);
-        }
-
         public bool Equals(BSBoneSwitchGeneratorBoneData? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -123,19 +123,9 @@ namespace HKX3
             xs.WriteString(xe, nameof(m_behaviorFilename), m_behaviorFilename);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbCharacterStringData);
-        }
-
         public bool Equals(hkbCharacterStringData? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

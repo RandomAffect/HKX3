@@ -56,19 +56,9 @@ namespace HKX3
             xs.WriteEnum<BuildType, sbyte>(xe, nameof(m_buildType), m_buildType);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpMoppCode);
-        }
-
         public bool Equals(hkpMoppCode? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

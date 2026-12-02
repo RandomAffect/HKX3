@@ -9,7 +9,7 @@ namespace HKX3
     public class BinaryWriterEx
     {
         public readonly BinaryWriter bw;
-        private readonly Dictionary<string, long> reservations;
+        private readonly Dictionary<(string Name, System.Type ValueType), long> reservations;
         private readonly Stack<long> steps;
 
         public BinaryWriterEx() : this(false, false)
@@ -29,7 +29,7 @@ namespace HKX3
             BigEndian = bigEndian;
             USizeLong = uSizeLong;
             steps = new Stack<long>();
-            reservations = new Dictionary<string, long>();
+            reservations = new();
             Stream = stream;
             bw = new BinaryWriter(stream);
         }
@@ -70,23 +70,23 @@ namespace HKX3
             bw.Write(value);
         }
 
-        private void Reserve(string name, string typeName, int length)
+        private void Reserve<T>(string name, int length)
         {
-            name = $"{name}:{typeName}";
-            if (reservations.ContainsKey(name))
-                throw new ArgumentException("Key already reserved: " + name);
+            var key = (Name: name ?? string.Empty, ValueType: typeof(T));
+            if (reservations.ContainsKey(key))
+                throw new ArgumentException($"Key already reserved: {key.Name}:{key.ValueType.Name}");
 
-            reservations[name] = Stream.Position;
+            reservations[key] = Stream.Position;
             for (var i = 0; i < length; i++)
                 WriteByte(0xFE);
         }
 
         /// \brief Consumes a typed reservation and writes its value before returning to the original position.
-        private void Fill<T>(string name, string typeName, T value, Action<T> write)
+        private void Fill<T>(string name, T value, Action<T> write)
         {
-            name = $"{name}:{typeName}";
-            if (!reservations.Remove(name, out long offset))
-                throw new ArgumentException("Key is not reserved: " + name);
+            var key = (Name: name ?? string.Empty, ValueType: typeof(T));
+            if (!reservations.Remove(key, out long offset))
+                throw new ArgumentException($"Key is not reserved: {key.Name}:{key.ValueType.Name}");
 
             StepIn(offset);
             write(value);
@@ -153,10 +153,10 @@ namespace HKX3
 
         public void ReserveBoolean(string name)
         {
-            Reserve(name, "Boolean", 1);
+            Reserve<bool>(name, 1);
         }
 
-        public void FillBoolean(string name, bool value) => Fill(name, "Boolean", value, WriteBoolean);
+        public void FillBoolean(string name, bool value) => Fill(name, value, WriteBoolean);
 
         #endregion
 
@@ -169,10 +169,10 @@ namespace HKX3
 
         public void ReserveSByte(string name)
         {
-            Reserve(name, "SByte", 1);
+            Reserve<sbyte>(name, 1);
         }
 
-        public void FillSByte(string name, sbyte value) => Fill(name, "SByte", value, WriteSByte);
+        public void FillSByte(string name, sbyte value) => Fill(name, value, WriteSByte);
 
         #endregion
 
@@ -185,10 +185,10 @@ namespace HKX3
 
         public void ReserveByte(string name)
         {
-            Reserve(name, "Byte", 1);
+            Reserve<byte>(name, 1);
         }
 
-        public void FillByte(string name, byte value) => Fill(name, "Byte", value, WriteByte);
+        public void FillByte(string name, byte value) => Fill(name, value, WriteByte);
 
         #endregion
 
@@ -204,10 +204,10 @@ namespace HKX3
 
         public void ReserveInt16(string name)
         {
-            Reserve(name, "Int16", 2);
+            Reserve<short>(name, 2);
         }
 
-        public void FillInt16(string name, short value) => Fill(name, "Int16", value, WriteInt16);
+        public void FillInt16(string name, short value) => Fill(name, value, WriteInt16);
 
         #endregion
 
@@ -223,10 +223,10 @@ namespace HKX3
 
         public void ReserveUInt16(string name)
         {
-            Reserve(name, "UInt16", 2);
+            Reserve<ushort>(name, 2);
         }
 
-        public void FillUInt16(string name, ushort value) => Fill(name, "UInt16", value, WriteUInt16);
+        public void FillUInt16(string name, ushort value) => Fill(name, value, WriteUInt16);
 
         #endregion
 
@@ -242,10 +242,10 @@ namespace HKX3
 
         public void ReserveInt32(string name)
         {
-            Reserve(name, "Int32", 4);
+            Reserve<int>(name, 4);
         }
 
-        public void FillInt32(string name, int value) => Fill(name, "Int32", value, WriteInt32);
+        public void FillInt32(string name, int value) => Fill(name, value, WriteInt32);
 
         #endregion
 
@@ -261,10 +261,10 @@ namespace HKX3
 
         public void ReserveUInt32(string name)
         {
-            Reserve(name, "UInt32", 4);
+            Reserve<uint>(name, 4);
         }
 
-        public void FillUInt32(string name, uint value) => Fill(name, "UInt32", value, WriteUInt32);
+        public void FillUInt32(string name, uint value) => Fill(name, value, WriteUInt32);
 
         #endregion
 
@@ -280,10 +280,10 @@ namespace HKX3
 
         public void ReserveInt64(string name)
         {
-            Reserve(name, "Int64", 8);
+            Reserve<long>(name, 8);
         }
 
-        public void FillInt64(string name, long value) => Fill(name, "Int64", value, WriteInt64);
+        public void FillInt64(string name, long value) => Fill(name, value, WriteInt64);
 
         #endregion
 
@@ -299,10 +299,10 @@ namespace HKX3
 
         public void ReserveUInt64(string name)
         {
-            Reserve(name, "UInt64", 8);
+            Reserve<ulong>(name, 8);
         }
 
-        public void FillUInt64(string name, ulong value) => Fill(name, "UInt64", value, WriteUInt64);
+        public void FillUInt64(string name, ulong value) => Fill(name, value, WriteUInt64);
 
         #endregion
 
@@ -318,10 +318,10 @@ namespace HKX3
 
         public void ReserveHalf(string name)
         {
-            Reserve(name, "Half", 2);
+            Reserve<Half>(name, 2);
         }
 
-        public void FillHalf(string name, Half value) => Fill(name, "Half", value, WriteHalf);
+        public void FillHalf(string name, Half value) => Fill(name, value, WriteHalf);
 
         #endregion
 
@@ -337,10 +337,10 @@ namespace HKX3
 
         public void ReserveSingle(string name)
         {
-            Reserve(name, "Single", 4);
+            Reserve<float>(name, 4);
         }
 
-        public void FillSingle(string name, float value) => Fill(name, "Single", value, WriteSingle);
+        public void FillSingle(string name, float value) => Fill(name, value, WriteSingle);
 
         #endregion
 
@@ -357,10 +357,10 @@ namespace HKX3
 
         public void ReserveDouble(string name)
         {
-            Reserve(name, "Double", 8);
+            Reserve<double>(name, 8);
         }
 
-        public void FillDouble(string name, double value) => Fill(name, "Double", value, WriteDouble);
+        public void FillDouble(string name, double value) => Fill(name, value, WriteDouble);
 
         #endregion
 

@@ -39,19 +39,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_angle), m_angle);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbRotateCharacterModifierInternalState);
-        }
-
         public bool Equals(hkbRotateCharacterModifierInternalState? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

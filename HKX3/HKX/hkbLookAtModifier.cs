@@ -175,19 +175,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_lookAtWeight), m_lookAtWeight);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbLookAtModifier);
-        }
-
         public bool Equals(hkbLookAtModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

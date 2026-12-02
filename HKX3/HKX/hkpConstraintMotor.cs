@@ -39,19 +39,9 @@ namespace HKX3
             xs.WriteEnum<MotorType, sbyte>(xe, nameof(m_type), m_type);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpConstraintMotor);
-        }
-
         public bool Equals(hkpConstraintMotor? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

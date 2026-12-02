@@ -139,19 +139,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_version), m_version);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpSerializedAgentNnEntry);
-        }
-
         public bool Equals(hkpSerializedAgentNnEntry? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

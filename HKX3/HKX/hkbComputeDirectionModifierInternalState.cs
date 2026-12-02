@@ -61,19 +61,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_computedOutput), m_computedOutput);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbComputeDirectionModifierInternalState);
-        }
-
         public bool Equals(hkbComputeDirectionModifierInternalState? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

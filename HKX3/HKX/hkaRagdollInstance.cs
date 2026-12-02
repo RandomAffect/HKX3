@@ -63,19 +63,9 @@ namespace HKX3
             xs.WriteClassPointer(xe, nameof(m_skeleton), m_skeleton);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkaRagdollInstance);
-        }
-
         public bool Equals(hkaRagdollInstance? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

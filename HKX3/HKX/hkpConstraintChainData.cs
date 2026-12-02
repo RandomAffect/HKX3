@@ -32,19 +32,9 @@ namespace HKX3
             base.WriteXML(xs, xe);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpConstraintChainData);
-        }
-
         public bool Equals(hkpConstraintChainData? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

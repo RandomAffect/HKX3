@@ -47,19 +47,9 @@ namespace HKX3
             xs.WriteString(xe, nameof(m_name), m_name);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkxNodeSelectionSet);
-        }
-
         public bool Equals(hkxNodeSelectionSet? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

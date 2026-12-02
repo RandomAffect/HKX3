@@ -71,19 +71,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_targetPassed), m_targetPassed);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as BSPassByTargetTriggerModifier);
-        }
-
         public bool Equals(BSPassByTargetTriggerModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -45,19 +45,9 @@ namespace HKX3
             xs.WriteQuaternion(xe, nameof(m_rotationOut), m_rotationOut);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbGetWorldFromModelModifier);
-        }
-
         public bool Equals(hkbGetWorldFromModelModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

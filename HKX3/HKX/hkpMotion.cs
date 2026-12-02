@@ -122,19 +122,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_gravityFactor), m_gravityFactor);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpMotion);
-        }
-
         public bool Equals(hkpMotion? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

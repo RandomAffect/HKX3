@@ -36,19 +36,9 @@ namespace HKX3
             xs.WriteEmptyPointer(xe, nameof(m_skeleton));
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbReferencePoseGenerator);
-        }
-
         public bool Equals(hkbReferencePoseGenerator? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

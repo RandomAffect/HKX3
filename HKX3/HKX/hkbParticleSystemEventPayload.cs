@@ -79,19 +79,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_speed), m_speed);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbParticleSystemEventPayload);
-        }
-
         public bool Equals(hkbParticleSystemEventPayload? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

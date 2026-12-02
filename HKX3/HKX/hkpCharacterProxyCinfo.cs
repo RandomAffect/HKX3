@@ -169,19 +169,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_refreshManifoldInCheckSupport), m_refreshManifoldInCheckSupport);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpCharacterProxyCinfo);
-        }
-
         public bool Equals(hkpCharacterProxyCinfo? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

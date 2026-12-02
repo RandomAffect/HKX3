@@ -55,19 +55,9 @@ namespace HKX3
             xs.WriteEnum<EventMode, sbyte>(xe, nameof(m_defaultEventMode), m_defaultEventMode);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbProjectData);
-        }
-
         public bool Equals(hkbProjectData? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

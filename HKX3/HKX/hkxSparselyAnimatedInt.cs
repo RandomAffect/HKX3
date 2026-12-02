@@ -46,19 +46,9 @@ namespace HKX3
             xs.WriteFloatArray(xe, nameof(m_times), m_times);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkxSparselyAnimatedInt);
-        }
-
         public bool Equals(hkxSparselyAnimatedInt? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

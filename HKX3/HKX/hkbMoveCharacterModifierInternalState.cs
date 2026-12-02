@@ -39,19 +39,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_timeSinceLastModify), m_timeSinceLastModify);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbMoveCharacterModifierInternalState);
-        }
-
         public bool Equals(hkbMoveCharacterModifierInternalState? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

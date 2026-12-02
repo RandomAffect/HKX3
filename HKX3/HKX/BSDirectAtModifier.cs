@@ -208,19 +208,9 @@ namespace HKX3
             xs.WriteEmptyArray(xe, nameof(m_boneChainIndices));
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as BSDirectAtModifier);
-        }
-
         public bool Equals(BSDirectAtModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

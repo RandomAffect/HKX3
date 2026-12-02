@@ -48,19 +48,9 @@ namespace HKX3
             xs.WriteVector4Array(xe, nameof(m_spheres), m_spheres.Storage, fixedLength: 8);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpMultiSphereShape);
-        }
-
         public bool Equals(hkpMultiSphereShape? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

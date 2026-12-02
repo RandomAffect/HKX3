@@ -95,19 +95,9 @@ namespace HKX3
             xs.WriteClassPointer(xe, nameof(m_stringData), m_stringData);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbBehaviorGraphData);
-        }
-
         public bool Equals(hkbBehaviorGraphData? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

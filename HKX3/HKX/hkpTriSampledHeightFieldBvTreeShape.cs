@@ -62,19 +62,9 @@ namespace HKX3
             xs.WriteNumberArray(xe, nameof(m_padding), m_padding);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpTriSampledHeightFieldBvTreeShape);
-        }
-
         public bool Equals(hkpTriSampledHeightFieldBvTreeShape? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

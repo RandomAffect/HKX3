@@ -48,19 +48,9 @@ namespace HKX3
             xs.WriteClassPointer(xe, nameof(m_action), m_action);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpConstraintChainInstance);
-        }
-
         public bool Equals(hkpConstraintChainInstance? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -49,19 +49,9 @@ namespace HKX3
             xs.WriteEnum<BlendCurve, sbyte>(xe, nameof(m_fadeInOutCurve), m_fadeInOutCurve);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbHandIkDriverInfo);
-        }
-
         public bool Equals(hkbHandIkDriverInfo? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -53,19 +53,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_padding), m_padding);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbCharacterControlCommand);
-        }
-
         public bool Equals(hkbCharacterControlCommand? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

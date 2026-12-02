@@ -55,19 +55,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_strength), m_strength);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpMalleableConstraintData);
-        }
-
         public bool Equals(hkpMalleableConstraintData? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

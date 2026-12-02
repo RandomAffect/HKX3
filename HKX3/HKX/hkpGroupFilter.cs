@@ -55,19 +55,9 @@ namespace HKX3
             xs.WriteVector4Array(xe, nameof(m_pad256), m_pad256.Storage, fixedLength: 4);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpGroupFilter);
-        }
-
         public bool Equals(hkpGroupFilter? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

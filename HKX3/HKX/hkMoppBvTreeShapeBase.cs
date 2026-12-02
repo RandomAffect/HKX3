@@ -61,19 +61,9 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_codeInfoCopy), m_codeInfoCopy);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkMoppBvTreeShapeBase);
-        }
-
         public bool Equals(hkMoppBvTreeShapeBase? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

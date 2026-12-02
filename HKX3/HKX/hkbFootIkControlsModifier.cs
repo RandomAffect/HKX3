@@ -63,19 +63,9 @@ namespace HKX3
             xs.WriteQuaternion(xe, nameof(m_alignWithGroundRotation), m_alignWithGroundRotation);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbFootIkControlsModifier);
-        }
-
         public bool Equals(hkbFootIkControlsModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

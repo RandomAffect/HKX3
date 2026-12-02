@@ -69,19 +69,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_length), m_length);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkxIndexBuffer);
-        }
-
         public bool Equals(hkxIndexBuffer? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

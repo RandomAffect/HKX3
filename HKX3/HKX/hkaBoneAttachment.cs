@@ -71,19 +71,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_boneIndex), m_boneIndex);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkaBoneAttachment);
-        }
-
         public bool Equals(hkaBoneAttachment? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

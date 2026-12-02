@@ -95,19 +95,9 @@ namespace HKX3
             xs.WriteString(xe, nameof(m_rootPath), m_rootPath);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbProjectStringData);
-        }
-
         public bool Equals(hkbProjectStringData? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

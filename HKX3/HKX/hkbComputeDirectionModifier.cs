@@ -110,19 +110,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_computedOutput), m_computedOutput);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbComputeDirectionModifier);
-        }
-
         public bool Equals(hkbComputeDirectionModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

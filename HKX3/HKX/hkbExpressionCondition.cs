@@ -43,19 +43,9 @@ namespace HKX3
             xs.WriteEmptyPointer(xe, nameof(m_compiledExpressionSet));
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbExpressionCondition);
-        }
-
         public bool Equals(hkbExpressionCondition? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

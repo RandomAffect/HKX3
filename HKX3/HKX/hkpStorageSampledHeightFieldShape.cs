@@ -48,19 +48,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_triangleFlip), m_triangleFlip);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpStorageSampledHeightFieldShape);
-        }
-
         public bool Equals(hkpStorageSampledHeightFieldShape? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

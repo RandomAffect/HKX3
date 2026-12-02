@@ -85,19 +85,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_calculatedNumberOfEventsBeforeSend), m_calculatedNumberOfEventsBeforeSend);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as BSEventEveryNEventsModifier);
-        }
-
         public bool Equals(BSEventEveryNEventsModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

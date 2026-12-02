@@ -50,19 +50,9 @@ namespace HKX3
             xs.WriteClassPointer(xe, nameof(m_pOnDeactivateModifier), m_pOnDeactivateModifier);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as BSModifyOnceModifier);
-        }
-
         public bool Equals(BSModifyOnceModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -40,19 +40,9 @@ namespace HKX3
             xs.WriteClassPointerArray(xe, nameof(m_modifiers), m_modifiers);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbModifierList);
-        }
-
         public bool Equals(hkbModifierList? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

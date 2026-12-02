@@ -53,19 +53,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_externalId), m_externalId);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbRaiseEventCommand);
-        }
-
         public bool Equals(hkbRaiseEventCommand? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

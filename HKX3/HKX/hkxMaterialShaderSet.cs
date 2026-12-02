@@ -40,19 +40,9 @@ namespace HKX3
             xs.WriteClassPointerArray(xe, nameof(m_shaders), m_shaders);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkxMaterialShaderSet);
-        }
-
         public bool Equals(hkxMaterialShaderSet? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

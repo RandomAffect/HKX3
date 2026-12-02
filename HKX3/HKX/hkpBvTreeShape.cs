@@ -39,19 +39,9 @@ namespace HKX3
             xs.WriteEnum<BvTreeType, byte>(xe, nameof(m_bvTreeType), m_bvTreeType);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpBvTreeShape);
-        }
-
         public bool Equals(hkpBvTreeShape? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

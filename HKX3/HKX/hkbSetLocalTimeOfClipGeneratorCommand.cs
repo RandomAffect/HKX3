@@ -53,19 +53,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_nodeId), m_nodeId);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbSetLocalTimeOfClipGeneratorCommand);
-        }
-
         public bool Equals(hkbSetLocalTimeOfClipGeneratorCommand? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

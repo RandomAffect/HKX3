@@ -83,19 +83,9 @@ namespace HKX3
             xs.WriteNumberArray(xe, nameof(m_traceParents), m_traceParents);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkTrackerSerializableScanSnapshot);
-        }
-
         public bool Equals(hkTrackerSerializableScanSnapshot? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

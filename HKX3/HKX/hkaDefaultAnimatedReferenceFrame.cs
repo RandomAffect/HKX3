@@ -65,19 +65,9 @@ namespace HKX3
             xs.WriteVector4Array(xe, nameof(m_referenceFrameSamples), m_referenceFrameSamples);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkaDefaultAnimatedReferenceFrame);
-        }
-
         public bool Equals(hkaDefaultAnimatedReferenceFrame? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

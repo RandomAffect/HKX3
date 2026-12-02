@@ -40,19 +40,9 @@ namespace HKX3
             xs.WriteQuaternionArray(xe, nameof(m_quaternions), m_quaternions);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkxAnimatedQuaternion);
-        }
-
         public bool Equals(hkxAnimatedQuaternion? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

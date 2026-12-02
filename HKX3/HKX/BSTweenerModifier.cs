@@ -102,19 +102,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_time), m_time);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as BSTweenerModifier);
-        }
-
         public bool Equals(BSTweenerModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

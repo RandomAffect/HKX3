@@ -40,19 +40,9 @@ namespace HKX3
             xs.WriteClassPointerArray(xe, nameof(m_previewInfo), m_previewInfo);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkaFootstepAnalysisInfoContainer);
-        }
-
         public bool Equals(hkaFootstepAnalysisInfoContainer? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

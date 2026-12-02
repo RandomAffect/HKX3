@@ -18,7 +18,52 @@ namespace HKX3
             public readonly Dictionary<uint, IHavokObject> Objects = new();
             public readonly HashSet<uint> RepresentedLocalFixups = new();
             public readonly HashSet<uint> RepresentedGlobalFixups = new();
+        }
+
+        /// \brief Collects the layout details needed to reproduce the original bytes of a full import.
+        private sealed class LayoutCapture
+        {
+            public readonly Dictionary<int, PreservedPackFileByte> PreservedBytes = new();
+            public readonly HashSet<uint> StringFieldOffsets = new();
             public readonly Dictionary<uint, uint> EmptyArrayFixups = new();
+            private uint[] _allocationOffsets = Array.Empty<uint>();
+
+            public void Attach(BinaryReaderEx reader, HKXSection dataSection)
+            {
+                _allocationOffsets = dataSection._virtualMap.Keys
+                    .Concat(dataSection.LocalFixups.Select(fixup => fixup.Dst)).Distinct().Order().ToArray();
+                reader.PreserveByte = PreserveByte;
+                reader.ReadStringField = offset => StringFieldOffsets.Add(checked((uint)offset));
+            }
+
+            private void PreserveByte(long offset, PackFileByteKind kind, byte value)
+            {
+                var original = new PreservedPackFileByte(checked((int)offset), kind, value);
+                if (PreservedBytes.TryAdd(original.Offset, original))
+                    return;
+
+                var previous = PreservedBytes[original.Offset];
+                if (previous.Kind == PackFileByteKind.Padding)
+                    PreservedBytes[original.Offset] = original;
+                else if (kind != PackFileByteKind.Padding && previous != original)
+                    throw new InvalidDataException($"Conflicting stored bytes at __data__+0x{offset:X}.");
+            }
+
+            /// \brief Captures trailing alignment up to the next separately addressed object or allocation.
+            public void PreserveTrailingPadding(BinaryReaderEx br, int alignment)
+            {
+                if (br.Position % alignment == 0)
+                    return;
+
+                var next = Array.BinarySearch(_allocationOffsets, checked((uint)br.Position));
+                if (next >= 0)
+                    return;
+
+                var end = Math.Min(br.Length, br.Position + alignment - br.Position % alignment);
+                if (~next < _allocationOffsets.Length)
+                    end = Math.Min(end, _allocationOffsets[~next]);
+                br.PreservePadding(end);
+            }
         }
 
         private ReadSections? _sections;
@@ -29,9 +74,7 @@ namespace HKX3
         private Dictionary<uint, string>? _objectFingerprints;
         private IncrementalHash? _objectFingerprint;
         private HashSet<int>? _transformOffsets;
-        private Dictionary<int, PreservedPackFileByte>? _preservedBytes;
-        private HashSet<uint>? _stringFieldOffsets;
-        private uint[]? _dataAllocationOffsets;
+        private LayoutCapture? _layoutCapture;
         private int _objectDepth;
 
         /// \brief The deepest standalone object first visited during the most recent binary read, with its section-relative offset.
@@ -168,7 +211,7 @@ namespace HKX3
                 }
 
                 ret.Read(this, br);
-                PreserveTrailingPadding(br, 16);
+                _layoutCapture?.PreserveTrailingPadding(br, 16);
                 if ((validate || _readingEmittedDefinitions) && br.Position > br.Length)
                     throw new InvalidDataException($"Object '{hkClassName}' at {dataSection.SectionTag}+0x{offset:X} extends past the data section.");
 
@@ -312,13 +355,7 @@ namespace HKX3
             {
                 AcceptNoncanonicalPayload = _readingEmittedDefinitions
             };
-            if (_preservedBytes is not null)
-            {
-                _dataAllocationOffsets = dataSection._virtualMap.Keys
-                    .Concat(dataSection.LocalFixups.Select(fixup => fixup.Dst)).Distinct().Order().ToArray();
-                reader.PreserveByte = PreserveByte;
-                reader.ReadStringField = offset => _stringFieldOffsets!.Add(checked((uint)offset));
-            }
+            _layoutCapture?.Attach(reader, dataSection);
             if (source.ValidationIssue is { } report)
             {
                 reader.ValidationIssue = (offset, issue, message) =>
@@ -379,35 +416,6 @@ namespace HKX3
             deserializer.ValidateRepresentedFixups();
         }
 
-        private void PreserveByte(long offset, PackFileByteKind kind, byte value)
-        {
-            var original = new PreservedPackFileByte(checked((int)offset), kind, value);
-            if (_preservedBytes!.TryAdd(original.Offset, original))
-                return;
-
-            var previous = _preservedBytes[original.Offset];
-            if (previous.Kind == PackFileByteKind.Padding)
-                _preservedBytes[original.Offset] = original;
-            else if (kind != PackFileByteKind.Padding && previous != original)
-                throw new InvalidDataException($"Conflicting stored bytes at __data__+0x{offset:X}.");
-        }
-
-        /// \brief Captures trailing alignment up to the next separately addressed object or allocation.
-        private void PreserveTrailingPadding(BinaryReaderEx br, int alignment)
-        {
-            if (_dataAllocationOffsets is null || br.Position % alignment == 0)
-                return;
-
-            var next = Array.BinarySearch(_dataAllocationOffsets, checked((uint)br.Position));
-            if (next >= 0)
-                return;
-
-            var end = Math.Min(br.Length, br.Position + alignment - br.Position % alignment);
-            if (~next < _dataAllocationOffsets.Length)
-                end = Math.Min(end, _dataAllocationOffsets[~next]);
-            br.PreservePadding(end);
-        }
-
         /// \brief Reads the packfile and verifies that its original binary can be reproduced.
         /// \throws InvalidDataException If an object reference points to an incompatible Havok class.
         /// \throws HKXUnsupportedFormatException If unmodeled content would change on serialization.
@@ -428,13 +436,13 @@ namespace HKX3
             {
                 var fingerprints = captureObjectFingerprints ? new Dictionary<uint, string>() : null;
                 _objectFingerprints = fingerprints;
-                _preservedBytes = new Dictionary<int, PreservedPackFileByte>();
-                _stringFieldOffsets = new HashSet<uint>();
+                var capture = new LayoutCapture();
+                _layoutCapture = capture;
                 var root = ReadPackFileDefinitions(br, retainDisconnectedDefinitions: true, out var importedDisconnected);
 
                 var sections = Sections;
                 var layout = PackFileLayout.Capture(Header, sections.Class, sections.Types, sections.Data,
-                    _preservedBytes, _stringFieldOffsets, sections.EmptyArrayFixups);
+                    capture.PreservedBytes, capture.StringFieldOffsets, capture.EmptyArrayFixups);
                 var pack = new PackFile(Header, root, sections.Objects, importedDisconnected, layout);
                 VerifyOriginalBytes(br.Stream, pack);
                 definitions = fingerprints is null ? null : sections.Objects.OrderBy(entry => entry.Key)
@@ -447,9 +455,7 @@ namespace HKX3
                 if (!ReferenceEquals(_sections, previousSections))
                     _sections = null;
                 _objectFingerprints = null;
-                _preservedBytes = null;
-                _stringFieldOffsets = null;
-                _dataAllocationOffsets = null;
+                _layoutCapture = null;
                 Volatile.Write(ref _readInProgress, 0);
             }
         }
@@ -743,8 +749,7 @@ namespace HKX3
             {
                 if (fixup is not null)
                 {
-                    if (_preservedBytes is not null)
-                        Sections.EmptyArrayFixups.TryAdd(fixup.Src, fixup.Dst);
+                    _layoutCapture?.EmptyArrayFixups.TryAdd(fixup.Src, fixup.Dst);
                     Sections.RepresentedLocalFixups.Add(fixup.Src);
                     AppendFingerprintPart(FingerprintPart.Array);
                 }
@@ -761,7 +766,7 @@ namespace HKX3
             try
             {
                 var result = readPayload(br, size);
-                PreserveTrailingPadding(br, 16);
+                _layoutCapture?.PreserveTrailingPadding(br, 16);
                 if (br.ValidationIssue is not null && br.Position > br.Length)
                     throw PointerError(offset, "has array data extending past the data section");
                 AppendFingerprintBytes(FingerprintPart.Array, fixup.Dst, br.Position);
@@ -843,7 +848,7 @@ namespace HKX3
             try
             {
                 var value = br.ReadASCII();
-                PreserveTrailingPadding(br, padding);
+                _layoutCapture?.PreserveTrailingPadding(br, padding);
                 AppendFingerprintBytes(FingerprintPart.String, fixup.Dst, br.Position);
                 Sections.RepresentedLocalFixups.Add(fixup.Src);
                 return value;

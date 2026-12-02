@@ -46,19 +46,9 @@ namespace HKX3
             xs.WriteStringArray(xe, nameof(m_variableNames), m_variableNames);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbSequenceStringData);
-        }
-
         public bool Equals(hkbSequenceStringData? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

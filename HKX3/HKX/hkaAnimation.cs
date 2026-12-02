@@ -93,19 +93,9 @@ namespace HKX3
             xs.WriteClassArray(xe, nameof(m_annotationTracks), m_annotationTracks);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkaAnimation);
-        }
-
         public bool Equals(hkaAnimation? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

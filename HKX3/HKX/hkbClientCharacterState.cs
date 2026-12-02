@@ -173,19 +173,9 @@ namespace HKX3
             xs.WriteQSTransformArray(xe, nameof(m_rigidAttachmentTransforms), m_rigidAttachmentTransforms);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbClientCharacterState);
-        }
-
         public bool Equals(hkbClientCharacterState? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

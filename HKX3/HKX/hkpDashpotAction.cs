@@ -62,19 +62,9 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_impulse), m_impulse);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpDashpotAction);
-        }
-
         public bool Equals(hkpDashpotAction? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

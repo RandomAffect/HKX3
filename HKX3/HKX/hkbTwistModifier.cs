@@ -95,19 +95,9 @@ namespace HKX3
             xs.WriteEmptyArray(xe, nameof(m_parentBoneIndices));
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbTwistModifier);
-        }
-
         public bool Equals(hkbTwistModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

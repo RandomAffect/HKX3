@@ -48,19 +48,9 @@ namespace HKX3
             xs.WriteEnum<VertexFloatDimensions, byte>(xe, nameof(m_dimensions), m_dimensions);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkxVertexFloatDataChannel);
-        }
-
         public bool Equals(hkxVertexFloatDataChannel? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

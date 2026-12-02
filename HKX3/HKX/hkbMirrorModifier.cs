@@ -39,19 +39,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_isAdditive), m_isAdditive);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbMirrorModifier);
-        }
-
         public bool Equals(hkbMirrorModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

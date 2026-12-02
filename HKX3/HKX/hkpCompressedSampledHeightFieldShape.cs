@@ -64,19 +64,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_scale), m_scale);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpCompressedSampledHeightFieldShape);
-        }
-
         public bool Equals(hkpCompressedSampledHeightFieldShape? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

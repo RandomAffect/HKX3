@@ -69,19 +69,9 @@ namespace HKX3
             xs.WriteEmptyPointer(xe, nameof(m_pSkeletonMemory));
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as BSComputeAddBoneAnimModifier);
-        }
-
         public bool Equals(BSComputeAddBoneAnimModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

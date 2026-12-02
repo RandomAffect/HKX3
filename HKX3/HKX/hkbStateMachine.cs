@@ -231,19 +231,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_sCurrentStateIndexAndEntered), m_sCurrentStateIndexAndEntered);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbStateMachine);
-        }
-
         public bool Equals(hkbStateMachine? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

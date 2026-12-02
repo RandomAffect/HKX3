@@ -46,19 +46,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_isActive), m_isActive);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbDelayedModifierInternalState);
-        }
-
         public bool Equals(hkbDelayedModifierInternalState? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

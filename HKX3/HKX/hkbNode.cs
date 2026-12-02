@@ -67,19 +67,9 @@ namespace HKX3
             xs.WriteBooleanArray(xe, nameof(m_padNode), m_padNode.Storage, fixedLength: 1);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbNode);
-        }
-
         public bool Equals(hkbNode? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

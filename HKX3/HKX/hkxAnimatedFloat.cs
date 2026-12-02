@@ -48,19 +48,9 @@ namespace HKX3
             xs.WriteEnum<Hint, byte>(xe, nameof(m_hint), m_hint);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkxAnimatedFloat);
-        }
-
         public bool Equals(hkxAnimatedFloat? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -82,19 +82,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_resultIsDelta), m_resultIsDelta);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbComputeRotationToTargetModifier);
-        }
-
         public bool Equals(hkbComputeRotationToTargetModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

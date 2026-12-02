@@ -157,19 +157,9 @@ namespace HKX3
             xs.WriteSerializeIgnored(xe, nameof(m_deletePoseLocal));
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbCharacter);
-        }
-
         public bool Equals(hkbCharacter? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

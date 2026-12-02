@@ -82,19 +82,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_leftHanded), m_leftHanded);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkxCamera);
-        }
-
         public bool Equals(hkxCamera? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

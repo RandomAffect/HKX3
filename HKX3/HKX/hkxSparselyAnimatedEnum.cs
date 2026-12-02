@@ -38,19 +38,9 @@ namespace HKX3
             xs.WriteClassPointer(xe, nameof(m_enum), m_enum);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkxSparselyAnimatedEnum);
-        }
-
         public bool Equals(hkxSparselyAnimatedEnum? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

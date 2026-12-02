@@ -57,19 +57,9 @@ namespace HKX3
             xs.WriteClass(xe, nameof(m_myStateListener), m_myStateListener);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as BSIStateManagerModifier);
-        }
-
         public bool Equals(BSIStateManagerModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

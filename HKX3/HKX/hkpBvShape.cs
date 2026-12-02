@@ -46,19 +46,9 @@ namespace HKX3
             xs.WriteClass<hkpSingleShapeContainer>(xe, nameof(m_childShape), m_childShape);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpBvShape);
-        }
-
         public bool Equals(hkpBvShape? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -59,19 +59,9 @@ namespace HKX3
             xs.WriteEmptyArray(xe, nameof(m_wasActiveInPreviousFrame));
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbEventsFromRangeModifier);
-        }
-
         public bool Equals(hkbEventsFromRangeModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

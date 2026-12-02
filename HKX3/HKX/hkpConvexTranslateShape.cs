@@ -38,19 +38,9 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_translation), m_translation);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpConvexTranslateShape);
-        }
-
         public bool Equals(hkpConvexTranslateShape? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

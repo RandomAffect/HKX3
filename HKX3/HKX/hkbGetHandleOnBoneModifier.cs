@@ -61,19 +61,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_animationBoneIndex), m_animationBoneIndex);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbGetHandleOnBoneModifier);
-        }
-
         public bool Equals(hkbGetHandleOnBoneModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

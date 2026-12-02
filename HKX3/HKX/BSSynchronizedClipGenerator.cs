@@ -174,19 +174,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_bAllCharactersAtMarks), m_bAllCharactersAtMarks);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as BSSynchronizedClipGenerator);
-        }
-
         public bool Equals(BSSynchronizedClipGenerator? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

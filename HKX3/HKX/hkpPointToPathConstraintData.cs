@@ -71,19 +71,9 @@ namespace HKX3
             xs.WriteTransformArray(xe, nameof(m_transform_OS_KS), m_transform_OS_KS.Storage, fixedLength: 2);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpPointToPathConstraintData);
-        }
-
         public bool Equals(hkpPointToPathConstraintData? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

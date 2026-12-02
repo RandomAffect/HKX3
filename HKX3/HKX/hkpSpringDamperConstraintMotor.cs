@@ -44,19 +44,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_springDamping), m_springDamping);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpSpringDamperConstraintMotor);
-        }
-
         public bool Equals(hkpSpringDamperConstraintMotor? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -40,19 +40,9 @@ namespace HKX3
             xs.WriteClassArray(xe, nameof(m_triggers), m_triggers);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbClipTriggerArray);
-        }
-
         public bool Equals(hkbClipTriggerArray? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

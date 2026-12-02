@@ -82,19 +82,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_isCloseToGround), m_isCloseToGround);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbDetectCloseToGroundModifier);
-        }
-
         public bool Equals(hkbDetectCloseToGroundModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

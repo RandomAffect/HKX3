@@ -96,19 +96,9 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_extents), m_extents);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpSampledHeightFieldShape);
-        }
-
         public bool Equals(hkpSampledHeightFieldShape? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -66,19 +66,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_w), m_w);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as BSDecomposeVectorModifier);
-        }
-
         public bool Equals(BSDecomposeVectorModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

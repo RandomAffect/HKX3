@@ -170,19 +170,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_rangeIndexForEventToSendNextUpdate), m_rangeIndexForEventToSendNextUpdate);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbSenseHandleModifier);
-        }
-
         public bool Equals(hkbSenseHandleModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

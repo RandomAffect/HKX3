@@ -62,19 +62,9 @@ namespace HKX3
             xs.WriteClass<hkbEventProperty>(xe, nameof(m_triggerEvent), m_triggerEvent);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as BSDistTriggerModifier);
-        }
-
         public bool Equals(BSDistTriggerModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

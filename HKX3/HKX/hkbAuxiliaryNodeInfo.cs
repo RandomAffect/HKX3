@@ -62,19 +62,9 @@ namespace HKX3
             xs.WriteStringArray(xe, nameof(m_selfTransitionNames), m_selfTransitionNames);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbAuxiliaryNodeInfo);
-        }
-
         public bool Equals(hkbAuxiliaryNodeInfo? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -227,19 +227,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_stateOrTransitionChanged), m_stateOrTransitionChanged);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbBehaviorGraph);
-        }
-
         public bool Equals(hkbBehaviorGraph? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

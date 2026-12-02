@@ -69,19 +69,9 @@ namespace HKX3
             xs.WriteNumberArray(xe, nameof(m_activeVariableIds), m_activeVariableIds);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbBehaviorGraphInternalStateInfo);
-        }
-
         public bool Equals(hkbBehaviorGraphInternalStateInfo? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

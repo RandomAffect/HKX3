@@ -47,19 +47,9 @@ namespace HKX3
             xs.WriteNumberArray(xe, nameof(m_bonePairMap), m_bonePairMap);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbMirroredSkeletonInfo);
-        }
-
         public bool Equals(hkbMirroredSkeletonInfo? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -54,19 +54,9 @@ namespace HKX3
             xs.WriteEmptyPointer(xe, nameof(m_skeleton));
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkaQuantizedAnimation);
-        }
-
         public bool Equals(hkaQuantizedAnimation? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -54,19 +54,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_angleDegrees), m_angleDegrees);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbComputeRotationFromAxisAngleModifier);
-        }
-
         public bool Equals(hkbComputeRotationFromAxisAngleModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

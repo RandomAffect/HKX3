@@ -76,19 +76,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_global), m_global);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbSetWordVariableCommand);
-        }
-
         public bool Equals(hkbSetWordVariableCommand? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

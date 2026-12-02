@@ -119,19 +119,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_isQuadrupedNarrow), m_isQuadrupedNarrow);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbFootIkDriverInfo);
-        }
-
         public bool Equals(hkbFootIkDriverInfo? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

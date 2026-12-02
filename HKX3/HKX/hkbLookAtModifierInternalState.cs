@@ -54,19 +54,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_isTargetInsideLimitCone), m_isTargetInsideLimitCone);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbLookAtModifierInternalState);
-        }
-
         public bool Equals(hkbLookAtModifierInternalState? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

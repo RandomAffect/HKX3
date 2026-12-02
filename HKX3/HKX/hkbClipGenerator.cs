@@ -219,19 +219,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_pingPongBackward), m_pingPongBackward);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbClipGenerator);
-        }
-
         public bool Equals(hkbClipGenerator? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

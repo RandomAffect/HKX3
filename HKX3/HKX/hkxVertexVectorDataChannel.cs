@@ -40,19 +40,9 @@ namespace HKX3
             xs.WriteVector4Array(xe, nameof(m_perVertexVectors), m_perVertexVectors);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkxVertexVectorDataChannel);
-        }
-
         public bool Equals(hkxVertexVectorDataChannel? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

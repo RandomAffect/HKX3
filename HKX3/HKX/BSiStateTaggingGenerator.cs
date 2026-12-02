@@ -54,19 +54,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_iPriority), m_iPriority);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as BSiStateTaggingGenerator);
-        }
-
         public bool Equals(BSiStateTaggingGenerator? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

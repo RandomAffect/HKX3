@@ -52,19 +52,9 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_aabbHalfExtents), m_aabbHalfExtents);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpPlaneShape);
-        }
-
         public bool Equals(hkpPlaneShape? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -48,19 +48,9 @@ namespace HKX3
             xs.WriteClassPointer(xe, nameof(m_system), m_system);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpDisplayBindingDataPhysicsSystem);
-        }
-
         public bool Equals(hkpDisplayBindingDataPhysicsSystem? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -47,19 +47,9 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_vertexB), m_vertexB);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpCapsuleShape);
-        }
-
         public bool Equals(hkpCapsuleShape? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

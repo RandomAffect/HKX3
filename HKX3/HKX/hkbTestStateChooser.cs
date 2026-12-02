@@ -51,19 +51,9 @@ namespace HKX3
             xs.WriteString(xe, nameof(m_string), m_string);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbTestStateChooser);
-        }
-
         public bool Equals(hkbTestStateChooser? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

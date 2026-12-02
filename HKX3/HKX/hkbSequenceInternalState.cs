@@ -76,19 +76,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_isEnabled), m_isEnabled);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbSequenceInternalState);
-        }
-
         public bool Equals(hkbSequenceInternalState? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

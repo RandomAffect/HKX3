@@ -125,19 +125,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_bSlot3ActivatedLastFrame), m_bSlot3ActivatedLastFrame);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as BSEventOnFalseToTrueModifier);
-        }
-
         public bool Equals(BSEventOnFalseToTrueModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -100,19 +100,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_previousStepResult), m_previousStepResult);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpSimulation);
-        }
-
         public bool Equals(hkpSimulation? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

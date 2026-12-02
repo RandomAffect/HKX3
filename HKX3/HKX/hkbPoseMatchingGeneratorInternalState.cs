@@ -67,19 +67,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_resetCurrentMatchLocalTime), m_resetCurrentMatchLocalTime);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbPoseMatchingGeneratorInternalState);
-        }
-
         public bool Equals(hkbPoseMatchingGeneratorInternalState? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

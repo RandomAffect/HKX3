@@ -37,19 +37,9 @@ namespace HKX3
             xs.WriteString(xe, nameof(m_conditionString), m_conditionString);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbStringCondition);
-        }
-
         public bool Equals(hkbStringCondition? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

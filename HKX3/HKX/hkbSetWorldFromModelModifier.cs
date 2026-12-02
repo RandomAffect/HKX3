@@ -61,19 +61,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_setRotation), m_setRotation);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbSetWorldFromModelModifier);
-        }
-
         public bool Equals(hkbSetWorldFromModelModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

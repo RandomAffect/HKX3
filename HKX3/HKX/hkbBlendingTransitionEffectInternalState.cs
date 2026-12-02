@@ -70,19 +70,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_initializeCharacterPose), m_initializeCharacterPose);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbBlendingTransitionEffectInternalState);
-        }
-
         public bool Equals(hkbBlendingTransitionEffectInternalState? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

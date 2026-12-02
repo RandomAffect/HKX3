@@ -46,19 +46,9 @@ namespace HKX3
             xs.WriteClassPointer(xe, nameof(m_generator), m_generator);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbModifierGenerator);
-        }
-
         public bool Equals(hkbModifierGenerator? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

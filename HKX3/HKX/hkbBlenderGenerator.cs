@@ -147,19 +147,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_doSubtractiveBlend), m_doSubtractiveBlend);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbBlenderGenerator);
-        }
-
         public bool Equals(hkbBlenderGenerator? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

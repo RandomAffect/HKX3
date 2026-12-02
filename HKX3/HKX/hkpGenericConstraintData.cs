@@ -46,19 +46,9 @@ namespace HKX3
             xs.WriteClass<hkpGenericConstraintDataScheme>(xe, nameof(m_scheme), m_scheme);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpGenericConstraintData);
-        }
-
         public bool Equals(hkpGenericConstraintData? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

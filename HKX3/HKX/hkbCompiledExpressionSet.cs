@@ -56,19 +56,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_numExpressions), m_numExpressions);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbCompiledExpressionSet);
-        }
-
         public bool Equals(hkbCompiledExpressionSet? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

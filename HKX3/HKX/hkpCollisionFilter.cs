@@ -54,19 +54,9 @@ namespace HKX3
             xs.WriteNumberArray(xe, nameof(m_postpad), m_postpad);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpCollisionFilter);
-        }
-
         public bool Equals(hkpCollisionFilter? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

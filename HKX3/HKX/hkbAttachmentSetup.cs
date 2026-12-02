@@ -88,19 +88,9 @@ namespace HKX3
             xs.WriteEnum<AttachmentType, sbyte>(xe, nameof(m_attachmentType), m_attachmentType);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbAttachmentSetup);
-        }
-
         public bool Equals(hkbAttachmentSetup? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

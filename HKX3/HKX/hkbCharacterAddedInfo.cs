@@ -85,19 +85,9 @@ namespace HKX3
             xs.WriteQSTransformArray(xe, nameof(m_poseModelSpace), m_poseModelSpace);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbCharacterAddedInfo);
-        }
-
         public bool Equals(hkbCharacterAddedInfo? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

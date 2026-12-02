@@ -39,19 +39,9 @@ namespace HKX3
             xs.WriteNumberArray(xe, nameof(m_selectedEdges), m_selectedEdges);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkxEdgeSelectionChannel);
-        }
-
         public bool Equals(hkxEdgeSelectionChannel? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

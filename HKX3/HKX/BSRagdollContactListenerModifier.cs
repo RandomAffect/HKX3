@@ -64,19 +64,9 @@ namespace HKX3
             xs.WriteEmptyArray(xe, nameof(m_ragdollRigidBodies));
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as BSRagdollContactListenerModifier);
-        }
-
         public bool Equals(BSRagdollContactListenerModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

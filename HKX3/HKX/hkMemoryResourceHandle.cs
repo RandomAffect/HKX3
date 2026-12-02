@@ -55,19 +55,9 @@ namespace HKX3
             xs.WriteClassArray(xe, nameof(m_references), m_references);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkMemoryResourceHandle);
-        }
-
         public bool Equals(hkMemoryResourceHandle? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -58,19 +58,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_constantRecoveryVelocity), m_constantRecoveryVelocity);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpPositionConstraintMotor);
-        }
-
         public bool Equals(hkpPositionConstraintMotor? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

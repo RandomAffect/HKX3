@@ -53,19 +53,9 @@ namespace HKX3
             xs.WriteNumberArray(xe, nameof(m_convexPieceSingleTriangles), m_convexPieceSingleTriangles);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpConvexPieceStreamData);
-        }
-
         public bool Equals(hkpConvexPieceStreamData? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

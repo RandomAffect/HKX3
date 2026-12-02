@@ -40,19 +40,9 @@ namespace HKX3
             xs.WriteClassPointerArray(xe, nameof(m_contacts), m_contacts);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpPhysicsSystemWithContacts);
-        }
-
         public bool Equals(hkpPhysicsSystemWithContacts? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

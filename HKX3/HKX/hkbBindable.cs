@@ -54,19 +54,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_areBindablesCached), m_areBindablesCached);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbBindable);
-        }
-
         public bool Equals(hkbBindable? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -98,19 +98,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_initNextModify), m_initNextModify);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbGetUpModifier);
-        }
-
         public bool Equals(hkbGetUpModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

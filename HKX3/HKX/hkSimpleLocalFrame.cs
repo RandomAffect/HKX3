@@ -73,19 +73,9 @@ namespace HKX3
             xs.WriteString(xe, nameof(m_name), m_name);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkSimpleLocalFrame);
-        }
-
         public bool Equals(hkSimpleLocalFrame? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -113,19 +113,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_isInitialVelocityAdded), m_isInitialVelocityAdded);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbCharacterControllerModifier);
-        }
-
         public bool Equals(hkbCharacterControllerModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

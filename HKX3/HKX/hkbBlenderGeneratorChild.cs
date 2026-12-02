@@ -62,19 +62,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_worldFromModelWeight), m_worldFromModelWeight);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbBlenderGeneratorChild);
-        }
-
         public bool Equals(hkbBlenderGeneratorChild? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

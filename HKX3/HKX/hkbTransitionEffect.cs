@@ -53,19 +53,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_defaultEventMode), m_defaultEventMode);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbTransitionEffect);
-        }
-
         public bool Equals(hkbTransitionEffect? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

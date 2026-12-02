@@ -43,19 +43,9 @@ namespace HKX3
             xs.WriteEmptyArray(xe, nameof(m_phantomListeners));
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpPhantom);
-        }
-
         public bool Equals(hkpPhantom? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

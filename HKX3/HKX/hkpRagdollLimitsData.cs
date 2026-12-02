@@ -40,19 +40,9 @@ namespace HKX3
             xs.WriteClass<hkpRagdollLimitsDataAtoms>(xe, nameof(m_atoms), m_atoms);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpRagdollLimitsData);
-        }
-
         public bool Equals(hkpRagdollLimitsData? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

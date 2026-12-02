@@ -39,19 +39,9 @@ namespace HKX3
             xs.WriteFloatArray(xe, nameof(m_boneWeights), m_boneWeights);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbBoneWeightArray);
-        }
-
         public bool Equals(hkbBoneWeightArray? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

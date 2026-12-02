@@ -55,19 +55,9 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_initialSteeringAxisInB), m_initialSteeringAxisInB);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpWheelConstraintData);
-        }
-
         public bool Equals(hkpWheelConstraintData? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

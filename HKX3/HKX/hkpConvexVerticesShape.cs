@@ -93,19 +93,9 @@ namespace HKX3
             xs.WriteClassPointer(xe, nameof(m_connectivity), m_connectivity);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpConvexVerticesShape);
-        }
-
         public bool Equals(hkpConvexVerticesShape? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

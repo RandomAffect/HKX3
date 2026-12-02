@@ -125,19 +125,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_smoothlyChangingHandles), m_smoothlyChangingHandles);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbEvaluateHandleModifier);
-        }
-
         public bool Equals(hkbEvaluateHandleModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -56,19 +56,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_currentGeneratorIndex), m_currentGeneratorIndex);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbManualSelectorGenerator);
-        }
-
         public bool Equals(hkbManualSelectorGenerator? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

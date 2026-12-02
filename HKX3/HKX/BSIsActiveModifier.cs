@@ -102,19 +102,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_bInvertActive4), m_bInvertActive4);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as BSIsActiveModifier);
-        }
-
         public bool Equals(BSIsActiveModifier? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

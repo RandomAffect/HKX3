@@ -84,19 +84,9 @@ namespace HKX3
             xs.WriteClassArray(xe, nameof(m_localFrames), m_localFrames);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkaSkeleton);
-        }
-
         public bool Equals(hkaSkeleton? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

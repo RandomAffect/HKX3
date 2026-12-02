@@ -133,19 +133,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_duration), m_duration);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkaFootstepAnalysisInfo);
-        }
-
         public bool Equals(hkaFootstepAnalysisInfo? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

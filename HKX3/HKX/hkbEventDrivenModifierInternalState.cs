@@ -39,19 +39,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_isActive), m_isActive);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbEventDrivenModifierInternalState);
-        }
-
         public bool Equals(hkbEventDrivenModifierInternalState? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

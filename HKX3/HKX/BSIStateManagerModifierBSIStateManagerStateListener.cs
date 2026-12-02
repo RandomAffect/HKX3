@@ -36,19 +36,9 @@ namespace HKX3
             xs.WriteEmptyPointer(xe, nameof(m_pStateManager));
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as BSIStateManagerModifierBSIStateManagerStateListener);
-        }
-
         public bool Equals(BSIStateManagerModifierBSIStateManagerStateListener? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

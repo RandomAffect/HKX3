@@ -63,19 +63,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_active), m_active);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpMotorAction);
-        }
-
         public bool Equals(hkpMotorAction? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

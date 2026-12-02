@@ -46,19 +46,9 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_orderDirty), m_orderDirty);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpCachingShapePhantom);
-        }
-
         public bool Equals(hkpCachingShapePhantom? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

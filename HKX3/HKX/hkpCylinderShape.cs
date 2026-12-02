@@ -73,19 +73,9 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_perpendicular2), m_perpendicular2);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpCylinderShape);
-        }
-
         public bool Equals(hkpCylinderShape? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

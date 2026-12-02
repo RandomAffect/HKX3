@@ -56,19 +56,9 @@ namespace HKX3
             xs.WriteClassPointerArray(xe, nameof(m_chains), m_chains);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpPoweredChainMapper);
-        }
-
         public bool Equals(hkpPoweredChainMapper? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -44,19 +44,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_halfLife), m_halfLife);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbCameraShakeEventPayload);
-        }
-
         public bool Equals(hkbCameraShakeEventPayload? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

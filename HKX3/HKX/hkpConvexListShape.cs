@@ -77,19 +77,9 @@ namespace HKX3
             xs.WriteClassPointerArray(xe, nameof(m_childShapes), m_childShapes);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpConvexListShape);
-        }
-
         public bool Equals(hkpConvexListShape? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

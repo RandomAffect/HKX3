@@ -60,19 +60,9 @@ namespace HKX3
             xs.WriteStringArray(xe, nameof(m_characterPropertyNames), m_characterPropertyNames);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbBehaviorGraphStringData);
-        }
-
         public bool Equals(hkbBehaviorGraphStringData? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

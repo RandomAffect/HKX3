@@ -90,19 +90,9 @@ namespace HKX3
             xs.WriteEmptyPointer(xe, nameof(m_characterPropertyIdMap));
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbCharacterSetup);
-        }
-
         public bool Equals(hkbCharacterSetup? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

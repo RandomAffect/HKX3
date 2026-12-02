@@ -70,19 +70,9 @@ namespace HKX3
             xs.WriteEnum<BlendHint, sbyte>(xe, nameof(m_blendHint), m_blendHint);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkaAnimationBinding);
-        }
-
         public bool Equals(hkaAnimationBinding? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

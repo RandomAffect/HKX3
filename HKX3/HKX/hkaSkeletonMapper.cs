@@ -38,19 +38,9 @@ namespace HKX3
             xs.WriteClass<hkaSkeletonMapperData>(xe, nameof(m_mapping), m_mapping);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkaSkeletonMapper);
-        }
-
         public bool Equals(hkaSkeletonMapper? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

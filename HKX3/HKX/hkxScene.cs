@@ -135,19 +135,9 @@ namespace HKX3
             xs.WriteMatrix3(xe, nameof(m_appliedTransform), m_appliedTransform);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkxScene);
-        }
-
         public bool Equals(hkxScene? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -39,19 +39,9 @@ namespace HKX3
             xs.WriteNumberArray(xe, nameof(m_previewColor), m_previewColor);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkaAnimationPreviewColorContainer);
-        }
-
         public bool Equals(hkaAnimationPreviewColorContainer? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }
