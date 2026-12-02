@@ -720,7 +720,7 @@ namespace HKX3
 
             var components = Normalize(ele.Value).Select(ParseSingle).ToArray();
             var matrix = CreateMatrix3(components);
-            return ReadMatrixWComponents(ele, new[] { matrix }, false)[0];
+            return ReadMatrixWComponents(ele, new[] { matrix }, XMLMatrixWLayout.Matrix3)[0];
         }
 
         public Matrix4x4 ReadMatrix4(XElement element, string name)
@@ -741,7 +741,7 @@ namespace HKX3
 
             var components = Normalize(ele.Value).Select(ParseSingle).ToArray();
             var matrix = CreateTransform(components);
-            return ReadMatrixWComponents(ele, new[] { matrix }, hasRotationW: false, includeTranslationW: true)[0];
+            return ReadMatrixWComponents(ele, new[] { matrix }, XMLMatrixWLayout.Transform)[0];
         }
 
         public Matrix4x4 ReadRotation(XElement element, string name)
@@ -757,7 +757,7 @@ namespace HKX3
 
             var components = Normalize(ele.Value).Select(ParseSingle).ToArray();
             var matrix = CreateQSTransform(components);
-            return ReadMatrixWComponents(ele, new[] { matrix }, true)[0];
+            return ReadMatrixWComponents(ele, new[] { matrix }, XMLMatrixWLayout.QSTransform)[0];
         }
 
         /// \brief Maps three XYZ rows, filling the unused components with zero.
@@ -778,7 +778,7 @@ namespace HKX3
             new(components[0], components[1], components[2], 0,
                 components[3], components[4], components[5], 0,
                 components[6], components[7], components[8], 0,
-                components[9], components[10], components[11], 1);
+                components[9], components[10], components[11], XMLMatrixWLayout.TransformTranslationWDefault);
 
         /// \brief Maps translation, rotation, and scale, including the quaternion W in the rotation row.
         private static Matrix4x4 CreateQSTransform(ReadOnlySpan<float> components) =>
@@ -788,18 +788,17 @@ namespace HKX3
                 0, 0, 0, 0);
 
         /// \brief Restores explicit W components, retaining tuple defaults for legacy XML.
-        private static T ReadMatrixWComponents<T>(XElement parameter, T matrices, bool hasRotationW,
-            bool includeTranslationW = false) where T : IList<Matrix4x4>
+        private static T ReadMatrixWComponents<T>(XElement parameter, T matrices, ReadOnlySpan<int> rows)
+            where T : IList<Matrix4x4>
         {
-            if (parameter.Attribute(XMLSerializer.MatrixWComponentsAttribute) is not { } attribute)
+            if (parameter.Attribute(XMLMatrixWLayout.AttributeName) is not { } attribute)
                 return matrices;
 
-            int componentsPerMatrix = includeTranslationW ? 4 : hasRotationW ? 2 : 3;
             var text = attribute.Value.AsSpan();
-            if (CountArrayTokens(text, SplitCharList) != matrices.Count * (long)componentsPerMatrix)
+            if (CountArrayTokens(text, SplitCharList) != matrices.Count * (long)rows.Length)
                 throw new FormatException($"Invalid W component count for '{(string?)parameter.Attribute("name")}'.");
 
-            Span<float> components = stackalloc float[4];
+            Span<float> components = stackalloc float[rows.Length];
             int component = 0;
             int index = 0;
             foreach (var range in text.SplitAny(SplitCharList))
@@ -808,17 +807,12 @@ namespace HKX3
                 if (token.IsEmpty)
                     continue;
                 components[component++] = ParseSingle(token);
-                if (component != componentsPerMatrix)
+                if (component != rows.Length)
                     continue;
 
                 var matrix = matrices[index];
-                int next = 0;
-                matrix.M14 = components[next++];
-                if (componentsPerMatrix != 2)
-                    matrix.M24 = components[next++];
-                matrix.M34 = components[next++];
-                if (includeTranslationW)
-                    matrix.M44 = components[next++];
+                for (int i = 0; i < rows.Length; i++)
+                    matrix[rows[i], XMLMatrixWLayout.WColumn] = components[i];
                 matrices[index++] = matrix;
                 component = 0;
             }
@@ -1027,7 +1021,7 @@ namespace HKX3
 
             var tuples = ReadArrayTuples(ele, name, 3, 3, 3);
             var matrices = tuples.Select(components => CreateMatrix3(components)).ToList();
-            return ReadMatrixWComponents(ele, matrices, false);
+            return ReadMatrixWComponents(ele, matrices, XMLMatrixWLayout.Matrix3);
         }
 
         public IList<Matrix4x4> ReadMatrix4Array(XElement element, string name)
@@ -1048,7 +1042,7 @@ namespace HKX3
 
             var tuples = ReadArrayTuples(ele, name, 3, 3, 3, 3);
             var matrices = tuples.Select(components => CreateTransform(components)).ToList();
-            return ReadMatrixWComponents(ele, matrices, hasRotationW: false, includeTranslationW: true);
+            return ReadMatrixWComponents(ele, matrices, XMLMatrixWLayout.Transform);
         }
 
         public IList<Matrix4x4> ReadRotationArray(XElement element, string name)
@@ -1064,7 +1058,7 @@ namespace HKX3
 
             var tuples = ReadArrayTuples(ele, name, 3, 4, 3);
             var matrices = tuples.Select(components => CreateQSTransform(components)).ToList();
-            return ReadMatrixWComponents(ele, matrices, true);
+            return ReadMatrixWComponents(ele, matrices, XMLMatrixWLayout.QSTransform);
         }
 
         public IList<Quaternion> ReadQuaternionArray(XElement element, string name)
@@ -1277,7 +1271,7 @@ namespace HKX3
         {
             var parameter = GetRequiredFixedArrayParameter(element, name, length);
             var matrices = ReadFixedArrayTuples(parameter, name, length, [3, 3, 3], CreateMatrix3);
-            return ReadMatrixWComponents(parameter, matrices, false);
+            return ReadMatrixWComponents(parameter, matrices, XMLMatrixWLayout.Matrix3);
         }
 
         public Matrix4x4[] ReadMatrix4CStyleArray(XElement element, string name, short length)
@@ -1296,7 +1290,7 @@ namespace HKX3
         {
             var parameter = GetRequiredFixedArrayParameter(element, name, length);
             var matrices = ReadFixedArrayTuples(parameter, name, length, [3, 3, 3, 3], CreateTransform, destination);
-            return ReadMatrixWComponents(parameter, matrices, hasRotationW: false, includeTranslationW: true);
+            return ReadMatrixWComponents(parameter, matrices, XMLMatrixWLayout.Transform);
         }
 
         public Matrix4x4[] ReadRotationCStyleArray(XElement element, string name, short length)
@@ -1306,7 +1300,7 @@ namespace HKX3
         {
             var parameter = GetRequiredFixedArrayParameter(element, name, length);
             var matrices = ReadFixedArrayTuples(parameter, name, length, [3, 4, 3], CreateQSTransform);
-            return ReadMatrixWComponents(parameter, matrices, true);
+            return ReadMatrixWComponents(parameter, matrices, XMLMatrixWLayout.QSTransform);
         }
 
         public Quaternion[] ReadQuaternionCStyleArray(XElement element, string name, short length)

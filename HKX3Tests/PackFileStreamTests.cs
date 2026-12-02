@@ -864,6 +864,22 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
+        public void XMLQSTransformArrayStoresOnlyTheOmittedWComponents()
+        {
+            var node = new XElement("hkobject");
+            var matrices = new[] { default(Matrix4x4), new Matrix4x4 { M14 = 6, M24 = 8, M34 = 9 } };
+            var parameter = new XMLSerializer().WriteQSTransformArray(node, "transforms", matrices);
+            Assert.AreEqual("0 0 6 9", (string?)parameter.Attribute("wcomponents"));
+
+            var reader = new XMLDeserializer();
+            CollectionAssert.AreEqual(matrices, reader.ReadQSTransformArray(node, "transforms").ToArray());
+
+            parameter.SetAttributeValue("wcomponents", "0 0 6 8 9");
+            var error = Assert.ThrowsExactly<FormatException>(() => reader.ReadQSTransformArray(node, "transforms"));
+            Assert.AreEqual("Invalid W component count for 'transforms'.", error.Message);
+        }
+
+        [TestMethod]
         public void SanitizeHKXNormalizesTransformsAndOrdersGlobalFixups()
         {
             var shape = new hkpShapeInfo

@@ -326,13 +326,13 @@ namespace HKX3
 
         public XElement WriteMatrix3(XElement xe, string paramName, Matrix4x4 value)
         {
-            return WriteMatrixWComponents(WriteParam(xe, paramName, FormatMatrix3(value)), value, includeMiddleW: true);
+            return WriteMatrixWComponents(WriteParam(xe, paramName, FormatMatrix3(value)), value, XMLMatrixWLayout.Matrix3);
         }
 
         public XElement WriteMatrix3Array(XElement xe, string paramName, IList<Matrix4x4> value)
         {
             return WriteMatrixWComponents(WriteParam(xe, paramName, JoinTupleText(value.Select(FormatMatrix3))),
-                value, includeMiddleW: true);
+                value, XMLMatrixWLayout.Matrix3);
         }
 
         public XElement WriteRotation(XElement xe, string paramName, Matrix4x4 value)
@@ -347,69 +347,62 @@ namespace HKX3
 
         public XElement WriteQSTransform(XElement xe, string paramName, Matrix4x4 value)
         {
-            return WriteMatrixWComponents(WriteParam(xe, paramName, FormatQSTransform(value)), value, includeMiddleW: false);
+            return WriteMatrixWComponents(WriteParam(xe, paramName, FormatQSTransform(value)), value, XMLMatrixWLayout.QSTransform);
         }
 
         public XElement WriteQSTransformArray(XElement xe, string paramName, IList<Matrix4x4> value)
         {
             return WriteMatrixWComponents(WriteParam(xe, paramName, JoinTupleText(value.Select(FormatQSTransform))),
-                value, includeMiddleW: false);
+                value, XMLMatrixWLayout.QSTransform);
         }
 
-        internal const string MatrixWComponentsAttribute = "wcomponents";
-
         /// \brief Keeps binary W components that have no position in Havok's XML tuples.
-        /// \details TYPE_TRANSFORM includes translation W, whose default is 1.
-        private static XElement WriteMatrixWComponents(XElement parameter, Matrix4x4 matrix,
-            bool includeMiddleW, bool includeTranslationW = false)
+        private static XElement WriteMatrixWComponents(XElement parameter, Matrix4x4 matrix, ReadOnlySpan<int> rows)
         {
-            if (HasDefaultWComponents(matrix, includeMiddleW, includeTranslationW))
+            if (HasDefaultWComponents(matrix, rows))
                 return parameter;
 
             var components = new StringBuilder();
-            AppendMatrixWComponents(components, matrix, includeMiddleW, includeTranslationW);
-            parameter.Add(new XAttribute(MatrixWComponentsAttribute, components.ToString()));
+            AppendMatrixWComponents(components, matrix, rows);
+            parameter.Add(new XAttribute(XMLMatrixWLayout.AttributeName, components.ToString()));
             return parameter;
         }
 
         /// \brief Writes W components for every matrix if one matrix needs the optional attribute.
         private static XElement WriteMatrixWComponents(XElement parameter, IList<Matrix4x4> matrices,
-            bool includeMiddleW, bool includeTranslationW = false)
+            ReadOnlySpan<int> rows)
         {
             for (int i = 0; i < matrices.Count; i++)
             {
-                if (HasDefaultWComponents(matrices[i], includeMiddleW, includeTranslationW))
+                if (HasDefaultWComponents(matrices[i], rows))
                     continue;
 
                 var components = new StringBuilder();
                 foreach (var matrix in matrices)
-                    AppendMatrixWComponents(components, matrix, includeMiddleW, includeTranslationW);
-                parameter.Add(new XAttribute(MatrixWComponentsAttribute, components.ToString()));
+                    AppendMatrixWComponents(components, matrix, rows);
+                parameter.Add(new XAttribute(XMLMatrixWLayout.AttributeName, components.ToString()));
                 break;
             }
             return parameter;
         }
 
         /// \brief Checks exact default bit patterns so negative zero stays explicit in XML.
-        private static bool HasDefaultWComponents(Matrix4x4 matrix, bool includeMiddleW, bool includeTranslationW)
+        private static bool HasDefaultWComponents(Matrix4x4 matrix, ReadOnlySpan<int> rows)
         {
-            return BitConverter.SingleToInt32Bits(matrix.M14) == 0
-                && (!includeMiddleW || BitConverter.SingleToInt32Bits(matrix.M24) == 0)
-                && BitConverter.SingleToInt32Bits(matrix.M34) == 0
-                && (!includeTranslationW || BitConverter.SingleToInt32Bits(matrix.M44) == 0x3F80_0000);
+            foreach (int row in rows)
+                if (BitConverter.SingleToInt32Bits(matrix[row, XMLMatrixWLayout.WColumn]) != XMLMatrixWLayout.DefaultBits(row))
+                    return false;
+            return true;
         }
 
-        private static void AppendMatrixWComponents(StringBuilder components, Matrix4x4 matrix,
-            bool includeMiddleW, bool includeTranslationW)
+        private static void AppendMatrixWComponents(StringBuilder components, Matrix4x4 matrix, ReadOnlySpan<int> rows)
         {
-            if (components.Length != 0)
-                components.Append(' ');
-            components.Append(FormatFloat(matrix.M14)).Append(' ');
-            if (includeMiddleW)
-                components.Append(FormatFloat(matrix.M24)).Append(' ');
-            components.Append(FormatFloat(matrix.M34));
-            if (includeTranslationW)
-                components.Append(' ').Append(FormatFloat(matrix.M44));
+            foreach (int row in rows)
+            {
+                if (components.Length != 0)
+                    components.Append(' ');
+                components.Append(FormatFloat(matrix[row, XMLMatrixWLayout.WColumn]));
+            }
         }
 
         public XElement WriteMatrix4(XElement xe, string paramName, Matrix4x4 value)
@@ -426,8 +419,7 @@ namespace HKX3
 
         public XElement WriteTransform(XElement xe, string paramName, Matrix4x4 value)
         {
-            return WriteMatrixWComponents(WriteParam(xe, paramName, FormatTransform(value)), value,
-                includeMiddleW: true, includeTranslationW: true);
+            return WriteMatrixWComponents(WriteParam(xe, paramName, FormatTransform(value)), value, XMLMatrixWLayout.Transform);
         }
 
         public XElement WriteTransformArray(XElement xe, string paramName, IList<Matrix4x4> value)
@@ -437,7 +429,7 @@ namespace HKX3
         {
             var parameter = WriteArrayParam(xe, paramName, value, fixedLength);
             parameter.Add(JoinTupleText(value.Select(FormatTransform)));
-            return WriteMatrixWComponents(parameter, value, includeMiddleW: true, includeTranslationW: true);
+            return WriteMatrixWComponents(parameter, value, XMLMatrixWLayout.Transform);
         }
 
         internal const string NullStringAttribute = "null";

@@ -23,9 +23,6 @@ namespace HKX3.Tests
                     .Select(property => property.Name)).ToArray();
 
             CollectionAssert.AreEqual(new[] { nameof(HKXHeader.UserTag) }, writable);
-            foreach (string name in new[] { "Unk40", "Unk42", "Unk44", "Unk48", "Unk4C" })
-                Assert.IsTrue(header.GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)?.IsPrivate == true,
-                    $"{name} must be private.");
         }
 
         [TestMethod]

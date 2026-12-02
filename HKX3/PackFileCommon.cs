@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -30,11 +29,8 @@ namespace HKX3
         public short SectionOffset { get; private set; }
         public int UserTag;
 
-        private short Unk40;
-        private short Unk42;
-        private uint Unk44;
-        private uint Unk48;
-        private uint Unk4C;
+        /// \brief Opaque extension bytes, owned by the header and immutable after assignment.
+        private byte[]? _sectionHeaderExtension;
 
         private HKXHeader(string contentsVersionString)
         {
@@ -43,20 +39,8 @@ namespace HKX3
 
         internal HKXHeader Copy() => (HKXHeader)MemberwiseClone();
 
-        /// \brief Encodes the Skyrim SE header extension in the same byte order as the packfile.
-        internal byte[]? GetSectionHeaderExtension()
-        {
-            if (SectionOffset != SectionHeaderExtensionSize)
-                return null;
-
-            var bytes = new byte[SectionHeaderExtensionSize];
-            BinaryPrimitives.WriteInt16LittleEndian(bytes, Unk40);
-            BinaryPrimitives.WriteInt16LittleEndian(bytes.AsSpan(2), Unk42);
-            BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(4), Unk44);
-            BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(8), Unk48);
-            BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(12), Unk4C);
-            return bytes;
-        }
+        /// \brief Returns a copy of the original Skyrim SE header extension, if present.
+        internal byte[]? GetSectionHeaderExtension() => _sectionHeaderExtension?.ToArray();
 
         /// \brief Copies the header with a supported section table offset and its matching extension.
         internal HKXHeader WithSectionHeaderOffset(short offset, byte[]? extension)
@@ -68,15 +52,7 @@ namespace HKX3
 
             var header = Copy();
             header.SectionOffset = offset;
-            if (extension is not null)
-            {
-                var bytes = extension.AsSpan();
-                header.Unk40 = BinaryPrimitives.ReadInt16LittleEndian(bytes);
-                header.Unk42 = BinaryPrimitives.ReadInt16LittleEndian(bytes[2..]);
-                header.Unk44 = BinaryPrimitives.ReadUInt32LittleEndian(bytes[4..]);
-                header.Unk48 = BinaryPrimitives.ReadUInt32LittleEndian(bytes[8..]);
-                header.Unk4C = BinaryPrimitives.ReadUInt32LittleEndian(bytes[12..]);
-            }
+            header._sectionHeaderExtension = extension?.ToArray();
             return header;
         }
 
@@ -140,11 +116,9 @@ namespace HKX3
 
             if (SectionOffset != SectionHeaderExtensionSize) return;
 
-            Unk40 = br.ReadInt16();
-            Unk42 = br.ReadInt16();
-            Unk44 = br.ReadUInt32();
-            Unk48 = br.ReadUInt32();
-            Unk4C = br.ReadUInt32();
+            var extension = new byte[SectionHeaderExtensionSize];
+            br.Stream.ReadExactly(extension);
+            _sectionHeaderExtension = extension;
         }
 
         internal void Write(BinaryWriterEx bw)
@@ -169,13 +143,8 @@ namespace HKX3
             bw.WriteInt16(MaxPredicate);
             bw.WriteInt16(SectionOffset);
 
-            if (SectionOffset != SectionHeaderExtensionSize) return;
-
-            bw.WriteInt16(Unk40);
-            bw.WriteInt16(Unk42);
-            bw.WriteUInt32(Unk44);
-            bw.WriteUInt32(Unk48);
-            bw.WriteUInt32(Unk4C);
+            if (_sectionHeaderExtension is { } extension)
+                bw.WriteBytes(extension);
         }
 
         public static HKXHeader BotwWiiu()
@@ -197,12 +166,7 @@ namespace HKX3
                 ContentsClassNameSectionOffset = 0x4B,
                 Flags = 0,
                 MaxPredicate = 21,
-                SectionOffset = 0,
-                Unk40 = 20,
-                Unk42 = 0,
-                Unk44 = 0,
-                Unk48 = 0,
-                Unk4C = 0
+                SectionOffset = 0
             };
         }
 
@@ -225,12 +189,7 @@ namespace HKX3
                 ContentsClassNameSectionOffset = 0x4B,
                 Flags = 0,
                 MaxPredicate = 21,
-                SectionOffset = 0,
-                Unk40 = 20,
-                Unk42 = 0,
-                Unk44 = 0,
-                Unk48 = 0,
-                Unk4C = 0
+                SectionOffset = 0
             };
         }
 
@@ -253,12 +212,7 @@ namespace HKX3
                 ContentsClassNameSectionOffset = 0x4B,
                 Flags = 0,
                 MaxPredicate = -1,
-                SectionOffset = -1,
-                Unk40 = 0,
-                Unk42 = 0,
-                Unk44 = 0,
-                Unk48 = 0,
-                Unk4C = 0
+                SectionOffset = -1
             };
         }
     }

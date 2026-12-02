@@ -78,6 +78,19 @@ public class PackFileEnvelopeTests
     }
 
     [TestMethod]
+    [DataRow(0)]
+    [DataRow(15)]
+    public void ReadingAndCheckingRejectTruncatedSectionHeaderExtension(int availableExtensionBytes)
+    {
+        byte[] complete = WriteEmptyPackfileWithHeaderExtension(16);
+        byte[] bytes = complete[..(ClassSectionHeader + availableExtensionBytes)];
+
+        Assert.ThrowsExactly<EndOfStreamException>(() => Util.ReadHKX(bytes));
+        using var stream = new MemoryStream(bytes);
+        Assert.ThrowsExactly<EndOfStreamException>(() => Util.CheckHKX(stream, (_, message) => Assert.Fail(message)));
+    }
+
+    [TestMethod]
     public void ReadingAndCheckingRejectNonPaddingAtTheEndOfTheClassNameTable()
     {
         byte[] bytes = PackFileFixture.WriteHKX(new hkbStringEventPayload { m_data = "payload" }, HKXHeader.SkyrimSE());

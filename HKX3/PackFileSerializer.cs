@@ -15,13 +15,12 @@ namespace HKX3
 
         private sealed class WriteState
         {
-            public int CurrentLocalWriteQueue;
             public int CurrentSerializationQueue;
             public readonly List<GlobalFixup> GlobalFixups = new();
             public readonly Dictionary<IHavokObject, uint> ObjectOffsets = new(ReferenceEqualityComparer.Instance);
             public readonly List<LocalFixup> LocalFixups = new();
             public Dictionary<uint, uint>? EmptyArrayFixups;
-            public readonly List<Queue<Action>> LocalWriteQueues = new() { new() };
+            public readonly Stack<Queue<Action>> LocalWriteQueues = new([new Queue<Action>()]);
             public readonly Dictionary<IHavokObject, List<uint>> PendingGlobals = new(ReferenceEqualityComparer.Instance);
             public List<Queue<IHavokObject>>? SerializationQueues;
             public readonly List<VirtualFixup> VirtualFixups = new();
@@ -34,18 +33,6 @@ namespace HKX3
         /// \brief Gets the initialized header used by model writers.
         /// \throws InvalidOperationException If there is no header for model data.
         internal HKXHeader Header => _header ?? throw new InvalidOperationException("A packfile header is required before writing model data.");
-
-        private void PushLocalWriteQueue()
-        {
-            var state = State;
-            state.CurrentLocalWriteQueue++;
-            if (state.CurrentLocalWriteQueue == state.LocalWriteQueues.Count) state.LocalWriteQueues.Add(new Queue<Action>());
-        }
-
-        private void PopLocalWriteQueue()
-        {
-            State.CurrentLocalWriteQueue--;
-        }
 
         private IEnumerable<IHavokObject> DiscoverObjects(IHavokObject rootObject)
         {
@@ -194,18 +181,16 @@ namespace HKX3
                 var queues = state.LocalWriteQueues;
                 while (true)
                 {
-                    int queueIndex = queues.Count - 1;
-                    state.CurrentLocalWriteQueue = queueIndex;
-                    if (queues[queueIndex].TryDequeue(out var write))
+                    if (queues.Peek().TryDequeue(out var write))
                     {
                         write();
                         continue;
                     }
 
-                    if (queueIndex == 0)
+                    if (queues.Count == 1)
                         break;
 
-                    queues.RemoveAt(queueIndex);
+                    queues.Pop();
                     databw.Pad(16);
                 }
 
@@ -345,16 +330,14 @@ namespace HKX3
             var state = State;
             var lfu = new LocalFixup { Src = src };
             state.LocalFixups.Add(lfu);
-            var queue = state.LocalWriteQueues[state.CurrentLocalWriteQueue];
+            var queue = state.LocalWriteQueues.Peek();
             queue.Enqueue(() =>
             {
                 bw.Pad(16);
                 lfu.Dst = (uint)bw.Position;
-                // This ensures any writes the array elements may have are top priority
-                PushLocalWriteQueue();
+                // Drain any payloads queued by the elements before resuming this queue.
+                state.LocalWriteQueues.Push(new Queue<Action>());
                 foreach (var item in l) perElement.Invoke(item);
-
-                PopLocalWriteQueue();
             });
             if (pad) queue.Enqueue(() => { bw.Pad(16); });
         }
@@ -430,7 +413,7 @@ namespace HKX3
             var state = State;
             var lfu = new LocalFixup { Src = src };
             state.LocalFixups.Add(lfu);
-            state.LocalWriteQueues[state.CurrentLocalWriteQueue].Enqueue(() =>
+            state.LocalWriteQueues.Peek().Enqueue(() =>
             {
                 lfu.Dst = (uint)bw.Position;
                 bw.WriteASCII(d, true);
