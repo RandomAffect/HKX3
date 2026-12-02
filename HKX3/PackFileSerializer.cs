@@ -15,7 +15,7 @@ namespace HKX3
 
         private sealed class WriteState
         {
-            public Queue<IHavokObject>? DiscoveredTargets;
+            public List<IHavokObject>? DiscoveredTargets;
             public readonly List<GlobalFixup> GlobalFixups = new();
             public readonly Dictionary<IHavokObject, uint> ObjectOffsets = new(ReferenceEqualityComparer.Instance);
             public readonly List<LocalFixup> LocalFixups = new();
@@ -33,35 +33,9 @@ namespace HKX3
         /// \throws InvalidOperationException If there is no header for model data.
         internal HKXHeader Header => _header ?? throw new InvalidOperationException("A packfile header is required before writing model data.");
 
-        /// \brief Emits first-seen targets before the remaining siblings, in the order their pointers were written.
-        /// \details Each iteration collects targets from the definition and its deferred payloads.
-        private static IEnumerable<IHavokObject> DiscoverObjects(IHavokObject rootObject, WriteState state)
-        {
-            var pending = new Stack<Queue<IHavokObject>>();
-            pending.Push(new Queue<IHavokObject>([rootObject]));
-            var targets = new Queue<IHavokObject>();
-            state.DiscoveredTargets = targets;
-
-            while (pending.TryPeek(out var siblings))
-            {
-                var definition = siblings.Dequeue();
-                if (siblings.Count == 0)
-                    pending.Pop();
-
-                yield return definition;
-
-                if (targets.Count == 0)
-                    continue;
-
-                pending.Push(targets);
-                targets = new Queue<IHavokObject>();
-                state.DiscoveredTargets = targets;
-            }
-
-            state.DiscoveredTargets = null;
-        }
-
         /// \brief Writes standalone definitions reachable from the root object.
+        /// \details Each definition and its deferred payloads discover targets in pointer write order.
+        /// Newly discovered targets are written before previously scheduled definitions.
         /// \throws InvalidDataException If definitions of the same class have conflicting signatures.
         /// \throws InvalidOperationException If another packfile write is in progress on this serializer.
         public void Serialize(IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header)
@@ -157,10 +131,74 @@ namespace HKX3
             hkClassEnum.Write(classbw);
             hkClassEnumItem.Write(classbw);
 
-            foreach (var obj in objectOrder ?? DiscoverObjects(rootObject, state))
+            if (objectOrder is not null)
+            {
+                foreach (var definition in objectOrder)
+                    WriteDefinition(definition);
+            }
+            else
+            {
+                var pending = new Stack<IHavokObject>();
+                pending.Push(rootObject);
+                var discoveredTargets = new List<IHavokObject>();
+                state.DiscoveredTargets = discoveredTargets;
+
+                while (pending.TryPop(out var definition))
+                {
+                    WriteDefinition(definition);
+                    for (int i = discoveredTargets.Count - 1; i >= 0; i--)
+                        pending.Push(discoveredTargets[i]);
+                    discoveredTargets.Clear();
+                }
+
+                state.DiscoveredTargets = null;
+            }
+
+            if (state.PendingGlobals.Count != 0)
+            {
+                var target = state.PendingGlobals.Keys.First();
+                throw new InvalidDataException($"The packfile order is missing a standalone definition for '{target.GetType().Name}'.");
+            }
+            if (state.EmptyArrayFixups is { Count: > 0 } unmatchedEmptyArrays)
+                throw new InvalidDataException($"Cannot restore the HKX empty-array fixup at __data__+0x{unmatchedEmptyArrays.First().Key:X}.");
+
+            // A final model may skip to an aligned end without a later write extending the buffer.
+            if (datams.Position > datams.Length)
+                datams.SetLength(datams.Position);
+
+            var classNameData = new ArraySegment<byte>(classms.GetBuffer(), 0, checked((int)classms.Length));
+            var objectData = new ArraySegment<byte>(datams.GetBuffer(), 0, checked((int)datams.Length));
+            var outputHeader = Header;
+            var classNames = new HKXSection(0, "__classnames__", outputHeader.ContentsVersionString);
+            var types = new HKXSection(1, "__types__", outputHeader.ContentsVersionString);
+            var data = new HKXSection(2, "__data__", outputHeader.ContentsVersionString)
+            {
+                LocalFixups = RestoreFixupOrder(state.LocalFixups, layout?.LocalFixupOrder, fixup => fixup.Src, fixup => fixup.Dst),
+                GlobalFixups = RestoreFixupOrder(state.GlobalFixups, layout?.GlobalFixupOrder, fixup => fixup.Src, fixup => fixup.Src),
+                VirtualFixups = RestoreFixupOrder(state.VirtualFixups, layout?.VirtualFixupOrder, fixup => fixup.Src),
+            };
+
+            outputHeader.ContentsSectionIndex = data.SectionID;
+            outputHeader.ContentsSectionOffset = checked((int)state.ObjectOffsets[rootObject]);
+            outputHeader.ContentsClassNameSectionIndex = classNames.SectionID;
+            outputHeader.ContentsClassNameSectionOffset = checked((int)classesByName[rootObject.GetType().Name].Offset);
+            RestoreSourceBytes(layout, outputHeader, classNameData.AsSpan(), data, objectData.AsSpan(),
+                preservableOffsets, stringFieldOffsets);
+
+            outputHeader.Write(bw);
+            classNames.WriteHeader(bw);
+            types.WriteHeader(bw);
+            data.WriteHeader(bw);
+
+            var padding = layout?.SectionPadding;
+            classNames.WriteData(bw, classNameData, padding?[classNames.SectionID] ?? default);
+            types.WriteData(bw, new ArraySegment<byte>(types.SectionData), padding?[types.SectionID] ?? default);
+            data.WriteData(bw, objectData, padding?[data.SectionID] ?? default);
+
+            void WriteDefinition(IHavokObject obj)
             {
                 var objectOffset = (uint)databw.Position;
-                if (!state.ObjectOffsets.TryAdd(obj, objectOffset)) continue;
+                if (!state.ObjectOffsets.TryAdd(obj, objectOffset)) return;
 
                 var className = obj.GetType().Name;
                 uint signature = obj.Signature;
@@ -204,47 +242,6 @@ namespace HKX3
 
                 databw.Pad(16);
             }
-
-            if (state.PendingGlobals.Count != 0)
-            {
-                var target = state.PendingGlobals.Keys.First();
-                throw new InvalidDataException($"The packfile order is missing a standalone definition for '{target.GetType().Name}'.");
-            }
-            if (state.EmptyArrayFixups is { Count: > 0 } unmatchedEmptyArrays)
-                throw new InvalidDataException($"Cannot restore the HKX empty-array fixup at __data__+0x{unmatchedEmptyArrays.First().Key:X}.");
-
-            // A final model may skip to an aligned end without a later write extending the buffer.
-            if (datams.Position > datams.Length)
-                datams.SetLength(datams.Position);
-
-            var classNameData = new ArraySegment<byte>(classms.GetBuffer(), 0, checked((int)classms.Length));
-            var objectData = new ArraySegment<byte>(datams.GetBuffer(), 0, checked((int)datams.Length));
-            var outputHeader = Header;
-            var classNames = new HKXSection(0, "__classnames__", outputHeader.ContentsVersionString);
-            var types = new HKXSection(1, "__types__", outputHeader.ContentsVersionString);
-            var data = new HKXSection(2, "__data__", outputHeader.ContentsVersionString)
-            {
-                LocalFixups = RestoreFixupOrder(state.LocalFixups, layout?.LocalFixupOrder, fixup => fixup.Src, fixup => fixup.Dst),
-                GlobalFixups = RestoreFixupOrder(state.GlobalFixups, layout?.GlobalFixupOrder, fixup => fixup.Src, fixup => fixup.Src),
-                VirtualFixups = RestoreFixupOrder(state.VirtualFixups, layout?.VirtualFixupOrder, fixup => fixup.Src),
-            };
-
-            outputHeader.ContentsSectionIndex = data.SectionID;
-            outputHeader.ContentsSectionOffset = checked((int)state.ObjectOffsets[rootObject]);
-            outputHeader.ContentsClassNameSectionIndex = classNames.SectionID;
-            outputHeader.ContentsClassNameSectionOffset = checked((int)classesByName[rootObject.GetType().Name].Offset);
-            RestoreSourceBytes(layout, outputHeader, classNameData.AsSpan(), data, objectData.AsSpan(),
-                preservableOffsets, stringFieldOffsets);
-
-            outputHeader.Write(bw);
-            classNames.WriteHeader(bw);
-            types.WriteHeader(bw);
-            data.WriteHeader(bw);
-
-            var padding = layout?.SectionPadding;
-            classNames.WriteData(bw, classNameData, padding?[classNames.SectionID] ?? default);
-            types.WriteData(bw, new ArraySegment<byte>(types.SectionData), padding?[types.SectionID] ?? default);
-            data.WriteData(bw, objectData, padding?[data.SectionID] ?? default);
         }
 
         /// \brief Uses the imported order when it is a permutation of the emitted source slots.
@@ -390,7 +387,7 @@ namespace HKX3
             {
                 pointerOffsets = new List<uint>();
                 state.PendingGlobals.Add(d, pointerOffsets);
-                state.DiscoveredTargets?.Enqueue(d);
+                state.DiscoveredTargets?.Add(d);
             }
 
             pointerOffsets.Add(pos);
