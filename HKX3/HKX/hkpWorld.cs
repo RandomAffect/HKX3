@@ -236,6 +236,25 @@ namespace HKX3
         [field: HavokValueMember]
         private sbyte m_contactPointGeneration { set; get; }
 
+        /// \brief Names the contiguous ignored array slots that follow m_phantoms in serialization order.
+        private static readonly string[] s_ignoredListenerAndExtensionArrays =
+        [
+            nameof(m_actionListeners),
+            nameof(m_entityListeners),
+            nameof(m_phantomListeners),
+            nameof(m_constraintListeners),
+            nameof(m_worldDeletionListeners),
+            nameof(m_islandActivationListeners),
+            nameof(m_worldPostSimulationListeners),
+            nameof(m_worldPostIntegrateListeners),
+            nameof(m_worldPostCollideListeners),
+            nameof(m_islandPostIntegrateListeners),
+            nameof(m_islandPostCollideListeners),
+            nameof(m_contactListeners),
+            nameof(m_contactImpulseLimitBreachedListeners),
+            nameof(m_worldExtensions),
+        ];
+
         public override uint Signature { get; internal set; } = 0xaadcec37;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
@@ -313,20 +332,8 @@ namespace HKX3
             m_lastIslandUid = br.ReadUInt32();
             m_lastConstraintUid = br.ReadUInt32();
             m_phantoms = des.ReadClassPointerArray<hkpPhantom>(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
+            foreach (var _ in s_ignoredListenerAndExtensionArrays)
+                des.ReadEmptyArray(br);
             des.ReadEmptyPointer(br);
             des.ReadEmptyPointer(br);
             des.ReadEmptyPointer(br);
@@ -416,20 +423,8 @@ namespace HKX3
             bw.WriteUInt32(m_lastIslandUid);
             bw.WriteUInt32(m_lastConstraintUid);
             s.WriteClassPointerArray(bw, m_phantoms);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
+            foreach (var _ in s_ignoredListenerAndExtensionArrays)
+                s.WriteVoidArray(bw);
             s.WriteVoidPointer(bw);
             s.WriteVoidPointer(bw);
             s.WriteVoidPointer(bw);
@@ -510,20 +505,8 @@ namespace HKX3
             m_lastIslandUid = xd.ReadUInt32(xe, nameof(m_lastIslandUid));
             m_lastConstraintUid = xd.ReadUInt32(xe, nameof(m_lastConstraintUid));
             m_phantoms = xd.ReadClassPointerArray<hkpPhantom>(xe, nameof(m_phantoms));
-            xd.ReadEmptyArray(xe, nameof(m_actionListeners));
-            xd.ReadEmptyArray(xe, nameof(m_entityListeners));
-            xd.ReadEmptyArray(xe, nameof(m_phantomListeners));
-            xd.ReadEmptyArray(xe, nameof(m_constraintListeners));
-            xd.ReadEmptyArray(xe, nameof(m_worldDeletionListeners));
-            xd.ReadEmptyArray(xe, nameof(m_islandActivationListeners));
-            xd.ReadEmptyArray(xe, nameof(m_worldPostSimulationListeners));
-            xd.ReadEmptyArray(xe, nameof(m_worldPostIntegrateListeners));
-            xd.ReadEmptyArray(xe, nameof(m_worldPostCollideListeners));
-            xd.ReadEmptyArray(xe, nameof(m_islandPostIntegrateListeners));
-            xd.ReadEmptyArray(xe, nameof(m_islandPostCollideListeners));
-            xd.ReadEmptyArray(xe, nameof(m_contactListeners));
-            xd.ReadEmptyArray(xe, nameof(m_contactImpulseLimitBreachedListeners));
-            xd.ReadEmptyArray(xe, nameof(m_worldExtensions));
+            foreach (var name in s_ignoredListenerAndExtensionArrays)
+                xd.ReadEmptyArray(xe, name);
             xd.ReadEmptyPointer(xe, nameof(m_violatedConstraintArray));
             xd.ReadEmptyPointer(xe, nameof(m_broadPhaseBorder));
             xd.ReadEmptyPointer(xe, nameof(m_destructionWorld));
@@ -602,20 +585,8 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_lastIslandUid), m_lastIslandUid);
             xs.WriteNumber(xe, nameof(m_lastConstraintUid), m_lastConstraintUid);
             xs.WriteClassPointerArray(xe, nameof(m_phantoms), m_phantoms);
-            xs.WriteEmptyArray(xe, nameof(m_actionListeners));
-            xs.WriteEmptyArray(xe, nameof(m_entityListeners));
-            xs.WriteEmptyArray(xe, nameof(m_phantomListeners));
-            xs.WriteEmptyArray(xe, nameof(m_constraintListeners));
-            xs.WriteEmptyArray(xe, nameof(m_worldDeletionListeners));
-            xs.WriteEmptyArray(xe, nameof(m_islandActivationListeners));
-            xs.WriteEmptyArray(xe, nameof(m_worldPostSimulationListeners));
-            xs.WriteEmptyArray(xe, nameof(m_worldPostIntegrateListeners));
-            xs.WriteEmptyArray(xe, nameof(m_worldPostCollideListeners));
-            xs.WriteEmptyArray(xe, nameof(m_islandPostIntegrateListeners));
-            xs.WriteEmptyArray(xe, nameof(m_islandPostCollideListeners));
-            xs.WriteEmptyArray(xe, nameof(m_contactListeners));
-            xs.WriteEmptyArray(xe, nameof(m_contactImpulseLimitBreachedListeners));
-            xs.WriteEmptyArray(xe, nameof(m_worldExtensions));
+            foreach (var name in s_ignoredListenerAndExtensionArrays)
+                xs.WriteEmptyArray(xe, name);
             xs.WriteEmptyPointer(xe, nameof(m_violatedConstraintArray));
             xs.WriteEmptyPointer(xe, nameof(m_broadPhaseBorder));
             xs.WriteEmptyPointer(xe, nameof(m_destructionWorld));

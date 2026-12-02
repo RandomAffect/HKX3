@@ -261,33 +261,52 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
-        public void BigEndianPrimitiveCodecPreservesBits()
+        [DataRow(false, "67452301 67452301EFCDAB89 0080 00000080 0000000000000080 2143C5FF 0080 230100000000F8FF")]
+        [DataRow(true, "01234567 89ABCDEF01234567 8000 80000000 8000000000000000 FFC54321 8000 FFF8000000000123")]
+        public void PrimitiveCodecPreservesBitsInBothByteOrders(bool bigEndian, string expectedHex)
         {
             const uint offset = 0x0123_4567;
             const ulong pointer = 0x89AB_CDEF_0123_4567;
             const int singleBits = unchecked((int)0xFFC5_4321);
             const ushort halfBits = 0x8000;
-            byte[] expected =
-            [
-                0x01, 0x23, 0x45, 0x67,
-                0x89, 0xAB, 0xCD, 0xEF, 0x01, 0x23, 0x45, 0x67,
-                0xFF, 0xC5, 0x43, 0x21,
-                0x80, 0x00
-            ];
+            const ulong doubleBits = 0xFFF8_0000_0000_0123;
+            byte[] expected = Convert.FromHexString(expectedHex.Replace(" ", ""));
             using var stream = new MemoryStream();
-            var writer = new BinaryWriterEx(bigEndian: true, uSizeLong: true, stream: stream);
+            var writer = new BinaryWriterEx(bigEndian, uSizeLong: true, stream);
             writer.WriteUInt32(offset);
             writer.WriteUSize(pointer);
+            writer.WriteInt16(short.MinValue);
+            writer.WriteInt32(int.MinValue);
+            writer.WriteInt64(long.MinValue);
             writer.WriteSingle(BitConverter.Int32BitsToSingle(singleBits));
             writer.WriteHalf(BitConverter.UInt16BitsToHalf(halfBits));
+            writer.WriteDouble(BitConverter.UInt64BitsToDouble(doubleBits));
 
             CollectionAssert.AreEqual(expected, stream.ToArray());
 
-            var reader = new BinaryReaderEx(bigEndian: true, uSizeLong: true, input: expected);
+            var reader = new BinaryReaderEx(bigEndian, uSizeLong: true, expected);
             Assert.AreEqual(offset, reader.ReadUInt32());
             Assert.AreEqual(pointer, reader.ReadUSize());
+            Assert.AreEqual(short.MinValue, reader.ReadInt16());
+            Assert.AreEqual(int.MinValue, reader.ReadInt32());
+            Assert.AreEqual(long.MinValue, reader.ReadInt64());
             Assert.AreEqual(singleBits, BitConverter.SingleToInt32Bits(reader.ReadSingle()));
             Assert.AreEqual(halfBits, BitConverter.HalfToUInt16Bits(reader.ReadHalf()));
+            Assert.AreEqual(doubleBits, BitConverter.DoubleToUInt64Bits(reader.ReadDouble()));
+            Assert.AreEqual(expected.LongLength, reader.Position);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void TruncatedPrimitiveReadConsumesRemainingBytes(bool bigEndian)
+        {
+            var reader = new BinaryReaderEx(bigEndian, uSizeLong: false, input: [0xAA, 0x12, 0x34, 0x56]);
+            Assert.AreEqual((byte)0xAA, reader.ReadByte());
+
+            Assert.ThrowsExactly<EndOfStreamException>(() => reader.ReadInt32());
+
+            Assert.AreEqual(reader.Length, reader.Position);
         }
 
         [TestMethod]

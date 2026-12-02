@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
@@ -61,12 +62,6 @@ namespace HKX3
 
         public void WriteBytes(byte[] value)
         {
-            bw.Write(value);
-        }
-
-        private void WriteReversedBytes(byte[] value)
-        {
-            Array.Reverse(value);
             bw.Write(value);
         }
 
@@ -194,13 +189,7 @@ namespace HKX3
 
         #region Int16
 
-        public void WriteInt16(short value)
-        {
-            if (BigEndian)
-                WriteReversedBytes(BitConverter.GetBytes(value));
-            else
-                bw.Write(value);
-        }
+        public void WriteInt16(short value) => WriteUInt16(unchecked((ushort)value));
 
         public void ReserveInt16(string name)
         {
@@ -213,13 +202,8 @@ namespace HKX3
 
         #region UInt16
 
-        public void WriteUInt16(ushort value)
-        {
-            if (BigEndian)
-                WriteReversedBytes(BitConverter.GetBytes(value));
-            else
-                bw.Write(value);
-        }
+        public void WriteUInt16(ushort value) =>
+            bw.Write(BigEndian ? BinaryPrimitives.ReverseEndianness(value) : value);
 
         public void ReserveUInt16(string name)
         {
@@ -232,13 +216,7 @@ namespace HKX3
 
         #region Int32
 
-        public void WriteInt32(int value)
-        {
-            if (BigEndian)
-                WriteReversedBytes(BitConverter.GetBytes(value));
-            else
-                bw.Write(value);
-        }
+        public void WriteInt32(int value) => WriteUInt32(unchecked((uint)value));
 
         public void ReserveInt32(string name)
         {
@@ -251,13 +229,8 @@ namespace HKX3
 
         #region UInt32
 
-        public void WriteUInt32(uint value)
-        {
-            if (BigEndian)
-                WriteReversedBytes(BitConverter.GetBytes(value));
-            else
-                bw.Write(value);
-        }
+        public void WriteUInt32(uint value) =>
+            bw.Write(BigEndian ? BinaryPrimitives.ReverseEndianness(value) : value);
 
         public void ReserveUInt32(string name)
         {
@@ -270,13 +243,7 @@ namespace HKX3
 
         #region Int64
 
-        public void WriteInt64(long value)
-        {
-            if (BigEndian)
-                WriteReversedBytes(BitConverter.GetBytes(value));
-            else
-                bw.Write(value);
-        }
+        public void WriteInt64(long value) => WriteUInt64(unchecked((ulong)value));
 
         public void ReserveInt64(string name)
         {
@@ -289,13 +256,8 @@ namespace HKX3
 
         #region UInt64
 
-        public void WriteUInt64(ulong value)
-        {
-            if (BigEndian)
-                WriteReversedBytes(BitConverter.GetBytes(value));
-            else
-                bw.Write(value);
-        }
+        public void WriteUInt64(ulong value) =>
+            bw.Write(BigEndian ? BinaryPrimitives.ReverseEndianness(value) : value);
 
         public void ReserveUInt64(string name)
         {
@@ -308,13 +270,7 @@ namespace HKX3
 
         #region Half
 
-        public void WriteHalf(Half value)
-        {
-            if (BigEndian)
-                WriteReversedBytes(BitConverter.GetBytes(value));
-            else
-                bw.Write(value);
-        }
+        public void WriteHalf(Half value) => WriteUInt16(BitConverter.HalfToUInt16Bits(value));
 
         public void ReserveHalf(string name)
         {
@@ -327,13 +283,7 @@ namespace HKX3
 
         #region Single
 
-        public void WriteSingle(float value)
-        {
-            if (BigEndian)
-                WriteReversedBytes(BitConverter.GetBytes(value));
-            else
-                bw.Write(value);
-        }
+        public void WriteSingle(float value) => WriteUInt32(BitConverter.SingleToUInt32Bits(value));
 
         public void ReserveSingle(string name)
         {
@@ -346,14 +296,7 @@ namespace HKX3
 
         #region Double
 
-        public void WriteDouble(double value)
-        {
-            if (BigEndian)
-                WriteReversedBytes(BitConverter.GetBytes(value));
-            else
-                bw.Write(value);
-
-        }
+        public void WriteDouble(double value) => WriteUInt64(BitConverter.DoubleToUInt64Bits(value));
 
         public void ReserveDouble(string name)
         {

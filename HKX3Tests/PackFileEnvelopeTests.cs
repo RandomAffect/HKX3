@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Text;
 using System.Xml.Linq;
 using HKX3.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -88,6 +89,35 @@ public class PackFileEnvelopeTests
         Assert.ThrowsExactly<EndOfStreamException>(() => Util.ReadHKX(bytes));
         using var stream = new MemoryStream(bytes);
         Assert.ThrowsExactly<EndOfStreamException>(() => Util.CheckHKX(stream, (_, message) => Assert.Fail(message)));
+    }
+
+    [TestMethod]
+    [DataRow("sectionOffset='32'", "The sectionOffset attribute requires -1, 0, or 16", 2)]
+    [DataRow("sectionHeaderExtension='00'", "The sectionOffset attribute requires -1, 0, or 16", 2)]
+    [DataRow("sectionOffset='16'", "A sectionOffset of 16 requires 32 hexadecimal digits in sectionHeaderExtension", 2)]
+    [DataRow("sectionOffset='16' sectionHeaderExtension='00'",
+        "A sectionOffset of 16 requires 32 hexadecimal digits in sectionHeaderExtension", 2)]
+    [DataRow("sectionOffset='16' sectionHeaderExtension='0102030405060708090A0B0C0D0E0F0Z'",
+        "A sectionOffset of 16 requires 32 hexadecimal digits in sectionHeaderExtension", 2)]
+    [DataRow("sectionOffset='0' sectionHeaderExtension='00'",
+        "The sectionHeaderExtension attribute requires a sectionOffset of 16", 3)]
+    public void XMLRejectsInvalidSectionHeaderMetadata(string layoutAttributes, string diagnostic, int line)
+    {
+        const string rootId = "urn:uuid:efd7343c-e05c-48a5-b4aa-7c6663f07356";
+        string source = $"""
+            <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1" toplevelobject="{rootId}">
+              <hkx3:layout xmlns:hkx3="urn:hkx3:layout"
+                {layoutAttributes}/>
+              <hksection name="__data__">
+                <hkobject name="{rootId}" class="hkRootLevelContainer" />
+              </hksection>
+            </hkx3packfile>
+            """;
+        using var xml = new MemoryStream(Encoding.UTF8.GetBytes(source));
+
+        var error = Assert.ThrowsExactly<FormatException>(() => Util.ReadXML(xml, HKXHeader.SkyrimSE()));
+
+        Assert.AreEqual($"{diagnostic} at line {line}.", error.Message);
     }
 
     [TestMethod]

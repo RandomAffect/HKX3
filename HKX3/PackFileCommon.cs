@@ -8,7 +8,7 @@ namespace HKX3
     public class HKXHeader
     {
         private const int ContentsVersionSize = 16;
-        private const int SectionHeaderExtensionSize = 16;
+        internal const int SectionHeaderExtensionSize = 16;
         private const string SkyrimSEContentsVersion = "hk_2010.2.0-r1";
 
         public byte BaseClass { get; private init; }
@@ -42,13 +42,21 @@ namespace HKX3
         /// \brief Returns a copy of the original Skyrim SE header extension, if present.
         internal byte[]? GetSectionHeaderExtension() => _sectionHeaderExtension?.ToArray();
 
+        /// \brief Returns the extension byte count, or null for an unsupported section table offset.
+        internal static int? GetSectionHeaderExtensionLength(short offset) => offset switch
+        {
+            -1 or 0 => 0,
+            SectionHeaderExtensionSize => SectionHeaderExtensionSize,
+            _ => null,
+        };
+
         /// \brief Copies the header with a supported section table offset and its matching extension.
         internal HKXHeader WithSectionHeaderOffset(short offset, byte[]? extension)
         {
-            if (offset is not (-1 or 0 or SectionHeaderExtensionSize))
+            if (GetSectionHeaderExtensionLength(offset) is not int extensionLength)
                 throw new InvalidDataException($"Unsupported HKX section header offset {offset}.");
-            if (offset == SectionHeaderExtensionSize ? extension?.Length != SectionHeaderExtensionSize : extension is not null)
-                throw new InvalidDataException($"The HKX section header extension must contain {Math.Max(0, (int)offset)} bytes for section offset {offset}.");
+            if (extensionLength == 0 ? extension is not null : extension?.Length != extensionLength)
+                throw new InvalidDataException($"The HKX section header extension must contain {extensionLength} bytes for section offset {offset}.");
 
             var header = Copy();
             header.SectionOffset = offset;
@@ -111,12 +119,12 @@ namespace HKX3
             SectionOffset = br.ReadInt16();
             if (SectionOffset < -1)
                 throw new InvalidDataException($"Invalid HKX section header offset {SectionOffset} at file offset 0x3E.");
-            if (SectionOffset is not (-1 or 0 or SectionHeaderExtensionSize))
+            if (GetSectionHeaderExtensionLength(SectionOffset) is not int extensionLength)
                 throw new HKXUnsupportedFormatException($"Unsupported HKX section header offset {SectionOffset} at file offset 0x3E.");
 
-            if (SectionOffset != SectionHeaderExtensionSize) return;
+            if (extensionLength == 0) return;
 
-            var extension = new byte[SectionHeaderExtensionSize];
+            var extension = new byte[extensionLength];
             br.Stream.ReadExactly(extension);
             _sectionHeaderExtension = extension;
         }

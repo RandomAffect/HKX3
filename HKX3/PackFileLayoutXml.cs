@@ -118,16 +118,17 @@ internal static class PackFileLayoutXml
         if (offsetAttribute is null && extensionAttribute is null)
             return header;
         if (offsetAttribute is null || !short.TryParse(offsetAttribute.Value, NumberStyles.AllowLeadingSign,
-            CultureInfo.InvariantCulture, out short offset) || offset is not (-1 or 0 or 16))
-            throw InvalidMetadata(element, "The sectionOffset attribute requires -1, 0, or 16");
-        if (offset == 16)
+            CultureInfo.InvariantCulture, out short offset) || HKXHeader.GetSectionHeaderExtensionLength(offset) is not int extensionLength)
+            throw InvalidMetadata(element, $"The sectionOffset attribute requires -1, 0, or {HKXHeader.SectionHeaderExtensionSize}");
+        if (extensionLength > 0)
         {
-            if (extensionAttribute?.Value is not { Length: 32 } extension || !extension.All(Uri.IsHexDigit))
-                throw InvalidMetadata(element, "A sectionOffset of 16 requires 32 hexadecimal digits in sectionHeaderExtension");
+            int hexLength = 2 * extensionLength;
+            if (extensionAttribute?.Value is not string extension || extension.Length != hexLength || !extension.All(Uri.IsHexDigit))
+                throw InvalidMetadata(element, $"A sectionOffset of {offset} requires {hexLength} hexadecimal digits in sectionHeaderExtension");
             return header.WithSectionHeaderOffset(offset, Convert.FromHexString(extension));
         }
         if (extensionAttribute is not null)
-            throw InvalidMetadata(extensionAttribute, "The sectionHeaderExtension attribute requires a sectionOffset of 16");
+            throw InvalidMetadata(extensionAttribute, $"The sectionHeaderExtension attribute requires a sectionOffset of {HKXHeader.SectionHeaderExtensionSize}");
         return header.WithSectionHeaderOffset(offset, null);
     }
 

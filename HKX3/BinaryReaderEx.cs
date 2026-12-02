@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -70,6 +71,8 @@ namespace HKX3
         public long Length => Stream.Length;
 
 
+        /// \brief Reads the requested number of bytes.
+        /// \throws EndOfStreamException If the stream ends early, after consuming the available bytes.
         public byte[] ReadBytes(int count)
         {
             var result = br.ReadBytes(count);
@@ -88,13 +91,6 @@ namespace HKX3
                 throw new EndOfStreamException(ShortReadMessage);
             if (Stream.ReadAtLeast(destination, destination.Length, false) != destination.Length)
                 throw new EndOfStreamException(ShortReadMessage);
-        }
-
-        private byte[] ReadReversedBytes(int length)
-        {
-            var bytes = ReadBytes(length);
-            Array.Reverse(bytes);
-            return bytes;
         }
 
         private T AssertValue<T>(T value, string typeName, string valueFormat, T[] options) where T : IEquatable<T>
@@ -243,12 +239,7 @@ namespace HKX3
 
         #region Int16
 
-        public short ReadInt16()
-        {
-            if (BigEndian)
-                return BitConverter.ToInt16(ReadReversedBytes(2));
-            return br.ReadInt16();
-        }
+        public short ReadInt16() => unchecked((short)ReadUInt16());
 
         public short AssertInt16(params short[] options)
         {
@@ -259,12 +250,9 @@ namespace HKX3
 
         #region UInt16
 
-        public ushort ReadUInt16()
-        {
-            if (BigEndian)
-                return BitConverter.ToUInt16(ReadReversedBytes(2), 0);
-            return br.ReadUInt16();
-        }
+        public ushort ReadUInt16() => BigEndian
+            ? BinaryPrimitives.ReadUInt16BigEndian(ReadBytes(sizeof(ushort)))
+            : br.ReadUInt16();
 
         public ushort AssertUInt16(params ushort[] options)
         {
@@ -275,12 +263,7 @@ namespace HKX3
 
         #region Int32
 
-        public int ReadInt32()
-        {
-            if (BigEndian)
-                return BitConverter.ToInt32(ReadReversedBytes(4), 0);
-            return br.ReadInt32();
-        }
+        public int ReadInt32() => unchecked((int)ReadUInt32());
 
         public int AssertInt32(params int[] options)
         {
@@ -291,12 +274,9 @@ namespace HKX3
 
         #region UInt32
 
-        public uint ReadUInt32()
-        {
-            if (BigEndian)
-                return BitConverter.ToUInt32(ReadReversedBytes(4), 0);
-            return br.ReadUInt32();
-        }
+        public uint ReadUInt32() => BigEndian
+            ? BinaryPrimitives.ReadUInt32BigEndian(ReadBytes(sizeof(uint)))
+            : br.ReadUInt32();
 
         public uint AssertUInt32(params uint[] options)
         {
@@ -307,12 +287,7 @@ namespace HKX3
 
         #region Int64
 
-        public long ReadInt64()
-        {
-            if (BigEndian)
-                return BitConverter.ToInt64(ReadReversedBytes(8), 0);
-            return br.ReadInt64();
-        }
+        public long ReadInt64() => unchecked((long)ReadUInt64());
 
         public long AssertInt64(params long[] options)
         {
@@ -323,12 +298,9 @@ namespace HKX3
 
         #region UInt64
 
-        public ulong ReadUInt64()
-        {
-            if (BigEndian)
-                return BitConverter.ToUInt64(ReadReversedBytes(8), 0);
-            return br.ReadUInt64();
-        }
+        public ulong ReadUInt64() => BigEndian
+            ? BinaryPrimitives.ReadUInt64BigEndian(ReadBytes(sizeof(ulong)))
+            : br.ReadUInt64();
 
         public ulong AssertUInt64(params ulong[] options)
         {
@@ -341,16 +313,15 @@ namespace HKX3
 
         public Half ReadHalf()
         {
-            var value = BigEndian ? BitConverter.ToHalf(ReadReversedBytes(2), 0) : br.ReadHalf();
+            ushort bits = ReadUInt16();
             if (ValidationIssue is { } report)
             {
-                ushort bits = BitConverter.HalfToUInt16Bits(value);
                 // Havok hkHalf stores the high 16 bits of an IEEE single.
                 float nativeValue = BitConverter.UInt32BitsToSingle((uint)bits << 16);
                 if (!float.IsFinite(nativeValue))
                     ReportNonFinite(report, Position - sizeof(ushort), sizeof(ushort), nativeValue, "hkHalf", $"{bits:X4}");
             }
-            return value;
+            return BitConverter.UInt16BitsToHalf(bits);
         }
 
         public Half AssertHalf(params Half[] options)
@@ -364,7 +335,7 @@ namespace HKX3
 
         public float ReadSingle()
         {
-            float value = BigEndian ? BitConverter.ToSingle(ReadReversedBytes(4), 0) : br.ReadSingle();
+            float value = BitConverter.UInt32BitsToSingle(ReadUInt32());
             if (ValidationIssue is { } report && !float.IsFinite(value))
                 ReportNonFinite(report, Position - sizeof(float), sizeof(float), value, "float32", $"{BitConverter.SingleToUInt32Bits(value):X8}");
             return value;
@@ -381,7 +352,7 @@ namespace HKX3
 
         public double ReadDouble()
         {
-            double value = BigEndian ? BitConverter.ToDouble(ReadReversedBytes(8), 0) : br.ReadDouble();
+            double value = BitConverter.UInt64BitsToDouble(ReadUInt64());
             if (ValidationIssue is { } report && !double.IsFinite(value))
                 ReportNonFinite(report, Position - sizeof(double), sizeof(double), value, "float64", $"{BitConverter.DoubleToUInt64Bits(value):X16}");
             return value;
