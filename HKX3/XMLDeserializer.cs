@@ -36,8 +36,8 @@ namespace HKX3
             {
                 var packfile = LoadPackfile(stream);
                 ReadHeader(packfile, header);
-                var section = IndexDefinitions(operation, packfile, (stream as FileStream)?.Name);
-                return DeserializeObjects(operation, packfile, section).Root;
+                var dataSection = IndexDefinitions(operation, packfile, (stream as FileStream)?.Name);
+                return ReadRootDefinition(operation, packfile, dataSection);
             });
 
         /// \brief Retains named definitions in XML document order and applies required XML metadata to a copy of the supplied header.
@@ -59,8 +59,8 @@ namespace HKX3
                 var xmlHeader = ReadHeader(packfile, header);
                 var (layout, restoredHeader) = PackFileLayoutXml.Read(packfile, xmlHeader);
                 var dataSection = IndexDefinitions(operation, packfile, inputPath ?? (stream as FileStream)?.Name);
-                var (root, section) = DeserializeObjects(operation, packfile, dataSection);
-                return CreatePackFile(operation, restoredHeader, root, section, layout);
+                var root = ReadRootDefinition(operation, packfile, dataSection);
+                return CreatePackFile(operation, restoredHeader, root, dataSection, layout);
             });
 
         /// \brief Keeps graph lookups available to model readers for the duration of a document read.
@@ -98,8 +98,8 @@ namespace HKX3
                 var packfile = LoadPackfile(stream);
                 var header = ReadHeader(packfile, HKXHeader.SkyrimSE());
                 var dataSection = IndexDefinitions(operation, packfile, (stream as FileStream)?.Name, allowLegacyNames: true);
-                var (root, section) = DeserializeObjects(operation, packfile, dataSection);
-                var packFile = CreatePackFile(operation, header, root, section);
+                var root = ReadRootDefinition(operation, packfile, dataSection);
+                var packFile = CreatePackFile(operation, header, root, dataSection);
                 var replacements = new Dictionary<string, string>();
                 foreach (var (name, instance) in operation.Objects)
                 {
@@ -197,28 +197,24 @@ namespace HKX3
             return root;
         }
 
-        private (IHavokObject Root, XElement Section) DeserializeObjects(ReadOperation operation, XElement packfile,
-            XElement? dataSection)
+        private IHavokObject ReadRootDefinition(ReadOperation operation, XElement packfile, XElement dataSection)
         {
-            if (dataSection is null)
-                throw new FormatException("HKX XML is missing an <hksection> element.");
-
             var rootName = (string?)packfile.Attribute("toplevelobject")
                 ?? operation.Definitions.FirstOrDefault(item => (string?)item.Value.Attribute("class") == "hkRootLevelContainer").Key;
             if (rootName is null)
                 throw new FormatException("XML has no toplevelobject or hkRootLevelContainer definition.");
 
-            return (ReadDefinition<IHavokObject>(rootName, dataSection, "toplevelobject"), dataSection);
+            return ReadDefinition<IHavokObject>(rootName, dataSection, "toplevelobject");
         }
 
-        /// \brief Collects collisions across all standalone definitions before linking any object references.
-        private static XElement? IndexDefinitions(ReadOperation operation, XElement packfile, string? inputPath,
+        /// \brief Returns the indexed data section after checking all sections for UUID collisions, before linking references.
+        /// \throws FormatException If no section exists or object IDs are invalid.
+        private static XElement IndexDefinitions(ReadOperation operation, XElement packfile, string? inputPath,
             bool allowLegacyNames = false)
         {
             var dataSection = packfile.Elements("hksection").FirstOrDefault(section => (string?)section.Attribute("name") == "__data__")
-                ?? packfile.Element("hksection");
-            if (dataSection is null)
-                return null;
+                ?? packfile.Element("hksection")
+                ?? throw new FormatException("HKX XML is missing an <hksection> element.");
 
             var firstOccurrences = new Dictionary<Guid, XElement>();
             var collisions = new Dictionary<Guid, List<XElement>>();

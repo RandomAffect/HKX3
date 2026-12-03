@@ -27,6 +27,26 @@ public class XMLMetadataTests
         """;
 
     [TestMethod]
+    public void XMLReadersReportMissingSection()
+    {
+        const string source = """
+            <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1" />
+            """;
+        const string diagnostic = "HKX XML is missing an <hksection> element.";
+        using var input = new MemoryStream(Encoding.UTF8.GetBytes(source));
+        using var output = new MemoryStream();
+        var header = HKXHeader.SkyrimSE();
+
+        Assert.AreEqual(diagnostic,
+            Assert.ThrowsExactly<FormatException>(() => new XMLDeserializer().Deserialize(input, header)).Message);
+        input.Position = 0;
+        Assert.AreEqual(diagnostic, Assert.ThrowsExactly<FormatException>(() => Util.ReadXML(input, header)).Message);
+        input.Position = 0;
+        Assert.AreEqual(diagnostic,
+            Assert.ThrowsExactly<FormatException>(() => Util.NormalizeXMLObjectIds(input, output)).Message);
+    }
+
+    [TestMethod]
     [DataRow("<hkobject name=\"" + RootId + "\" />", "class", "hkobject", 3)]
     [DataRow("<hkobject name=\"" + RootId + "\" class=\"hkbProjectStringData\">\n<hkparam />\n</hkobject>", "name", "hkparam", 4)]
     public void ReadXMLReportsMissingRequiredMetadata(string definition, string attribute, string element, int line)
