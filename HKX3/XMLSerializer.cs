@@ -162,6 +162,13 @@ namespace HKX3
 
         public void WriteEmptyArray(XElement xe, string name) => WriteSerializeIgnored(xe, name);
 
+        /// \brief Emits XML markers for mixed ignored pointer and array slots in serialization order.
+        internal void WriteIgnoredSlots(XElement xe, ReadOnlySpan<(string Name, bool IsArray)> slots)
+        {
+            foreach (var (name, _) in slots)
+                WriteSerializeIgnored(xe, name);
+        }
+
         public void WriteSerializeIgnored(XElement xe, string prop)
         {
             if (prop.StartsWith("m_"))

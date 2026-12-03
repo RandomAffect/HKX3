@@ -24,6 +24,14 @@ namespace HKX3
         private object? m_world { set; get; }
         private object? m_destructionWorld { set; get; }
 
+        /// \brief Lists the ignored projectiles array and world pointers in serialization order.
+        private static readonly (string Name, bool IsArray)[] s_ignoredProjectileAndWorldSlots =
+        [
+            (nameof(m_projectiles), IsArray: true),
+            (nameof(m_world), IsArray: false),
+            (nameof(m_destructionWorld), IsArray: false),
+        ];
+
         public override uint Signature { get; internal set; } = 0xb4f30148;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
@@ -33,9 +41,7 @@ namespace HKX3
             m_reloadTime = br.ReadSingle();
             m_reload = br.ReadSingle();
             br.Position += 4;
-            des.ReadEmptyArray(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            des.ReadIgnoredSlots(br, s_ignoredProjectileAndWorldSlots);
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -45,9 +51,7 @@ namespace HKX3
             bw.WriteSingle(m_reloadTime);
             bw.WriteSingle(m_reload);
             bw.Position += 4;
-            s.WriteVoidArray(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            s.WriteIgnoredSlots(bw, s_ignoredProjectileAndWorldSlots);
         }
 
         internal override void ReadXML(XMLDeserializer xd, XElement xe)
@@ -56,9 +60,7 @@ namespace HKX3
             m_maxProjectiles = xd.ReadInt32(xe, nameof(m_maxProjectiles));
             m_reloadTime = xd.ReadSingle(xe, nameof(m_reloadTime));
             m_reload = xd.ReadSingle(xe, nameof(m_reload));
-            xd.ReadEmptyArray(xe, nameof(m_projectiles));
-            xd.ReadEmptyPointer(xe, nameof(m_world));
-            xd.ReadEmptyPointer(xe, nameof(m_destructionWorld));
+            xd.ReadIgnoredSlots(xe, s_ignoredProjectileAndWorldSlots);
         }
 
         internal override void WriteXML(XMLSerializer xs, XElement xe)
@@ -67,9 +69,7 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_maxProjectiles), m_maxProjectiles);
             xs.WriteFloat(xe, nameof(m_reloadTime), m_reloadTime);
             xs.WriteFloat(xe, nameof(m_reload), m_reload);
-            xs.WriteEmptyArray(xe, nameof(m_projectiles));
-            xs.WriteEmptyPointer(xe, nameof(m_world));
-            xs.WriteEmptyPointer(xe, nameof(m_destructionWorld));
+            xs.WriteIgnoredSlots(xe, s_ignoredProjectileAndWorldSlots);
         }
 
         public bool Equals(hkpProjectileGun? other)

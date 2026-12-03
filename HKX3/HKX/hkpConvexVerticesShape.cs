@@ -35,6 +35,13 @@ namespace HKX3
         [field: HavokValueMember]
         public hkpConvexVerticesConnectivity? m_connectivity { set; get; }
 
+        /// \brief Names the ignored pointer slots starting at m_externalObject in serialization order.
+        private static readonly string[] s_ignoredPointersAfterNumVertices =
+        [
+            nameof(m_externalObject),
+            nameof(m_getFaceNormals),
+        ];
+
         public override uint Signature { get; internal set; } = 0x28726ad8;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
@@ -46,8 +53,8 @@ namespace HKX3
             m_rotatedVertices = des.ReadClassArray<hkpConvexVerticesShapeFourVectors>(br);
             m_numVertices = br.ReadInt32();
             br.Position += 4;
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            foreach (var _ in s_ignoredPointersAfterNumVertices)
+                des.ReadEmptyPointer(br);
             m_planeEquations = des.ReadVector4Array(br);
             m_connectivity = des.ReadClassPointer<hkpConvexVerticesConnectivity>(br);
         }
@@ -61,8 +68,8 @@ namespace HKX3
             s.WriteClassArray(bw, m_rotatedVertices, nameof(m_rotatedVertices));
             bw.WriteInt32(m_numVertices);
             bw.Position += 4;
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            foreach (var _ in s_ignoredPointersAfterNumVertices)
+                s.WriteVoidPointer(bw);
             s.WriteVector4Array(bw, m_planeEquations);
             s.WriteClassPointer(bw, m_connectivity);
         }
@@ -74,8 +81,8 @@ namespace HKX3
             m_aabbCenter = xd.ReadVector4(xe, nameof(m_aabbCenter));
             m_rotatedVertices = xd.ReadClassArray<hkpConvexVerticesShapeFourVectors>(xe, nameof(m_rotatedVertices));
             m_numVertices = xd.ReadInt32(xe, nameof(m_numVertices));
-            xd.ReadEmptyPointer(xe, nameof(m_externalObject));
-            xd.ReadEmptyPointer(xe, nameof(m_getFaceNormals));
+            foreach (var name in s_ignoredPointersAfterNumVertices)
+                xd.ReadEmptyPointer(xe, name);
             m_planeEquations = xd.ReadVector4Array(xe, nameof(m_planeEquations));
             m_connectivity = xd.ReadClassPointer<hkpConvexVerticesConnectivity>(xe, nameof(m_connectivity));
         }
@@ -87,8 +94,8 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_aabbCenter), m_aabbCenter);
             xs.WriteClassArray(xe, nameof(m_rotatedVertices), m_rotatedVertices);
             xs.WriteNumber(xe, nameof(m_numVertices), m_numVertices);
-            xs.WriteEmptyPointer(xe, nameof(m_externalObject));
-            xs.WriteEmptyPointer(xe, nameof(m_getFaceNormals));
+            foreach (var name in s_ignoredPointersAfterNumVertices)
+                xs.WriteEmptyPointer(xe, name);
             xs.WriteVector4Array(xe, nameof(m_planeEquations), m_planeEquations);
             xs.WriteClassPointer(xe, nameof(m_connectivity), m_connectivity);
         }

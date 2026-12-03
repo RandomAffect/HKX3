@@ -18,13 +18,20 @@ namespace HKX3
         [field: HavokValueMember]
         public string? m_name { set; get; } = "";
 
+        /// \brief Names the ignored pointer slots starting at m_world in serialization order.
+        private static readonly string[] s_ignoredWorldAndIslandPointers =
+        [
+            nameof(m_world),
+            nameof(m_island),
+        ];
+
         public override uint Signature { get; internal set; } = 0xbdf70a51;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            foreach (var _ in s_ignoredWorldAndIslandPointers)
+                des.ReadEmptyPointer(br);
             m_userData = br.ReadUInt64();
             m_name = des.ReadStringPointer(br);
         }
@@ -32,8 +39,8 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            foreach (var _ in s_ignoredWorldAndIslandPointers)
+                s.WriteVoidPointer(bw);
             bw.WriteUInt64(m_userData);
             s.WriteStringPointer(bw, m_name);
         }
@@ -41,8 +48,8 @@ namespace HKX3
         internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
-            xd.ReadEmptyPointer(xe, nameof(m_world));
-            xd.ReadEmptyPointer(xe, nameof(m_island));
+            foreach (var name in s_ignoredWorldAndIslandPointers)
+                xd.ReadEmptyPointer(xe, name);
             m_userData = xd.ReadUInt64(xe, nameof(m_userData));
             m_name = xd.ReadString(xe, nameof(m_name));
         }
@@ -50,8 +57,8 @@ namespace HKX3
         internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
-            xs.WriteEmptyPointer(xe, nameof(m_world));
-            xs.WriteEmptyPointer(xe, nameof(m_island));
+            foreach (var name in s_ignoredWorldAndIslandPointers)
+                xs.WriteEmptyPointer(xe, name);
             xs.WriteNumber(xe, nameof(m_userData), m_userData);
             xs.WriteString(xe, nameof(m_name), m_name);
         }

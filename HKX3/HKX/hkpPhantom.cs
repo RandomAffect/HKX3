@@ -13,34 +13,41 @@ namespace HKX3
         private IList<object> m_overlapListeners { set; get; } = Array.Empty<object>();
         private IList<object> m_phantomListeners { set; get; } = Array.Empty<object>();
 
+        /// \brief Names the ignored array slots starting at m_overlapListeners in serialization order.
+        private static readonly string[] s_ignoredListenerArrays =
+        [
+            nameof(m_overlapListeners),
+            nameof(m_phantomListeners),
+        ];
+
         public override uint Signature { get; internal set; } = 0x9b7e6f86;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
+            foreach (var _ in s_ignoredListenerArrays)
+                des.ReadEmptyArray(br);
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
+            foreach (var _ in s_ignoredListenerArrays)
+                s.WriteVoidArray(bw);
         }
 
         internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
-            xd.ReadEmptyArray(xe, nameof(m_overlapListeners));
-            xd.ReadEmptyArray(xe, nameof(m_phantomListeners));
+            foreach (var name in s_ignoredListenerArrays)
+                xd.ReadEmptyArray(xe, name);
         }
 
         internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
-            xs.WriteEmptyArray(xe, nameof(m_overlapListeners));
-            xs.WriteEmptyArray(xe, nameof(m_phantomListeners));
+            foreach (var name in s_ignoredListenerArrays)
+                xs.WriteEmptyArray(xe, name);
         }
 
         public bool Equals(hkpPhantom? other)

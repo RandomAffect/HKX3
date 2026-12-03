@@ -57,6 +57,13 @@ namespace HKX3
         [field: HavokValueMember]
         private bool m_doSubtractiveBlend { set; get; }
 
+        /// \brief Names the ignored array slots starting at m_childrenInternalStates in serialization order.
+        private static readonly string[] s_ignoredChildStateArrays =
+        [
+            nameof(m_childrenInternalStates),
+            nameof(m_sortedChildren),
+        ];
+
         public override uint Signature { get; internal set; } = 0x22df7147;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
@@ -71,8 +78,8 @@ namespace HKX3
             m_subtractLastChild = br.ReadBoolean();
             br.Position += 3;
             m_children = des.ReadClassPointerArray<hkbBlenderGeneratorChild>(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
+            foreach (var _ in s_ignoredChildStateArrays)
+                des.ReadEmptyArray(br);
             m_endIntervalWeight = br.ReadSingle();
             m_numActiveChildren = br.ReadInt32();
             m_beginIntervalIndex = br.ReadInt16();
@@ -94,8 +101,8 @@ namespace HKX3
             bw.WriteBoolean(m_subtractLastChild);
             bw.Position += 3;
             s.WriteClassPointerArray(bw, m_children);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
+            foreach (var _ in s_ignoredChildStateArrays)
+                s.WriteVoidArray(bw);
             bw.WriteSingle(m_endIntervalWeight);
             bw.WriteInt32(m_numActiveChildren);
             bw.WriteInt16(m_beginIntervalIndex);
@@ -116,8 +123,8 @@ namespace HKX3
             m_flags = xd.ReadInt16(xe, nameof(m_flags));
             m_subtractLastChild = xd.ReadBoolean(xe, nameof(m_subtractLastChild));
             m_children = xd.ReadClassPointerArray<hkbBlenderGeneratorChild>(xe, nameof(m_children));
-            xd.ReadEmptyArray(xe, nameof(m_childrenInternalStates));
-            xd.ReadEmptyArray(xe, nameof(m_sortedChildren));
+            foreach (var name in s_ignoredChildStateArrays)
+                xd.ReadEmptyArray(xe, name);
             m_endIntervalWeight = xd.ReadSingle(xe, nameof(m_endIntervalWeight));
             m_numActiveChildren = xd.ReadInt32(xe, nameof(m_numActiveChildren));
             m_beginIntervalIndex = xd.ReadInt16(xe, nameof(m_beginIntervalIndex));
@@ -137,8 +144,8 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_flags), m_flags);
             xs.WriteBoolean(xe, nameof(m_subtractLastChild), m_subtractLastChild);
             xs.WriteClassPointerArray(xe, nameof(m_children), m_children);
-            xs.WriteEmptyArray(xe, nameof(m_childrenInternalStates));
-            xs.WriteEmptyArray(xe, nameof(m_sortedChildren));
+            foreach (var name in s_ignoredChildStateArrays)
+                xs.WriteEmptyArray(xe, name);
             xs.WriteFloat(xe, nameof(m_endIntervalWeight), m_endIntervalWeight);
             xs.WriteNumber(xe, nameof(m_numActiveChildren), m_numActiveChildren);
             xs.WriteNumber(xe, nameof(m_beginIntervalIndex), m_beginIntervalIndex);

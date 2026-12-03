@@ -717,6 +717,18 @@ namespace HKX3
             br.AssertUInt32(0x8000_0000);
         }
 
+        /// \brief Validates mixed ignored pointer and array slots in serialization order.
+        internal void ReadIgnoredSlots(BinaryReaderEx br, ReadOnlySpan<(string Name, bool IsArray)> slots)
+        {
+            foreach (var (_, isArray) in slots)
+            {
+                if (isArray)
+                    ReadEmptyArray(br);
+                else
+                    ReadEmptyPointer(br);
+            }
+        }
+
         private LocalFixup? ReadLocalPointer(BinaryReaderEx br, out uint offset)
         {
             var (source, local, global) = ReadPointerSlot(br);

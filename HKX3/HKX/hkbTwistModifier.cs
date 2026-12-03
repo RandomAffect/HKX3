@@ -35,6 +35,13 @@ namespace HKX3
         private IList<object> m_boneChainIndices { set; get; } = Array.Empty<object>();
         private IList<object> m_parentBoneIndices { set; get; } = Array.Empty<object>();
 
+        /// \brief Names the ignored array slots starting at m_boneChainIndices in serialization order.
+        private static readonly string[] s_ignoredBoneIndexArrays =
+        [
+            nameof(m_boneChainIndices),
+            nameof(m_parentBoneIndices),
+        ];
+
         public override uint Signature { get; internal set; } = 0xb6b76b32;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
@@ -48,8 +55,8 @@ namespace HKX3
             m_rotationAxisCoordinates = br.ReadSByte();
             m_isAdditive = br.ReadBoolean();
             br.Position += 5;
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
+            foreach (var _ in s_ignoredBoneIndexArrays)
+                des.ReadEmptyArray(br);
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -63,8 +70,8 @@ namespace HKX3
             bw.WriteSByte(m_rotationAxisCoordinates);
             bw.WriteBoolean(m_isAdditive);
             bw.Position += 5;
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
+            foreach (var _ in s_ignoredBoneIndexArrays)
+                s.WriteVoidArray(bw);
         }
 
         internal override void ReadXML(XMLDeserializer xd, XElement xe)
@@ -77,8 +84,8 @@ namespace HKX3
             m_setAngleMethod = xd.ReadFlag<SetAngleMethod, sbyte>(xe, nameof(m_setAngleMethod));
             m_rotationAxisCoordinates = xd.ReadFlag<RotationAxisCoordinates, sbyte>(xe, nameof(m_rotationAxisCoordinates));
             m_isAdditive = xd.ReadBoolean(xe, nameof(m_isAdditive));
-            xd.ReadEmptyArray(xe, nameof(m_boneChainIndices));
-            xd.ReadEmptyArray(xe, nameof(m_parentBoneIndices));
+            foreach (var name in s_ignoredBoneIndexArrays)
+                xd.ReadEmptyArray(xe, name);
         }
 
         internal override void WriteXML(XMLSerializer xs, XElement xe)
@@ -91,8 +98,8 @@ namespace HKX3
             xs.WriteEnum<SetAngleMethod, sbyte>(xe, nameof(m_setAngleMethod), m_setAngleMethod);
             xs.WriteEnum<RotationAxisCoordinates, sbyte>(xe, nameof(m_rotationAxisCoordinates), m_rotationAxisCoordinates);
             xs.WriteBoolean(xe, nameof(m_isAdditive), m_isAdditive);
-            xs.WriteEmptyArray(xe, nameof(m_boneChainIndices));
-            xs.WriteEmptyArray(xe, nameof(m_parentBoneIndices));
+            foreach (var name in s_ignoredBoneIndexArrays)
+                xs.WriteEmptyArray(xe, name);
         }
 
         public bool Equals(hkbTwistModifier? other)

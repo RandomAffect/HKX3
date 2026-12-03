@@ -61,6 +61,25 @@ namespace HKX3
         [field: HavokValueMember]
         private bool m_deletePoseLocal { set; get; }
 
+        /// \brief Names the ignored pointer slots starting at m_ragdollDriver in serialization order.
+        private static readonly string[] s_ignoredDriverPointers =
+        [
+            nameof(m_ragdollDriver),
+            nameof(m_characterControllerDriver),
+            nameof(m_footIkDriver),
+            nameof(m_handIkDriver),
+        ];
+
+        /// \brief Names the ignored pointer slots starting at m_animationBindingSet in serialization order.
+        private static readonly string[] s_ignoredPointersAfterProjectData =
+        [
+            nameof(m_animationBindingSet),
+            nameof(m_raycastInterface),
+            nameof(m_world),
+            nameof(m_eventQueue),
+            nameof(m_worldFromModel),
+        ];
+
         public override uint Signature { get; internal set; } = 0x3088a5c5;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
@@ -71,18 +90,13 @@ namespace HKX3
             m_numTracksInLod = br.ReadInt16();
             br.Position += 4;
             m_name = des.ReadStringPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            foreach (var _ in s_ignoredDriverPointers)
+                des.ReadEmptyPointer(br);
             m_setup = des.ReadClassPointer<hkbCharacterSetup>(br);
             m_behaviorGraph = des.ReadClassPointer<hkbBehaviorGraph>(br);
             m_projectData = des.ReadClassPointer<hkbProjectData>(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            foreach (var _ in s_ignoredPointersAfterProjectData)
+                des.ReadEmptyPointer(br);
             throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
@@ -94,18 +108,13 @@ namespace HKX3
             bw.WriteInt16(m_numTracksInLod);
             bw.Position += 4;
             s.WriteStringPointer(bw, m_name);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            foreach (var _ in s_ignoredDriverPointers)
+                s.WriteVoidPointer(bw);
             s.WriteClassPointer(bw, m_setup);
             s.WriteClassPointer(bw, m_behaviorGraph);
             s.WriteClassPointer(bw, m_projectData);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            foreach (var _ in s_ignoredPointersAfterProjectData)
+                s.WriteVoidPointer(bw);
             throw new NotImplementedException("TYPE_SIMPLEARRAY");
         }
 
@@ -116,18 +125,13 @@ namespace HKX3
             m_currentLod = xd.ReadInt16(xe, nameof(m_currentLod));
             m_numTracksInLod = xd.ReadInt16(xe, nameof(m_numTracksInLod));
             m_name = xd.ReadString(xe, nameof(m_name));
-            xd.ReadEmptyPointer(xe, nameof(m_ragdollDriver));
-            xd.ReadEmptyPointer(xe, nameof(m_characterControllerDriver));
-            xd.ReadEmptyPointer(xe, nameof(m_footIkDriver));
-            xd.ReadEmptyPointer(xe, nameof(m_handIkDriver));
+            foreach (var name in s_ignoredDriverPointers)
+                xd.ReadEmptyPointer(xe, name);
             m_setup = xd.ReadClassPointer<hkbCharacterSetup>(xe, nameof(m_setup));
             m_behaviorGraph = xd.ReadClassPointer<hkbBehaviorGraph>(xe, nameof(m_behaviorGraph));
             m_projectData = xd.ReadClassPointer<hkbProjectData>(xe, nameof(m_projectData));
-            xd.ReadEmptyPointer(xe, nameof(m_animationBindingSet));
-            xd.ReadEmptyPointer(xe, nameof(m_raycastInterface));
-            xd.ReadEmptyPointer(xe, nameof(m_world));
-            xd.ReadEmptyPointer(xe, nameof(m_eventQueue));
-            xd.ReadEmptyPointer(xe, nameof(m_worldFromModel));
+            foreach (var name in s_ignoredPointersAfterProjectData)
+                xd.ReadEmptyPointer(xe, name);
             xd.ReadEmptyArray(xe, nameof(m_poseLocal));
             xd.ReadEmptyBoolean(xe, nameof(m_deleteWorldFromModel));
             xd.ReadEmptyBoolean(xe, nameof(m_deletePoseLocal));
@@ -140,18 +144,13 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_currentLod), m_currentLod);
             xs.WriteNumber(xe, nameof(m_numTracksInLod), m_numTracksInLod);
             xs.WriteString(xe, nameof(m_name), m_name);
-            xs.WriteEmptyPointer(xe, nameof(m_ragdollDriver));
-            xs.WriteEmptyPointer(xe, nameof(m_characterControllerDriver));
-            xs.WriteEmptyPointer(xe, nameof(m_footIkDriver));
-            xs.WriteEmptyPointer(xe, nameof(m_handIkDriver));
+            foreach (var name in s_ignoredDriverPointers)
+                xs.WriteEmptyPointer(xe, name);
             xs.WriteClassPointer(xe, nameof(m_setup), m_setup);
             xs.WriteClassPointer(xe, nameof(m_behaviorGraph), m_behaviorGraph);
             xs.WriteClassPointer(xe, nameof(m_projectData), m_projectData);
-            xs.WriteEmptyPointer(xe, nameof(m_animationBindingSet));
-            xs.WriteEmptyPointer(xe, nameof(m_raycastInterface));
-            xs.WriteEmptyPointer(xe, nameof(m_world));
-            xs.WriteEmptyPointer(xe, nameof(m_eventQueue));
-            xs.WriteEmptyPointer(xe, nameof(m_worldFromModel));
+            foreach (var name in s_ignoredPointersAfterProjectData)
+                xs.WriteEmptyPointer(xe, name);
             xs.WriteEmptyArray(xe, nameof(m_poseLocal));
             xs.WriteSerializeIgnored(xe, nameof(m_deleteWorldFromModel));
             xs.WriteSerializeIgnored(xe, nameof(m_deletePoseLocal));

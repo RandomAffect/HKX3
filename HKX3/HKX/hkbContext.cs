@@ -31,6 +31,24 @@ namespace HKX3
         private object? m_attachmentManager { set; get; }
         private object? m_animationCache { set; get; }
 
+        /// \brief Names the ignored pointer slots starting at m_character in serialization order.
+        private static readonly string[] s_ignoredPointersBeforeGeneratorOutputListener =
+        [
+            nameof(m_character),
+            nameof(m_behavior),
+            nameof(m_nodeToIndexMap),
+            nameof(m_eventQueue),
+            nameof(m_sharedEventQueue),
+        ];
+
+        /// \brief Names the ignored pointer slots starting at m_world in serialization order.
+        private static readonly string[] s_ignoredPointersAfterEventTriggeredTransition =
+        [
+            nameof(m_world),
+            nameof(m_attachmentManager),
+            nameof(m_animationCache),
+        ];
+
         public virtual uint Signature { get; internal set; } = 0xe0c4d4a7;
 
         uint IHavokObject.Signature { get => Signature; set => Signature = value; }
@@ -41,60 +59,44 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            foreach (var _ in s_ignoredPointersBeforeGeneratorOutputListener)
+                des.ReadEmptyPointer(br);
             m_generatorOutputListener = des.ReadClassPointer<hkbGeneratorOutputListener>(br);
             m_eventTriggeredTransition = br.ReadBoolean();
             br.Position += 7;
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            foreach (var _ in s_ignoredPointersAfterEventTriggeredTransition)
+                des.ReadEmptyPointer(br);
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            foreach (var _ in s_ignoredPointersBeforeGeneratorOutputListener)
+                s.WriteVoidPointer(bw);
             s.WriteClassPointer(bw, m_generatorOutputListener);
             bw.WriteBoolean(m_eventTriggeredTransition);
             bw.Position += 7;
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            foreach (var _ in s_ignoredPointersAfterEventTriggeredTransition)
+                s.WriteVoidPointer(bw);
         }
 
         internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            xd.ReadEmptyPointer(xe, nameof(m_character));
-            xd.ReadEmptyPointer(xe, nameof(m_behavior));
-            xd.ReadEmptyPointer(xe, nameof(m_nodeToIndexMap));
-            xd.ReadEmptyPointer(xe, nameof(m_eventQueue));
-            xd.ReadEmptyPointer(xe, nameof(m_sharedEventQueue));
+            foreach (var name in s_ignoredPointersBeforeGeneratorOutputListener)
+                xd.ReadEmptyPointer(xe, name);
             m_generatorOutputListener = xd.ReadClassPointer<hkbGeneratorOutputListener>(xe, nameof(m_generatorOutputListener));
             m_eventTriggeredTransition = xd.ReadBoolean(xe, nameof(m_eventTriggeredTransition));
-            xd.ReadEmptyPointer(xe, nameof(m_world));
-            xd.ReadEmptyPointer(xe, nameof(m_attachmentManager));
-            xd.ReadEmptyPointer(xe, nameof(m_animationCache));
+            foreach (var name in s_ignoredPointersAfterEventTriggeredTransition)
+                xd.ReadEmptyPointer(xe, name);
         }
 
         internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
-            xs.WriteEmptyPointer(xe, nameof(m_character));
-            xs.WriteEmptyPointer(xe, nameof(m_behavior));
-            xs.WriteEmptyPointer(xe, nameof(m_nodeToIndexMap));
-            xs.WriteEmptyPointer(xe, nameof(m_eventQueue));
-            xs.WriteEmptyPointer(xe, nameof(m_sharedEventQueue));
+            foreach (var name in s_ignoredPointersBeforeGeneratorOutputListener)
+                xs.WriteEmptyPointer(xe, name);
             xs.WriteClassPointer(xe, nameof(m_generatorOutputListener), m_generatorOutputListener);
             xs.WriteBoolean(xe, nameof(m_eventTriggeredTransition), m_eventTriggeredTransition);
-            xs.WriteEmptyPointer(xe, nameof(m_world));
-            xs.WriteEmptyPointer(xe, nameof(m_attachmentManager));
-            xs.WriteEmptyPointer(xe, nameof(m_animationCache));
+            foreach (var name in s_ignoredPointersAfterEventTriggeredTransition)
+                xs.WriteEmptyPointer(xe, name);
         }
 
         public override bool Equals(object? obj)

@@ -42,6 +42,14 @@ namespace HKX3
         [field: HavokValueMember]
         private bool m_initializeCharacterPose { set; get; }
 
+        /// \brief Lists the ignored generator pointers and transition pose array in serialization order.
+        private static readonly (string Name, bool IsArray)[] s_ignoredGeneratorAndPoseSlots =
+        [
+            (nameof(m_fromGenerator), IsArray: false),
+            (nameof(m_toGenerator), IsArray: false),
+            (nameof(m_characterPoseAtBeginningOfTransition), IsArray: true),
+        ];
+
         public override uint Signature { get; internal set; } = 0xfd8584fe;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
@@ -53,9 +61,7 @@ namespace HKX3
             m_endMode = br.ReadSByte();
             m_blendCurve = br.ReadSByte();
             br.Position += 4;
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyArray(br);
+            des.ReadIgnoredSlots(br, s_ignoredGeneratorAndPoseSlots);
             m_timeRemaining = br.ReadSingle();
             m_timeInTransition = br.ReadSingle();
             m_applySelfTransition = br.ReadBoolean();
@@ -72,9 +78,7 @@ namespace HKX3
             bw.WriteSByte(m_endMode);
             bw.WriteSByte(m_blendCurve);
             bw.Position += 4;
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidArray(bw);
+            s.WriteIgnoredSlots(bw, s_ignoredGeneratorAndPoseSlots);
             bw.WriteSingle(m_timeRemaining);
             bw.WriteSingle(m_timeInTransition);
             bw.WriteBoolean(m_applySelfTransition);
@@ -90,9 +94,7 @@ namespace HKX3
             m_flags = xd.ReadFlag<FlagBits, ushort>(xe, nameof(m_flags));
             m_endMode = xd.ReadFlag<EndMode, sbyte>(xe, nameof(m_endMode));
             m_blendCurve = xd.ReadFlag<BlendCurve, sbyte>(xe, nameof(m_blendCurve));
-            xd.ReadEmptyPointer(xe, nameof(m_fromGenerator));
-            xd.ReadEmptyPointer(xe, nameof(m_toGenerator));
-            xd.ReadEmptyArray(xe, nameof(m_characterPoseAtBeginningOfTransition));
+            xd.ReadIgnoredSlots(xe, s_ignoredGeneratorAndPoseSlots);
             m_timeRemaining = xd.ReadSingle(xe, nameof(m_timeRemaining));
             m_timeInTransition = xd.ReadSingle(xe, nameof(m_timeInTransition));
             m_applySelfTransition = xd.ReadBoolean(xe, nameof(m_applySelfTransition));
@@ -107,9 +109,7 @@ namespace HKX3
             xs.WriteFlag<FlagBits, ushort>(xe, nameof(m_flags), m_flags);
             xs.WriteEnum<EndMode, sbyte>(xe, nameof(m_endMode), m_endMode);
             xs.WriteEnum<BlendCurve, sbyte>(xe, nameof(m_blendCurve), m_blendCurve);
-            xs.WriteEmptyPointer(xe, nameof(m_fromGenerator));
-            xs.WriteEmptyPointer(xe, nameof(m_toGenerator));
-            xs.WriteEmptyArray(xe, nameof(m_characterPoseAtBeginningOfTransition));
+            xs.WriteIgnoredSlots(xe, s_ignoredGeneratorAndPoseSlots);
             xs.WriteFloat(xe, nameof(m_timeRemaining), m_timeRemaining);
             xs.WriteFloat(xe, nameof(m_timeInTransition), m_timeInTransition);
             xs.WriteBoolean(xe, nameof(m_applySelfTransition), m_applySelfTransition);

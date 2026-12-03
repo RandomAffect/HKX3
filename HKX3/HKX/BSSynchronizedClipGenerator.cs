@@ -64,6 +64,13 @@ namespace HKX3
         [field: HavokValueMember]
         private bool m_bAllCharactersAtMarks { set; get; }
 
+        /// \brief Names the ignored pointer slots starting at m_pLocalSyncBinding in serialization order.
+        private static readonly string[] s_ignoredPointersBeforeAnimationBindingIndex =
+        [
+            nameof(m_pLocalSyncBinding),
+            nameof(m_pEventMap),
+        ];
+
         public override uint Signature { get; internal set; } = 0xd83bea64;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
@@ -87,8 +94,8 @@ namespace HKX3
             m_StartMarkMS = des.ReadQSTransform(br);
             m_fCurrentLerp = br.ReadSingle();
             br.Position += 4;
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            foreach (var _ in s_ignoredPointersBeforeAnimationBindingIndex)
+                des.ReadEmptyPointer(br);
             m_sAnimationBindingIndex = br.ReadInt16();
             m_bAtMark = br.ReadBoolean();
             m_bAllCharactersInScene = br.ReadBoolean();
@@ -117,8 +124,8 @@ namespace HKX3
             s.WriteQSTransform(bw, m_StartMarkMS);
             bw.WriteSingle(m_fCurrentLerp);
             bw.Position += 4;
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            foreach (var _ in s_ignoredPointersBeforeAnimationBindingIndex)
+                s.WriteVoidPointer(bw);
             bw.WriteInt16(m_sAnimationBindingIndex);
             bw.WriteBoolean(m_bAtMark);
             bw.WriteBoolean(m_bAllCharactersInScene);
@@ -142,8 +149,8 @@ namespace HKX3
             m_EndMarkWS = xd.ReadQSTransform(xe, nameof(m_EndMarkWS));
             m_StartMarkMS = xd.ReadQSTransform(xe, nameof(m_StartMarkMS));
             m_fCurrentLerp = xd.ReadSingle(xe, nameof(m_fCurrentLerp));
-            xd.ReadEmptyPointer(xe, nameof(m_pLocalSyncBinding));
-            xd.ReadEmptyPointer(xe, nameof(m_pEventMap));
+            foreach (var name in s_ignoredPointersBeforeAnimationBindingIndex)
+                xd.ReadEmptyPointer(xe, name);
             m_sAnimationBindingIndex = xd.ReadInt16(xe, nameof(m_sAnimationBindingIndex));
             m_bAtMark = xd.ReadBoolean(xe, nameof(m_bAtMark));
             m_bAllCharactersInScene = xd.ReadBoolean(xe, nameof(m_bAllCharactersInScene));
@@ -166,8 +173,8 @@ namespace HKX3
             xs.WriteQSTransform(xe, nameof(m_EndMarkWS), m_EndMarkWS);
             xs.WriteQSTransform(xe, nameof(m_StartMarkMS), m_StartMarkMS);
             xs.WriteFloat(xe, nameof(m_fCurrentLerp), m_fCurrentLerp);
-            xs.WriteEmptyPointer(xe, nameof(m_pLocalSyncBinding));
-            xs.WriteEmptyPointer(xe, nameof(m_pEventMap));
+            foreach (var name in s_ignoredPointersBeforeAnimationBindingIndex)
+                xs.WriteEmptyPointer(xe, name);
             xs.WriteNumber(xe, nameof(m_sAnimationBindingIndex), m_sAnimationBindingIndex);
             xs.WriteBoolean(xe, nameof(m_bAtMark), m_bAtMark);
             xs.WriteBoolean(xe, nameof(m_bAllCharactersInScene), m_bAllCharactersInScene);

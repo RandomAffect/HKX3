@@ -93,6 +93,16 @@ namespace HKX3
         [field: HavokValueMember]
         private ushort m_sCurrentStateIndexAndEntered { set; get; }
 
+        /// \brief Lists the ignored state ID map pointer and transition arrays in serialization order.
+        private static readonly (string Name, bool IsArray)[] s_ignoredMapAndTransitionSlots =
+        [
+            (nameof(m_stateIdToIndexMap), IsArray: false),
+            (nameof(m_activeTransitions), IsArray: true),
+            (nameof(m_transitionFlags), IsArray: true),
+            (nameof(m_wildcardTransitionFlags), IsArray: true),
+            (nameof(m_delayedTransitions), IsArray: true),
+        ];
+
         public override uint Signature { get; internal set; } = 0x816c1dcb;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
@@ -115,11 +125,7 @@ namespace HKX3
             br.Position += 7;
             m_states = des.ReadClassPointerArray<hkbStateMachineStateInfo>(br);
             m_wildcardTransitions = des.ReadClassPointer<hkbStateMachineTransitionInfoArray>(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
+            des.ReadIgnoredSlots(br, s_ignoredMapAndTransitionSlots);
             m_timeInState = br.ReadSingle();
             m_lastLocalTime = br.ReadSingle();
             m_previousStateId = br.ReadInt32();
@@ -150,11 +156,7 @@ namespace HKX3
             bw.Position += 7;
             s.WriteClassPointerArray(bw, m_states);
             s.WriteClassPointer(bw, m_wildcardTransitions);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
+            s.WriteIgnoredSlots(bw, s_ignoredMapAndTransitionSlots);
             bw.WriteSingle(m_timeInState);
             bw.WriteSingle(m_lastLocalTime);
             bw.WriteInt32(m_previousStateId);
@@ -184,11 +186,7 @@ namespace HKX3
             m_isActive = xd.ReadBoolean(xe, nameof(m_isActive));
             m_states = xd.ReadClassPointerArray<hkbStateMachineStateInfo>(xe, nameof(m_states));
             m_wildcardTransitions = xd.ReadClassPointer<hkbStateMachineTransitionInfoArray>(xe, nameof(m_wildcardTransitions));
-            xd.ReadEmptyPointer(xe, nameof(m_stateIdToIndexMap));
-            xd.ReadEmptyArray(xe, nameof(m_activeTransitions));
-            xd.ReadEmptyArray(xe, nameof(m_transitionFlags));
-            xd.ReadEmptyArray(xe, nameof(m_wildcardTransitionFlags));
-            xd.ReadEmptyArray(xe, nameof(m_delayedTransitions));
+            xd.ReadIgnoredSlots(xe, s_ignoredMapAndTransitionSlots);
             m_timeInState = xd.ReadSingle(xe, nameof(m_timeInState));
             m_lastLocalTime = xd.ReadSingle(xe, nameof(m_lastLocalTime));
             m_previousStateId = xd.ReadInt32(xe, nameof(m_previousStateId));
@@ -217,11 +215,7 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_isActive), m_isActive);
             xs.WriteClassPointerArray(xe, nameof(m_states), m_states);
             xs.WriteClassPointer(xe, nameof(m_wildcardTransitions), m_wildcardTransitions);
-            xs.WriteEmptyPointer(xe, nameof(m_stateIdToIndexMap));
-            xs.WriteEmptyArray(xe, nameof(m_activeTransitions));
-            xs.WriteEmptyArray(xe, nameof(m_transitionFlags));
-            xs.WriteEmptyArray(xe, nameof(m_wildcardTransitionFlags));
-            xs.WriteEmptyArray(xe, nameof(m_delayedTransitions));
+            xs.WriteIgnoredSlots(xe, s_ignoredMapAndTransitionSlots);
             xs.WriteFloat(xe, nameof(m_timeInState), m_timeInState);
             xs.WriteFloat(xe, nameof(m_lastLocalTime), m_lastLocalTime);
             xs.WriteNumber(xe, nameof(m_previousStateId), m_previousStateId);

@@ -94,6 +94,14 @@ namespace HKX3
         [field: HavokValueMember]
         private bool m_previousFrameFollowWorldFromModel { set; get; }
 
+        /// \brief Names the ignored pointer slots starting at m_characterProxy in serialization order.
+        private static readonly string[] s_ignoredProxyPointers =
+        [
+            nameof(m_characterProxy),
+            nameof(m_phantom),
+            nameof(m_phantomShape),
+        ];
+
         public override uint Signature { get; internal set; } = 0x8a41554f;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
@@ -121,9 +129,8 @@ namespace HKX3
             m_includeDownwardMomentum = br.ReadBoolean();
             m_followWorldFromModel = br.ReadBoolean();
             m_isTouchingGround = br.ReadBoolean();
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            foreach (var _ in s_ignoredProxyPointers)
+                des.ReadEmptyPointer(br);
             m_horizontalDisplacement = br.ReadVector4();
             m_verticalDisplacement = br.ReadSingle();
             m_timestep = br.ReadSingle();
@@ -156,9 +163,8 @@ namespace HKX3
             bw.WriteBoolean(m_includeDownwardMomentum);
             bw.WriteBoolean(m_followWorldFromModel);
             bw.WriteBoolean(m_isTouchingGround);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            foreach (var _ in s_ignoredProxyPointers)
+                s.WriteVoidPointer(bw);
             bw.WriteVector4(m_horizontalDisplacement);
             bw.WriteSingle(m_verticalDisplacement);
             bw.WriteSingle(m_timestep);
@@ -191,9 +197,8 @@ namespace HKX3
             m_includeDownwardMomentum = xd.ReadBoolean(xe, nameof(m_includeDownwardMomentum));
             m_followWorldFromModel = xd.ReadBoolean(xe, nameof(m_followWorldFromModel));
             m_isTouchingGround = xd.ReadBoolean(xe, nameof(m_isTouchingGround));
-            xd.ReadEmptyPointer(xe, nameof(m_characterProxy));
-            xd.ReadEmptyPointer(xe, nameof(m_phantom));
-            xd.ReadEmptyPointer(xe, nameof(m_phantomShape));
+            foreach (var name in s_ignoredProxyPointers)
+                xd.ReadEmptyPointer(xe, name);
             m_horizontalDisplacement = xd.ReadVector4(xe, nameof(m_horizontalDisplacement));
             m_verticalDisplacement = xd.ReadSingle(xe, nameof(m_verticalDisplacement));
             m_timestep = xd.ReadSingle(xe, nameof(m_timestep));
@@ -225,9 +230,8 @@ namespace HKX3
             xs.WriteBoolean(xe, nameof(m_includeDownwardMomentum), m_includeDownwardMomentum);
             xs.WriteBoolean(xe, nameof(m_followWorldFromModel), m_followWorldFromModel);
             xs.WriteBoolean(xe, nameof(m_isTouchingGround), m_isTouchingGround);
-            xs.WriteEmptyPointer(xe, nameof(m_characterProxy));
-            xs.WriteEmptyPointer(xe, nameof(m_phantom));
-            xs.WriteEmptyPointer(xe, nameof(m_phantomShape));
+            foreach (var name in s_ignoredProxyPointers)
+                xs.WriteEmptyPointer(xe, name);
             xs.WriteVector4(xe, nameof(m_horizontalDisplacement), m_horizontalDisplacement);
             xs.WriteFloat(xe, nameof(m_verticalDisplacement), m_verticalDisplacement);
             xs.WriteFloat(xe, nameof(m_timestep), m_timestep);

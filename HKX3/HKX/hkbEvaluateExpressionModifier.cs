@@ -17,38 +17,41 @@ namespace HKX3
         private object? m_compiledExpressionSet { set; get; }
         private IList<object> m_internalExpressionsData { set; get; } = Array.Empty<object>();
 
+        /// \brief Lists the ignored compiled expression pointer and internal expression data array in serialization order.
+        private static readonly (string Name, bool IsArray)[] s_ignoredCompiledExpressionSlots =
+        [
+            (nameof(m_compiledExpressionSet), IsArray: false),
+            (nameof(m_internalExpressionsData), IsArray: true),
+        ];
+
         public override uint Signature { get; internal set; } = 0xf900f6be;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
             m_expressions = des.ReadClassPointer<hkbExpressionDataArray>(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyArray(br);
+            des.ReadIgnoredSlots(br, s_ignoredCompiledExpressionSlots);
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointer(bw, m_expressions);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidArray(bw);
+            s.WriteIgnoredSlots(bw, s_ignoredCompiledExpressionSlots);
         }
 
         internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
             m_expressions = xd.ReadClassPointer<hkbExpressionDataArray>(xe, nameof(m_expressions));
-            xd.ReadEmptyPointer(xe, nameof(m_compiledExpressionSet));
-            xd.ReadEmptyArray(xe, nameof(m_internalExpressionsData));
+            xd.ReadIgnoredSlots(xe, s_ignoredCompiledExpressionSlots);
         }
 
         internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
             xs.WriteClassPointer(xe, nameof(m_expressions), m_expressions);
-            xs.WriteEmptyPointer(xe, nameof(m_compiledExpressionSet));
-            xs.WriteEmptyArray(xe, nameof(m_internalExpressionsData));
+            xs.WriteIgnoredSlots(xe, s_ignoredCompiledExpressionSlots);
         }
 
         public bool Equals(hkbEvaluateExpressionModifier? other)

@@ -55,6 +55,13 @@ namespace HKX3
         [field: HavokValueMember]
         private sbyte m_stage { set; get; }
 
+        /// \brief Names the ignored pointer slots starting at m_fromGenerator in serialization order.
+        private static readonly string[] s_ignoredGeneratorPointers =
+        [
+            nameof(m_fromGenerator),
+            nameof(m_toGenerator),
+        ];
+
         public override uint Signature { get; internal set; } = 0x5f771b12;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
@@ -65,8 +72,8 @@ namespace HKX3
             m_blendOutDuration = br.ReadSingle();
             m_syncToGeneratorStartTime = br.ReadBoolean();
             br.Position += 7;
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            foreach (var _ in s_ignoredGeneratorPointers)
+                des.ReadEmptyPointer(br);
             m_timeInTransition = br.ReadSingle();
             m_duration = br.ReadSingle();
             m_effectiveBlendInDuration = br.ReadSingle();
@@ -88,8 +95,8 @@ namespace HKX3
             bw.WriteSingle(m_blendOutDuration);
             bw.WriteBoolean(m_syncToGeneratorStartTime);
             bw.Position += 7;
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            foreach (var _ in s_ignoredGeneratorPointers)
+                s.WriteVoidPointer(bw);
             bw.WriteSingle(m_timeInTransition);
             bw.WriteSingle(m_duration);
             bw.WriteSingle(m_effectiveBlendInDuration);
@@ -110,8 +117,8 @@ namespace HKX3
             m_blendInDuration = xd.ReadSingle(xe, nameof(m_blendInDuration));
             m_blendOutDuration = xd.ReadSingle(xe, nameof(m_blendOutDuration));
             m_syncToGeneratorStartTime = xd.ReadBoolean(xe, nameof(m_syncToGeneratorStartTime));
-            xd.ReadEmptyPointer(xe, nameof(m_fromGenerator));
-            xd.ReadEmptyPointer(xe, nameof(m_toGenerator));
+            foreach (var name in s_ignoredGeneratorPointers)
+                xd.ReadEmptyPointer(xe, name);
             m_timeInTransition = xd.ReadSingle(xe, nameof(m_timeInTransition));
             m_duration = xd.ReadSingle(xe, nameof(m_duration));
             m_effectiveBlendInDuration = xd.ReadSingle(xe, nameof(m_effectiveBlendInDuration));
@@ -131,8 +138,8 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_blendInDuration), m_blendInDuration);
             xs.WriteFloat(xe, nameof(m_blendOutDuration), m_blendOutDuration);
             xs.WriteBoolean(xe, nameof(m_syncToGeneratorStartTime), m_syncToGeneratorStartTime);
-            xs.WriteEmptyPointer(xe, nameof(m_fromGenerator));
-            xs.WriteEmptyPointer(xe, nameof(m_toGenerator));
+            foreach (var name in s_ignoredGeneratorPointers)
+                xs.WriteEmptyPointer(xe, name);
             xs.WriteFloat(xe, nameof(m_timeInTransition), m_timeInTransition);
             xs.WriteFloat(xe, nameof(m_duration), m_duration);
             xs.WriteFloat(xe, nameof(m_effectiveBlendInDuration), m_effectiveBlendInDuration);

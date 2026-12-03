@@ -36,6 +36,13 @@ namespace HKX3
         private object? m_mirroredSkeleton { set; get; }
         private object? m_characterPropertyIdMap { set; get; }
 
+        /// \brief Names the ignored pointer slots starting at m_mirroredSkeleton in serialization order.
+        private static readonly string[] s_ignoredPointersAfterData =
+        [
+            nameof(m_mirroredSkeleton),
+            nameof(m_characterPropertyIdMap),
+        ];
+
         public override uint Signature { get; internal set; } = 0xe5a2a413;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
@@ -47,8 +54,8 @@ namespace HKX3
             m_animationToRagdollSkeletonMapper = des.ReadClassPointer<hkaSkeletonMapper>(br);
             des.ReadEmptyPointer(br);
             m_data = des.ReadClassPointer<hkbCharacterData>(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            foreach (var _ in s_ignoredPointersAfterData)
+                des.ReadEmptyPointer(br);
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -60,8 +67,8 @@ namespace HKX3
             s.WriteClassPointer(bw, m_animationToRagdollSkeletonMapper);
             s.WriteVoidPointer(bw);
             s.WriteClassPointer(bw, m_data);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            foreach (var _ in s_ignoredPointersAfterData)
+                s.WriteVoidPointer(bw);
         }
 
         internal override void ReadXML(XMLDeserializer xd, XElement xe)
@@ -73,8 +80,8 @@ namespace HKX3
             m_animationToRagdollSkeletonMapper = xd.ReadClassPointer<hkaSkeletonMapper>(xe, nameof(m_animationToRagdollSkeletonMapper));
             xd.ReadEmptyPointer(xe, nameof(m_animationBindingSet));
             m_data = xd.ReadClassPointer<hkbCharacterData>(xe, nameof(m_data));
-            xd.ReadEmptyPointer(xe, nameof(m_mirroredSkeleton));
-            xd.ReadEmptyPointer(xe, nameof(m_characterPropertyIdMap));
+            foreach (var name in s_ignoredPointersAfterData)
+                xd.ReadEmptyPointer(xe, name);
         }
 
         internal override void WriteXML(XMLSerializer xs, XElement xe)
@@ -86,8 +93,8 @@ namespace HKX3
             xs.WriteClassPointer(xe, nameof(m_animationToRagdollSkeletonMapper), m_animationToRagdollSkeletonMapper);
             xs.WriteEmptyPointer(xe, nameof(m_animationBindingSet));
             xs.WriteClassPointer(xe, nameof(m_data), m_data);
-            xs.WriteEmptyPointer(xe, nameof(m_mirroredSkeleton));
-            xs.WriteEmptyPointer(xe, nameof(m_characterPropertyIdMap));
+            foreach (var name in s_ignoredPointersAfterData)
+                xs.WriteEmptyPointer(xe, name);
         }
 
         public bool Equals(hkbCharacterSetup? other)

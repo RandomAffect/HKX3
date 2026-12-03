@@ -37,6 +37,13 @@ namespace HKX3
         private object? m_childShapeAabbs { set; get; }
         private object? m_childShapeKeys { set; get; }
 
+        /// \brief Names the ignored pointer slots starting at m_childShapeAabbs in serialization order.
+        private static readonly string[] s_ignoredChildShapePointers =
+        [
+            nameof(m_childShapeAabbs),
+            nameof(m_childShapeKeys),
+        ];
+
         public virtual uint Signature { get; internal set; } = 0xb5f0e6b1;
 
         uint IHavokObject.Signature { get => Signature; set => Signature = value; }
@@ -56,8 +63,8 @@ namespace HKX3
             m_numChildShapeAabbs = br.ReadUInt16();
             m_capacityChildShapeAabbs = br.ReadUInt16();
             br.Position += 4;
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            foreach (var _ in s_ignoredChildShapePointers)
+                des.ReadEmptyPointer(br);
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -71,8 +78,8 @@ namespace HKX3
             bw.WriteUInt16(m_numChildShapeAabbs);
             bw.WriteUInt16(m_capacityChildShapeAabbs);
             bw.Position += 4;
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            foreach (var _ in s_ignoredChildShapePointers)
+                s.WriteVoidPointer(bw);
         }
 
         internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
@@ -85,8 +92,8 @@ namespace HKX3
             m_padding = xd.ReadByte(xe, nameof(m_padding));
             m_numChildShapeAabbs = xd.ReadUInt16(xe, nameof(m_numChildShapeAabbs));
             m_capacityChildShapeAabbs = xd.ReadUInt16(xe, nameof(m_capacityChildShapeAabbs));
-            xd.ReadEmptyPointer(xe, nameof(m_childShapeAabbs));
-            xd.ReadEmptyPointer(xe, nameof(m_childShapeKeys));
+            foreach (var name in s_ignoredChildShapePointers)
+                xd.ReadEmptyPointer(xe, name);
         }
 
         internal virtual void WriteXML(XMLSerializer xs, XElement xe)
@@ -99,8 +106,8 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_padding), m_padding);
             xs.WriteNumber(xe, nameof(m_numChildShapeAabbs), m_numChildShapeAabbs);
             xs.WriteNumber(xe, nameof(m_capacityChildShapeAabbs), m_capacityChildShapeAabbs);
-            xs.WriteEmptyPointer(xe, nameof(m_childShapeAabbs));
-            xs.WriteEmptyPointer(xe, nameof(m_childShapeKeys));
+            foreach (var name in s_ignoredChildShapePointers)
+                xs.WriteEmptyPointer(xe, name);
         }
 
         public override bool Equals(object? obj)

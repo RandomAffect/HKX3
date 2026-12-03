@@ -85,6 +85,17 @@ namespace HKX3
         [field: HavokValueMember]
         private bool m_pingPongBackward { set; get; }
 
+        /// \brief Lists the ignored animation array and pointers that precede m_extractedMotion in serialization order.
+        private static readonly (string Name, bool IsArray)[] s_ignoredAnimationSlots =
+        [
+            (nameof(m_animDatas), IsArray: true),
+            (nameof(m_animationControl), IsArray: false),
+            (nameof(m_originalTriggers), IsArray: false),
+            (nameof(m_mapperData), IsArray: false),
+            (nameof(m_binding), IsArray: false),
+            (nameof(m_mirroredAnimation), IsArray: false),
+        ];
+
         public override uint Signature { get; internal set; } = 0x333b85b9;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
@@ -102,12 +113,7 @@ namespace HKX3
             m_mode = br.ReadSByte();
             m_flags = br.ReadSByte();
             br.Position += 4;
-            des.ReadEmptyArray(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            des.ReadIgnoredSlots(br, s_ignoredAnimationSlots);
             m_extractedMotion = des.ReadQSTransform(br);
             des.ReadEmptyArray(br);
             m_localTime = br.ReadSingle();
@@ -136,12 +142,7 @@ namespace HKX3
             bw.WriteSByte(m_mode);
             bw.WriteSByte(m_flags);
             bw.Position += 4;
-            s.WriteVoidArray(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            s.WriteIgnoredSlots(bw, s_ignoredAnimationSlots);
             s.WriteQSTransform(bw, m_extractedMotion);
             s.WriteVoidArray(bw);
             bw.WriteSingle(m_localTime);
@@ -169,12 +170,7 @@ namespace HKX3
             m_animationBindingIndex = xd.ReadInt16(xe, nameof(m_animationBindingIndex));
             m_mode = xd.ReadFlag<PlaybackMode, sbyte>(xe, nameof(m_mode));
             m_flags = xd.ReadSByte(xe, nameof(m_flags));
-            xd.ReadEmptyArray(xe, nameof(m_animDatas));
-            xd.ReadEmptyPointer(xe, nameof(m_animationControl));
-            xd.ReadEmptyPointer(xe, nameof(m_originalTriggers));
-            xd.ReadEmptyPointer(xe, nameof(m_mapperData));
-            xd.ReadEmptyPointer(xe, nameof(m_binding));
-            xd.ReadEmptyPointer(xe, nameof(m_mirroredAnimation));
+            xd.ReadIgnoredSlots(xe, s_ignoredAnimationSlots);
             m_extractedMotion = xd.ReadQSTransform(xe, nameof(m_extractedMotion));
             xd.ReadEmptyArray(xe, nameof(m_echos));
             m_localTime = xd.ReadSingle(xe, nameof(m_localTime));
@@ -201,12 +197,7 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_animationBindingIndex), m_animationBindingIndex);
             xs.WriteEnum<PlaybackMode, sbyte>(xe, nameof(m_mode), m_mode);
             xs.WriteNumber(xe, nameof(m_flags), m_flags);
-            xs.WriteEmptyArray(xe, nameof(m_animDatas));
-            xs.WriteEmptyPointer(xe, nameof(m_animationControl));
-            xs.WriteEmptyPointer(xe, nameof(m_originalTriggers));
-            xs.WriteEmptyPointer(xe, nameof(m_mapperData));
-            xs.WriteEmptyPointer(xe, nameof(m_binding));
-            xs.WriteEmptyPointer(xe, nameof(m_mirroredAnimation));
+            xs.WriteIgnoredSlots(xe, s_ignoredAnimationSlots);
             xs.WriteQSTransform(xe, nameof(m_extractedMotion), m_extractedMotion);
             xs.WriteEmptyArray(xe, nameof(m_echos));
             xs.WriteFloat(xe, nameof(m_localTime), m_localTime);

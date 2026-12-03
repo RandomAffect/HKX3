@@ -54,6 +54,17 @@ namespace HKX3
         [field: HavokValueMember]
         private bool m_isEnabled { set; get; }
 
+        /// \brief Lists the ignored ID map pointers and sample arrays in serialization order.
+        private static readonly (string Name, bool IsArray)[] s_ignoredMapAndSampleSlots =
+        [
+            (nameof(m_variableIdMap), IsArray: false),
+            (nameof(m_eventIdMap), IsArray: false),
+            (nameof(m_nextSampleEvents), IsArray: true),
+            (nameof(m_nextSampleReals), IsArray: true),
+            (nameof(m_nextSampleBools), IsArray: true),
+            (nameof(m_nextSampleInts), IsArray: true),
+        ];
+
         public override uint Signature { get; internal set; } = 0x43182ca3;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
@@ -66,12 +77,7 @@ namespace HKX3
             m_enableEventId = br.ReadInt32();
             m_disableEventId = br.ReadInt32();
             m_stringData = des.ReadClassPointer<hkbSequenceStringData>(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
+            des.ReadIgnoredSlots(br, s_ignoredMapAndSampleSlots);
             m_time = br.ReadSingle();
             m_isEnabled = br.ReadBoolean();
             br.Position += 3;
@@ -87,12 +93,7 @@ namespace HKX3
             bw.WriteInt32(m_enableEventId);
             bw.WriteInt32(m_disableEventId);
             s.WriteClassPointer(bw, m_stringData);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
+            s.WriteIgnoredSlots(bw, s_ignoredMapAndSampleSlots);
             bw.WriteSingle(m_time);
             bw.WriteBoolean(m_isEnabled);
             bw.Position += 3;
@@ -108,12 +109,7 @@ namespace HKX3
             m_enableEventId = xd.ReadInt32(xe, nameof(m_enableEventId));
             m_disableEventId = xd.ReadInt32(xe, nameof(m_disableEventId));
             m_stringData = xd.ReadClassPointer<hkbSequenceStringData>(xe, nameof(m_stringData));
-            xd.ReadEmptyPointer(xe, nameof(m_variableIdMap));
-            xd.ReadEmptyPointer(xe, nameof(m_eventIdMap));
-            xd.ReadEmptyArray(xe, nameof(m_nextSampleEvents));
-            xd.ReadEmptyArray(xe, nameof(m_nextSampleReals));
-            xd.ReadEmptyArray(xe, nameof(m_nextSampleBools));
-            xd.ReadEmptyArray(xe, nameof(m_nextSampleInts));
+            xd.ReadIgnoredSlots(xe, s_ignoredMapAndSampleSlots);
             m_time = xd.ReadSingle(xe, nameof(m_time));
             m_isEnabled = xd.ReadBoolean(xe, nameof(m_isEnabled));
         }
@@ -128,12 +124,7 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_enableEventId), m_enableEventId);
             xs.WriteNumber(xe, nameof(m_disableEventId), m_disableEventId);
             xs.WriteClassPointer(xe, nameof(m_stringData), m_stringData);
-            xs.WriteEmptyPointer(xe, nameof(m_variableIdMap));
-            xs.WriteEmptyPointer(xe, nameof(m_eventIdMap));
-            xs.WriteEmptyArray(xe, nameof(m_nextSampleEvents));
-            xs.WriteEmptyArray(xe, nameof(m_nextSampleReals));
-            xs.WriteEmptyArray(xe, nameof(m_nextSampleBools));
-            xs.WriteEmptyArray(xe, nameof(m_nextSampleInts));
+            xs.WriteIgnoredSlots(xe, s_ignoredMapAndSampleSlots);
             xs.WriteFloat(xe, nameof(m_time), m_time);
             xs.WriteBoolean(xe, nameof(m_isEnabled), m_isEnabled);
         }

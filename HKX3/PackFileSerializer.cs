@@ -350,6 +350,18 @@ namespace HKX3
             bw.WriteUInt32(0 | ((uint)0x80 << 24));
         }
 
+        /// \brief Emits mixed ignored pointer and array slots in serialization order.
+        internal void WriteIgnoredSlots(BinaryWriterEx bw, ReadOnlySpan<(string Name, bool IsArray)> slots)
+        {
+            foreach (var (_, isArray) in slots)
+            {
+                if (isArray)
+                    WriteVoidArray(bw);
+                else
+                    WriteVoidPointer(bw);
+            }
+        }
+
         private void WriteArrayBase<T>(BinaryWriterEx bw, IList<T> l, Action<T> perElement, bool pad = false)
         {
             var size = (uint)l.Count;

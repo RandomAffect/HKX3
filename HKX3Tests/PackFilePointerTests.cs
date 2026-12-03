@@ -246,12 +246,19 @@ namespace HKX3.Tests
         [TestMethod]
         public void BehaviorGraphIgnoredPointersPreserveBinarySlotsAndXmlOrder()
         {
+            const int uniqueIdPoolOffset = 80;
+            const int mirroredExternalIdMapOffset = 104;
             const int firstPointerOffset = 144;
             const int lastPointerOffset = 248;
             const int intermediateOutputsOffset = 256;
             var header = HKXHeader.SkyrimSE();
             byte[] bytes = PackFileFixture.WriteHKX(new hkbBehaviorGraph { m_name = null }, header);
             int dataStart = ReadWord(bytes, DataStartField);
+            byte[] emptyArray = Convert.FromHexString("00000000000000000000000000000080");
+            foreach (int offset in new[] { uniqueIdPoolOffset, mirroredExternalIdMapOffset })
+                CollectionAssert.AreEqual(emptyArray, bytes.AsSpan(dataStart + offset, emptyArray.Length).ToArray());
+            foreach (int offset in new[] { 96, 120 })
+                Assert.AreEqual(0UL, BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan(dataStart + offset)));
             for (int offset = firstPointerOffset; offset <= lastPointerOffset; offset += sizeof(ulong))
                 Assert.AreEqual(0UL, BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan(dataStart + offset)));
 
@@ -266,7 +273,15 @@ namespace HKX3.Tests
 
             xml.Position = 0;
             var document = XDocument.Load(xml);
-            var data = Definition(document).Elements("hkparam").Single(field => (string?)field.Attribute("name") == "data");
+            var fields = Definition(document).Elements("hkparam");
+            var variableMode = fields.Single(field => (string?)field.Attribute("name") == "variableMode");
+            string[] expectedPrefix = ["uniqueIdPool", "idToStateMachineTemplateMap", "mirroredExternalIdMap", "pseudoRandomGenerator"];
+            var prefixComments = variableMode.NodesAfterSelf().Take(expectedPrefix.Length).OfType<XComment>().ToArray();
+            CollectionAssert.AreEqual(expectedPrefix.Select(name => name + " SERIALIZE_IGNORED").ToArray(),
+                prefixComments.Select(comment => comment.Value).ToArray());
+            Assert.AreEqual("rootGenerator", (string?)((XElement)prefixComments[^1].NextNode!).Attribute("name"));
+
+            var data = fields.Single(field => (string?)field.Attribute("name") == "data");
             string[] expected =
             [
                 "rootGeneratorClone", "activeNodes", "activeNodeTemplateToIndexMap", "activeNodesChildrenIndices",
@@ -281,9 +296,22 @@ namespace HKX3.Tests
             Assert.AreEqual("numIntermediateOutputs", (string?)intermediateOutputs.Attribute("name"));
             Assert.AreEqual("37", intermediateOutputs.Value);
 
+            var unmarkedArray = new XElement("hkparam", new XAttribute("name", "mirroredExternalIdMap"),
+                new XAttribute("numelements", 1), "1");
+            prefixComments[2].ReplaceWith(unmarkedArray);
+            var arrayXmlError = Assert.ThrowsExactly<InvalidDataException>(() => ReadXML(document));
+            StringAssert.Contains(arrayXmlError.Message, "Ignored XML field 'mirroredExternalIdMap' requires a SERIALIZE_IGNORED marker.");
+            unmarkedArray.ReplaceWith(prefixComments[2]);
+
             comments[^1].ReplaceWith(new XElement("hkparam", new XAttribute("name", "nodePartitionInfo"), "null"));
             var xmlError = Assert.ThrowsExactly<InvalidDataException>(() => ReadXML(document));
             StringAssert.Contains(xmlError.Message, "Ignored XML field 'nodePartitionInfo' requires a SERIALIZE_IGNORED marker.");
+
+            int mirroredExternalIdMapSize = dataStart + mirroredExternalIdMapOffset + sizeof(ulong);
+            WriteWord(bytes, mirroredExternalIdMapSize, 1);
+            var arrayBinaryError = Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(bytes));
+            StringAssert.Contains(arrayBinaryError.Message, "Read UInt32: 0x1 | Expected: 0x0 | Ending position: 0x74");
+            WriteWord(bytes, mirroredExternalIdMapSize, 0);
 
             WriteWord(bytes, dataStart + lastPointerOffset, 1);
             var binaryError = Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(bytes));

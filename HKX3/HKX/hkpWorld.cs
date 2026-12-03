@@ -270,6 +270,39 @@ namespace HKX3
             nameof(m_worldExtensions),
         ];
 
+        /// \brief Lists the ignored simulation island arrays and pointers following m_fixedRigidBody in serialization order.
+        private static readonly (string Name, bool IsArray)[] s_ignoredSlotsAfterFixedRigidBody =
+        [
+            (nameof(m_activeSimulationIslands), IsArray: true),
+            (nameof(m_inactiveSimulationIslands), IsArray: true),
+            (nameof(m_dirtySimulationIslands), IsArray: true),
+            (nameof(m_maintenanceMgr), IsArray: false),
+            (nameof(m_memoryWatchDog), IsArray: false),
+        ];
+
+        /// \brief Names the ignored broad phase pointers preceding m_autoUpdateTree in serialization order.
+        private static readonly string[] s_ignoredBroadPhasePointers =
+        [
+            nameof(m_broadPhase),
+            nameof(m_kdTreeManager),
+        ];
+
+        /// \brief Names the ignored lock pointers following m_isLocked in serialization order.
+        private static readonly string[] s_ignoredLockPointers =
+        [
+            nameof(m_islandDirtyListCriticalSection),
+            nameof(m_propertyMasterLock),
+        ];
+
+        /// \brief Names the ignored pointers following m_worldExtensions in serialization order.
+        private static readonly string[] s_ignoredPointersAfterWorldExtensions =
+        [
+            nameof(m_violatedConstraintArray),
+            nameof(m_broadPhaseBorder),
+            nameof(m_destructionWorld),
+            nameof(m_npWorld),
+        ];
+
         public override uint Signature { get; internal set; } = 0xaadcec37;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
@@ -280,15 +313,11 @@ namespace HKX3
             m_gravity = br.ReadVector4();
             des.ReadEmptyPointer(br);
             m_fixedRigidBody = des.ReadClassPointer<hkpRigidBody>(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            des.ReadIgnoredSlots(br, s_ignoredSlotsAfterFixedRigidBody);
             m_assertOnRunningOutOfSolverMemory = br.ReadBoolean();
             br.Position += 7;
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            foreach (var _ in s_ignoredBroadPhasePointers)
+                des.ReadEmptyPointer(br);
             m_autoUpdateTree = br.ReadBoolean();
             br.Position += 7;
             foreach (var _ in s_ignoredPointersAfterAutoUpdateTree)
@@ -310,8 +339,8 @@ namespace HKX3
             des.ReadEmptyPointer(br);
             m_isLocked = br.ReadInt32();
             br.Position += 4;
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            foreach (var _ in s_ignoredLockPointers)
+                des.ReadEmptyPointer(br);
             m_wantSimulationIslands = br.ReadBoolean();
             m_useHybridBroadphase = br.ReadBoolean();
             br.Position += 2;
@@ -341,10 +370,8 @@ namespace HKX3
             m_phantoms = des.ReadClassPointerArray<hkpPhantom>(br);
             foreach (var _ in s_ignoredListenerAndExtensionArrays)
                 des.ReadEmptyArray(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            foreach (var _ in s_ignoredPointersAfterWorldExtensions)
+                des.ReadEmptyPointer(br);
             br.Position += 328;
             des.ReadVector4CStyleArray(br, m_broadPhaseExtents.Storage);
             m_broadPhaseNumMarkers = br.ReadInt32();
@@ -363,15 +390,11 @@ namespace HKX3
             bw.WriteVector4(m_gravity);
             s.WriteVoidPointer(bw);
             s.WriteClassPointer(bw, m_fixedRigidBody);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            s.WriteIgnoredSlots(bw, s_ignoredSlotsAfterFixedRigidBody);
             bw.WriteBoolean(m_assertOnRunningOutOfSolverMemory);
             bw.Position += 7;
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            foreach (var _ in s_ignoredBroadPhasePointers)
+                s.WriteVoidPointer(bw);
             bw.WriteBoolean(m_autoUpdateTree);
             bw.Position += 7;
             foreach (var _ in s_ignoredPointersAfterAutoUpdateTree)
@@ -393,8 +416,8 @@ namespace HKX3
             s.WriteVoidPointer(bw);
             bw.WriteInt32(m_isLocked);
             bw.Position += 4;
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            foreach (var _ in s_ignoredLockPointers)
+                s.WriteVoidPointer(bw);
             bw.WriteBoolean(m_wantSimulationIslands);
             bw.WriteBoolean(m_useHybridBroadphase);
             bw.Position += 2;
@@ -424,10 +447,8 @@ namespace HKX3
             s.WriteClassPointerArray(bw, m_phantoms);
             foreach (var _ in s_ignoredListenerAndExtensionArrays)
                 s.WriteVoidArray(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            foreach (var _ in s_ignoredPointersAfterWorldExtensions)
+                s.WriteVoidPointer(bw);
             bw.Position += 328;
             s.WriteVector4CStyleArray(bw, m_broadPhaseExtents.Storage);
             bw.WriteInt32(m_broadPhaseNumMarkers);
@@ -445,14 +466,10 @@ namespace HKX3
             m_gravity = xd.ReadVector4(xe, nameof(m_gravity));
             xd.ReadEmptyPointer(xe, nameof(m_fixedIsland));
             m_fixedRigidBody = xd.ReadClassPointer<hkpRigidBody>(xe, nameof(m_fixedRigidBody));
-            xd.ReadEmptyArray(xe, nameof(m_activeSimulationIslands));
-            xd.ReadEmptyArray(xe, nameof(m_inactiveSimulationIslands));
-            xd.ReadEmptyArray(xe, nameof(m_dirtySimulationIslands));
-            xd.ReadEmptyPointer(xe, nameof(m_maintenanceMgr));
-            xd.ReadEmptyPointer(xe, nameof(m_memoryWatchDog));
+            xd.ReadIgnoredSlots(xe, s_ignoredSlotsAfterFixedRigidBody);
             m_assertOnRunningOutOfSolverMemory = xd.ReadBoolean(xe, nameof(m_assertOnRunningOutOfSolverMemory));
-            xd.ReadEmptyPointer(xe, nameof(m_broadPhase));
-            xd.ReadEmptyPointer(xe, nameof(m_kdTreeManager));
+            foreach (var name in s_ignoredBroadPhasePointers)
+                xd.ReadEmptyPointer(xe, name);
             m_autoUpdateTree = xd.ReadBoolean(xe, nameof(m_autoUpdateTree));
             foreach (var name in s_ignoredPointersAfterAutoUpdateTree)
                 xd.ReadEmptyPointer(xe, name);
@@ -470,8 +487,8 @@ namespace HKX3
             m_minDesiredIslandSize = xd.ReadUInt32(xe, nameof(m_minDesiredIslandSize));
             xd.ReadEmptyPointer(xe, nameof(m_modifyConstraintCriticalSection));
             m_isLocked = xd.ReadInt32(xe, nameof(m_isLocked));
-            xd.ReadEmptyPointer(xe, nameof(m_islandDirtyListCriticalSection));
-            xd.ReadEmptyPointer(xe, nameof(m_propertyMasterLock));
+            foreach (var name in s_ignoredLockPointers)
+                xd.ReadEmptyPointer(xe, name);
             m_wantSimulationIslands = xd.ReadBoolean(xe, nameof(m_wantSimulationIslands));
             m_useHybridBroadphase = xd.ReadBoolean(xe, nameof(m_useHybridBroadphase));
             m_snapCollisionToConvexEdgeThreshold = xd.ReadSingle(xe, nameof(m_snapCollisionToConvexEdgeThreshold));
@@ -498,10 +515,8 @@ namespace HKX3
             m_phantoms = xd.ReadClassPointerArray<hkpPhantom>(xe, nameof(m_phantoms));
             foreach (var name in s_ignoredListenerAndExtensionArrays)
                 xd.ReadEmptyArray(xe, name);
-            xd.ReadEmptyPointer(xe, nameof(m_violatedConstraintArray));
-            xd.ReadEmptyPointer(xe, nameof(m_broadPhaseBorder));
-            xd.ReadEmptyPointer(xe, nameof(m_destructionWorld));
-            xd.ReadEmptyPointer(xe, nameof(m_npWorld));
+            foreach (var name in s_ignoredPointersAfterWorldExtensions)
+                xd.ReadEmptyPointer(xe, name);
             xd.ReadVector4CStyleArray(xe, nameof(m_broadPhaseExtents), m_broadPhaseExtents.Storage);
             m_broadPhaseNumMarkers = xd.ReadInt32(xe, nameof(m_broadPhaseNumMarkers));
             m_sizeOfToiEventQueue = xd.ReadInt32(xe, nameof(m_sizeOfToiEventQueue));
@@ -517,14 +532,10 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_gravity), m_gravity);
             xs.WriteEmptyPointer(xe, nameof(m_fixedIsland));
             xs.WriteClassPointer(xe, nameof(m_fixedRigidBody), m_fixedRigidBody);
-            xs.WriteEmptyArray(xe, nameof(m_activeSimulationIslands));
-            xs.WriteEmptyArray(xe, nameof(m_inactiveSimulationIslands));
-            xs.WriteEmptyArray(xe, nameof(m_dirtySimulationIslands));
-            xs.WriteEmptyPointer(xe, nameof(m_maintenanceMgr));
-            xs.WriteEmptyPointer(xe, nameof(m_memoryWatchDog));
+            xs.WriteIgnoredSlots(xe, s_ignoredSlotsAfterFixedRigidBody);
             xs.WriteBoolean(xe, nameof(m_assertOnRunningOutOfSolverMemory), m_assertOnRunningOutOfSolverMemory);
-            xs.WriteEmptyPointer(xe, nameof(m_broadPhase));
-            xs.WriteEmptyPointer(xe, nameof(m_kdTreeManager));
+            foreach (var name in s_ignoredBroadPhasePointers)
+                xs.WriteEmptyPointer(xe, name);
             xs.WriteBoolean(xe, nameof(m_autoUpdateTree), m_autoUpdateTree);
             foreach (var name in s_ignoredPointersAfterAutoUpdateTree)
                 xs.WriteEmptyPointer(xe, name);
@@ -542,8 +553,8 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_minDesiredIslandSize), m_minDesiredIslandSize);
             xs.WriteEmptyPointer(xe, nameof(m_modifyConstraintCriticalSection));
             xs.WriteNumber(xe, nameof(m_isLocked), m_isLocked);
-            xs.WriteEmptyPointer(xe, nameof(m_islandDirtyListCriticalSection));
-            xs.WriteEmptyPointer(xe, nameof(m_propertyMasterLock));
+            foreach (var name in s_ignoredLockPointers)
+                xs.WriteEmptyPointer(xe, name);
             xs.WriteBoolean(xe, nameof(m_wantSimulationIslands), m_wantSimulationIslands);
             xs.WriteBoolean(xe, nameof(m_useHybridBroadphase), m_useHybridBroadphase);
             xs.WriteFloat(xe, nameof(m_snapCollisionToConvexEdgeThreshold), m_snapCollisionToConvexEdgeThreshold);
@@ -570,10 +581,8 @@ namespace HKX3
             xs.WriteClassPointerArray(xe, nameof(m_phantoms), m_phantoms);
             foreach (var name in s_ignoredListenerAndExtensionArrays)
                 xs.WriteEmptyArray(xe, name);
-            xs.WriteEmptyPointer(xe, nameof(m_violatedConstraintArray));
-            xs.WriteEmptyPointer(xe, nameof(m_broadPhaseBorder));
-            xs.WriteEmptyPointer(xe, nameof(m_destructionWorld));
-            xs.WriteEmptyPointer(xe, nameof(m_npWorld));
+            foreach (var name in s_ignoredPointersAfterWorldExtensions)
+                xs.WriteEmptyPointer(xe, name);
             xs.WriteVector4Array(xe, nameof(m_broadPhaseExtents), m_broadPhaseExtents);
             xs.WriteNumber(xe, nameof(m_broadPhaseNumMarkers), m_broadPhaseNumMarkers);
             xs.WriteNumber(xe, nameof(m_sizeOfToiEventQueue), m_sizeOfToiEventQueue);

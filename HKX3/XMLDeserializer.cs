@@ -379,6 +379,13 @@ namespace HKX3
 
         public void ReadEmptyBoolean(XElement element, string name) => ReadSerializeIgnored(element, name);
 
+        /// \brief Validates the XML marker of each present ignored pointer or array field.
+        internal void ReadIgnoredSlots(XElement element, ReadOnlySpan<(string Name, bool IsArray)> slots)
+        {
+            foreach (var (name, _) in slots)
+                ReadSerializeIgnored(element, name);
+        }
+
         /// \brief An ignored field may be omitted or explicitly marked in its containing object.
         private static void ReadSerializeIgnored(XElement element, string name)
         {

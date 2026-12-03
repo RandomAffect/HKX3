@@ -42,6 +42,13 @@ namespace HKX3
         [field: HavokValueMember]
         private bool m_bOffsetValid { set; get; }
 
+        /// \brief Names the ignored array slots starting at m_BoneOffsetA in serialization order.
+        private static readonly string[] s_ignoredBoneArrays =
+        [
+            nameof(m_BoneOffsetA),
+            nameof(m_BoneIndexA),
+        ];
+
         public override uint Signature { get; internal set; } = 0xb8571122;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
@@ -55,8 +62,8 @@ namespace HKX3
             m_fOffsetRangeStart = br.ReadSingle();
             m_fOffsetRangeEnd = br.ReadSingle();
             br.Position += 4;
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
+            foreach (var _ in s_ignoredBoneArrays)
+                des.ReadEmptyArray(br);
             m_fCurrentPercentage = br.ReadSingle();
             m_iCurrentFrame = br.ReadUInt32();
             m_bZeroOffset = br.ReadBoolean();
@@ -75,8 +82,8 @@ namespace HKX3
             bw.WriteSingle(m_fOffsetRangeStart);
             bw.WriteSingle(m_fOffsetRangeEnd);
             bw.Position += 4;
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
+            foreach (var _ in s_ignoredBoneArrays)
+                s.WriteVoidArray(bw);
             bw.WriteSingle(m_fCurrentPercentage);
             bw.WriteUInt32(m_iCurrentFrame);
             bw.WriteBoolean(m_bZeroOffset);
@@ -92,8 +99,8 @@ namespace HKX3
             m_fOffsetVariable = xd.ReadSingle(xe, nameof(m_fOffsetVariable));
             m_fOffsetRangeStart = xd.ReadSingle(xe, nameof(m_fOffsetRangeStart));
             m_fOffsetRangeEnd = xd.ReadSingle(xe, nameof(m_fOffsetRangeEnd));
-            xd.ReadEmptyArray(xe, nameof(m_BoneOffsetA));
-            xd.ReadEmptyArray(xe, nameof(m_BoneIndexA));
+            foreach (var name in s_ignoredBoneArrays)
+                xd.ReadEmptyArray(xe, name);
             m_fCurrentPercentage = xd.ReadSingle(xe, nameof(m_fCurrentPercentage));
             m_iCurrentFrame = xd.ReadUInt32(xe, nameof(m_iCurrentFrame));
             m_bZeroOffset = xd.ReadBoolean(xe, nameof(m_bZeroOffset));
@@ -108,8 +115,8 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_fOffsetVariable), m_fOffsetVariable);
             xs.WriteFloat(xe, nameof(m_fOffsetRangeStart), m_fOffsetRangeStart);
             xs.WriteFloat(xe, nameof(m_fOffsetRangeEnd), m_fOffsetRangeEnd);
-            xs.WriteEmptyArray(xe, nameof(m_BoneOffsetA));
-            xs.WriteEmptyArray(xe, nameof(m_BoneIndexA));
+            foreach (var name in s_ignoredBoneArrays)
+                xs.WriteEmptyArray(xe, name);
             xs.WriteFloat(xe, nameof(m_fCurrentPercentage), m_fCurrentPercentage);
             xs.WriteNumber(xe, nameof(m_iCurrentFrame), m_iCurrentFrame);
             xs.WriteBoolean(xe, nameof(m_bZeroOffset), m_bZeroOffset);

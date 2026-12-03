@@ -12,6 +12,13 @@ namespace HKX3
         private object? m_nestedStateMachine { set; get; }
         private object? m_eventIdMap { set; get; }
 
+        /// \brief Names the ignored pointer slots starting at m_nestedStateMachine in serialization order.
+        private static readonly string[] s_ignoredStateMachinePointers =
+        [
+            nameof(m_nestedStateMachine),
+            nameof(m_eventIdMap),
+        ];
+
         public virtual uint Signature { get; internal set; } = 0x7358f5da;
 
         uint IHavokObject.Signature { get => Signature; set => Signature = value; }
@@ -22,26 +29,26 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            foreach (var _ in s_ignoredStateMachinePointers)
+                des.ReadEmptyPointer(br);
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            foreach (var _ in s_ignoredStateMachinePointers)
+                s.WriteVoidPointer(bw);
         }
 
         internal virtual void ReadXML(XMLDeserializer xd, XElement xe)
         {
-            xd.ReadEmptyPointer(xe, nameof(m_nestedStateMachine));
-            xd.ReadEmptyPointer(xe, nameof(m_eventIdMap));
+            foreach (var name in s_ignoredStateMachinePointers)
+                xd.ReadEmptyPointer(xe, name);
         }
 
         internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
-            xs.WriteEmptyPointer(xe, nameof(m_nestedStateMachine));
-            xs.WriteEmptyPointer(xe, nameof(m_eventIdMap));
+            foreach (var name in s_ignoredStateMachinePointers)
+                xs.WriteEmptyPointer(xe, name);
         }
 
         public override bool Equals(object? obj)

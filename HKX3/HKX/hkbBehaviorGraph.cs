@@ -100,6 +100,22 @@ namespace HKX3
             nameof(m_nodePartitionInfo),
         ];
 
+        /// \brief Lists the ignored slots between m_variableMode and m_rootGenerator in serialization order.
+        private static readonly (string Name, bool IsArray)[] s_ignoredSlotsBeforeRootGenerator =
+        [
+            (nameof(m_uniqueIdPool), IsArray: true),
+            (nameof(m_idToStateMachineTemplateMap), IsArray: false),
+            (nameof(m_mirroredExternalIdMap), IsArray: true),
+            (nameof(m_pseudoRandomGenerator), IsArray: false),
+        ];
+
+        /// \brief Names the ignored job and partition memory arrays in serialization order.
+        private static readonly string[] s_ignoredJobAndPartitionArrays =
+        [
+            nameof(m_jobs),
+            nameof(m_allPartitionMemory),
+        ];
+
         public override uint Signature { get; internal set; } = 0xb1218f86;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
@@ -107,18 +123,15 @@ namespace HKX3
             base.Read(des, br);
             m_variableMode = br.ReadSByte();
             br.Position += 7;
-            des.ReadEmptyArray(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyArray(br);
-            des.ReadEmptyPointer(br);
+            des.ReadIgnoredSlots(br, s_ignoredSlotsBeforeRootGenerator);
             m_rootGenerator = des.ReadClassPointer<hkbGenerator>(br);
             m_data = des.ReadClassPointer<hkbBehaviorGraphData>(br);
             foreach (var _ in s_ignoredPointersAfterData)
                 des.ReadEmptyPointer(br);
             m_numIntermediateOutputs = br.ReadInt32();
             br.Position += 4;
-            des.ReadEmptyArray(br);
-            des.ReadEmptyArray(br);
+            foreach (var _ in s_ignoredJobAndPartitionArrays)
+                des.ReadEmptyArray(br);
             m_numStaticNodes = br.ReadInt16();
             m_nextUniqueId = br.ReadInt16();
             m_isActive = br.ReadBoolean();
@@ -132,18 +145,15 @@ namespace HKX3
             base.Write(s, bw);
             bw.WriteSByte(m_variableMode);
             bw.Position += 7;
-            s.WriteVoidArray(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidArray(bw);
-            s.WriteVoidPointer(bw);
+            s.WriteIgnoredSlots(bw, s_ignoredSlotsBeforeRootGenerator);
             s.WriteClassPointer(bw, m_rootGenerator);
             s.WriteClassPointer(bw, m_data);
             foreach (var _ in s_ignoredPointersAfterData)
                 s.WriteVoidPointer(bw);
             bw.WriteInt32(m_numIntermediateOutputs);
             bw.Position += 4;
-            s.WriteVoidArray(bw);
-            s.WriteVoidArray(bw);
+            foreach (var _ in s_ignoredJobAndPartitionArrays)
+                s.WriteVoidArray(bw);
             bw.WriteInt16(m_numStaticNodes);
             bw.WriteInt16(m_nextUniqueId);
             bw.WriteBoolean(m_isActive);
@@ -156,17 +166,14 @@ namespace HKX3
         {
             base.ReadXML(xd, xe);
             m_variableMode = xd.ReadFlag<VariableMode, sbyte>(xe, nameof(m_variableMode));
-            xd.ReadEmptyArray(xe, nameof(m_uniqueIdPool));
-            xd.ReadEmptyPointer(xe, nameof(m_idToStateMachineTemplateMap));
-            xd.ReadEmptyArray(xe, nameof(m_mirroredExternalIdMap));
-            xd.ReadEmptyPointer(xe, nameof(m_pseudoRandomGenerator));
+            xd.ReadIgnoredSlots(xe, s_ignoredSlotsBeforeRootGenerator);
             m_rootGenerator = xd.ReadClassPointer<hkbGenerator>(xe, nameof(m_rootGenerator));
             m_data = xd.ReadClassPointer<hkbBehaviorGraphData>(xe, nameof(m_data));
             foreach (var name in s_ignoredPointersAfterData)
                 xd.ReadEmptyPointer(xe, name);
             m_numIntermediateOutputs = xd.ReadInt32(xe, nameof(m_numIntermediateOutputs));
-            xd.ReadEmptyArray(xe, nameof(m_jobs));
-            xd.ReadEmptyArray(xe, nameof(m_allPartitionMemory));
+            foreach (var name in s_ignoredJobAndPartitionArrays)
+                xd.ReadEmptyArray(xe, name);
             m_numStaticNodes = xd.ReadInt16(xe, nameof(m_numStaticNodes));
             m_nextUniqueId = xd.ReadInt16(xe, nameof(m_nextUniqueId));
             m_isActive = xd.ReadBoolean(xe, nameof(m_isActive));
@@ -179,17 +186,14 @@ namespace HKX3
         {
             base.WriteXML(xs, xe);
             xs.WriteEnum<VariableMode, sbyte>(xe, nameof(m_variableMode), m_variableMode);
-            xs.WriteEmptyArray(xe, nameof(m_uniqueIdPool));
-            xs.WriteEmptyPointer(xe, nameof(m_idToStateMachineTemplateMap));
-            xs.WriteEmptyArray(xe, nameof(m_mirroredExternalIdMap));
-            xs.WriteEmptyPointer(xe, nameof(m_pseudoRandomGenerator));
+            xs.WriteIgnoredSlots(xe, s_ignoredSlotsBeforeRootGenerator);
             xs.WriteClassPointer(xe, nameof(m_rootGenerator), m_rootGenerator);
             xs.WriteClassPointer(xe, nameof(m_data), m_data);
             foreach (var name in s_ignoredPointersAfterData)
                 xs.WriteEmptyPointer(xe, name);
             xs.WriteNumber(xe, nameof(m_numIntermediateOutputs), m_numIntermediateOutputs);
-            xs.WriteEmptyArray(xe, nameof(m_jobs));
-            xs.WriteEmptyArray(xe, nameof(m_allPartitionMemory));
+            foreach (var name in s_ignoredJobAndPartitionArrays)
+                xs.WriteEmptyArray(xe, name);
             xs.WriteNumber(xe, nameof(m_numStaticNodes), m_numStaticNodes);
             xs.WriteNumber(xe, nameof(m_nextUniqueId), m_nextUniqueId);
             xs.WriteBoolean(xe, nameof(m_isActive), m_isActive);
