@@ -2,7 +2,7 @@
 
 Reviewed the HKX models in `HKX3/HKX`, the library in `HKX3`, and its utilities in `HKX3/Utils`, relative to the HKX3 repository root. The history review covered 32 commits after `ba05b741bb3aa0d93c86a5e9a2e586bcce8bca1f` through `378c5e7`, plus the spline work in the working tree. The spline work was subsequently committed as `67bda8c`, and the source references were checked against that commit when saving the report. The external Havok model fields are mandated. All proposed model edits preserve their declarations.
 
-**Status.** Items 1–13 are complete.
+**Status.** Items 1–14 are complete.
 
 ## 1. Derive fixed-array XML lengths from storage
 
@@ -117,13 +117,13 @@ Existing tests verify exact offsets and canonical padding, preserved table order
 
 ## 14. Share the replacement bytes used by repair and restoration
 
-`fac6f04` shared preserved-byte classification, and `ee82ae4` shared ASCII substitution across readers. The ASCII replacement byte `?` and the canonical true byte `1` are still specified independently by the reader and by layout restoration. Share each value so repair and restoration agree on the encoded byte. [Boolean repair](../HKX3/BinaryReaderEx.cs#L195) · [ASCII replacement](../HKX3/BinaryReaderEx.cs#L406) · [Restoration values](../HKX3/PackFileLayout.cs#L22)
+`fac6f04` shared preserved-byte classification, and `ee82ae4` shared ASCII substitution across readers. Boolean repair, ASCII repair and substitution, and layout restoration now use the same definitions for the canonical true byte `1` and the ASCII replacement byte `?`. [Shared byte values](../HKX3/PackFileLayout.cs#L13) · [Boolean repair](../HKX3/BinaryReaderEx.cs#L195) · [ASCII repair and substitution](../HKX3/BinaryReaderEx.cs#L399) · [Restoration values](../HKX3/PackFileLayout.cs#L28)
 
-Verify diagnostics, sanitized bytes, and untouched round trips with noncanonical string and boolean bytes. [Conversion tests](../HKX3Tests/ConversionCommandTests.cs) · [Binary value tests](../HKX3Tests/BinaryValueRoundTripTests.cs)
+The regression tests cover diagnostics and exact sanitized bytes, plus byte-identical binary and XML round trips for untouched noncanonical Boolean and string bytes. [ASCII repairs](../HKX3Tests/ConversionCommandTests.cs#L404) · [Boolean repair](../HKX3Tests/ConversionCommandTests.cs#L525) · [Terminated strings](../HKX3Tests/BinaryValueRoundTripTests.cs#L83) · [Fixed-width strings](../HKX3Tests/BinaryValueRoundTripTests.cs#L99) · [Boolean round trips](../HKX3Tests/BinaryValueRoundTripTests.cs#L178)
 
 ## 15. Remove intermediate buffers where ownership permits
 
-`d2db8da` removed temporary byte allocations and section copies, and `e59e1ea` decoded fixed arrays directly into their destination. The big-endian `ReadUInt16`, `ReadUInt32`, and `ReadUInt64` still allocate a temporary buffer per read. `ReadASCII()` copies its byte list immediately before decoding. Spline import builds mutable lists and then copies the four offset arrays and payload into immutable storage on both binary and packed XML paths. Measure allocations before changing these paths. [UInt16 reader](../HKX3/BinaryReaderEx.cs#L253) · [UInt32 reader](../HKX3/BinaryReaderEx.cs#L277) · [UInt64 reader](../HKX3/BinaryReaderEx.cs#L301) · [ASCII copy](../HKX3/BinaryReaderEx.cs#L445) · [Spline binary import](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L136) · [Spline XML offsets](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L176) · [Spline XML payload](../HKX3/XMLDeserializer.cs#L883)
+`d2db8da` removed temporary byte allocations and section copies, and `e59e1ea` decoded fixed arrays directly into their destination. The big-endian `ReadUInt16`, `ReadUInt32`, and `ReadUInt64` still allocate a temporary buffer per read. `ReadASCII()` copies its byte list immediately before decoding. Spline import builds mutable lists and then copies the four offset arrays and payload into immutable storage on both binary and packed XML paths. Measure allocations before changing these paths. [UInt16 reader](../HKX3/BinaryReaderEx.cs#L253) · [UInt32 reader](../HKX3/BinaryReaderEx.cs#L277) · [UInt64 reader](../HKX3/BinaryReaderEx.cs#L301) · [ASCII copy](../HKX3/BinaryReaderEx.cs#L444) · [Spline binary import](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L136) · [Spline XML offsets](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L176) · [Spline XML payload](../HKX3/XMLDeserializer.cs#L883)
 
 Verify consuming short reads, exact byte order, string diagnostics, spline byte fidelity, and immutable ownership. [Primitive short-read tests](../HKX3Tests/PackFileStreamTests.cs#L302) · [Spline storage tests](../HKX3Tests/SplineAnimationStorageTests.cs)
 
@@ -131,7 +131,7 @@ Verify consuming short reads, exact byte order, string diagnostics, spline byte 
 
 `c8d41fd` consolidated raw `Half` I/O through the unsigned 16-bit codecs. Binary validation and value equality still each implement Havok's numerical rule by shifting the stored bits into the high half of a binary32. Give that interpretation one named implementation while preserving the raw storage bits. [Binary validation](../HKX3/BinaryReaderEx.cs#L320) · [Value equality](../HKX3/HavokValueEquality.cs#L118)
 
-Verify finite-value classification, equality and hashing, and bit-exact XML round trips. [Half checker test](../HKX3Tests/ConversionCommandTests.cs#L461) · [Half equality test](../HKX3Tests/HavokValueEqualityTests.cs#L119) · [Half XML round trips](../HKX3Tests/PackFileStreamTests.cs#L343)
+Verify finite-value classification, equality and hashing, and bit-exact XML round trips. [Half checker test](../HKX3Tests/ConversionCommandTests.cs#L463) · [Half equality test](../HKX3Tests/HavokValueEqualityTests.cs#L119) · [Half XML round trips](../HKX3Tests/PackFileStreamTests.cs#L343)
 
 ## 17. Scope the new spline XML mode to one write
 

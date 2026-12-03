@@ -445,7 +445,9 @@ public class ConversionCommandTests
 
         var autoCorrect = await Run("sanitize-hkx", directory, "--auto-correct", path);
         Assert.AreEqual(0, autoCorrect.Code, autoCorrect.Error);
-        var repaired = (hkSimpleLocalFrame)Util.ReadHKX(path).Root;
+        byte[] repairedBytes = File.ReadAllBytes(path);
+        CollectionAssert.AreEqual("??"u8.ToArray(), repairedBytes[nameOffset..(nameOffset + 2)]);
+        var repaired = (hkSimpleLocalFrame)Util.ReadHKX(repairedBytes).Root;
         Assert.AreEqual("??mple-name", repaired.m_name);
         Assert.AreEqual(0f, repaired.m_transform.M14);
         Assert.AreEqual(0u, BitConverter.SingleToUInt32Bits(repaired.m_transform.M41));

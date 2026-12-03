@@ -183,7 +183,7 @@ namespace HKX3
         {
             var b = ReadByte();
             if (PreservedPackFileByte.IsRepresentable(PackFileByteKind.Boolean, b))
-                return b == 1;
+                return b == PreservedPackFileByte.CanonicalTrue;
 
             if (ValidationIssue is null && PreserveByte is null && !AcceptNoncanonicalPayload)
                 throw new InvalidDataException($"ReadBoolean encountered non-boolean value: 0x{b:X2}");
@@ -192,7 +192,7 @@ namespace HKX3
             if (ValidationIssue is { } report)
             {
                 report(offset, HKXIssueKind.Structure, $"Noncanonical hkBool byte 0x{b:X2}; expected 0 or 1.");
-                ProposeRepair?.Invoke(offset, sizeof(byte), 1);
+                ProposeRepair?.Invoke(offset, sizeof(byte), PreservedPackFileByte.CanonicalTrue);
             }
 
             PreserveByte?.Invoke(offset, PackFileByteKind.Boolean, b);
@@ -403,21 +403,20 @@ namespace HKX3
             if (PreservedPackFileByte.IsRepresentable(PackFileByteKind.String, value))
                 return value;
 
-            const byte replacement = (byte)'?';
             if (report is not null)
             {
                 string problem = value > 0x7F
                     ? $"Non-ASCII byte 0x{value:X2} is unrepresentable in an HKX ASCII string."
                     : $"ASCII control byte 0x{value:X2} is unrepresentable in an XML 1.0 string.";
                 report(offset, HKXIssueKind.String, problem);
-                ProposeRepair?.Invoke(offset, sizeof(byte), replacement);
+                ProposeRepair?.Invoke(offset, sizeof(byte), PreservedPackFileByte.AsciiReplacement);
             }
 
             if (!substitute)
                 return value;
 
             preserve?.Invoke(offset, PackFileByteKind.String, value);
-            return replacement;
+            return PreservedPackFileByte.AsciiReplacement;
         }
 
         /// \brief Reads a NUL-terminated ASCII string and supports capturing unrepresentable payload bytes.

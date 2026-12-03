@@ -10,11 +10,17 @@ internal enum PackFileByteKind { Padding, Boolean, String }
 
 internal readonly record struct PreservedPackFileByte(int Offset, PackFileByteKind Kind, byte Value)
 {
+    /// \brief Canonical byte for a true hkBool.
+    internal const byte CanonicalTrue = 1;
+
+    /// \brief Encoded replacement for an unrepresentable ASCII field byte.
+    internal const byte AsciiReplacement = (byte)'?';
+
     /// \brief Indicates whether a field byte can be reproduced from the model without layout metadata.
     internal static bool IsRepresentable(PackFileByteKind kind, byte value) => kind switch
     {
         PackFileByteKind.Padding => value == 0,
-        PackFileByteKind.Boolean => value <= 1,
+        PackFileByteKind.Boolean => value <= CanonicalTrue,
         PackFileByteKind.String => value <= 0x7F && (value >= 0x20 || value is 0x09 or 0x0A or 0x0D),
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
@@ -22,8 +28,8 @@ internal readonly record struct PreservedPackFileByte(int Offset, PackFileByteKi
     internal byte EncodedValue => Kind switch
     {
         PackFileByteKind.Padding => 0,
-        PackFileByteKind.Boolean => 1,
-        PackFileByteKind.String => (byte)'?',
+        PackFileByteKind.Boolean => CanonicalTrue,
+        PackFileByteKind.String => AsciiReplacement,
         _ => throw new ArgumentOutOfRangeException(nameof(Kind))
     };
 }
