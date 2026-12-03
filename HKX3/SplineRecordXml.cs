@@ -308,21 +308,16 @@ internal static class SplineRecordXml
 
     private static uint ReadFloatBits(XElement element, string value)
     {
-        var token = value.AsSpan().Trim();
-        float parsed;
+        float? parsed;
         try
         {
-            parsed = XMLDeserializer.ParseSingle(token);
+            parsed = XMLDeserializer.ParseStrictSingle(value);
         }
         catch (FormatException error)
         {
             throw Error(element, $"Invalid binary32 value '{value}'.", error);
         }
-        if ((float.IsNaN(parsed) && !token.StartsWith("NaN:", StringComparison.Ordinal)) ||
-            (float.IsPositiveInfinity(parsed) && !token.SequenceEqual("Infinity")) ||
-            (float.IsNegativeInfinity(parsed) && !token.SequenceEqual("-Infinity")))
-            throw Error(element, $"Invalid binary32 value '{value}'.");
-        return BitConverter.SingleToUInt32Bits(parsed);
+        return BitConverter.SingleToUInt32Bits(parsed ?? throw Error(element, $"Invalid binary32 value '{value}'."));
     }
 
     private static void RequireIndex(XElement element, int index)

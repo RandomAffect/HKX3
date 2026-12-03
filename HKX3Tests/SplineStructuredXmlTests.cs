@@ -185,6 +185,42 @@ public class SplineStructuredXmlTests
             normalized.Descendants(Spline + "splineBlocks").Single()));
     }
 
+    [TestMethod]
+    public void StructuredXmlPreservesBothInfinityBitPatterns()
+    {
+        var structured = StructuredXml(ReadXml(XDocument.Parse(PackedXml)));
+        var axis = structured.Descendants(Spline + "translation").Single().Element(Spline + "axis")!;
+        axis.SetAttributeValue("min", "-Infinity");
+        axis.SetAttributeValue("max", "Infinity");
+
+        var animation = (hkaSplineCompressedAnimation)ReadXml(structured).Root;
+
+        CollectionAssert.AreEqual(new byte[] { 0, 0, 0x80, 0xFF, 0, 0, 0x80, 0x7F },
+            animation.m_data.AsSpan(20, 8).ToArray());
+    }
+
+    [TestMethod]
+    [DataRow("NaN", false)]
+    [DataRow("-1.#IND00", false)]
+    [DataRow("+Infinity", false)]
+    [DataRow("-infinity", false)]
+    [DataRow("1e100", false)]
+    [DataRow("-1e100", false)]
+    [DataRow("NaN:3F800000", true)]
+    [DataRow("1x", true)]
+    public void StructuredXmlReportsInvalidBinary32Values(string token, bool parserFailure)
+    {
+        var structured = StructuredXml(ReadXml(XDocument.Parse(PackedXml)));
+        var axis = structured.Descendants(Spline + "translation").Single().Element(Spline + "axis")!;
+        axis.SetAttributeValue("min", token);
+
+        var error = Assert.ThrowsExactly<FormatException>(() => ReadXml(structured));
+
+        StringAssert.StartsWith(error.Message, "Block 0, track 0, translation axis at line ");
+        StringAssert.EndsWith(error.Message, $". Invalid binary32 value '{token}'.");
+        Assert.AreEqual(parserFailure ? typeof(FormatException) : null, error.InnerException?.GetType());
+    }
+
     private static PackFile ReadXml(XDocument document)
     {
         using var xml = new MemoryStream(Encoding.UTF8.GetBytes(document.ToString()));

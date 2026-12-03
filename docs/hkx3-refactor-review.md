@@ -2,7 +2,7 @@
 
 Reviewed the HKX models in `HKX3/HKX`, the library in `HKX3`, and its utilities in `HKX3/Utils`, relative to the HKX3 repository root. The history review covered 32 commits after `ba05b741bb3aa0d93c86a5e9a2e586bcce8bca1f` through `378c5e7`, plus the spline work in the working tree. The spline work was subsequently committed as `67bda8c`, and the source references were checked against that commit when saving the report. The external Havok model fields are mandated. All proposed model edits preserve their declarations.
 
-**Status.** Items 1–17 are complete.
+**Status.** Items 1–18 are complete.
 
 ## 1. Derive fixed-array XML lengths from storage
 
@@ -75,19 +75,19 @@ The regression tests cover direct aliases, symlinks, hard links, distinct handle
 
 ## 7. Finish reusing the XML array scanners
 
-`378c5e7` shared span-based counting and decoding, and `e59e1ea` removed the intermediate `XElement[]` for fixed inline arrays. Fixed hex and variable pointer and scalar arrays now use the same span scanner. Variable inline-object and string arrays enumerate validated children directly. [Hex](../HKX3/XMLDeserializer.cs#L545) · [Variable pointers](../HKX3/XMLDeserializer.cs#L480) · [Variable scalars](../HKX3/XMLDeserializer.cs#L858) · [Inline objects](../HKX3/XMLDeserializer.cs#L422) · [Strings](../HKX3/XMLDeserializer.cs#L873)
+`378c5e7` shared span-based counting and decoding, and `e59e1ea` removed the intermediate `XElement[]` for fixed inline arrays. Fixed hex and variable pointer and scalar arrays now use the same span scanner. Variable inline-object and string arrays enumerate validated children directly. [Hex](../HKX3/XMLDeserializer.cs#L545) · [Variable pointers](../HKX3/XMLDeserializer.cs#L480) · [Variable scalars](../HKX3/XMLDeserializer.cs#L854) · [Inline objects](../HKX3/XMLDeserializer.cs#L422) · [Strings](../HKX3/XMLDeserializer.cs#L889)
 
 The regression tests cover the distinct whitespace rules, omitted and present-empty fields, count validation before fixed-buffer writes, and null string and pointer slots. [Variable array tests](../HKX3Tests/XMLVariableArrayTests.cs) · [Fixed array tests](../HKX3Tests/FixedArrayTests.cs) · [Opaque buffer tests](../HKX3Tests/OpaqueBufferRoundTripTests.cs)
 
 ## 8. Reuse the scalar tuple parser and constructors
 
-`fac6f04` shared matrix constructors across scalar and array readers, and `c6cb51d` shared the legacy scalar matrix parser. Scalar vectors, quaternions, matrices, and transforms now share a tuple parser and use the same constructors as their array counterparts. The scalar parser preserves legacy separators, grouping, and component-count behavior. [Scalar tuple parser](../HKX3/XMLDeserializer.cs#L666) · [Vector](../HKX3/XMLDeserializer.cs#L675) · [Matrices and transforms](../HKX3/XMLDeserializer.cs#L678) · [Quaternion](../HKX3/XMLDeserializer.cs#L772) · [Shared constructors](../HKX3/XMLDeserializer.cs#L1091)
+`fac6f04` shared matrix constructors across scalar and array readers, and `c6cb51d` shared the legacy scalar matrix parser. Scalar vectors, quaternions, matrices, and transforms now share a tuple parser and use the same constructors as their array counterparts. The scalar parser preserves legacy separators, grouping, and component-count behavior. [Scalar tuple parser](../HKX3/XMLDeserializer.cs#L669) · [Vector](../HKX3/XMLDeserializer.cs#L678) · [Matrices and transforms](../HKX3/XMLDeserializer.cs#L681) · [Quaternion](../HKX3/XMLDeserializer.cs#L778) · [Shared constructors](../HKX3/XMLDeserializer.cs#L1120)
 
 Regression tests cover omitted defaults, legacy separators and grouping, exact floating-point bits, and the existing handling of short tuples and trailing components. [Matrix legacy grouping](../HKX3Tests/FixedArrayTests.cs#L429) · [Vector and quaternion legacy tuples](../HKX3Tests/FixedArrayTests.cs#L454) · [Vector and quaternion malformed input](../HKX3Tests/FixedArrayTests.cs#L472)
 
 ## 9. Share lookup and defaulting for optional XML scalars
 
-`7fcac3e` gave all eight integer readers one lookup, omitted-default, and parse path. The integer, Boolean, Half, Single, flag, and enum readers now share the optional scalar lookup. Each reader supplies its existing parser and typed default, and every present field reaches its parser. [Optional scalar lookup](../HKX3/XMLDeserializer.cs#L568) · [Boolean, Half, and Single](../HKX3/XMLDeserializer.cs#L574) · [Flags and enums](../HKX3/XMLDeserializer.cs#L1086)
+`7fcac3e` gave all eight integer readers one lookup, omitted-default, and parse path. The integer, Boolean, Half, Single, flag, and enum readers now share the optional scalar lookup. Each reader supplies its existing parser and typed default, and every present field reaches its parser. [Optional scalar lookup](../HKX3/XMLDeserializer.cs#L568) · [Boolean, Half, and Single](../HKX3/XMLDeserializer.cs#L575) · [Flags and enums](../HKX3/XMLDeserializer.cs#L1126)
 
 The regression tests cover omitted and present-empty values, a legacy numeric enum alias, tagged NaN bits, and mixed flag tokens. [Optional scalar tests](../HKX3Tests/PackFileStreamTests.cs#L416) · [Single NaN bits](../HKX3Tests/PackFileStreamTests.cs#L197) · [Half NaN bits](../HKX3Tests/PackFileStreamTests.cs#L343) · [Mixed flags](../HKX3Tests/Utils/FlagUtilsTests.cs#L174)
 
@@ -123,7 +123,7 @@ The regression tests cover diagnostics and exact sanitized bytes, plus byte-iden
 
 ## 15. Remove intermediate buffers where ownership permits
 
-`d2db8da` removed temporary byte allocations and section copies, and `e59e1ea` decoded fixed arrays directly into their destination. The big-endian unsigned integer readers now decode from stack buffers. The terminated ASCII reader decodes a span over its collected bytes. The binary and packed XML spline readers fill private, exact-length arrays for the four offset tables and payload, then transfer ownership to immutable storage. Packed XML derives the length from the legacy token stream. [UInt16 reader](../HKX3/BinaryReaderEx.cs#L260) · [UInt32 reader](../HKX3/BinaryReaderEx.cs#L290) · [UInt64 reader](../HKX3/BinaryReaderEx.cs#L320) · [ASCII decoding](../HKX3/BinaryReaderEx.cs#L469) · [Spline binary import](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L136) · [Spline XML offsets](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L176) · [Spline XML payload](../HKX3/XMLDeserializer.cs#L904)
+`d2db8da` removed temporary byte allocations and section copies, and `e59e1ea` decoded fixed arrays directly into their destination. The big-endian unsigned integer readers now decode from stack buffers. The terminated ASCII reader decodes a span over its collected bytes. The binary and packed XML spline readers fill private, exact-length arrays for the four offset tables and payload, then transfer ownership to immutable storage. Packed XML derives the length from the legacy token stream. [UInt16 reader](../HKX3/BinaryReaderEx.cs#L260) · [UInt32 reader](../HKX3/BinaryReaderEx.cs#L290) · [UInt64 reader](../HKX3/BinaryReaderEx.cs#L320) · [ASCII decoding](../HKX3/BinaryReaderEx.cs#L469) · [Spline binary import](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L136) · [Spline XML offsets](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L176) · [Spline XML payload](../HKX3/XMLDeserializer.cs#L917)
 
 Regression tests cover exact primitive byte order, consuming short reads, terminated ASCII diagnostics, byte-identical spline round trips, immutable storage, and packed XML token handling. [Primitive byte order](../HKX3Tests/PackFileStreamTests.cs#L266) · [Primitive short reads](../HKX3Tests/PackFileStreamTests.cs#L303) · [Terminated ASCII](../HKX3Tests/BinaryValueRoundTripTests.cs#L129) · [Spline storage](../HKX3Tests/SplineAnimationStorageTests.cs#L12) · [Packed XML diagnostics](../HKX3Tests/SplineAnimationStorageTests.cs#L62)
 
@@ -141,9 +141,9 @@ The regression tests check exact packed data in an inline write and in the next 
 
 ## 18. Share strict binary32 validation in the new spline XML readers
 
-`e59e1ea` made the XML float parsing logic reusable across scalar and array reads. Two spline readers from `67bda8c` call that parser and independently enforce the same strict NaN and infinity spellings. Share the strict policy while retaining the callers' diagnostics and the ordinary packfile reader's legacy syntax. [Sampled clip reader](../HKX3/SampledTransformClipXml.cs#L145) · [Spline record reader](../HKX3/SplineRecordXml.cs#L309)
+`e59e1ea` made the XML float parsing logic reusable across scalar and array reads. The sampled clip and structured spline readers from `67bda8c` now share the binary32 parser that requires tagged NaNs and the exact spellings `Infinity` and `-Infinity` for nonfinite values. Each reader retains its diagnostics, and ordinary packfile XML still accepts its legacy syntax. [Strict parser](../HKX3/XMLDeserializer.cs#L638) · [Sampled clip reader](../HKX3/SampledTransformClipXml.cs#L145) · [Spline record reader](../HKX3/SplineRecordXml.cs#L309)
 
-Verify signed zero, tagged NaN payload bits, exact infinity spellings, and rejection of overflow-to-infinity and malformed tokens. [Sampled clip round trip](../HKX3Tests/SampledTransformClipXmlTests.cs#L18) · [Invalid sampled entries](../HKX3Tests/SampledTransformClipXmlTests.cs#L104) · [Structured spline round trip](../HKX3Tests/SplineStructuredXmlTests.cs#L46)
+The tests cover exact signed zero, tagged NaN payloads and both infinity bit patterns, along with diagnostics for overflow, noncanonical nonfinite spellings and malformed tokens. The ordinary XML regression verifies legacy NaN parsing. [Sampled clip round trip](../HKX3Tests/SampledTransformClipXmlTests.cs#L18) · [Sampled clip diagnostics](../HKX3Tests/SampledTransformClipXmlTests.cs#L133) · [Structured spline round trip](../HKX3Tests/SplineStructuredXmlTests.cs#L46) · [Structured spline infinity bytes](../HKX3Tests/SplineStructuredXmlTests.cs#L189) · [Structured spline diagnostics](../HKX3Tests/SplineStructuredXmlTests.cs#L211) · [Legacy NaNs](../HKX3Tests/PackFileStreamTests.cs#L398)
 
 ## Review verification
 

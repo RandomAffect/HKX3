@@ -142,16 +142,8 @@ public static class SampledTransformClipXml
         return Array.ConvertAll(tokens, ParseFloat);
     }
 
-    private static float ParseFloat(string value)
-    {
-        var token = value.AsSpan().Trim();
-        float parsed = XMLDeserializer.ParseSingle(token);
-        if (float.IsFinite(parsed) ||
-            token.StartsWith("NaN:", StringComparison.Ordinal) ||
-            token.SequenceEqual("Infinity") || token.SequenceEqual("-Infinity"))
-            return parsed;
-        throw new FormatException($"Invalid sampled transform binary32 token '{value}'.");
-    }
+    private static float ParseFloat(string value) => XMLDeserializer.ParseStrictSingle(value)
+        ?? throw new FormatException($"Invalid sampled transform binary32 token '{value}'.");
 
     private static int ReadIndex(XElement element, string name)
     {

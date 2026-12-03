@@ -121,6 +121,35 @@ public class SampledTransformClipXmlTests
         Assert.ThrowsExactly<FormatException>(() => SampledTransformClipXml.Read(xml));
     }
 
+    [TestMethod]
+    [DataRow("NaN", false)]
+    [DataRow("-1.#IND00", false)]
+    [DataRow("+Infinity", false)]
+    [DataRow("-infinity", false)]
+    [DataRow("1e100", false)]
+    [DataRow("-1e100", false)]
+    [DataRow("NaN:3F800000", true)]
+    [DataRow("1x", true)]
+    public void ReadReportsInvalidBinary32Tokens(string token, bool parserFailure)
+    {
+        using var xml = OpenXml(ValidAttributes,
+            $"<block index='0'><track index='0'><sample frame='0' translation='({token} 0 0)'/></track></block>");
+
+        var error = Assert.ThrowsExactly<FormatException>(() => SampledTransformClipXml.Read(xml));
+
+        string sampledDiagnostic = $"Invalid sampled transform binary32 token '{token}'.";
+        if (parserFailure)
+        {
+            Assert.AreNotEqual(sampledDiagnostic, error.Message);
+            StringAssert.Contains(error.Message, token);
+        }
+        else
+        {
+            Assert.AreEqual(sampledDiagnostic, error.Message);
+        }
+        Assert.IsNull(error.InnerException);
+    }
+
     private static MemoryStream OpenXml(string attributes, string contents) =>
         new(Encoding.UTF8.GetBytes($"<sampledTransformClip {attributes}>{contents}</sampledTransformClip>"));
 }

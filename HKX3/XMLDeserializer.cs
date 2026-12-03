@@ -615,7 +615,7 @@ namespace HKX3
         private static float ParseSingle(string value)
             => ParseSingle(value.AsSpan());
 
-        internal static float ParseSingle(ReadOnlySpan<char> value)
+        private static float ParseSingle(ReadOnlySpan<char> value)
         {
             var token = value.Trim();
             if (token.SequenceEqual("-1.#IND00"))
@@ -630,6 +630,19 @@ namespace HKX3
                 return BitConverter.UInt32BitsToSingle(bits);
 
             throw new FormatException($"Invalid Single NaN token '{value}'. Expected eight hex digits encoding a NaN after '{NaNPrefix}'.");
+        }
+
+        /// \brief Parses a binary32 token using the sampled clip and structured spline spelling rules.
+        /// \returns The parsed value, or null when a nonfinite value uses a noncanonical spelling.
+        /// \throws FormatException If the token cannot be parsed.
+        internal static float? ParseStrictSingle(string value)
+        {
+            var token = value.AsSpan().Trim();
+            float parsed = ParseSingle(token);
+            if (float.IsFinite(parsed) || token.StartsWith(NaNPrefix, StringComparison.Ordinal) ||
+                token.SequenceEqual("Infinity") || token.SequenceEqual("-Infinity"))
+                return parsed;
+            return null;
         }
 
         private static Half ParseHalf(string value)
