@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Xml;
@@ -851,6 +852,26 @@ namespace HKX3
             return result;
         }
 
+        /// \brief Counts actual tokens before filling private storage for an immutable scalar array.
+        private static ImmutableArray<T> ReadImmutableScalarArray<T>(XElement? parameter, string name,
+            Func<ReadOnlySpan<char>, T> parse)
+        {
+            if (parameter is null)
+                return ImmutableArray<T>.Empty;
+
+            var text = ReadArrayText(parameter, name).AsSpan();
+            int count = CountArrayTokens(text, SplitSpaceList);
+            if (count == 0)
+                return ImmutableArray<T>.Empty;
+
+            var storage = new T[count];
+            int index = 0;
+            var tokens = text.SplitAny(SplitSpaceList);
+            while (TryReadArrayToken(text, ref tokens, out var token))
+                storage[index++] = ParseArrayToken(parameter, name, token, parse);
+            return ImmutableCollectionsMarshal.AsImmutableArray(storage);
+        }
+
         /// \brief Reads string array entries, including explicit null elements.
         public IList<string?> ReadStringArray(XElement element, string name)
         {
@@ -880,7 +901,7 @@ namespace HKX3
             var dataParameters = element.Elements("hkparam")
                 .Where(candidate => (string?)candidate.Attribute("name") == "data").ToArray();
             if (!dataParameters.Any(candidate => candidate.HasElements))
-                return ReadByteArray(element, name).ToImmutableArray();
+                return ReadImmutableScalarArray<byte>(parameter, name, ParseInteger<byte>);
 
             if (dataParameters.Length != 1 || parameter is null)
                 throw new FormatException("Structured spline XML requires exactly one 'data' parameter.");
@@ -905,6 +926,9 @@ namespace HKX3
         public IList<short> ReadInt16Array(XElement element, string name) => ReadScalarArray<short>(element, name, ParseInteger<short>);
 
         public IList<uint> ReadUInt32Array(XElement element, string name) => ReadScalarArray<uint>(element, name, ParseInteger<uint>);
+
+        internal ImmutableArray<uint> ReadImmutableUInt32Array(XElement element, string name) =>
+            ReadImmutableScalarArray<uint>(GetVariableArrayParameter(element, name), name, ParseInteger<uint>);
 
         public IList<int> ReadInt32Array(XElement element, string name) => ReadScalarArray<int>(element, name, ParseInteger<int>);
 

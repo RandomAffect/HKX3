@@ -284,7 +284,8 @@ namespace HKX3.Tests
 
             CollectionAssert.AreEqual(expected, stream.ToArray());
 
-            var reader = new BinaryReaderEx(bigEndian, uSizeLong: true, expected);
+            using var input = new ChunkedPrimitiveStream(expected);
+            var reader = new BinaryReaderEx(bigEndian, uSizeLong: true, input);
             Assert.AreEqual(offset, reader.ReadUInt32());
             Assert.AreEqual(pointer, reader.ReadUSize());
             Assert.AreEqual(short.MinValue, reader.ReadInt16());
@@ -299,14 +300,24 @@ namespace HKX3.Tests
         [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
-        public void TruncatedPrimitiveReadConsumesRemainingBytes(bool bigEndian)
+        public void TruncatedPrimitiveReadsConsumeRemainingBytes(bool bigEndian)
         {
-            var reader = new BinaryReaderEx(bigEndian, uSizeLong: false, input: [0xAA, 0x12, 0x34, 0x56]);
-            Assert.AreEqual((byte)0xAA, reader.ReadByte());
+            Check(sizeof(ushort), reader => reader.ReadUInt16());
+            Check(sizeof(uint), reader => reader.ReadUInt32());
+            Check(sizeof(ulong), reader => reader.ReadUInt64());
 
-            Assert.ThrowsExactly<EndOfStreamException>(() => reader.ReadInt32());
+            void Check(int width, Action<BinaryReaderEx> read)
+            {
+                using var input = new ChunkedPrimitiveStream(new byte[width]);
+                var reader = new BinaryReaderEx(bigEndian, uSizeLong: false, input);
+                reader.ReadByte();
 
-            Assert.AreEqual(reader.Length, reader.Position);
+                var error = Assert.ThrowsExactly<EndOfStreamException>(() => read(reader));
+
+                Assert.AreEqual(reader.Length, reader.Position);
+                if (bigEndian)
+                    StringAssert.Contains(error.Message, "Remaining size of stream was smaller");
+            }
         }
 
         [TestMethod]
@@ -1301,6 +1312,14 @@ namespace HKX3.Tests
 
         private static string[] ReadHKXObjectOrder(Stream hkx) => BinaryWriterOracle.ReadDefinitionsByOffset(hkx)
             .Select(definition => definition.ClassName).ToArray();
+
+        private sealed class ChunkedPrimitiveStream(byte[] bytes) : MemoryStream(bytes)
+        {
+            public override int Read(Span<byte> buffer) => base.Read(buffer[..Math.Min(buffer.Length, 1)]);
+
+            public override int Read(byte[] buffer, int offset, int count) =>
+                base.Read(buffer, offset, Math.Min(count, 1));
+        }
 
         private sealed class FrameWithUnannotatedPointer : hkSimpleLocalFrame
         {

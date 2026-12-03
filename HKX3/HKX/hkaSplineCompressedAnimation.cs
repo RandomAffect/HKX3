@@ -133,11 +133,11 @@ namespace HKX3
             m_blockInverseDuration = br.ReadSingle();
             m_frameDuration = br.ReadSingle();
             br.Position += 4;
-            m_blockOffsets = des.ReadUInt32Array(br).ToImmutableArray();
-            m_floatBlockOffsets = des.ReadUInt32Array(br).ToImmutableArray();
-            m_transformOffsets = des.ReadUInt32Array(br).ToImmutableArray();
-            m_floatOffsets = des.ReadUInt32Array(br).ToImmutableArray();
-            m_data = des.ReadByteArray(br).ToImmutableArray();
+            m_blockOffsets = des.ReadImmutableUInt32Array(br);
+            m_floatBlockOffsets = des.ReadImmutableUInt32Array(br);
+            m_transformOffsets = des.ReadImmutableUInt32Array(br);
+            m_floatOffsets = des.ReadImmutableUInt32Array(br);
+            m_data = des.ReadImmutableByteArray(br);
             m_endian = br.ReadInt32();
             br.Position += 4;
         }
@@ -173,10 +173,10 @@ namespace HKX3
                 BitConverter.SingleToUInt32Bits(xd.ReadSingle(xe, nameof(m_blockDuration))),
                 BitConverter.SingleToUInt32Bits(xd.ReadSingle(xe, nameof(m_blockInverseDuration))),
                 xd.ReadInt32(xe, nameof(m_maskAndQuantizationSize)), 0,
-                xd.ReadUInt32Array(xe, nameof(m_blockOffsets)).ToImmutableArray(),
-                xd.ReadUInt32Array(xe, nameof(m_floatBlockOffsets)).ToImmutableArray(),
-                xd.ReadUInt32Array(xe, nameof(m_transformOffsets)).ToImmutableArray(),
-                xd.ReadUInt32Array(xe, nameof(m_floatOffsets)).ToImmutableArray());
+                xd.ReadImmutableUInt32Array(xe, nameof(m_blockOffsets)),
+                xd.ReadImmutableUInt32Array(xe, nameof(m_floatBlockOffsets)),
+                xd.ReadImmutableUInt32Array(xe, nameof(m_transformOffsets)),
+                xd.ReadImmutableUInt32Array(xe, nameof(m_floatOffsets)));
             var payload = xd.ReadSplineData(xe, nameof(m_data), layout);
             ApplySplinePayload(layout with { ByteCount = payload.Length }, payload);
         }

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -719,12 +720,12 @@ namespace HKX3
                 for (uint i = 0; i < count; i++)
                     result.Add(readElement(reader));
                 return result;
-            });
+            }, static () => new List<T>());
 
         /// \brief Resolves the array storage and records its alignment and fixup after reading the payload.
         /// \param rawByteCountLimit For one-byte elements, bounds the count by both available data and the backing array's limit.
-        private List<T> ReadArrayPayload<T>(BinaryReaderEx br, Func<BinaryReaderEx, uint, List<T>> readPayload,
-            int? rawByteCountLimit = null)
+        private TResult ReadArrayPayload<TResult>(BinaryReaderEx br, Func<BinaryReaderEx, uint, TResult> readPayload,
+            Func<TResult> createEmpty, int? rawByteCountLimit = null)
         {
             var fixup = ReadLocalPointer(br, out var offset);
             var size = br.ReadUInt32();
@@ -737,7 +738,7 @@ namespace HKX3
                     Sections.RepresentedLocalFixups.Add(fixup.Src);
                     AppendFingerprintPart(FingerprintPart.Array);
                 }
-                return new List<T>();
+                return createEmpty();
             }
             if (fixup is null)
                 throw PointerError(offset, "has a nonempty array with no local storage fixup");
@@ -857,8 +858,17 @@ namespace HKX3
 
         public List<byte> ReadByteArray(BinaryReaderEx br)
         {
-            return ReadArrayPayload(br, ReadRawBytes<byte>, rawByteCountLimit: Array.MaxLength);
+            return ReadArrayPayload(br, ReadRawBytes<byte>, static () => new List<byte>(), rawByteCountLimit: Array.MaxLength);
         }
+
+        /// \brief Reads into private byte storage and transfers ownership to the immutable result.
+        internal ImmutableArray<byte> ReadImmutableByteArray(BinaryReaderEx br) =>
+            ReadArrayPayload(br, static (reader, count) =>
+            {
+                var storage = new byte[count];
+                reader.Stream.ReadExactly(storage);
+                return ImmutableCollectionsMarshal.AsImmutableArray(storage);
+            }, static () => ImmutableArray<byte>.Empty, rawByteCountLimit: Array.MaxLength);
 
         public sbyte ReadSByte(BinaryReaderEx br)
         {
@@ -867,7 +877,7 @@ namespace HKX3
 
         public List<sbyte> ReadSByteArray(BinaryReaderEx br)
         {
-            return ReadArrayPayload(br, ReadRawBytes<sbyte>, rawByteCountLimit: Array.MaxLength);
+            return ReadArrayPayload(br, ReadRawBytes<sbyte>, static () => new List<sbyte>(), rawByteCountLimit: Array.MaxLength);
         }
 
         public ushort ReadUInt16(BinaryReaderEx br)
@@ -900,6 +910,19 @@ namespace HKX3
         {
             return ReadArrayBase(ReadUInt32, br);
         }
+
+        /// \brief Reads into private integer storage and transfers ownership to the immutable result.
+        internal ImmutableArray<uint> ReadImmutableUInt32Array(BinaryReaderEx br) =>
+            ReadArrayPayload(br, static (reader, count) =>
+            {
+                if (count > (reader.Length - reader.Position) / sizeof(uint))
+                    throw new EndOfStreamException();
+
+                var storage = new uint[count];
+                for (int i = 0; i < storage.Length; i++)
+                    storage[i] = reader.ReadUInt32();
+                return ImmutableCollectionsMarshal.AsImmutableArray(storage);
+            }, static () => ImmutableArray<uint>.Empty);
 
         public int ReadInt32(BinaryReaderEx br)
         {

@@ -2,7 +2,7 @@
 
 Reviewed the HKX models in `HKX3/HKX`, the library in `HKX3`, and its utilities in `HKX3/Utils`, relative to the HKX3 repository root. The history review covered 32 commits after `ba05b741bb3aa0d93c86a5e9a2e586bcce8bca1f` through `378c5e7`, plus the spline work in the working tree. The spline work was subsequently committed as `67bda8c`, and the source references were checked against that commit when saving the report. The external Havok model fields are mandated. All proposed model edits preserve their declarations.
 
-**Status.** Items 1–14 are complete.
+**Status.** Items 1–15 are complete.
 
 ## 1. Derive fixed-array XML lengths from storage
 
@@ -123,15 +123,15 @@ The regression tests cover diagnostics and exact sanitized bytes, plus byte-iden
 
 ## 15. Remove intermediate buffers where ownership permits
 
-`d2db8da` removed temporary byte allocations and section copies, and `e59e1ea` decoded fixed arrays directly into their destination. The big-endian `ReadUInt16`, `ReadUInt32`, and `ReadUInt64` still allocate a temporary buffer per read. `ReadASCII()` copies its byte list immediately before decoding. Spline import builds mutable lists and then copies the four offset arrays and payload into immutable storage on both binary and packed XML paths. Measure allocations before changing these paths. [UInt16 reader](../HKX3/BinaryReaderEx.cs#L253) · [UInt32 reader](../HKX3/BinaryReaderEx.cs#L277) · [UInt64 reader](../HKX3/BinaryReaderEx.cs#L301) · [ASCII copy](../HKX3/BinaryReaderEx.cs#L444) · [Spline binary import](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L136) · [Spline XML offsets](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L176) · [Spline XML payload](../HKX3/XMLDeserializer.cs#L883)
+`d2db8da` removed temporary byte allocations and section copies, and `e59e1ea` decoded fixed arrays directly into their destination. The big-endian unsigned integer readers now decode from stack buffers. The terminated ASCII reader decodes a span over its collected bytes. The binary and packed XML spline readers fill private, exact-length arrays for the four offset tables and payload, then transfer ownership to immutable storage. Packed XML derives the length from the legacy token stream. [UInt16 reader](../HKX3/BinaryReaderEx.cs#L260) · [UInt32 reader](../HKX3/BinaryReaderEx.cs#L290) · [UInt64 reader](../HKX3/BinaryReaderEx.cs#L320) · [ASCII decoding](../HKX3/BinaryReaderEx.cs#L469) · [Spline binary import](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L136) · [Spline XML offsets](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L176) · [Spline XML payload](../HKX3/XMLDeserializer.cs#L904)
 
-Verify consuming short reads, exact byte order, string diagnostics, spline byte fidelity, and immutable ownership. [Primitive short-read tests](../HKX3Tests/PackFileStreamTests.cs#L302) · [Spline storage tests](../HKX3Tests/SplineAnimationStorageTests.cs)
+Regression tests cover exact primitive byte order, consuming short reads, terminated ASCII diagnostics, byte-identical spline round trips, immutable storage, and packed XML token handling. [Primitive byte order](../HKX3Tests/PackFileStreamTests.cs#L266) · [Primitive short reads](../HKX3Tests/PackFileStreamTests.cs#L303) · [Terminated ASCII](../HKX3Tests/BinaryValueRoundTripTests.cs#L129) · [Spline storage](../HKX3Tests/SplineAnimationStorageTests.cs#L12) · [Packed XML diagnostics](../HKX3Tests/SplineAnimationStorageTests.cs#L62)
 
 ## 16. Share Havok half-value interpretation
 
-`c8d41fd` consolidated raw `Half` I/O through the unsigned 16-bit codecs. Binary validation and value equality still each implement Havok's numerical rule by shifting the stored bits into the high half of a binary32. Give that interpretation one named implementation while preserving the raw storage bits. [Binary validation](../HKX3/BinaryReaderEx.cs#L320) · [Value equality](../HKX3/HavokValueEquality.cs#L118)
+`c8d41fd` consolidated raw `Half` I/O through the unsigned 16-bit codecs. Binary validation and value equality still each implement Havok's numerical rule by shifting the stored bits into the high half of a binary32. Give that interpretation one named implementation while preserving the raw storage bits. [Binary validation](../HKX3/BinaryReaderEx.cs#L345) · [Value equality](../HKX3/HavokValueEquality.cs#L118)
 
-Verify finite-value classification, equality and hashing, and bit-exact XML round trips. [Half checker test](../HKX3Tests/ConversionCommandTests.cs#L463) · [Half equality test](../HKX3Tests/HavokValueEqualityTests.cs#L119) · [Half XML round trips](../HKX3Tests/PackFileStreamTests.cs#L343)
+Verify finite-value classification, equality and hashing, and bit-exact XML round trips. [Half checker test](../HKX3Tests/ConversionCommandTests.cs#L463) · [Half equality test](../HKX3Tests/HavokValueEqualityTests.cs#L119) · [Half XML round trips](../HKX3Tests/PackFileStreamTests.cs#L354)
 
 ## 17. Scope the new spline XML mode to one write
 

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace HKX3
@@ -89,6 +90,12 @@ namespace HKX3
                 return;
             if (Stream.CanSeek && destination.Length > Length - Position)
                 throw new EndOfStreamException(ShortReadMessage);
+            ReadBytesConsuming(destination);
+        }
+
+        /// \brief Fills a byte buffer or consumes the available bytes before reporting a short read.
+        private void ReadBytesConsuming(Span<byte> destination)
+        {
             if (Stream.ReadAtLeast(destination, destination.Length, false) != destination.Length)
                 throw new EndOfStreamException(ShortReadMessage);
         }
@@ -250,9 +257,15 @@ namespace HKX3
 
         #region UInt16
 
-        public ushort ReadUInt16() => BigEndian
-            ? BinaryPrimitives.ReadUInt16BigEndian(ReadBytes(sizeof(ushort)))
-            : br.ReadUInt16();
+        public ushort ReadUInt16()
+        {
+            if (!BigEndian)
+                return br.ReadUInt16();
+
+            Span<byte> bytes = stackalloc byte[sizeof(ushort)];
+            ReadBytesConsuming(bytes);
+            return BinaryPrimitives.ReadUInt16BigEndian(bytes);
+        }
 
         public ushort AssertUInt16(params ushort[] options)
         {
@@ -274,9 +287,15 @@ namespace HKX3
 
         #region UInt32
 
-        public uint ReadUInt32() => BigEndian
-            ? BinaryPrimitives.ReadUInt32BigEndian(ReadBytes(sizeof(uint)))
-            : br.ReadUInt32();
+        public uint ReadUInt32()
+        {
+            if (!BigEndian)
+                return br.ReadUInt32();
+
+            Span<byte> bytes = stackalloc byte[sizeof(uint)];
+            ReadBytesConsuming(bytes);
+            return BinaryPrimitives.ReadUInt32BigEndian(bytes);
+        }
 
         public uint AssertUInt32(params uint[] options)
         {
@@ -298,9 +317,15 @@ namespace HKX3
 
         #region UInt64
 
-        public ulong ReadUInt64() => BigEndian
-            ? BinaryPrimitives.ReadUInt64BigEndian(ReadBytes(sizeof(ulong)))
-            : br.ReadUInt64();
+        public ulong ReadUInt64()
+        {
+            if (!BigEndian)
+                return br.ReadUInt64();
+
+            Span<byte> bytes = stackalloc byte[sizeof(ulong)];
+            ReadBytesConsuming(bytes);
+            return BinaryPrimitives.ReadUInt64BigEndian(bytes);
+        }
 
         public ulong AssertUInt64(params ulong[] options)
         {
@@ -441,7 +466,7 @@ namespace HKX3
                 b = ReadByte();
             }
 
-            return Encoding.ASCII.GetString(bytes.ToArray());
+            return Encoding.ASCII.GetString(CollectionsMarshal.AsSpan(bytes));
         }
 
         /// \brief Reads fixed-width ASCII and excludes trailing NUL fill from validation and capture.

@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text;
+using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace HKX3.Tests;
@@ -26,11 +27,11 @@ public class SplineAnimationStorageTests
                   <hkparam name="blockDuration">0.5</hkparam>
                   <hkparam name="blockInverseDuration">2</hkparam>
                   <hkparam name="frameDuration">0.25</hkparam>
-                  <hkparam name="blockOffsets">0</hkparam>
+                  <hkparam name="blockOffsets" numelements="0">&#x2003;0&#x2003;</hkparam>
                   <hkparam name="floatBlockOffsets">12</hkparam>
                   <hkparam name="transformOffsets">8</hkparam>
                   <hkparam name="floatOffsets">4</hkparam>
-                  <hkparam name="data">69 1 0 0 3 0 0 0 0 0 0 63 0 0 128 63</hkparam>
+                  <hkparam name="data" numelements="invalid">69&#x9;1 0 0 3&#xA;0 0 0 0 0 0 63 0 0 128 63</hkparam>
                   <hkparam name="endian">0</hkparam>
                 </hkobject>
               </hksection>
@@ -52,6 +53,21 @@ public class SplineAnimationStorageTests
         Util.WriteXML(fromBinary, exportedXml);
         exportedXml.Position = 0;
         CollectionAssert.AreEqual(binary, WriteBinary(Util.ReadXML(exportedXml, header)));
+    }
+
+    [TestMethod]
+    [DataRow("blockOffsets", "4294967296")]
+    [DataRow("data", "256")]
+    [DataRow("data", "1\u20032")]
+    public void PackedSplineXmlReportsInvalidArrayTokens(string name, string value)
+    {
+        var spline = new hkaSplineCompressedAnimation();
+        var element = XElement.Parse($"<hkobject><hkparam name=\"{name}\">0 {value}</hkparam></hkobject>");
+
+        var error = Assert.ThrowsExactly<FormatException>(() => spline.ReadXML(new XMLDeserializer(), element));
+
+        StringAssert.Contains(error.Message, name);
+        StringAssert.Contains(error.Message, $"Invalid element value '{value}'.");
     }
 
     [TestMethod]
