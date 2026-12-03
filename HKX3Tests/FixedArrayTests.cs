@@ -449,6 +449,41 @@ public partial class FixedArrayTests
     }
 
     [TestMethod]
+    [DataRow("(-0 NaN:FFC12345 1.40129846e-45 2.5)")]
+    [DataRow("(-0,,\tNaN:FFC12345)\n(\u00A0 1.40129846e-45,2.5) 42")]
+    public void XMLScalarVectorAndQuaternionPreserveLegacyTupleBits(string payload)
+    {
+        var xml = new XElement("hkobject", new XElement("hkparam", new XAttribute("name", "value"), payload));
+        var reader = new XMLDeserializer();
+
+        Assert.AreEqual(default(Vector4), reader.ReadVector4(xml, "omitted"));
+        Assert.AreEqual(default(Quaternion), reader.ReadQuaternion(xml, "omitted"));
+
+        var vector = reader.ReadVector4(xml, "value");
+        var quaternion = reader.ReadQuaternion(xml, "value");
+        uint[] expectedBits = [0x8000_0000u, 0xFFC1_2345u, 0x0000_0001u, 0x4020_0000u];
+        CollectionAssert.AreEqual(expectedBits, new[] { vector.X, vector.Y, vector.Z, vector.W }
+            .Select(BitConverter.SingleToUInt32Bits).ToArray());
+        CollectionAssert.AreEqual(expectedBits, new[] { quaternion.X, quaternion.Y, quaternion.Z, quaternion.W }
+            .Select(BitConverter.SingleToUInt32Bits).ToArray());
+    }
+
+    [TestMethod]
+    public void XMLScalarVectorAndQuaternionRetainMalformedTupleErrors()
+    {
+        var parameter = new XElement("hkparam", new XAttribute("name", "value"), "(1 2 3)");
+        var xml = new XElement("hkobject", parameter);
+        var reader = new XMLDeserializer();
+
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => reader.ReadVector4(xml, "value"));
+        Assert.ThrowsExactly<IndexOutOfRangeException>(() => reader.ReadQuaternion(xml, "value"));
+
+        parameter.Value = "(1 2 3 4) invalid";
+        Assert.ThrowsExactly<FormatException>(() => reader.ReadVector4(xml, "value"));
+        Assert.ThrowsExactly<FormatException>(() => reader.ReadQuaternion(xml, "value"));
+    }
+
+    [TestMethod]
     public void FixedBinaryBytesReadAcrossShortChunksAndRejectATruncatedBuffer()
     {
         var value = new hkpAgent1nSector();

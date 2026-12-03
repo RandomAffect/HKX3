@@ -661,20 +661,19 @@ namespace HKX3
         }
 
         private static readonly char[] SplitCharList = { '(', ')', ',', ' ', '\n', '\r', '\t' };
-        private static IEnumerable<string> Normalize(string str)
+
+        /// \brief Reads a scalar tuple, flattening legacy grouping without validating component counts.
+        private static T ReadScalarTuple<T>(XElement? parameter, Func<ReadOnlySpan<float>, T> create) where T : struct
         {
-            return str.Split(SplitCharList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (parameter is null)
+                return default;
+
+            var tokens = parameter.Value.Split(SplitCharList, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            return create(tokens.Select(ParseSingle).ToArray());
         }
 
-        public Vector4 ReadVector4(XElement element, string name)
-        {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null)
-                return new Vector4();
-
-            var vec = Normalize(ele.Value).Select(ParseSingle).ToArray();
-            return new Vector4(vec[0], vec[1], vec[2], vec[3]);
-        }
+        public Vector4 ReadVector4(XElement element, string name) =>
+            ReadScalarTuple(GetPropertyElement(element, name), CreateVector4);
 
         public Matrix4x4 ReadMatrix3(XElement element, string name) =>
             ReadScalarMatrix(element, name, CreateMatrix3, XMLMatrixWLayout.Matrix3);
@@ -690,17 +689,13 @@ namespace HKX3
         public Matrix4x4 ReadQSTransform(XElement element, string name) =>
             ReadScalarMatrix(element, name, CreateQSTransform, XMLMatrixWLayout.QSTransform);
 
-        /// \brief Reads a scalar matrix, accepting legacy tuple separators without checking tuple widths.
+        /// \brief Reads a scalar matrix and restores explicit W components when present.
         private static Matrix4x4 ReadScalarMatrix(XElement element, string name,
             Func<ReadOnlySpan<float>, Matrix4x4> create, ReadOnlySpan<int> wRows = default)
         {
             var parameter = GetPropertyElement(element, name);
-            if (parameter is null)
-                return default;
-
-            var components = Normalize(parameter.Value).Select(ParseSingle).ToArray();
-            var matrix = create(components);
-            if (wRows.IsEmpty)
+            var matrix = ReadScalarTuple(parameter, create);
+            if (parameter is null || wRows.IsEmpty)
                 return matrix;
 
             var text = ReadMatrixWText(parameter, wRows.Length);
@@ -774,13 +769,8 @@ namespace HKX3
             return matrix;
         }
 
-        public Quaternion ReadQuaternion(XElement element, string name)
-        {
-            var ele = GetPropertyElement(element, name);
-            if (ele == null) return new Quaternion();
-            var quant = Normalize(ele.Value).Select(ParseSingle).ToArray();
-            return new Quaternion(quant[0], quant[1], quant[2], quant[3]);
-        }
+        public Quaternion ReadQuaternion(XElement element, string name) =>
+            ReadScalarTuple(GetPropertyElement(element, name), CreateQuaternion);
 
         /// \brief Reports malformed array content with the field name and source location.
         private static FormatException ArrayFormatError(XElement parameter, string name, string detail, Exception? inner = null)
