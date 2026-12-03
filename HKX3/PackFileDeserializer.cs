@@ -271,12 +271,6 @@ namespace HKX3
         {
             _objectDepth = 0;
             DeepestObject = null;
-            RequirePackfileSignature(br);
-
-            br.StepIn(0x11);
-            br.BigEndian = br.ReadByte() == 0x0;
-            br.StepOut();
-
             var header = new HKXHeader(br);
             br.Position = 0x40 + Math.Max(0, (int)header.SectionOffset);
             var classSection = new HKXSection(br, header.ContentsVersionString, 0, "__classnames__");
@@ -295,25 +289,6 @@ namespace HKX3
             var sectionState = new ReadSections(classSection, typeSection, dataSection, classNames);
             _header = header;
             _sections = sectionState;
-        }
-
-        /// \brief Identifies unsupported binaries before accessing packfile header fields.
-        private static void RequirePackfileSignature(BinaryReaderEx br)
-        {
-            Span<byte> signature = stackalloc byte[8];
-            var start = br.Position;
-            var count = br.Stream.ReadAtLeast(signature, signature.Length, false);
-            br.Position = start;
-
-            if ((count == signature.Length && signature[4..].SequenceEqual("TAG0"u8))
-                || (count >= 4 && signature[..4].SequenceEqual("TAG0"u8)))
-                throw new HKXUnsupportedFormatException("Unsupported Havok TAG0 tagfile. Expected a Skyrim SE HKX packfile.");
-            if (count == signature.Length && signature.SequenceEqual<byte>([0x1E, 0x0D, 0xB0, 0xCA, 0xCE, 0xFA, 0x11, 0xD0]))
-                throw new HKXUnsupportedFormatException("Unsupported legacy Havok binary tagfile. Expected a Skyrim SE HKX packfile.");
-            if (count == signature.Length && !signature.SequenceEqual<byte>([0x57, 0xE0, 0xE0, 0x57, 0x10, 0xC0, 0xC0, 0x10]))
-                throw new HKXUnsupportedFormatException("Unsupported binary format. Expected a Skyrim SE HKX packfile.");
-            if (br.Length - start < 0x40)
-                throw new InvalidDataException($"Truncated HKX header at file offset 0x{br.Length:X}. Expected at least 0x40 bytes.");
         }
 
         /// \brief Reads and validates every definition and optionally collects those unreachable from the root.

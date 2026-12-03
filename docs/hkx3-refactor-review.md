@@ -2,7 +2,7 @@
 
 Reviewed the HKX models in `HKX3/HKX`, the library in `HKX3`, and its utilities in `HKX3/Utils`, relative to the HKX3 repository root. The history review covered 32 commits after `ba05b741bb3aa0d93c86a5e9a2e586bcce8bca1f` through `378c5e7`, plus the spline work in the working tree. The spline work was subsequently committed as `67bda8c`, and the source references were checked against that commit when saving the report. The external Havok model fields are mandated. All proposed model edits preserve their declarations.
 
-**Status.** Items 1–10 are complete.
+**Status.** Items 1–11 are complete.
 
 ## 1. Derive fixed-array XML lengths from storage
 
@@ -99,31 +99,31 @@ Existing tests cover signed zero and NaN bits in XML, plus exact repair bytes an
 
 ## 11. Read the binary header prefix once
 
-`f6e09dc` stopped reading and rewinding class-name and fixup prefixes before decoding them again. The packfile signature probe still rewinds before the header constructor rereads the magic words, and the endian probe reads a byte the constructor reads again. Keep one prefix read and preserve format-specific rejection, truncation precedence, and cursor behavior. [Probes](../HKX3/PackFileDeserializer.cs#L270) · [Header constructor](../HKX3/PackFileCommon.cs#L100)
+`f6e09dc` stopped reading and rewinding class-name and fixup prefixes before decoding them again. The header reader now buffers the signature and layout prefix once and decodes the magic words and endian marker from those bytes. Signature classification still precedes the base-header length check, and either rejection restores the starting cursor. [Header reader](../HKX3/PackFileCommon.cs#L104) · [Prefix validation](../HKX3/PackFileCommon.cs#L155)
 
-Verify both TAG0 forms, legacy signatures, malformed and truncated input, header extensions, and byte-identical supported round trips. [Header tests](../HKX3Tests/PackFileHeaderTests.cs) · [Envelope tests](../HKX3Tests/PackFileEnvelopeTests.cs)
+The regression tests cover both TAG0 forms, legacy and unknown signatures, truncated base headers, big-endian layout diagnostics, and a partial read that crosses the prefix without rewinding. The envelope tests cover truncated extensions and byte-identical supported round trips. [Signature tests](../HKX3Tests/PackFileHeaderTests.cs#L33) · [Truncation and cursor tests](../HKX3Tests/PackFileHeaderTests.cs#L82) · [Extension tests](../HKX3Tests/PackFileEnvelopeTests.cs#L74)
 
 ## 12. Route equivalent binary matrix and array methods through one codec
 
-`e59e1ea` made the fixed Rotation reader reuse the Matrix3 reader. The variable and fixed QSTransform readers still build equivalent array decoders. On the write side, fixed Rotation and QSTransform can use fixed Matrix3, variable and fixed Transform can use the corresponding Matrix4 writers, and `WriteMatrix4` repeats the first three rows of `WriteMatrix3`. [Variable QSTransform reader](../HKX3/PackFileDeserializer.cs#L1084) · [Fixed QSTransform reader](../HKX3/PackFileDeserializer.cs#L1186) · [Scalar and variable writers](../HKX3/PackFileSerializer.cs#L598) · [Fixed writers](../HKX3/PackFileSerializer.cs#L749)
+`e59e1ea` made the fixed Rotation reader reuse the Matrix3 reader. The variable and fixed QSTransform readers still build equivalent array decoders. On the write side, fixed Rotation and QSTransform can use fixed Matrix3, variable and fixed Transform can use the corresponding Matrix4 writers, and `WriteMatrix4` repeats the first three rows of `WriteMatrix3`. [Variable QSTransform reader](../HKX3/PackFileDeserializer.cs#L1059) · [Fixed QSTransform reader](../HKX3/PackFileDeserializer.cs#L1161) · [Scalar and variable writers](../HKX3/PackFileSerializer.cs#L619) · [Fixed writers](../HKX3/PackFileSerializer.cs#L754)
 
 Verify exact bytes and cursor advancement for scalars and both array forms. Preserve the Transform reader's validation and repair behavior. [Binary value tests](../HKX3Tests/BinaryValueRoundTripTests.cs) · [Transform normalization test](../HKX3Tests/PackFileStreamTests.cs#L1046)
 
 ## 13. Share fixup-table emission
 
-`fac6f04` consolidated the three fixup-table readers. The local, global, and virtual writers still each fill an offset, emit records, and apply padding. A shared write routine can leave the three record layouts explicit. [Three write loops](../HKX3/PackFileCommon.cs#L731)
+`fac6f04` consolidated the three fixup-table readers. The local, global, and virtual writers still each fill an offset, emit records, and apply padding. A shared write routine can leave the three record layouts explicit. [Three write loops](../HKX3/PackFileCommon.cs#L783)
 
 Verify header offsets, imported order, regenerated destinations, and canonical and noncanonical padding. [Fixup order tests](../HKX3Tests/PackFileFixupOrderTests.cs) · [Fixup fidelity tests](../HKX3Tests/PackFileFixupFidelityTests.cs)
 
 ## 14. Share the replacement bytes used by repair and restoration
 
-`fac6f04` shared preserved-byte classification, and `ee82ae4` shared ASCII substitution across readers. The ASCII replacement byte `?` and the canonical true byte `1` are still specified independently by the reader and by layout restoration. Share each value so repair and restoration agree on the encoded byte. [Boolean repair](../HKX3/BinaryReaderEx.cs#L182) · [ASCII replacement](../HKX3/BinaryReaderEx.cs#L400) · [Restoration values](../HKX3/PackFileLayout.cs#L22)
+`fac6f04` shared preserved-byte classification, and `ee82ae4` shared ASCII substitution across readers. The ASCII replacement byte `?` and the canonical true byte `1` are still specified independently by the reader and by layout restoration. Share each value so repair and restoration agree on the encoded byte. [Boolean repair](../HKX3/BinaryReaderEx.cs#L195) · [ASCII replacement](../HKX3/BinaryReaderEx.cs#L406) · [Restoration values](../HKX3/PackFileLayout.cs#L22)
 
 Verify diagnostics, sanitized bytes, and untouched round trips with noncanonical string and boolean bytes. [Conversion tests](../HKX3Tests/ConversionCommandTests.cs) · [Binary value tests](../HKX3Tests/BinaryValueRoundTripTests.cs)
 
 ## 15. Remove intermediate buffers where ownership permits
 
-`d2db8da` removed temporary byte allocations and section copies, and `e59e1ea` decoded fixed arrays directly into their destination. The big-endian `ReadUInt16`, `ReadUInt32`, and `ReadUInt64` still allocate a temporary buffer per read. `ReadASCII()` copies its byte list immediately before decoding. Spline import builds mutable lists and then copies the four offset arrays and payload into immutable storage on both binary and packed XML paths. Measure allocations before changing these paths. [Primitive readers](../HKX3/BinaryReaderEx.cs#L253) · [ASCII copy](../HKX3/BinaryReaderEx.cs#L445) · [Spline binary import](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L136) · [Spline XML offsets](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L176) · [Spline XML payload](../HKX3/XMLDeserializer.cs#L877)
+`d2db8da` removed temporary byte allocations and section copies, and `e59e1ea` decoded fixed arrays directly into their destination. The big-endian `ReadUInt16`, `ReadUInt32`, and `ReadUInt64` still allocate a temporary buffer per read. `ReadASCII()` copies its byte list immediately before decoding. Spline import builds mutable lists and then copies the four offset arrays and payload into immutable storage on both binary and packed XML paths. Measure allocations before changing these paths. [Primitive readers](../HKX3/BinaryReaderEx.cs#L253) · [ASCII copy](../HKX3/BinaryReaderEx.cs#L445) · [Spline binary import](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L136) · [Spline XML offsets](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L176) · [Spline XML payload](../HKX3/XMLDeserializer.cs#L883)
 
 Verify consuming short reads, exact byte order, string diagnostics, spline byte fidelity, and immutable ownership. [Primitive short-read tests](../HKX3Tests/PackFileStreamTests.cs#L302) · [Spline storage tests](../HKX3Tests/SplineAnimationStorageTests.cs)
 

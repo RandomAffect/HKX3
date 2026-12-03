@@ -35,10 +35,11 @@ namespace HKX3.Tests
             using var stream = new MemoryStream(Convert.FromHexString(signature));
 
             var readError = Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => Util.ReadHKX(stream));
-            stream.Position = 0;
+            Assert.AreEqual(0L, stream.Position);
             var checkError = Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => Util.CheckHKX(stream,
                 (_, _) => Assert.Fail("Unsupported formats are rejected before structural validation.")));
 
+            Assert.AreEqual(0L, stream.Position);
             StringAssert.Contains(readError.Message, $"Unsupported {format}");
             StringAssert.Contains(readError.Message, "Skyrim SE");
             Assert.AreEqual(readError.Message, checkError.Message);
@@ -75,13 +76,62 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
-        public void TruncatedPackfileWithSupportedSignatureIsInvalidData()
+        [DataRow("DEADBEEF00")]
+        [DataRow("57E0E05710C0C010")]
+        [DataRow("57E0E05710C0C01000000000FFFFFFFF0000")]
+        public void TruncatedBaseHeaderRestoresStartingPosition(string prefix)
         {
-            using var stream = new MemoryStream(Convert.FromHexString("57E0E05710C0C010"));
+            const int start = 3;
+            byte[] bytes = [0, 0, 0, .. Convert.FromHexString(prefix)];
+            var reader = new BinaryReaderEx(bytes) { BigEndian = true, Position = start };
 
-            var error = Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(stream));
+            var error = Assert.ThrowsExactly<InvalidDataException>(
+                () => new PackFileDeserializer().DeserializePartially(reader));
 
-            StringAssert.Contains(error.Message, "Truncated HKX header");
+            StringAssert.Contains(error.Message, $"Truncated HKX header at file offset 0x{bytes.Length:X}");
+            Assert.AreEqual((long)start, reader.Position);
+            Assert.IsTrue(reader.BigEndian);
+        }
+
+        [TestMethod]
+        [DataRow(0)]
+        [DataRow(1)]
+        [DataRow(0x12)]
+        public void BigEndianLayoutReportsDecodedFields(int start)
+        {
+            var original = PackFileFixture.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE());
+            byte[] bytes = new byte[start + 0x40];
+            var header = bytes.AsSpan(start);
+            original.AsSpan(0, header.Length).CopyTo(header);
+            BinaryPrimitives.WriteInt32BigEndian(header[0x0C..], 11);
+            BinaryPrimitives.WriteInt32BigEndian(header[0x14..], 3);
+            bytes[0x11] = 0;
+            var reader = new BinaryReaderEx(bytes) { Position = start };
+
+            var error = Assert.ThrowsExactly<HKXUnsupportedFormatException>(
+                () => new PackFileDeserializer().DeserializePartially(reader));
+
+            StringAssert.Contains(error.Message, "Found classversion 11");
+            StringAssert.Contains(error.Message, $"endian marker {(start == 0 ? 0 : 1)}");
+            StringAssert.Contains(error.Message, "and 3 sections.");
+            Assert.AreEqual(start + 0x38L, reader.Position);
+            Assert.IsTrue(reader.BigEndian);
+        }
+
+        [TestMethod]
+        public void PartialReadConsumesHeaderPrefixWithoutRewinding()
+        {
+            const int userTag = -0x12345678;
+            byte[] bytes = PackFileFixture.WriteHKXWithHeaderMetadata(userTag, flags: 0, maxPredicate: -1);
+            using var stream = new ForwardHeaderStream(bytes);
+            var reader = new BinaryReaderEx(stream) { BigEndian = true };
+            var deserializer = new PackFileDeserializer();
+
+            deserializer.DeserializePartially(reader);
+
+            Assert.AreEqual(userTag, deserializer.Header.UserTag);
+            Assert.IsFalse(reader.BigEndian);
+            Assert.AreEqual(0xD0L, reader.Position);
         }
 
         [TestMethod]
@@ -257,6 +307,21 @@ namespace HKX3.Tests
                   </hksection>
                 </hkx3packfile>
                 """));
+        }
+
+        private sealed class ForwardHeaderStream(byte[] bytes) : MemoryStream(bytes)
+        {
+            public override long Position
+            {
+                get => base.Position;
+                set
+                {
+                    Assert.IsTrue(value >= 0x12 || value >= base.Position, "The header prefix must be read once.");
+                    base.Position = value;
+                }
+            }
+
+            public override int Read(Span<byte> buffer) => base.Read(buffer[..Math.Min(buffer.Length, 3)]);
         }
     }
 }

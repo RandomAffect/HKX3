@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -7,6 +8,8 @@ namespace HKX3
 {
     public class HKXHeader
     {
+        private const int SignatureSize = 8;
+        private const int EndianOffset = 0x11;
         private const int ContentsVersionSize = 16;
         internal const int SectionHeaderExtensionSize = 16;
         private const string SkyrimSEContentsVersion = "hk_2010.2.0-r1";
@@ -97,14 +100,32 @@ namespace HKX3
                     + $"endian marker {Endian}, padding option {PaddingOption}, base class {BaseClass}, and {SectionCount} sections.");
         }
 
+        /// \brief Reads a packfile header and sets the reader's byte order from its prefix.
         internal HKXHeader(BinaryReaderEx br)
         {
-            Magic0 = br.ReadUInt32();
-            Magic1 = br.ReadUInt32();
-            UserTag = br.ReadInt32();
-            FileVersion = br.ReadInt32();
-            PointerSize = br.ReadByte();
-            Endian = br.ReadByte();
+            long start = br.Position;
+            Span<byte> prefix = stackalloc byte[EndianOffset + 1];
+            ReadPrefix(br, start, prefix);
+
+            // Low-level reads use the file-absolute endian probe even when the header starts later.
+            if (start <= EndianOffset)
+                br.BigEndian = prefix[EndianOffset - (int)start] == 0;
+            else
+            {
+                br.StepIn(EndianOffset);
+                br.BigEndian = br.ReadByte() == 0;
+                br.StepOut();
+            }
+
+            // Both signature words have the same byte sequence in either order.
+            Magic0 = BinaryPrimitives.ReadUInt32LittleEndian(prefix);
+            Magic1 = BinaryPrimitives.ReadUInt32LittleEndian(prefix[sizeof(uint)..]);
+            UserTag = br.BigEndian ? BinaryPrimitives.ReadInt32BigEndian(prefix[0x08..])
+                : BinaryPrimitives.ReadInt32LittleEndian(prefix[0x08..]);
+            FileVersion = br.BigEndian ? BinaryPrimitives.ReadInt32BigEndian(prefix[0x0C..])
+                : BinaryPrimitives.ReadInt32LittleEndian(prefix[0x0C..]);
+            PointerSize = prefix[0x10];
+            Endian = prefix[EndianOffset];
             PaddingOption = br.ReadByte();
             BaseClass = br.ReadByte();
             SectionCount = br.ReadInt32();
@@ -127,6 +148,36 @@ namespace HKX3
             var extension = new byte[extensionLength];
             br.Stream.ReadExactly(extension);
             _sectionHeaderExtension = extension;
+        }
+
+        /// \brief Classifies the signature before consuming the rest of the prefix.
+        /// \details Signature rejection and a short base header leave the cursor at its entry position.
+        private static void ReadPrefix(BinaryReaderEx br, long start, Span<byte> prefix)
+        {
+            var signature = prefix[..SignatureSize];
+            int count = br.Stream.ReadAtLeast(signature, signature.Length, throwOnEndOfStream: false);
+
+            try
+            {
+                if ((count == SignatureSize && signature[4..].SequenceEqual("TAG0"u8))
+                    || (count >= 4 && signature[..4].SequenceEqual("TAG0"u8)))
+                    throw new HKXUnsupportedFormatException("Unsupported Havok TAG0 tagfile. Expected a Skyrim SE HKX packfile.");
+                if (count == SignatureSize && signature.SequenceEqual<byte>([0x1E, 0x0D, 0xB0, 0xCA, 0xCE, 0xFA, 0x11, 0xD0]))
+                    throw new HKXUnsupportedFormatException("Unsupported legacy Havok binary tagfile. Expected a Skyrim SE HKX packfile.");
+                if (count == SignatureSize && !signature.SequenceEqual<byte>([0x57, 0xE0, 0xE0, 0x57, 0x10, 0xC0, 0xC0, 0x10]))
+                    throw new HKXUnsupportedFormatException("Unsupported binary format. Expected a Skyrim SE HKX packfile.");
+
+                long length = br.Length;
+                if (count < SignatureSize || length - start < 0x40)
+                    throw new InvalidDataException($"Truncated HKX header at file offset 0x{length:X}. Expected at least 0x40 bytes.");
+            }
+            catch
+            {
+                br.Position = start;
+                throw;
+            }
+
+            br.Stream.ReadExactly(prefix[SignatureSize..]);
         }
 
         internal void Write(BinaryWriterEx bw)
