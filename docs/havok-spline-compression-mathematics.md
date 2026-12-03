@@ -1,0 +1,109 @@
+# Mathematics of Havok spline compression
+
+This report describes the spline compressor in the published `havok-formats` 0.10.0 crate, revision `fa2697877d204b7680907bedcb7854db03389b65`. It follows the data from sampled channels to decoded curves. Equations below use exact arithmetic unless a rounding step is stated. The Rust implementation performs the fitting arithmetic in binary32. [Source walkthrough](havok-spline-compression-source-analysis.md) · [C# development plan](havok-spline-compression-csharp-plan.md) · [Fitter](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_fit.rs) · [Encoder](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_encode.rs)
+
+The fitter identifies its starting point as Piegl and Tiller’s global approximation with an error bound, algorithm A9.10. Its cited building blocks include the B-spline basis routines A2.1–A2.4, knot removal A5.8 and A9.8–A9.9, and degree elevation A5.9. The rounding, solver cutoffs, quaternion representation, and file layout described here come from the pinned implementation. [The NURBS Book, second edition](https://link.springer.com/book/10.1007/978-3-642-59223-2) · [Fitter introduction](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_fit.rs#L1-L16)
+
+## 1. Sampling grid and channel classification
+
+Let $F$ be the clip's frame count, $D>0$ its duration in seconds, $M$ its block capacity (2 through 256), $H=M-1$ its block stride, and $\Delta=D/(F-1)$ its nominal frame interval. With $F\ge2$, the block count is $\lceil(F-1)/H\rceil$. Block $b$ starts at frame $bH$ and contains $L_b=\min(M,F-bH)$ frames. Neighbors share one source frame and each block is fit independently. The fit's parameters are local seconds, including exact endpoints 0 and $D(L_b-1)/(F-1)$ in the selected arithmetic. The header's block duration corresponds to $H$ intervals even when the last block is shorter. The two arithmetic modes may store slightly different binary32 timing values. [Grid assembly](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_encode.rs#L623-L704) · [Header timing](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_encode.rs#L781-L815)
+
+A sample is a four-component point $Y_j$. Translation and scale use XYZ with a zero fourth lane, a stand-alone scalar uses $(v,0,0,0)$, and rotation uses XYZW. The encoder accumulates the mean $\mu$ and extrema $a_i,b_i$ for each lane $i$. For rotations it normalizes a nonzero mean before classification. With part tolerance $\tau$ and neutral component $\eta_i$, the following cases define the classification.
+
+$$
+e_i=\max(|\mu_i-a_i|,|\mu_i-b_i|),\qquad
+\begin{cases}
+\text{spline lane} & e_i>\tau,\\
+\text{stored constant} & e_i\le\tau\quad\text{and}\quad |\mu_i-\eta_i|>\tau,\\
+\text{omitted lane} & e_i\le\tau\quad\text{and}\quad |\mu_i-\eta_i|\le\tau.
+\end{cases}
+$$
+
+If any lane varies, the fitter sees the whole four-component part. Translation and scale store only the varying lanes of the fit, sharing knots within that part. A varying rotation stores the whole quaternion curve. A float track stores a constant even when eligible for omission. Classification is per lane. An omitted neutral lane can differ from a sample by up to $2\tau$ under the two tests, by the triangle inequality. For example, samples $0,2$ with $\eta=0$ and $\tau=1$ produce $\mu=1$ and omit the lane. Part-level vector error and final decoded error therefore need independent measurement even for channels classified as constant or neutral. [Classification and degree fallback](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_encode.rs#L294-L347) · [Stored channel construction](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_encode.rs#L497-L587)
+
+## 2. Basis, support, and the initial curve
+
+For degree $p$, $N$ controls $P_0,\ldots,P_{N-1}$, and nondecreasing knots $U_0,\ldots,U_{N+p}$, the evaluation domain is $[U_p,U_N]$. The curve is the linear combination $C(u)=\sum_i B_{i,p}(u)P_i$. These are ordinary polynomial B-splines with unit weights. Introduce $B_{i,0}(u)=1$ on $[U_i,U_{i+1})$ and 0 elsewhere. For $d>0$, the Cox–de Boor recurrence applies.
+
+$$
+B_{i,d}(u)=
+\frac{u-U_i}{U_{i+d}-U_i}B_{i,d-1}(u)
++
+\frac{U_{i+d+1}-u}{U_{i+d+1}-U_{i+1}}B_{i+1,d-1}(u).
+$$
+
+A recurrence term with a zero denominator contributes zero. At the clamped final endpoint use the final span and its endpoint value. The clamped endpoints occur $p+1$ times each, so the curve starts and ends at its first and last controls. Interior multiplicity $s$ gives continuity of at least order $p-s$ for a valid interior knot with $s\le p$. Each basis has support $[U_i,U_{i+p+1})$, with the endpoint convention above, and the active weights are nonnegative and sum to one. A span evaluation needs at most $p+1$ controls. The fitter evaluates an individual basis for removal and least squares, and a whole active span for geometric residuals. Those paths have distinct accumulation order. [Span and basis code](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_fit.rs#L87-L207)
+
+The initial fit uses $p=1$, $P_j=Y_j$, and $U=(t_0,t_0,t_1,\ldots,t_{L-2},t_{L-1},t_{L-1})$. It exactly interpolates the source samples in ideal arithmetic and starts with zero error budgets. One representation for a line across three frames is $P=(0,2)$, $U=(0,0,2,2)$. At the middle frame its weights are $(1/2,1/2)$, giving 1. [Initial polyline](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_fit.rs#L845-L869)
+
+## 3. Greedy knot removal
+
+Removing one copy of an interior knot also removes one control. The implementation reverses knot insertion around the removal. If $P_i$ is an old control and $Q_{i-1},Q_i$ are controls on the shorter curve, the local insertion relation is $P_i=(1-\alpha_i)Q_{i-1}+\alpha_iQ_i$ with $\alpha_i=(u-U_i)/(U_{i+p+1}-U_i)$ in the indices used by the removal routine. The pass starts from known outside controls, solving once from each side. If the passes cross, the norm of the difference between their two estimates at the seam supplies the local removal bound $B$. If they meet on an old control, the bound is the norm of that control's difference from the blend of its reconstructed neighbors. [Removal and commit](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_fit.rs#L234-L343)
+
+The fitter ranks candidates by $B$ and chooses the first in knot order on a tie. For a candidate at the last index $r$ of a run of multiplicity $s$, the implementation computes the affected basis index $k$ and adjustment $\alpha$ as follows. The variables $r,s,k$ are integer indices or counts.
+
+$$
+\begin{aligned}
+p+s\;\text{even}:&\quad k=r-(p+s)/2,\qquad \alpha=0,\\
+p+s\;\text{odd}:&\quad h=(p+s+1)/2,\qquad k=r+1-h,\\
+&\quad \alpha=\frac{U_r-U_{r+1-h}}{U_{r+p+2-h}-U_{r+1-h}}.
+\end{aligned}
+$$
+
+Only samples in the affected half-open support are charged. At such a sample, the candidate updates its tracked upper estimate by $E'_j=E_j+B(1-\alpha)B_{k,p}(t_j)$. It accepts when the maximum updated estimate over that support is at most $\tau$, commits the knot and control removal, and refreshes affected candidate bounds. A refused candidate gets an infinite score until a refresh changes it. The process is greedy and order-dependent. It tests source times and the affected support, so a refit residual elsewhere can exceed $\tau$ and a subframe peak can escape the sample gate. [Budget update and candidate order](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_fit.rs#L345-L434)
+
+For degree one and samples $(0,1,0)$ at times $(0,1,2)$, removing the middle knot yields the line $(0,0)$. The affected original basis has weight 1 at the middle time. The local bound and the middle sample's charge are both 1, so a zero-initialized budget accepts this removal at $\tau=1$ and rejects it at $\tau=0.99$. The collinear sample triple $(0,1,2)$ instead reconstructs exactly from two controls. [Removal criterion](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_fit.rs#L284-L307)
+
+## 4. Raising degree and refitting controls
+
+Raising degree by one while raising each distinct knot's multiplicity by one makes a space able to represent the old curve at the same parameter values. Its available continuity $p-s$ stays the same at each break. The fitter first tries fitting new controls on that enlarged knot sequence. If the fit is refused, exact degree elevation extracts each Bézier span by inserting copies of the boundary knot, elevates the Bézier controls, then recombines neighboring spans at the desired multiplicities. In exact arithmetic the fallback represents the same curve. For a Bézier span with old degree $p$ and controls $B_j$, these equations give the elevated controls.
+
+$$
+Q_i=\frac{i}{p+1}B_{i-1}+\left(1-\frac{i}{p+1}\right)B_i,\qquad
+1\le i\le p,\qquad Q_0=B_0,\quad Q_{p+1}=B_p .
+$$
+
+For example, a line with controls $(0,2)$ elevates to the quadratic controls $(0,1,2)$, then to cubic controls $(0,2/3,4/3,2)$. The linear identity is exact over the span, although those thirds require rounding in binary32. The source implements a binomial-coefficient form of the same calculation and preserves its evaluation order. [Knot multiplicity](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_fit.rs#L436-L480) · [Exact elevation](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_fit.rs#L482-L655)
+
+For a fixed knot vector, let $j$ index interior samples and $i$ interior controls. Fix $P_0=Y_0$ and $P_{N-1}=Y_{L-1}$. The least-squares problem for the remaining controls $X$ takes the following form.
+
+$$
+A_{ji}=B_{i,p}(t_j),\qquad
+R_j=Y_j-B_{0,p}(t_j)Y_0-B_{N-1,p}(t_j)Y_{L-1},\qquad
+\min_X\|AX-R\|_F^2 .
+$$
+
+The port can represent $A$ as sparse rows because at most $p+1$ interior controls contribute at each time. The Rust code visits entries in row/column order, computes $A^\mathsf{T}A x$ by applying $A$ and then $A^\mathsf{T}$, and solves $A^\mathsf{T}A X=A^\mathsf{T}R$ one lane at a time. The initial guess for the interior controls uses the first interior sample values. It rejects more controls than samples and rejects any nonempty span lacking a sample at least $10^{-5}$ seconds inside both ends. This span test is a heuristic for useful coverage. Full column rank is still needed for a positive-definite normal matrix, and its condition number is the square of that of $A$ in the full-rank case. [Sparse normal product and refit](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_fit.rs#L657-L835)
+
+For $G=A^\mathsf{T}A$ and one lane of the right-hand side $b$, conjugate gradients starts with $r=b-Gx$ and $d=r$. Each step applies $q=Gd$, uses $a=(r\cdot r)/(d\cdot q)$, and updates $x\leftarrow x+ad$, $r'\leftarrow r-aq$, $d\leftarrow r'+(r'\cdot r')/(r\cdot r)d$. The code checks the squared residual against the binary32 product $10^{-5}\cdot10^{-5}$, approximately $10^{-10}$, at the start of each of at most 50 iterations. Iteration 50 recomputes the residual from scratch, and the loop then exits without an additional convergence check. A converged fit is accepted when every source-frame Euclidean residual is at most $1.1\tau$. The geometry allowance and the solver residual are separate quantities. [Conjugate gradients](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_fit.rs#L678-L727) · [Geometric check](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_fit.rs#L798-L835)
+
+At each degree the fitter removes knots, then either advances by least-squares refit or uses exact elevation and resets the errors to actual sample residuals. At the target degree, if the degree's removal pass removed a knot, it tries one final refit and removal. If that pass removed none, it returns immediately. The encoder retries with target degree one when the chosen higher-degree curve uses more controls than the original sample count. Greedy removal, fit acceptance, and this fallback are independent decisions. A finite-input port should also check finite intermediate values deliberately. For example, a NaN distance passes the Rust geometric comparison, which only rejects `distance > limit`. Record any different invalid-input behavior in the C# contract. [Driver](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_fit.rs#L837-L901) · [Encoder fallback](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_encode.rs#L329-L347)
+
+## 5. Mapping the fit into stored controls
+
+Knot times are converted back to block-local frame coordinates by $K_i=\operatorname{trunc}(u_i f+0.5)$, with $f=(1/D)(F-1)$ as evaluated in the encoder and $0\le K_i\le255$. Computing the reciprocal of the stored frame duration can round differently. There are $N+p+1$ knots and $N$ controls, stored under a little-endian $N-1$ count followed by a degree byte. The Rust writer converts the count to a nonnegative signed 16-bit value. HKX3 reads the same bytes as unsigned and currently accepts degrees 1 and 3. The production fitter's small block sizes make the signed count limit immaterial for fitted curves. Preserving the fitted timing requires the actual rounded knots to cover the intended block domain. Coincident rounded values can affect multiplicity, continuity, or extraction of a valid span. [Knot conversion](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_encode.rs#L350-L370) · [Stored count](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_data.rs#L882-L912) · [HKX3 knot checks](../HKX3/SplineTransformCodec.cs#L476)
+
+For a varying scalar lane, let $a,b$ be its minimum and maximum fitted controls, and $Q=2^w-1$ for $w\in\{8,16\}$. Interior codes are truncated, with endpoints saturated and an empty range encoded as zero. The decoder reconstructs the following affine grid.
+
+$$
+k=\operatorname{clamp}_{[0,Q]}\!\left(\operatorname{trunc}\!\left(Q\frac{P-a}{b-a}\right)\right),\qquad
+\widehat P=a+(b-a)k/Q .
+$$
+
+In exact arithmetic with fixed knots and correct finite bounds $a<b$, each control changes by at most one step $(b-a)/Q$. Because the spline weights form a nonnegative partition of unity, the curve's error due to that lane's control quantization alone has the same upper bound. For example, a control of $1/2$ in $[0,1]$ maps to 127 at 8 bits and 32767 at 16 bits. Its decoded value is respectively below $1/2$ by $1/510$ and $1/131070$. A float track uses the same grid with 16-bit codes. The bound addresses a single source of error and assumes fixed knots and mathematical arithmetic. [Scalar quantization](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_encode.rs#L372-L394) · [Inverse](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_data.rs#L103-L115)
+
+For rotations the encoder normalizes each fitted four-vector before storage. Smallest-three packing omits the component $m$ of greatest absolute magnitude and stores its index and sign. For a retained component $v$, the normal finite-input rule is $k=z+\operatorname{trunc}(v g)$, where $z=2047$ or $16383$ and $g$ is the flavor's scale near $z\sqrt2$. The decoder computes $v_i=(k_i-z)h$, with $h\simeq1/(z\sqrt2)$, and restores $v_m=\operatorname{sign}(v_m)\sqrt{\max(0,1-\sum_{i\ne m}v_i^2)}$. With a unit input and a largest component omitted, each retained component has magnitude at most $1/\sqrt2$. THREECOMP40 stores three 12-bit fields plus index and sign. THREECOMP48 stores three 15-bit fields and uses the high bit of each 16-bit word for the two index bits and the sign. The uncompressed selector stores four binary32 components after control normalization. [Packing](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_encode.rs#L396-L483) · [Unpacking](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_data.rs#L160-L228)
+
+For the unit quaternion $(0,0,0,1)$ explicitly packed as a control, the upstream 40-bit bytes are `ff f7 7f ff 37` and the 48-bit bytes are `ff bf ff bf ff 3f`. They exercise the midpoint, omitted component W, and positive sign. HKX3 uses the upstream 40-bit midpoint of 2047 for packing and decoding. A decoder that subtracts 2049 gives the upstream identity control an angular deviation of approximately $0.137^\circ$. [HKX3 40-bit decoder](../HKX3/SplineTransformCodec.Sampling.cs#L215) · [HavokLib correction](https://github.com/PredatorCZ/HavokLib/commit/ef5d5c6f5ab8d7f32cb4e8983300b8db61e4dc6b)
+
+## 6. Decoded error and arithmetic parity
+
+The rotation evaluator in the Rust crate blends dequantized quaternion components and normalizes the result. HKX3 first sign-aligns consecutive decoded controls and then normalizes the blend. The Rust encoder takes source rotation signs as supplied, and $q$ and $-q$ represent the same physical orientation while being opposite vectors in fitting space. Unit-length inputs with a consistent hemisphere convention avoid spurious residuals. Check the actual packed control signs and the norm of the raw blend, because sign-aligning a reader can conceal a problematic stream. For a sufficient stability check, if a unit direction $h$ has $h\cdot\widehat P_i\ge c>0$ for all active controls, then the raw blend norm is at least $c$. Adjacent positive dot products alone give no such bound for all active controls on a cubic span. [Rust sampling](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_sample.rs#L272-L328) · [HKX3 sampling](../HKX3/SplineTransformCodec.Sampling.cs#L125)
+
+For unit quaternions $q,r$, orientation error is $2\arccos(\min(1,|q\cdot r|))$. With signs chosen so $q\cdot r\ge0$, the Euclidean chord length $d=\|q-r\|$ corresponds to $4\arcsin(d/2)$ radians. A chord of 0.001 would be about $0.115^\circ$ for that unit pair. The fitter measures a raw four-vector residual. Control normalization, masking, and packing happen later. For translation use a distance in scene units, for scale use the agreed per-axis or vector criterion, and for a float track use its scalar units. Compare decoded values at source frames, subframes, and both sides of shared boundaries, along with the raw quaternion blend checks. Source-frame checks supply a sampled error bound. If the input consists only of frames, subframe tests need an explicitly chosen reference interpolation. [Fitting distance](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_fit.rs#L76-L85) · [Packed rotation controls](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_encode.rs#L539-L565)
+
+The `Games` and `CompressAnim` flavors share the fitting algorithm. They differ in time-grid rounding, squared-length calculation before normalization, the zero-normalization path, scalar-code arithmetic, the retained-component scale, and the tie rule for the omitted quaternion component. For equal maximum magnitudes, `Games` selects the last and `CompressAnim` the first. The latter models selected calculations using binary64 with explicit narrowings where the Win32 program used x87. It is a reconstruction of its behavior. To compare the C# implementation with the pinned Rust crate, preserve the source's operation order and rounding points, then test branch decisions and bytes separately from motion error. A different solver, expression reassociation, or fused multiply-add can be mathematically reasonable and still change selected knots or codes. [Flavor definition](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_encode.rs#L156-L195) · [Timing and normalization](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_encode.rs#L239-L284) · [Compression fixtures](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/tests/compress_anim.rs#L275-L355)
+
+## 7. Worked cubic and layout example
+
+Take nine samples of $f(t)=3t^2-2t^3$ at $t=j/8$, $j=0,\ldots,8$. A degree-three block with frame knots $(0,0,0,0,8,8,8,8)$ and controls $(0,0,1,1)$ represents this function exactly in ideal arithmetic. The stored 16-bit codes $(0,0,65535,65535)$ preserve all four controls. With a single varying translation lane, identity rotation and scale, and no float track, the block occupies 32 bytes. The four-byte transform mask plus 11-byte spline header are padded to 16 bytes, then eight bytes each hold the bounds and controls. For the same settings a degree-one representation with nine controls uses 48 bytes after alignment. Its first subframe at frame $1/2$ is $11/512=0.021484375$, while the cubic there is $23/2048=0.01123046875$. This compares two constructed representations with exact control values before any quantization of the per-frame linear case. The actual encoder's chosen curve depends on its removal and refit decisions. [Block and vector writer](https://github.com/Kalmarv/havok-formats/blob/fa2697877d204b7680907bedcb7854db03389b65/src/spline_data.rs#L922-L1035)

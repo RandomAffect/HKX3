@@ -172,7 +172,11 @@ The test runner versions below were verified with SDK 10.0.113 and target `net10
 - [HKX3 code quality review](docs/hkx3-code-quality-review.md)
 - [HKX3 refactor review](docs/hkx3-refactor-review.md)
 - [HKX3 product requirements](docs/hkx3-requirements.md)
+- [HKX3 XML encoding design](docs/hkx3-xml-encoding-design.md)
 - [Feature - Skyrim SE Spline Transform Codec](docs/Feature%20-%20Skyrim%20SE%20Spline%20Transform%20Codec.md)
+- [Havok spline compression source analysis](docs/havok-spline-compression-source-analysis.md)
+- [Havok spline compression mathematics](docs/havok-spline-compression-mathematics.md)
+- [C# spline compressor development plan](docs/havok-spline-compression-csharp-plan.md)
 
 ## License
 

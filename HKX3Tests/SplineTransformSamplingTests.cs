@@ -11,6 +11,7 @@ public class SplineTransformSamplingTests
     private const int FixtureTransformTracks = 4;
     private const int FixtureFloatTracks = 2;
     private const int FixtureMaskBytes = 20;
+    private const string ThreeComp40IdentityCode = "FFF77FFF37";
 
     [TestMethod]
     public void EvaluatesFractionalFramesAndBothLimitsOfRepeatedKnots()
@@ -35,7 +36,7 @@ public class SplineTransformSamplingTests
             new SplineRotationRecord(null, [.. Convert.FromHexString(code)]), selector, 0);
 
         Assert.AreEqual(new Quaternion(0, 0, -1, 0), Evaluate(RotationQuantization.POLAR32, "0000FC4F"));
-        Assert.AreEqual(Quaternion.Identity, Evaluate(RotationQuantization.THREECOMP40, "0118800138"));
+        Assert.AreEqual(Quaternion.Identity, Evaluate(RotationQuantization.THREECOMP40, ThreeComp40IdentityCode));
         Assert.AreEqual(-Quaternion.Identity, Evaluate(RotationQuantization.THREECOMP48, "FFBFFFBFFFBF"));
         Assert.AreEqual(Quaternion.Identity, Evaluate(RotationQuantization.UNCOMPRESSED, "00000000000000000000000000000040"));
         var antipodal = new SplineRotationRecord(new SplineKnotVector(1, [0, 0, 1, 1]),
@@ -111,6 +112,8 @@ public class SplineTransformSamplingTests
 
         var records = SplineTransformCodec.Unpack(reopened);
         var track = records.Blocks[0].TransformTracks[0];
+        CollectionAssert.AreEqual(Convert.FromHexString(ThreeComp40IdentityCode),
+            track.Rotation!.Codes.AsSpan(0, 5).ToArray());
         const float binary32Allowance = 0.000001f;
         const float translationBound = 5f / (2 * ushort.MaxValue) + binary32Allowance;
         const float scaleBound = 1f / (2 * ushort.MaxValue) + binary32Allowance;
@@ -187,6 +190,67 @@ public class SplineTransformSamplingTests
         Assert.ThrowsExactly<InvalidDataException>(() => SplineTransformCodec.EncodeInto(animation, samples));
         Assert.AreEqual(before, animation.m_data);
         Assert.AreEqual(malformed, animation.m_transformOffsets);
+    }
+
+    [TestMethod]
+    [TestCategory("SplineVerification")]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void WrongSeekStartsWithValidCountsLeaveTheWholePackfileUntouched(bool transformSeek)
+    {
+        var fixture = PackFileFixture.CreateMixedSpline();
+        var correct = SplineTransformCodec.Unpack(fixture).Layout;
+        var malformed = transformSeek
+            ? correct with { TransformOffsets = correct.TransformOffsets.SetItem(0, correct.TransformOffsets[0] + 4) }
+            : correct with { FloatOffsets = correct.FloatOffsets.SetItem(0, correct.FloatOffsets[0] + 4) };
+        fixture.ApplySplinePayload(malformed, fixture.m_data);
+        byte[] input = PackFileFixture.WriteHKX(fixture, HKXHeader.SkyrimSE());
+        var pack = Util.ReadHKX(input);
+        var animation = (hkaSplineCompressedAnimation)pack.Root;
+        var samples = SplineTransformCodec.Decode(animation);
+        var original = samples[0, 0, 0];
+        var edited = original.Translation!.Value + Vector3.UnitX;
+        samples[0, 0, 0] = original with { Translation = edited };
+
+        var error = Assert.ThrowsExactly<InvalidDataException>(() => SplineTransformCodec.EncodeInto(animation, samples));
+        StringAssert.Contains(error.Message, transformSeek ? "transform seek table" : "float seek table");
+        Assert.AreSame(animation, pack.Root);
+        CollectionAssert.AreEqual(input, WritePack(pack));
+
+        animation.ApplySplinePayload(correct, animation.m_data);
+        SplineTransformCodec.EncodeInto(animation, samples);
+        Assert.AreEqual(edited, SplineTransformCodec.Decode(animation)[0, 0, 0].Translation);
+    }
+
+    [TestMethod]
+    [TestCategory("SplineVerification")]
+    [DataRow(float.NaN, true)]
+    [DataRow(float.PositiveInfinity, true)]
+    [DataRow(float.NaN, false)]
+    [DataRow(float.PositiveInfinity, false)]
+    [DataRow(-1f, false)]
+    public void FreshCompressionRejectsInvalidRotationOrDurationAndCanRetry(float invalid, bool rotation)
+    {
+        var identity = new Matrix4x4(0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0);
+        var end = identity;
+        if (rotation)
+            end.M24 = invalid;
+        var source = new hkaInterleavedUncompressedAnimation
+        {
+            m_type = (int)AnimationType.HK_INTERLEAVED_ANIMATION,
+            m_duration = rotation ? 1f : invalid,
+            m_numberOfTransformTracks = 1,
+            m_transforms = [identity, identity, identity, end],
+        };
+        byte[] input = PackFileFixture.WriteHKX(source, HKXHeader.SkyrimSE());
+
+        var error = Assert.ThrowsExactly<ArgumentException>(() => SplineTransformCodec.Compress(source, maxFramesPerBlock: 2));
+        StringAssert.Contains(error.Message, rotation ? "Frame 3, track 0" : "duration");
+        CollectionAssert.AreEqual(input, PackFileFixture.WriteHKX(source, HKXHeader.SkyrimSE()));
+
+        source.m_duration = 1;
+        source.m_transforms[3] = identity;
+        Assert.AreEqual(3, SplineTransformCodec.Compress(source, maxFramesPerBlock: 2).m_numBlocks);
     }
 
     [TestMethod]
@@ -343,7 +407,7 @@ public class SplineTransformSamplingTests
                 writer.Write(0f);
                 writer.Write(1f);
                 writer.Write(new byte[] { 0, 128, 255, 204 });
-                writer.Write(Convert.FromHexString("0118800138112233"));
+                writer.Write(Convert.FromHexString(ThreeComp40IdentityCode + "112233"));
             }
             else
             {

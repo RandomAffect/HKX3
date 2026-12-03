@@ -123,16 +123,22 @@ public static partial class SplineTransformCodec
     }
 
     private static Quaternion[] DecodeRotationControls(SplineRotationRecord record, RotationQuantization quantization,
-        string context)
+        string context, bool alignSigns = true)
     {
         int stride = GetRotationCodeSize(quantization, context);
         var controls = new Quaternion[record.Codes.Length / stride];
         for (int i = 0; i < controls.Length; i++)
-        {
-            var value = DecodeQuaternion(record.Codes.AsSpan(i * stride, stride), quantization);
-            controls[i] = i > 0 && Quaternion.Dot(controls[i - 1], value) < 0f ? -value : value;
-        }
+            controls[i] = DecodeQuaternion(record.Codes.AsSpan(i * stride, stride), quantization);
+        if (alignSigns)
+            AlignRotationControls(controls);
         return controls;
+    }
+
+    private static void AlignRotationControls(Quaternion[] controls)
+    {
+        for (int i = 1; i < controls.Length; i++)
+            if (Quaternion.Dot(controls[i - 1], controls[i]) < 0f)
+                controls[i] = -controls[i];
     }
 
     /// \brief Evaluates a validated quaternion channel at a block-local coordinate within its knot domain.
@@ -144,6 +150,14 @@ public static partial class SplineTransformCodec
         if (vector is null)
             return controls[0];
 
+        var (x, y, z, w) = BlendRotationControls(vector, controls, frame);
+        return NormalizeQuaternion(x, y, z, w);
+    }
+
+    /// \brief Blends packed rotation controls without normalizing or changing their signs.
+    private static (double X, double Y, double Z, double W) BlendRotationControls(SplineKnotVector vector,
+        Quaternion[] controls, double frame)
+    {
         Span<double> weights = stackalloc double[4];
         int first = GetBasis(vector, frame, weights);
         double x = 0, y = 0, z = 0, w = 0;
@@ -158,7 +172,7 @@ public static partial class SplineTransformCodec
             z += weight * control.Z;
             w += weight * control.W;
         }
-        return NormalizeQuaternion(x, y, z, w);
+        return (x, y, z, w);
     }
 
     /// \brief Returns the first active control and writes the local Cox–de Boor basis weights.
@@ -199,7 +213,7 @@ public static partial class SplineTransformCodec
     }
 
     private const double ThreeComp40Step = 0.000345436;
-    private const int ThreeComp40Bias = 2049;
+    private const int ThreeComp40Midpoint = 2047;
 
     private static Quaternion DecodeQuaternion(ReadOnlySpan<byte> code, RotationQuantization quantization)
     {
@@ -223,9 +237,9 @@ public static partial class SplineTransformCodec
             case RotationQuantization.THREECOMP40:
                 ulong packed = BinaryPrimitives.ReadUInt32LittleEndian(code) | ((ulong)code[4] << 32);
                 return RestoreQuaternion((int)(packed >> 36) & 3, (packed & (1ul << 38)) != 0,
-                    ((int)(packed & 0xFFF) - ThreeComp40Bias) * ThreeComp40Step,
-                    ((int)((packed >> 12) & 0xFFF) - ThreeComp40Bias) * ThreeComp40Step,
-                    ((int)((packed >> 24) & 0xFFF) - ThreeComp40Bias) * ThreeComp40Step);
+                    ((int)(packed & 0xFFF) - ThreeComp40Midpoint) * ThreeComp40Step,
+                    ((int)((packed >> 12) & 0xFFF) - ThreeComp40Midpoint) * ThreeComp40Step,
+                    ((int)((packed >> 24) & 0xFFF) - ThreeComp40Midpoint) * ThreeComp40Step);
 
             case RotationQuantization.THREECOMP48:
                 const double step = 0.000043161;

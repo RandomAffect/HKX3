@@ -137,6 +137,12 @@ public class SplineRecordCodecTests
         StringAssert.Contains(unsupported.Message, "block 0, track 0, rotation");
 
         data = fixture.ToArray();
+        data[10] = 2;
+        animation.ApplySplinePayload(layout, data);
+        var unsupportedDegree = Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => SplineTransformCodec.Unpack(animation));
+        StringAssert.Contains(unsupportedDegree.Message, "block 0, track 0, translation: unsupported spline degree 2");
+
+        data = fixture.ToArray();
         data[14] = 1;
         animation.ApplySplinePayload(layout, data);
         var malformed = Assert.ThrowsExactly<InvalidDataException>(() => SplineTransformCodec.Unpack(animation));

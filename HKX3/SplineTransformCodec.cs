@@ -196,7 +196,8 @@ public static partial class SplineTransformCodec
     private readonly record struct TrackRanges(ChannelRange Translation, ChannelRange Rotation, ChannelRange Scale);
 
     private static SplineBlockRecord ReadBlock(
-        SplineRecordLayout layout, int index, ReadOnlySpan<byte> payload, Span<TrackRanges> ranges)
+        SplineRecordLayout layout, int index, ReadOnlySpan<byte> payload, Span<TrackRanges> ranges,
+        bool allowDegreeTwo = false)
     {
         var window = GetBlockWindow(layout, index);
         var bytes = payload.Slice(window.Start, window.Length);
@@ -215,19 +216,20 @@ public static partial class SplineTransformCodec
             var encoding = ReadEncoding(masks.Slice(4 * track, 4));
             reader.Context = $"{trackContext}, translation";
             int start = reader.Position;
-            var translation = ReadScalar(ref reader, encoding.TranslationFlags, encoding.TranslationQuantization, frames);
+            var translation = ReadScalar(ref reader, encoding.TranslationFlags, encoding.TranslationQuantization,
+                frames, allowDegreeTwo);
             var translationRange = new ChannelRange(start, reader.Position);
             reader.Align(4);
 
             reader.Context = $"{trackContext}, rotation";
             start = reader.Position;
-            var rotation = ReadRotation(ref reader, encoding, frames);
+            var rotation = ReadRotation(ref reader, encoding, frames, allowDegreeTwo);
             var rotationRange = new ChannelRange(start, reader.Position);
             reader.Align(4);
 
             reader.Context = $"{trackContext}, scale";
             start = reader.Position;
-            var scale = ReadScalar(ref reader, encoding.ScaleFlags, encoding.ScaleQuantization, frames);
+            var scale = ReadScalar(ref reader, encoding.ScaleFlags, encoding.ScaleQuantization, frames, allowDegreeTwo);
             if (!ranges.IsEmpty)
                 ranges[track] = new TrackRanges(translationRange, rotationRange, new ChannelRange(start, reader.Position));
             reader.Align(4);
@@ -252,9 +254,10 @@ public static partial class SplineTransformCodec
             throw Invalid(context, "track records, float masks, or padding do not match the layout.");
     }
 
-    private static void WriteTransformPrefix(
+    /// \return The block-relative end of the final rotation record, before alignment.
+    private static int WriteTransformPrefix(
         BlockWriter writer, SplineRecordLayout layout, int index, SplineBlockRecord block,
-        Span<uint> trackOffsets, ReadOnlySpan<TrackRanges> ranges)
+        Span<uint> trackOffsets, ReadOnlySpan<TrackRanges> ranges, bool allowDegreeTwo = false)
     {
         var context = $"Spline block {index}";
         for (var track = 0; track < block.TransformTracks.Length; track++)
@@ -276,6 +279,7 @@ public static partial class SplineTransformCodec
         writer.Write(block.FloatMasks.AsSpan());
         writer.PadTo(layout.MaskAndQuantizationSize);
         int frames = GetBlockFrameCount(layout, index);
+        int rotationEnd = 0;
         for (var track = 0; track < block.TransformTracks.Length; track++)
         {
             var record = block.TransformTracks[track];
@@ -286,26 +290,29 @@ public static partial class SplineTransformCodec
 
             writer.Context = $"{trackContext}, translation";
             int start = writer.Position;
-            WriteScalar(writer, record.Translation, encoding.TranslationFlags, encoding.TranslationQuantization, frames);
+            WriteScalar(writer, record.Translation, encoding.TranslationFlags, encoding.TranslationQuantization,
+                frames, allowDegreeTwo);
             if (!ranges.IsEmpty)
                 VerifyRange(writer, start, ranges[track].Translation);
             writer.Align(4);
 
             writer.Context = $"{trackContext}, rotation";
             start = writer.Position;
-            WriteRotation(writer, record.Rotation, encoding, frames);
+            WriteRotation(writer, record.Rotation, encoding, frames, allowDegreeTwo);
+            rotationEnd = writer.Position;
             if (!ranges.IsEmpty)
                 VerifyRange(writer, start, ranges[track].Rotation);
             writer.Align(4);
 
             writer.Context = $"{trackContext}, scale";
             start = writer.Position;
-            WriteScalar(writer, record.Scale, encoding.ScaleFlags, encoding.ScaleQuantization, frames);
+            WriteScalar(writer, record.Scale, encoding.ScaleFlags, encoding.ScaleQuantization, frames, allowDegreeTwo);
             if (!ranges.IsEmpty)
                 VerifyRange(writer, start, ranges[track].Scale);
             writer.Align(4);
         }
         writer.Context = context;
+        return rotationEnd;
     }
 
     private static void VerifyRange(BlockWriter writer, int start, ChannelRange expected)
@@ -332,7 +339,7 @@ public static partial class SplineTransformCodec
     private static bool HasConstant(SplineScalarFlags flags, int axis) => ((int)flags & (1 << axis)) != 0;
 
     private static SplineScalarChannelRecord? ReadScalar(
-        ref BlockReader reader, SplineScalarFlags flags, ScalarQuantization quantization, int frames)
+        ref BlockReader reader, SplineScalarFlags flags, ScalarQuantization quantization, int frames, bool allowDegreeTwo)
     {
         ValidateScalarFlags(flags, reader.Context);
         if (((int)flags & 0x77) == 0)
@@ -343,7 +350,7 @@ public static partial class SplineTransformCodec
         if (((int)flags & 0x70) != 0)
         {
             codeSize = GetScalarCodeSize(quantization, reader.Context);
-            knots = ReadKnots(ref reader, frames, out count);
+            knots = ReadKnots(ref reader, frames, out count, allowDegreeTwo);
             reader.Align(4);
         }
 
@@ -378,7 +385,7 @@ public static partial class SplineTransformCodec
 
     private static void WriteScalar(
         BlockWriter writer, SplineScalarChannelRecord? channel, SplineScalarFlags flags,
-        ScalarQuantization quantization, int frames)
+        ScalarQuantization quantization, int frames, bool allowDegreeTwo)
     {
         ValidateScalarFlags(flags, writer.Context);
         if ((channel is not null) != (((int)flags & 0x77) != 0))
@@ -393,7 +400,7 @@ public static partial class SplineTransformCodec
         if (channel.KnotVector is { } knots)
         {
             codeSize = GetScalarCodeSize(quantization, writer.Context);
-            count = WriteKnots(writer, knots, frames);
+            count = WriteKnots(writer, knots, frames, allowDegreeTwo);
             writer.Align(4);
         }
 
@@ -446,18 +453,20 @@ public static partial class SplineTransformCodec
 
     private static int GetRotationAlignment(int codeSize) => codeSize == 5 ? 1 : codeSize == 6 ? 2 : 4;
 
-    private static SplineRotationRecord? ReadRotation(ref BlockReader reader, SplineTrackEncoding encoding, int frames)
+    private static SplineRotationRecord? ReadRotation(ref BlockReader reader, SplineTrackEncoding encoding, int frames,
+        bool allowDegreeTwo)
     {
         if (encoding.RotationFlags == 0)
             return null;
         int codeSize = GetRotationCodeSize(encoding.RotationQuantization, reader.Context);
         int count = 1;
-        var knots = ((byte)encoding.RotationFlags & 0xf0) != 0 ? ReadKnots(ref reader, frames, out count) : null;
+        var knots = ((byte)encoding.RotationFlags & 0xf0) != 0 ? ReadKnots(ref reader, frames, out count, allowDegreeTwo) : null;
         reader.Align(GetRotationAlignment(codeSize));
         return new SplineRotationRecord(knots, ImmutableArray.Create(reader.Read(count * codeSize)));
     }
 
-    private static void WriteRotation(BlockWriter writer, SplineRotationRecord? channel, SplineTrackEncoding encoding, int frames)
+    private static void WriteRotation(BlockWriter writer, SplineRotationRecord? channel, SplineTrackEncoding encoding,
+        int frames, bool allowDegreeTwo)
     {
         if ((channel is not null) != (encoding.RotationFlags != 0))
             throw Invalid(writer.Context, "rotation channel presence disagrees with its flags.");
@@ -466,27 +475,27 @@ public static partial class SplineTransformCodec
         if ((channel.KnotVector is not null) != (((byte)encoding.RotationFlags & 0xf0) != 0))
             throw Invalid(writer.Context, "rotation knot vector presence disagrees with its flags.");
         int codeSize = GetRotationCodeSize(encoding.RotationQuantization, writer.Context);
-        int count = channel.KnotVector is { } knots ? WriteKnots(writer, knots, frames) : 1;
+        int count = channel.KnotVector is { } knots ? WriteKnots(writer, knots, frames, allowDegreeTwo) : 1;
         if (channel.Codes.IsDefault || channel.Codes.Length != count * codeSize)
             throw Invalid(writer.Context, "rotation code size or count disagrees with its selector and knot vector.");
         writer.Align(GetRotationAlignment(codeSize));
         writer.Write(channel.Codes.AsSpan());
     }
 
-    private static SplineKnotVector ReadKnots(ref BlockReader reader, int frames, out int count)
+    private static SplineKnotVector ReadKnots(ref BlockReader reader, int frames, out int count, bool allowDegreeTwo = false)
     {
         count = reader.ReadUInt16() + 1;
         byte degree = reader.ReadByte();
-        ValidateDegree(degree, reader.Context);
+        ValidateDegree(degree, reader.Context, allowDegreeTwo);
         var bytes = reader.Read(count + degree + 1);
         ValidateKnots(bytes, degree, count, frames, reader.Context);
         return new SplineKnotVector(degree, ImmutableArray.Create(bytes));
     }
 
-    private static int WriteKnots(BlockWriter writer, SplineKnotVector knots, int frames)
+    private static int WriteKnots(BlockWriter writer, SplineKnotVector knots, int frames, bool allowDegreeTwo = false)
     {
         byte degree = knots.Degree;
-        ValidateDegree(degree, writer.Context);
+        ValidateDegree(degree, writer.Context, allowDegreeTwo);
         int count = knots.Knots.AsSpan().Length - degree - 1;
         ValidateKnots(knots.Knots.AsSpan(), degree, count, frames, writer.Context);
         writer.WriteUInt16((ushort)(count - 1));
@@ -495,9 +504,9 @@ public static partial class SplineTransformCodec
         return count;
     }
 
-    private static void ValidateDegree(byte degree, string context)
+    private static void ValidateDegree(byte degree, string context, bool allowDegreeTwo = false)
     {
-        if (degree is not (1 or 3))
+        if (degree is not (1 or 3) && !(allowDegreeTwo && degree == 2))
             throw new HKXUnsupportedFormatException($"{context}: unsupported spline degree {degree}.");
     }
 
@@ -537,6 +546,14 @@ public static partial class SplineTransformCodec
     {
         if (layout.FloatTrackCount == 0)
             return [];
+        int length = GetFloatPayloadLength(layout, blockIndex, block, trackOffsets);
+        return block.FloatTail.GetValueOrDefault().AsSpan()[..length].ToArray();
+    }
+
+    private static int GetFloatPayloadLength(
+        SplineRecordLayout layout, int blockIndex, SplineBlockRecord block, Span<uint> trackOffsets,
+        bool allowDegreeTwo = false)
+    {
         var window = GetBlockWindow(layout, blockIndex);
         int start = window.FloatStart!.Value;
         var context = $"Spline block {blockIndex}";
@@ -561,7 +578,7 @@ public static partial class SplineTransformCodec
                     break;
                 case 16:
                     int codeSize = GetScalarCodeSize((ScalarQuantization)((mask >> 1) & 3), reader.Context);
-                    ReadKnots(ref reader, frames, out int count);
+                    ReadKnots(ref reader, frames, out int count, allowDegreeTwo);
                     reader.Align(4);
                     reader.Read(2 * sizeof(uint) + codeSize * count);
                     reader.Align(4);
@@ -570,7 +587,7 @@ public static partial class SplineTransformCodec
                     throw new HKXUnsupportedFormatException($"{reader.Context}: cannot relocate float mask 0x{mask:X2}.");
             }
         }
-        return bytes[..reader.Position].ToArray();
+        return reader.Position;
     }
 
     private static InvalidDataException Invalid(string context, string message) => new($"{context}: {message}");

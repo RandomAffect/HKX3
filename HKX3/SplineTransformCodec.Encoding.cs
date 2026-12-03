@@ -259,7 +259,7 @@ public static partial class SplineTransformCodec
             {
                 if (i == omitted)
                     continue;
-                double quantized = Math.Round(components[i] / ThreeComp40Step + ThreeComp40Bias);
+                double quantized = Math.Round(components[i] / ThreeComp40Step + ThreeComp40Midpoint);
                 code |= (ulong)Math.Clamp(quantized, 0, 0xFFF) << shift;
                 shift += 12;
             }
