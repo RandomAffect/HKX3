@@ -2,7 +2,7 @@
 
 Reviewed the HKX models in `HKX3/HKX`, the library in `HKX3`, and its utilities in `HKX3/Utils`, relative to the HKX3 repository root. The history review covered 32 commits after `ba05b741bb3aa0d93c86a5e9a2e586bcce8bca1f` through `378c5e7`, plus the spline work in the working tree. The spline work was subsequently committed as `67bda8c`, and the source references were checked against that commit when saving the report. The external Havok model fields are mandated. All proposed model edits preserve their declarations.
 
-**Status.** Items 1–12 are complete.
+**Status.** Items 1–13 are complete.
 
 ## 1. Derive fixed-array XML lengths from storage
 
@@ -111,9 +111,9 @@ Regression tests cover exact scalar and fixed-array bytes, signed zero, and curs
 
 ## 13. Share fixup-table emission
 
-`fac6f04` consolidated the three fixup-table readers. The local, global, and virtual writers still each fill an offset, emit records, and apply padding. A shared write routine can leave the three record layouts explicit. [Three write loops](../HKX3/PackFileCommon.cs#L783)
+`fac6f04` consolidated the three fixup-table readers. The local, global, and virtual tables now share a writer that fills the section-relative header offset, emits records in list order, and writes trailing padding. Each fixup type still defines its record layout. [Table calls](../HKX3/PackFileCommon.cs#L782) · [Shared writer](../HKX3/PackFileCommon.cs#L799)
 
-Verify header offsets, imported order, regenerated destinations, and canonical and noncanonical padding. [Fixup order tests](../HKX3Tests/PackFileFixupOrderTests.cs) · [Fixup fidelity tests](../HKX3Tests/PackFileFixupFidelityTests.cs)
+Existing tests verify exact offsets and canonical padding, preserved table order, regenerated destinations after edits, and byte-identical round trips with noncanonical padding in each table. [Header offsets](../HKX3Tests/PackFilePointerTests.cs#L24) · [Fixup order](../HKX3Tests/PackFileFixupOrderTests.cs#L11) · [Regenerated destinations](../HKX3Tests/PackFileFixupOrderTests.cs#L27) · [Empty-array fixup](../HKX3Tests/PackFileFixupFidelityTests.cs#L41) · [Noncanonical padding](../HKX3Tests/PackFileEnvelopeTests.cs#L219)
 
 ## 14. Share the replacement bytes used by repair and restoration
 

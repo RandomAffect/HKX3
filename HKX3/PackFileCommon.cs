@@ -779,20 +779,12 @@ namespace HKX3
             bw.Stream.Write(sectionData.Array!, sectionData.Offset, sectionData.Count);
             WritePadding(bw, dataPadding);
 
-            // Local fixups
-            bw.FillUInt32("locoffset" + SectionID, checked((uint)(bw.Position - absoluteOffset)));
-            foreach (var loc in LocalFixups) loc.Write(bw);
-            WritePadding(bw, padding.LocalFixups);
-
-            // Global fixups
-            bw.FillUInt32("globoffset" + SectionID, checked((uint)(bw.Position - absoluteOffset)));
-            foreach (var glob in GlobalFixups) glob.Write(bw);
-            WritePadding(bw, padding.GlobalFixups);
-
-            // Virtual fixups
-            bw.FillUInt32("virtoffset" + SectionID, checked((uint)(bw.Position - absoluteOffset)));
-            foreach (var virt in VirtualFixups) virt.Write(bw);
-            WritePadding(bw, padding.VirtualFixups);
+            WriteFixupTable(bw, absoluteOffset, "locoffset", LocalFixups, padding.LocalFixups,
+                static (writer, fixup) => fixup.Write(writer));
+            WriteFixupTable(bw, absoluteOffset, "globoffset", GlobalFixups, padding.GlobalFixups,
+                static (writer, fixup) => fixup.Write(writer));
+            WriteFixupTable(bw, absoluteOffset, "virtoffset", VirtualFixups, padding.VirtualFixups,
+                static (writer, fixup) => fixup.Write(writer));
 
             bw.FillUInt32("expoffset" + SectionID, checked((uint)(bw.Position - absoluteOffset)));
             WritePadding(bw, padding.Exports, align: false);
@@ -801,6 +793,16 @@ namespace HKX3
             WritePadding(bw, padding.Imports, align: false);
 
             bw.FillUInt32("endoffset" + SectionID, checked((uint)(bw.Position - absoluteOffset)));
+        }
+
+        /// \brief Fills the section-relative table offset, writes fixups in list order, and emits trailing padding.
+        private void WriteFixupTable<T>(BinaryWriterEx bw, uint absoluteOffset, string offsetName, List<T> fixups,
+            int? padding, Action<BinaryWriterEx, T> writeRecord) where T : Fixup
+        {
+            bw.FillUInt32(offsetName + SectionID, checked((uint)(bw.Position - absoluteOffset)));
+            foreach (var fixup in fixups)
+                writeRecord(bw, fixup);
+            WritePadding(bw, padding);
         }
 
         private static void WritePadding(BinaryWriterEx bw, int? length, bool align = true)
