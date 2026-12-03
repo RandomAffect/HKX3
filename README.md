@@ -167,6 +167,8 @@ The test runner versions below were verified with SDK 10.0.113 and target `net10
 
 ## Project documentation
 
+- [HKX3 development guidelines](docs/hkx3-development-guidelines.md)
+- [Development guidelines for avoiding rework](docs/development-guidelines.md)
 - [HKX3 code quality review](docs/hkx3-code-quality-review.md)
 - [HKX3 refactor review](docs/hkx3-refactor-review.md)
 - [HKX3 product requirements](docs/hkx3-requirements.md)
