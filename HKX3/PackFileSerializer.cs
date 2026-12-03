@@ -618,18 +618,7 @@ namespace HKX3
 
         public void WriteMatrix4(BinaryWriterEx bw, Matrix4x4 d)
         {
-            bw.WriteSingle(d.M11);
-            bw.WriteSingle(d.M12);
-            bw.WriteSingle(d.M13);
-            bw.WriteSingle(d.M14);
-            bw.WriteSingle(d.M21);
-            bw.WriteSingle(d.M22);
-            bw.WriteSingle(d.M23);
-            bw.WriteSingle(d.M24);
-            bw.WriteSingle(d.M31);
-            bw.WriteSingle(d.M32);
-            bw.WriteSingle(d.M33);
-            bw.WriteSingle(d.M34);
+            WriteMatrix3(bw, d);
             bw.WriteSingle(d.M41);
             bw.WriteSingle(d.M42);
             bw.WriteSingle(d.M43);
@@ -645,7 +634,7 @@ namespace HKX3
 
         public void WriteTransformArray(BinaryWriterEx bw, IList<Matrix4x4> d)
         {
-            WriteArrayBase(bw, d, e => WriteTransform(bw, e));
+            WriteMatrix4Array(bw, d);
         }
 
         public void WriteQSTransform(BinaryWriterEx bw, Matrix4x4 d)
@@ -753,12 +742,12 @@ namespace HKX3
 
         public void WriteRotationCStyleArray(BinaryWriterEx bw, Matrix4x4[] d)
         {
-            WriteCStyleArrayBase(bw, d, e => WriteMatrix3(bw, e));
+            WriteMatrix3CStyleArray(bw, d);
         }
 
         public void WriteQSTransformCStyleArray(BinaryWriterEx bw, Matrix4x4[] d)
         {
-            WriteCStyleArrayBase(bw, d, e => WriteQSTransform(bw, e));
+            WriteMatrix3CStyleArray(bw, d);
         }
 
         public void WriteMatrix4CStyleArray(BinaryWriterEx bw, Matrix4x4[] d)
@@ -768,7 +757,7 @@ namespace HKX3
 
         public void WriteTransformCStyleArray(BinaryWriterEx bw, Matrix4x4[] d)
         {
-            WriteCStyleArrayBase(bw, d, e => WriteTransform(bw, e));
+            WriteMatrix4CStyleArray(bw, d);
         }
 
         public void WriteClassPointerCStyleArray<T>(BinaryWriterEx bw, T?[] d) where T : IHavokObject, new()

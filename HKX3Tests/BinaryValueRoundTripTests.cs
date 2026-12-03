@@ -397,10 +397,68 @@ namespace HKX3.Tests
         {
             var matrix = new Matrix4x4(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0, 0, 0, 0);
             var atom = new hkpSetLocalRotationsConstraintAtom { m_rotationA = matrix };
-            var animation = new hkaInterleavedUncompressedAnimation { m_transforms = new[] { matrix } };
+            var animation = new hkaInterleavedUncompressedAnimation
+            {
+                m_transforms = new[] { matrix, default },
+                m_floats = new[] { 19f }
+            };
+            byte[] binary = PackFileFixture.WriteHKX(animation, HKXHeader.SkyrimSE());
+            int dataStart = ReadDataStart(binary);
+            int localFixups = dataStart + BinaryPrimitives.ReadInt32LittleEndian(binary.AsSpan(DataSectionHeader + 0x18));
+            const int transformsOffset = 56;
+            Assert.AreEqual(transformsOffset, BinaryPrimitives.ReadInt32LittleEndian(binary.AsSpan(localFixups)));
+            int transforms = BinaryPrimitives.ReadInt32LittleEndian(binary.AsSpan(localFixups + sizeof(uint)));
+            int floats = BinaryPrimitives.ReadInt32LittleEndian(binary.AsSpan(localFixups + 3 * sizeof(uint)));
+            var expected = new byte[2 * 12 * sizeof(float)];
+            for (int lane = 0; lane < 12; lane++)
+                BinaryPrimitives.WriteSingleLittleEndian(expected.AsSpan(lane * sizeof(float)), lane + 1);
 
+            Assert.AreEqual(expected.Length, floats - transforms);
+            CollectionAssert.AreEqual(expected, binary.AsSpan(dataStart + transforms, expected.Length).ToArray());
             Assert.AreEqual(matrix, RoundTrip(atom).m_rotationA);
-            Assert.AreEqual(matrix, RoundTrip(animation).m_transforms.Single());
+            var restored = (hkaInterleavedUncompressedAnimation)Util.ReadHKX(binary).Root;
+            CollectionAssert.AreEqual(animation.m_transforms.ToArray(), restored.m_transforms.ToArray());
+            Assert.AreEqual(19f, restored.m_floats.Single());
+        }
+
+        [TestMethod]
+        public void MatrixScalarsAndFixedArraysPreserveBytesAndCursor()
+        {
+            var matrix = new Matrix4x4(1, 2, 3, -0.0f, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
+            var matrix3 = matrix with { M41 = 0, M42 = 0, M43 = 0, M44 = 0 };
+            Matrix4x4[] fixedValues = [matrix, default];
+            var serializer = new PackFileSerializer();
+            var deserializer = new PackFileDeserializer();
+
+            Verify(16, [matrix], bw => serializer.WriteMatrix4(bw, matrix), br => [deserializer.ReadMatrix4(br)]);
+            Verify(12, [matrix3, default], bw => serializer.WriteRotationCStyleArray(bw, fixedValues),
+                br => deserializer.ReadRotationCStyleArray(br, 2));
+            Verify(12, [matrix3, default], bw => serializer.WriteQSTransformCStyleArray(bw, fixedValues),
+                br => deserializer.ReadQSTransformCStyleArray(br, 2));
+            Verify(16, fixedValues, bw => serializer.WriteTransformCStyleArray(bw, fixedValues),
+                br => deserializer.ReadTransformCStyleArray(br, 2));
+
+            static void Verify(int lanes, Matrix4x4[] values, Action<BinaryWriterEx> write,
+                Func<BinaryReaderEx, Matrix4x4[]> read)
+            {
+                var expected = new byte[values.Length * lanes * sizeof(float)];
+                for (int lane = 0; lane < lanes; lane++)
+                    BinaryPrimitives.WriteSingleLittleEndian(expected.AsSpan(lane * sizeof(float)), lane == 3 ? -0.0f : lane + 1);
+
+                using var stream = new MemoryStream();
+                write(new BinaryWriterEx(stream));
+                Assert.AreEqual((long)expected.Length, stream.Position);
+                CollectionAssert.AreEqual(expected, stream.ToArray());
+                stream.WriteByte(0xA5);
+                stream.Position = 0;
+
+                var reader = new BinaryReaderEx(stream);
+                var decoded = read(reader);
+                CollectionAssert.AreEqual(values, decoded);
+                Assert.AreEqual(0x8000_0000u, BitConverter.SingleToUInt32Bits(decoded[0].M14));
+                Assert.AreEqual((long)expected.Length, reader.Position);
+                Assert.AreEqual((byte)0xA5, reader.ReadByte());
+            }
         }
 
         private static PackFile AssertBothRoundTrips(byte[] source, HKXHeader header)

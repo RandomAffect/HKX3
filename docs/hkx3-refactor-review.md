@@ -2,7 +2,7 @@
 
 Reviewed the HKX models in `HKX3/HKX`, the library in `HKX3`, and its utilities in `HKX3/Utils`, relative to the HKX3 repository root. The history review covered 32 commits after `ba05b741bb3aa0d93c86a5e9a2e586bcce8bca1f` through `378c5e7`, plus the spline work in the working tree. The spline work was subsequently committed as `67bda8c`, and the source references were checked against that commit when saving the report. The external Havok model fields are mandated. All proposed model edits preserve their declarations.
 
-**Status.** Items 1–11 are complete.
+**Status.** Items 1–12 are complete.
 
 ## 1. Derive fixed-array XML lengths from storage
 
@@ -105,9 +105,9 @@ The regression tests cover both TAG0 forms, legacy and unknown signatures, trunc
 
 ## 12. Route equivalent binary matrix and array methods through one codec
 
-`e59e1ea` made the fixed Rotation reader reuse the Matrix3 reader. The variable and fixed QSTransform readers still build equivalent array decoders. On the write side, fixed Rotation and QSTransform can use fixed Matrix3, variable and fixed Transform can use the corresponding Matrix4 writers, and `WriteMatrix4` repeats the first three rows of `WriteMatrix3`. [Variable QSTransform reader](../HKX3/PackFileDeserializer.cs#L1059) · [Fixed QSTransform reader](../HKX3/PackFileDeserializer.cs#L1161) · [Scalar and variable writers](../HKX3/PackFileSerializer.cs#L619) · [Fixed writers](../HKX3/PackFileSerializer.cs#L754)
+`e59e1ea` made the fixed Rotation reader reuse the Matrix3 reader. The variable and fixed QSTransform readers now also use their Matrix3 counterparts. The fixed Rotation and QSTransform writers use the fixed Matrix3 writer, both Transform array writers use their Matrix4 counterparts, and `WriteMatrix4` uses `WriteMatrix3` for the first three rows. Transform reads retain their validation and repair behavior. [Variable QSTransform reader](../HKX3/PackFileDeserializer.cs#L1059) · [Fixed QSTransform reader](../HKX3/PackFileDeserializer.cs#L1161) · [Matrix4 writer](../HKX3/PackFileSerializer.cs#L619) · [Variable Transform writer](../HKX3/PackFileSerializer.cs#L635) · [Fixed writers](../HKX3/PackFileSerializer.cs#L743)
 
-Verify exact bytes and cursor advancement for scalars and both array forms. Preserve the Transform reader's validation and repair behavior. [Binary value tests](../HKX3Tests/BinaryValueRoundTripTests.cs) · [Transform normalization test](../HKX3Tests/PackFileStreamTests.cs#L1046)
+Regression tests cover exact scalar and fixed-array bytes, signed zero, and cursor advancement. The variable QSTransform test checks the payload bytes and the following field. The Transform normalization test checks scalar and variable-array repair bytes and diagnostic offsets. [Scalar and fixed-array test](../HKX3Tests/BinaryValueRoundTripTests.cs#L425) · [Variable QSTransform test](../HKX3Tests/BinaryValueRoundTripTests.cs#L396) · [Transform normalization test](../HKX3Tests/PackFileStreamTests.cs#L1046)
 
 ## 13. Share fixup-table emission
 
@@ -123,19 +123,19 @@ Verify diagnostics, sanitized bytes, and untouched round trips with noncanonical
 
 ## 15. Remove intermediate buffers where ownership permits
 
-`d2db8da` removed temporary byte allocations and section copies, and `e59e1ea` decoded fixed arrays directly into their destination. The big-endian `ReadUInt16`, `ReadUInt32`, and `ReadUInt64` still allocate a temporary buffer per read. `ReadASCII()` copies its byte list immediately before decoding. Spline import builds mutable lists and then copies the four offset arrays and payload into immutable storage on both binary and packed XML paths. Measure allocations before changing these paths. [Primitive readers](../HKX3/BinaryReaderEx.cs#L253) · [ASCII copy](../HKX3/BinaryReaderEx.cs#L445) · [Spline binary import](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L136) · [Spline XML offsets](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L176) · [Spline XML payload](../HKX3/XMLDeserializer.cs#L883)
+`d2db8da` removed temporary byte allocations and section copies, and `e59e1ea` decoded fixed arrays directly into their destination. The big-endian `ReadUInt16`, `ReadUInt32`, and `ReadUInt64` still allocate a temporary buffer per read. `ReadASCII()` copies its byte list immediately before decoding. Spline import builds mutable lists and then copies the four offset arrays and payload into immutable storage on both binary and packed XML paths. Measure allocations before changing these paths. [UInt16 reader](../HKX3/BinaryReaderEx.cs#L253) · [UInt32 reader](../HKX3/BinaryReaderEx.cs#L277) · [UInt64 reader](../HKX3/BinaryReaderEx.cs#L301) · [ASCII copy](../HKX3/BinaryReaderEx.cs#L445) · [Spline binary import](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L136) · [Spline XML offsets](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L176) · [Spline XML payload](../HKX3/XMLDeserializer.cs#L883)
 
 Verify consuming short reads, exact byte order, string diagnostics, spline byte fidelity, and immutable ownership. [Primitive short-read tests](../HKX3Tests/PackFileStreamTests.cs#L302) · [Spline storage tests](../HKX3Tests/SplineAnimationStorageTests.cs)
 
 ## 16. Share Havok half-value interpretation
 
-`c8d41fd` consolidated raw `Half` I/O through the unsigned 16-bit codecs. Binary validation and value equality still each implement Havok's numerical rule by shifting the stored bits into the high half of a binary32. Give that interpretation one named implementation while preserving the raw storage bits. [Binary validation](../HKX3/BinaryReaderEx.cs#L320) · [Value equality](../HKX3/HavokValueEquality.cs#L116)
+`c8d41fd` consolidated raw `Half` I/O through the unsigned 16-bit codecs. Binary validation and value equality still each implement Havok's numerical rule by shifting the stored bits into the high half of a binary32. Give that interpretation one named implementation while preserving the raw storage bits. [Binary validation](../HKX3/BinaryReaderEx.cs#L320) · [Value equality](../HKX3/HavokValueEquality.cs#L118)
 
 Verify finite-value classification, equality and hashing, and bit-exact XML round trips. [Half checker test](../HKX3Tests/ConversionCommandTests.cs#L461) · [Half equality test](../HKX3Tests/HavokValueEqualityTests.cs#L119) · [Half XML round trips](../HKX3Tests/PackFileStreamTests.cs#L343)
 
 ## 17. Scope the new spline XML mode to one write
 
-`6d425c2` scoped XML object IDs to one serialization and cleared them after success or failure. `67bda8c` adds `_splineFormat` as a separate field that retains the last mode. Put the mode alongside the IDs in the active write state. [Mode and write state](../HKX3/XMLSerializer.cs#L18) · [Spline writer](../HKX3/XMLSerializer.cs#L225)
+`6d425c2` scoped XML object IDs to one serialization and cleared them after success or failure. `67bda8c` adds `_splineFormat` as a separate field that retains the last mode. Put the mode alongside the IDs in the active write state. [Mode and write state](../HKX3/XMLSerializer.cs#L19) · [Spline writer](../HKX3/XMLSerializer.cs#L225)
 
 Verify reuse after successful and failed structured writes, packed output on the next call, and the existing reentrancy rejection.
 

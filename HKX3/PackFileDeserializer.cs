@@ -1058,7 +1058,7 @@ namespace HKX3
 
         public List<Matrix4x4> ReadQSTransformArray(BinaryReaderEx br)
         {
-            return ReadArrayBase(ReadQSTransform, br);
+            return ReadMatrix3Array(br);
         }
 
         public Quaternion ReadQuaternion(BinaryReaderEx br)
@@ -1159,7 +1159,7 @@ namespace HKX3
             => ReadMatrix3CStyleArray(br, length);
 
         public Matrix4x4[] ReadQSTransformCStyleArray(BinaryReaderEx br, short length)
-            => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadQSTransform(reader));
+            => ReadMatrix3CStyleArray(br, length);
 
         public Matrix4x4[] ReadMatrix4CStyleArray(BinaryReaderEx br, short length)
             => ReadCStyleArrayBase(br, length, static (des, reader) => des.ReadMatrix4(reader));
