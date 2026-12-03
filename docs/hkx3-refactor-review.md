@@ -2,7 +2,7 @@
 
 Reviewed the HKX models in `HKX3/HKX`, the library in `HKX3`, and its utilities in `HKX3/Utils`, relative to the HKX3 repository root. The history review covered 32 commits after `ba05b741bb3aa0d93c86a5e9a2e586bcce8bca1f` through `378c5e7`, plus the spline work in the working tree. The spline work was subsequently committed as `67bda8c`, and the source references were checked against that commit when saving the report. The external Havok model fields are mandated. All proposed model edits preserve their declarations.
 
-**Status.** Items 1–8 are complete.
+**Status.** Items 1–9 are complete.
 
 ## 1. Derive fixed-array XML lengths from storage
 
@@ -87,15 +87,15 @@ Regression tests cover omitted defaults, legacy separators and grouping, exact f
 
 ## 9. Share lookup and defaulting for optional XML scalars
 
-`7fcac3e` gave all eight integer readers one lookup, omitted-default, and parse path. `ReadBoolean`, `ReadHalf`, `ReadSingle`, `ReadFlag`, and `ReadEnum` still repeat that control flow. Share the lookup while retaining each parser and typed default. [Boolean, Half, and Single](../HKX3/XMLDeserializer.cs#L567) · [Flags and enums](../HKX3/XMLDeserializer.cs#L1097)
+`7fcac3e` gave all eight integer readers one lookup, omitted-default, and parse path. The integer, Boolean, Half, Single, flag, and enum readers now share the optional scalar lookup. Each reader supplies its existing parser and typed default, and every present field reaches its parser. [Optional scalar lookup](../HKX3/XMLDeserializer.cs#L568) · [Boolean, Half, and Single](../HKX3/XMLDeserializer.cs#L574) · [Flags and enums](../HKX3/XMLDeserializer.cs#L1086)
 
-Verify omitted and present-empty values, tagged NaNs, numeric enum aliases, and mixed flag tokens. [Scalar and float tests](../HKX3Tests/PackFileStreamTests.cs) · [Flag tests](../HKX3Tests/Utils/FlagUtilsTests.cs)
+The regression tests cover omitted and present-empty values, a legacy numeric enum alias, tagged NaN bits, and mixed flag tokens. [Optional scalar tests](../HKX3Tests/PackFileStreamTests.cs#L416) · [Single NaN bits](../HKX3Tests/PackFileStreamTests.cs#L197) · [Half NaN bits](../HKX3Tests/PackFileStreamTests.cs#L343) · [Mixed flags](../HKX3Tests/Utils/FlagUtilsTests.cs#L174)
 
 ## 10. Give canonical hkTransform W values one source
 
 `c2eeaf6` shared `[+0, +0, +0, 1]` between binary checking and repair. `efcfeed` shared the same rule within XML reading and writing. The binary and XML definitions still duplicate each other. Share the defaults while retaining XML-specific row subsets and binary repair offsets. [Binary defaults](../HKX3/PackFileDeserializer.cs#L609) · [XML defaults](../HKX3/XMLMatrixWLayout.cs#L18)
 
-Verify signed zero and NaN bits in XML, plus exact repair bytes and diagnostic offsets in binary. [W component and repair tests](../HKX3Tests/PackFileStreamTests.cs#L924)
+Verify signed zero and NaN bits in XML, plus exact repair bytes and diagnostic offsets in binary. [W component and repair tests](../HKX3Tests/PackFileStreamTests.cs#L952)
 
 ## 11. Read the binary header prefix once
 
@@ -107,7 +107,7 @@ Verify both TAG0 forms, legacy signatures, malformed and truncated input, header
 
 `e59e1ea` made the fixed Rotation reader reuse the Matrix3 reader. The variable and fixed QSTransform readers still build equivalent array decoders. On the write side, fixed Rotation and QSTransform can use fixed Matrix3, variable and fixed Transform can use the corresponding Matrix4 writers, and `WriteMatrix4` repeats the first three rows of `WriteMatrix3`. [Variable QSTransform reader](../HKX3/PackFileDeserializer.cs#L1087) · [Fixed QSTransform reader](../HKX3/PackFileDeserializer.cs#L1189) · [Scalar and variable writers](../HKX3/PackFileSerializer.cs#L598) · [Fixed writers](../HKX3/PackFileSerializer.cs#L749)
 
-Verify exact bytes and cursor advancement for scalars and both array forms. Preserve the Transform reader's validation and repair behavior. [Binary value tests](../HKX3Tests/BinaryValueRoundTripTests.cs) · [Transform normalization test](../HKX3Tests/PackFileStreamTests.cs#L1018)
+Verify exact bytes and cursor advancement for scalars and both array forms. Preserve the Transform reader's validation and repair behavior. [Binary value tests](../HKX3Tests/BinaryValueRoundTripTests.cs) · [Transform normalization test](../HKX3Tests/PackFileStreamTests.cs#L1046)
 
 ## 13. Share fixup-table emission
 
@@ -123,7 +123,7 @@ Verify diagnostics, sanitized bytes, and untouched round trips with noncanonical
 
 ## 15. Remove intermediate buffers where ownership permits
 
-`d2db8da` removed temporary byte allocations and section copies, and `e59e1ea` decoded fixed arrays directly into their destination. The big-endian `ReadUInt16`, `ReadUInt32`, and `ReadUInt64` still allocate a temporary buffer per read. `ReadASCII()` copies its byte list immediately before decoding. Spline import builds mutable lists and then copies the four offset arrays and payload into immutable storage on both binary and packed XML paths. Measure allocations before changing these paths. [Primitive readers](../HKX3/BinaryReaderEx.cs#L253) · [ASCII copy](../HKX3/BinaryReaderEx.cs#L445) · [Spline binary import](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L136) · [Spline XML offsets](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L176) · [Spline XML payload](../HKX3/XMLDeserializer.cs#L885)
+`d2db8da` removed temporary byte allocations and section copies, and `e59e1ea` decoded fixed arrays directly into their destination. The big-endian `ReadUInt16`, `ReadUInt32`, and `ReadUInt64` still allocate a temporary buffer per read. `ReadASCII()` copies its byte list immediately before decoding. Spline import builds mutable lists and then copies the four offset arrays and payload into immutable storage on both binary and packed XML paths. Measure allocations before changing these paths. [Primitive readers](../HKX3/BinaryReaderEx.cs#L253) · [ASCII copy](../HKX3/BinaryReaderEx.cs#L445) · [Spline binary import](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L136) · [Spline XML offsets](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L176) · [Spline XML payload](../HKX3/XMLDeserializer.cs#L874)
 
 Verify consuming short reads, exact byte order, string diagnostics, spline byte fidelity, and immutable ownership. [Primitive short-read tests](../HKX3Tests/PackFileStreamTests.cs#L302) · [Spline storage tests](../HKX3Tests/SplineAnimationStorageTests.cs)
 

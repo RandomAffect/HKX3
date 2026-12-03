@@ -413,6 +413,34 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
+        public void XMLOptionalScalarsDistinguishOmittedFieldsFromEmptyFields()
+        {
+            var node = XElement.Parse("""
+                <hkobject>
+                  <hkparam name="empty"/>
+                  <hkparam name="enabled">true</hkparam>
+                  <hkparam name="legacyType">4294967295</hkparam>
+                </hkobject>
+                """);
+            var reader = new XMLDeserializer();
+
+            Assert.IsFalse(reader.ReadBoolean(node, "missing"));
+            Assert.AreEqual((ushort)0, BitConverter.HalfToUInt16Bits(reader.ReadHalf(node, "missing")));
+            Assert.AreEqual(0u, BitConverter.SingleToUInt32Bits(reader.ReadSingle(node, "missing")));
+            Assert.AreEqual((short)0, reader.ReadFlag<RoleFlags, short>(node, "missing"));
+            Assert.AreEqual((sbyte)0, reader.ReadEnum<VariableType, sbyte>(node, "missing"));
+
+            Assert.ThrowsExactly<FormatException>(() => reader.ReadBoolean(node, "empty"));
+            Assert.ThrowsExactly<FormatException>(() => reader.ReadHalf(node, "empty"));
+            Assert.ThrowsExactly<FormatException>(() => reader.ReadSingle(node, "empty"));
+            Assert.AreEqual((short)0, reader.ReadFlag<RoleFlags, short>(node, "empty"));
+            Assert.ThrowsExactly<KeyNotFoundException>(() => reader.ReadEnum<VariableType, sbyte>(node, "empty"));
+
+            Assert.IsTrue(reader.ReadBoolean(node, "enabled"));
+            Assert.AreEqual((sbyte)-1, reader.ReadEnum<VariableType, sbyte>(node, "legacyType"));
+        }
+
+        [TestMethod]
         public void WriteXMLPreservesPhysicalHKXObjectOrder()
         {
             using var hkx = new MemoryStream();

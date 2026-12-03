@@ -564,13 +564,15 @@ namespace HKX3
             return destination;
         }
 
-        public bool ReadBoolean(XElement element, string name)
+        /// \brief Returns the typed default for an omitted scalar and parses every present value, including empty text.
+        private static T ReadOptionalScalar<T>(XElement element, string name, T omittedValue, Func<string, T> parse)
         {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null)
-                return false;
-            return bool.Parse(ele.Value);
+            var parameter = GetPropertyElement(element, name);
+            return parameter is null ? omittedValue : parse(parameter.Value);
         }
+
+        public bool ReadBoolean(XElement element, string name) =>
+            ReadOptionalScalar(element, name, false, bool.Parse);
 
         /// \brief Parses invariant decimal integers, accepting the Unicode minus sign emitted by older exports.
         private static T ParseInteger<T>(ReadOnlySpan<char> text) where T : IBinaryInteger<T>
@@ -582,11 +584,8 @@ namespace HKX3
         }
 
         /// \brief Reads an invariant decimal integer, defaulting an omitted parameter to zero.
-        private static T ReadInteger<T>(XElement element, string name) where T : IBinaryInteger<T>
-        {
-            var parameter = GetPropertyElement(element, name);
-            return parameter is null ? T.Zero : ParseInteger<T>(parameter.Value.AsSpan());
-        }
+        private static T ReadInteger<T>(XElement element, string name) where T : IBinaryInteger<T> =>
+            ReadOptionalScalar(element, name, T.Zero, static value => ParseInteger<T>(value.AsSpan()));
 
         public byte ReadByte(XElement element, string name) => ReadInteger<byte>(element, name);
 
@@ -604,21 +603,11 @@ namespace HKX3
 
         public long ReadInt64(XElement element, string name) => ReadInteger<long>(element, name);
 
-        public Half ReadHalf(XElement element, string name)
-        {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null)
-                return new Half();
-            return ParseHalf(ele.Value);
-        }
+        public Half ReadHalf(XElement element, string name) =>
+            ReadOptionalScalar(element, name, default(Half), ParseHalf);
 
-        public float ReadSingle(XElement element, string name)
-        {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null)
-                return new float();
-            return ParseSingle(ele.Value);
-        }
+        public float ReadSingle(XElement element, string name) =>
+            ReadOptionalScalar(element, name, 0f, ParseSingle);
 
         private const string NaNPrefix = "NaN:";
 
@@ -1094,21 +1083,11 @@ namespace HKX3
         private static Quaternion CreateQuaternion(ReadOnlySpan<float> components) =>
             new(components[0], components[1], components[2], components[3]);
 
-        public TValue ReadFlag<TEnum, TValue>(XElement element, string name) where TEnum : Enum where TValue : IBinaryInteger<TValue>
-        {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null)
-                return TValue.Zero;
-            return ele.Value.ToFlagValue<TEnum, TValue>();
-        }
+        public TValue ReadFlag<TEnum, TValue>(XElement element, string name) where TEnum : Enum where TValue : IBinaryInteger<TValue> =>
+            ReadOptionalScalar(element, name, TValue.Zero, FlagUtils.ToFlagValue<TEnum, TValue>);
 
-        public TValue ReadEnum<TEnum, TValue>(XElement element, string name) where TEnum : Enum where TValue : IBinaryInteger<TValue>
-        {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null)
-                return TValue.Zero;
-            return ele.Value.ToEnumValue<TEnum, TValue>();
-        }
+        public TValue ReadEnum<TEnum, TValue>(XElement element, string name) where TEnum : Enum where TValue : IBinaryInteger<TValue> =>
+            ReadOptionalScalar(element, name, TValue.Zero, FlagUtils.ToEnumValue<TEnum, TValue>);
 
         #region C Style Array
 
