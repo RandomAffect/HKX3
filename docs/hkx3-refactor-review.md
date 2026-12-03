@@ -2,7 +2,7 @@
 
 Reviewed the HKX models in `HKX3/HKX`, the library in `HKX3`, and its utilities in `HKX3/Utils`, relative to the HKX3 repository root. The history review covered 32 commits after `ba05b741bb3aa0d93c86a5e9a2e586bcce8bca1f` through `378c5e7`, plus the spline work in the working tree. The spline work was subsequently committed as `67bda8c`, and the source references were checked against that commit when saving the report. The external Havok model fields are mandated. All proposed model edits preserve their declarations.
 
-**Status.** Items 1–15 are complete.
+**Status.** Items 1–16 are complete.
 
 ## 1. Derive fixed-array XML lengths from storage
 
@@ -129,13 +129,13 @@ Regression tests cover exact primitive byte order, consuming short reads, termin
 
 ## 16. Share Havok half-value interpretation
 
-`c8d41fd` consolidated raw `Half` I/O through the unsigned 16-bit codecs. Binary validation and value equality still each implement Havok's numerical rule by shifting the stored bits into the high half of a binary32. Give that interpretation one named implementation while preserving the raw storage bits. [Binary validation](../HKX3/BinaryReaderEx.cs#L345) · [Value equality](../HKX3/HavokValueEquality.cs#L118)
+`c8d41fd` consolidated raw `Half` I/O through the unsigned 16-bit codecs. Binary validation and value equality now share `HavokHalf.ToSingle`, which interprets the stored bits as the high 16 bits of an IEEE binary32. Binary and XML codecs still preserve the raw `Half` bits. [Shared interpretation](../HKX3/HavokHalf.cs#L8) · [Binary validation](../HKX3/BinaryReaderEx.cs#L345) · [Value equality](../HKX3/HavokValueEquality.cs#L117)
 
-Verify finite-value classification, equality and hashing, and bit-exact XML round trips. [Half checker test](../HKX3Tests/ConversionCommandTests.cs#L463) · [Half equality test](../HKX3Tests/HavokValueEqualityTests.cs#L119) · [Half XML round trips](../HKX3Tests/PackFileStreamTests.cs#L354)
+Existing tests cover finite-value classification and exact repair bits, equality and hashing across Havok NaN payloads, and bit-exact scalar and array XML round trips. [Half checker test](../HKX3Tests/ConversionCommandTests.cs#L463) · [Half equality test](../HKX3Tests/HavokValueEqualityTests.cs#L119) · [Half XML round trips](../HKX3Tests/PackFileStreamTests.cs#L354)
 
 ## 17. Scope the new spline XML mode to one write
 
-`6d425c2` scoped XML object IDs to one serialization and cleared them after success or failure. `67bda8c` adds `_splineFormat` as a separate field that retains the last mode. Put the mode alongside the IDs in the active write state. [Mode and write state](../HKX3/XMLSerializer.cs#L19) · [Spline writer](../HKX3/XMLSerializer.cs#L225)
+`6d425c2` scoped XML object IDs to one serialization and cleared them after success or failure. `67bda8c` adds `_splineFormat` as a separate field that retains the last mode. Put the mode alongside the IDs in the active write state. [Mode and write state](../HKX3/XMLSerializer.cs#L18) · [Spline writer](../HKX3/XMLSerializer.cs#L225)
 
 Verify reuse after successful and failed structured writes, packed output on the next call, and the existing reentrancy rejection.
 
@@ -143,7 +143,7 @@ Verify reuse after successful and failed structured writes, packed output on the
 
 `e59e1ea` made the XML float parsing logic reusable across scalar and array reads. Two spline readers from `67bda8c` call that parser and independently enforce the same strict NaN and infinity spellings. Share the strict policy while retaining the callers' diagnostics and the ordinary packfile reader's legacy syntax. [Sampled clip reader](../HKX3/SampledTransformClipXml.cs#L145) · [Spline record reader](../HKX3/SplineRecordXml.cs#L309)
 
-Verify signed zero, tagged NaN payload bits, exact infinity spellings, and rejection of overflow-to-infinity and malformed tokens. [Sampled clip XML tests](../HKX3Tests/SampledTransformClipXmlTests.cs) · [Structured spline XML tests](../HKX3Tests/SplineStructuredXmlTests.cs)
+Verify signed zero, tagged NaN payload bits, exact infinity spellings, and rejection of overflow-to-infinity and malformed tokens. [Sampled clip round trip](../HKX3Tests/SampledTransformClipXmlTests.cs#L18) · [Invalid sampled entries](../HKX3Tests/SampledTransformClipXmlTests.cs#L104) · [Structured spline round trip](../HKX3Tests/SplineStructuredXmlTests.cs#L46)
 
 ## Review verification
 

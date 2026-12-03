@@ -114,9 +114,7 @@ internal static class HavokValueEquality
                         pending.Push(CollectionMembers(elements, current.IsPointer, current.Projection).GetEnumerator());
                         break;
                     case Half half:
-                        // Havok stores the upper bits of a single in the Half container.
-                        var value = BitConverter.UInt32BitsToSingle((uint)BitConverter.HalfToUInt16Bits(half) << 16);
-                        yield return new Part(PartKind.Scalar, value);
+                        yield return new Part(PartKind.Scalar, HavokHalf.ToSingle(BitConverter.HalfToUInt16Bits(half)));
                         break;
                     case Matrix4x4 matrix when current.Projection == HavokValueProjection.Matrix3:
                         matrix.M41 = matrix.M42 = matrix.M43 = matrix.M44 = 0;

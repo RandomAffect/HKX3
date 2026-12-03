@@ -339,10 +339,10 @@ namespace HKX3
         public Half ReadHalf()
         {
             ushort bits = ReadUInt16();
+
             if (ValidationIssue is { } report)
             {
-                // Havok hkHalf stores the high 16 bits of an IEEE single.
-                float nativeValue = BitConverter.UInt32BitsToSingle((uint)bits << 16);
+                float nativeValue = HavokHalf.ToSingle(bits);
                 if (!float.IsFinite(nativeValue))
                     ReportNonFinite(report, Position - sizeof(ushort), sizeof(ushort), nativeValue, "hkHalf", $"{bits:X4}");
             }
