@@ -16,6 +16,7 @@ namespace HKX3
         internal const string PackfileElement = "hkx3packfile";
 
         private Dictionary<IHavokObject, string>? _objectIds;
+        private SplineXmlFormat _splineFormat;
 
         private static string FormatSignature(uint signature)
         {
@@ -23,13 +24,26 @@ namespace HKX3
         }
 
         /// \throws InvalidOperationException If this serializer is already writing XML.
-        public void Serialize(PackFile packFile, Stream stream)
+        public void Serialize(PackFile packFile, Stream stream) =>
+            Serialize(packFile, stream, SplineXmlFormat.Packed);
+
+        /// \brief Writes packfile XML using the selected spline payload representation.
+        /// \throws HKXUnsupportedFormatException If a spline cannot be written in structured form.
+        /// \throws InvalidOperationException If this serializer is already writing XML.
+        public void Serialize(PackFile packFile, Stream stream, SplineXmlFormat splineFormat)
         {
+            if (splineFormat is not (SplineXmlFormat.Packed or SplineXmlFormat.Structured))
+                throw new ArgumentOutOfRangeException(nameof(splineFormat));
+
             var objectIds = new Dictionary<IHavokObject, string>(ReferenceEqualityComparer.Instance);
             if (Interlocked.CompareExchange(ref _objectIds, objectIds, null) is not null)
                 throw new InvalidOperationException("An XML write is already in progress on this serializer.");
             try
             {
+                _splineFormat = splineFormat;
+                if (splineFormat == SplineXmlFormat.Structured)
+                    packFile.Header.RequireSkyrimSELayout();
+
                 var definitions = packFile.SortedObjects;
                 foreach (var value in definitions)
                     objectIds.Add(value, packFile.GetObjectId(value));
@@ -191,6 +205,15 @@ namespace HKX3
             return WriteParam(xe, paramName, value);
         }
 
+        /// \brief Writes the exact spline payload in the representation selected by this write.
+        internal void WriteSplineData(XElement xe, string name, hkaSplineCompressedAnimation animation)
+        {
+            if (_splineFormat == SplineXmlFormat.Structured)
+                WriteParam(xe, name, SplineRecordXml.Write(SplineTransformCodec.Unpack(animation)));
+            else
+                WriteNumberArray(xe, name, animation.m_data);
+        }
+
         public XElement WriteBoolean(XElement xe, string paramName, bool value)
         {
             return WriteParam(xe, paramName, value ? "true" : "false");
@@ -231,7 +254,7 @@ namespace HKX3
         }
 
         /// \brief Uses a tagged raw bit pattern for HKX NaNs because decimal text loses their sign and payload.
-        private static string FormatFloat<T>(T value) where T : IFloatingPoint<T>
+        internal static string FormatFloat<T>(T value) where T : IFloatingPoint<T>
         {
             if (T.IsNaN(value))
             {
@@ -244,12 +267,12 @@ namespace HKX3
             return value.ToString("G", CultureInfo.InvariantCulture);
         }
 
-        private static string FormatTuple(float x, float y, float z)
+        internal static string FormatTuple(float x, float y, float z)
         {
             return $"({FormatFloat(x)} {FormatFloat(y)} {FormatFloat(z)})";
         }
 
-        private static string FormatTuple(float x, float y, float z, float w)
+        internal static string FormatTuple(float x, float y, float z, float w)
         {
             return $"({FormatFloat(x)} {FormatFloat(y)} {FormatFloat(z)} {FormatFloat(w)})";
         }

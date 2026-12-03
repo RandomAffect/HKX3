@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -95,6 +96,7 @@ namespace HKX3
         }
 
         private WriteState? _state;
+        private (hkaSplineCompressedAnimation Animation, ImmutableArray<byte> Payload)? _splineRepack;
         private WriteState State => _state ?? throw new InvalidOperationException("No packfile write is in progress.");
         public HKXHeader? _header;
 
@@ -126,6 +128,19 @@ namespace HKX3
             var (order, offsets) = Serialize(packFile.Root, bw, packFile.Header, packFile);
             return new WrittenDefinitions(order!, offsets);
         }
+
+        /// \brief Checks that the staged spline payload can be serialized with the existing packfile layout.
+        /// \details The repack retains the lengths of all other arrays. Their new offset values cannot affect the physical layout.
+        internal static void ValidateSplineRepack(PackFile pack, hkaSplineCompressedAnimation animation,
+            ImmutableArray<byte> payload)
+        {
+            var writer = new PackFileSerializer { _splineRepack = (animation, payload) };
+            using var stream = new MemoryStream();
+            writer.Serialize(pack, new BinaryWriterEx(false, true, stream));
+        }
+
+        internal ImmutableArray<byte> GetSplineData(hkaSplineCompressedAnimation animation) =>
+            _splineRepack is { } repack && ReferenceEquals(repack.Animation, animation) ? repack.Payload : animation.m_data;
 
         private (IReadOnlyList<IHavokObject>? Order, IReadOnlyDictionary<IHavokObject, uint> Offsets) Serialize(
             IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header,
@@ -222,9 +237,12 @@ namespace HKX3
             var types = new HKXSection(1, "__types__", outputHeader.ContentsVersionString);
             var data = new HKXSection(2, "__data__", outputHeader.ContentsVersionString)
             {
-                LocalFixups = RestoreFixupOrder(state.LocalFixups, layout?.LocalFixupOrder, fixup => fixup.Src, fixup => fixup.Dst),
-                GlobalFixups = RestoreFixupOrder(state.GlobalFixups, layout?.GlobalFixupOrder, fixup => fixup.Src, fixup => fixup.Src),
-                VirtualFixups = RestoreFixupOrder(state.VirtualFixups, layout?.VirtualFixupOrder, fixup => fixup.Src),
+                LocalFixups = RestoreFixupOrder(state.LocalFixups, layout?.LocalFixupOrder, fixup => fixup.Src,
+                    fixup => fixup.Dst, requireSourceOrder: _splineRepack is not null),
+                GlobalFixups = RestoreFixupOrder(state.GlobalFixups, layout?.GlobalFixupOrder, fixup => fixup.Src,
+                    fixup => fixup.Src, requireSourceOrder: _splineRepack is not null),
+                VirtualFixups = RestoreFixupOrder(state.VirtualFixups, layout?.VirtualFixupOrder, fixup => fixup.Src,
+                    requireSourceOrder: _splineRepack is not null),
             };
 
             outputHeader.ContentsSectionIndex = data.SectionID;
@@ -293,7 +311,7 @@ namespace HKX3
 
         /// \brief Uses the imported order when it is a permutation of the emitted source slots.
         private static List<T> RestoreFixupOrder<T>(List<T> fixups, uint[]? order, Func<T, uint> source,
-            Func<T, uint>? defaultOrder = null)
+            Func<T, uint>? defaultOrder = null, bool requireSourceOrder = false)
         {
             if (order?.Length == fixups.Count)
             {
@@ -301,6 +319,9 @@ namespace HKX3
                 if (order.All(bySource.ContainsKey))
                     return order.Select(offset => bySource[offset]).ToList();
             }
+
+            if (requireSourceOrder && order is not null)
+                throw new InvalidDataException($"The spline repack changed the slots needed to restore the original {typeof(T).Name} order.");
 
             return defaultOrder is null ? fixups : fixups.OrderBy(defaultOrder).ToList();
         }

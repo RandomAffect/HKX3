@@ -169,5 +169,13 @@ public class PackFile
 
         _originalOrder = deserializedObjects.OrderBy(entry => entry.Key)
             .Select(entry => new WeakReference<IHavokObject>(entry.Value)).ToArray();
+
+        if (layout is not null)
+        {
+            if (root is hkaSplineCompressedAnimation splineRoot)
+                splineRoot.SetSourcePack(this);
+            foreach (var animation in deserializedObjects.Values.OfType<hkaSplineCompressedAnimation>())
+                animation.SetSourcePack(this);
+        }
     }
 }

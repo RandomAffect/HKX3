@@ -62,6 +62,8 @@ The first conversion writes `skeleton.xml`. Copy or edit it as `skeleton-edited.
 
 Each tool takes one input path, with any option before the path. Pass `-h` or `--help` for usage. For a filename that begins with a dash, pass a second `--` to end the tool's own options, for example `dotnet run --project hkx-to-xml -- -- "-skeleton.hkx"`.
 
+Pass `-S` or `--structured-splines` to `hkx-to-xml` to export lossless spline records. The option can be combined with `--sidecar`. A structured export fails if any spline uses an unsupported encoding. The default export uses packed byte arrays. `xml-to-hkx` accepts both forms. [Structured spline XML](docs/Feature%20-%20Skyrim%20SE%20Spline%20Transform%20Codec.md#structured-spline-xml)
+
 ### Preserve XML object IDs through HKX
 
 Create an object-ID sidecar for an existing Skyrim SE HKX, then use it during XML export.

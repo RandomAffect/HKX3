@@ -123,6 +123,8 @@ In the XML example, $p=1$, $N=2$, $U=(0,0,1,1)$, and the decoded controls are 0 
 
 ## Sampled transform XML
 
+Use `SampledTransformClipXml.Write(clip, stream)` to export samples and `SampledTransformClipXml.Read(stream)` to import them. Both methods leave the supplied stream open. [Sampled XML API](../HKX3/SampledTransformClipXml.cs)
+
 Read and write a standalone `sampledTransformClip` root in `urn:hkx3:spline` with `version="1"` and required `trackCount`, `frameCount`, `blockCount`, `maxFramesPerBlock`, `frameDuration`, and `duration` attributes. Store the frame interval and duration independently, in seconds. Nest `sample` elements under their `block` and `track` elements. Block and track `index` values and each sample's block-local `frame` are zero-based. Each sample has at least one of `translation`, `rotation`, and `scale`, with XYZ, XYZW, and XYZ tuples respectively. A missing channel means there is no explicit sample for that channel at that time. Write a supplied identity tuple explicitly. Omit blocks, tracks, and times with no samples. Source counts retain their extent.
 
 ```xml
@@ -143,7 +145,7 @@ Import directly into a `SampledTransformClip` using only the supplied samples. R
 
 ### Binary32 text
 
-Use invariant, round-trip decimal text for finite values, preserving the sign of zero. Use `Infinity` and `-Infinity` where a component can be infinite, and `NaN:XXXXXXXX` with eight hex digits of the source bits for a NaN. Reuse the HKX3 float codec and verify the round trip by comparing component bits. Sample components support all binary32 values that the model can hold. Timing follows the clip constructor's finite-value rules. [XML float writer](../HKX3/XMLSerializer.cs#L233-L255) · [XML float reader](../HKX3/XMLDeserializer.cs#L623-L642)
+Use invariant, round-trip decimal text for finite values, preserving the sign of zero. Use `Infinity` and `-Infinity` where a component can be infinite, and `NaN:XXXXXXXX` with eight hex digits of the source bits for a NaN. Reuse the HKX3 float codec and verify the round trip by comparing component bits. Sample components support all binary32 values that the model can hold. Timing follows the clip constructor's finite-value rules. [XML float writer](../HKX3/XMLSerializer.cs) · [XML float reader](../HKX3/XMLDeserializer.cs)
 
 ## Editing and repacking
 
@@ -263,7 +265,7 @@ public sealed record SplineRotationRecord(
 
 ## Sampled API
 
-`TransformSample` holds nullable floating-point XYZ translation, XYZW rotation, and XYZ scale. Change `SampledTransformClip` to store sparse entries keyed by block, track, and block-local frame. Retain `TrackCount`, `FrameCount`, `FrameDuration`, and `Duration` and add the source block count and block capacity. `FrameCount` describes clip extent. A lookup at a time with no sample yields absence. [Sample type](../HKX3/TransformSample.cs) · [Current clip type](../HKX3/SampledTransformClip.cs)
+`TransformSample` holds nullable floating-point XYZ translation, XYZW rotation, and XYZ scale. Construct an empty sparse grid with `new SampledTransformClip(trackCount, frameCount, blockCount, maxFramesPerBlock, frameDuration, duration)`. Use `clip[blockIndex, trackIndex, localFrameIndex]` to get or set an entry. An absent entry reads as an all-omitted sample, and assigning that value removes an entry. `GetBlockFrameCount(blockIndex)` reports the available local frames and `GetFrameTimestamp(blockIndex, localFrameIndex)` reports their clip-relative timestamps. The four-argument constructor uses one block for a nonempty grid. The two-index accessor addresses global frames and selects the earlier block at shared boundaries. [Sample type](../HKX3/TransformSample.cs) · [Clip type](../HKX3/SampledTransformClip.cs)
 
 ```csharp
 namespace HKX3;

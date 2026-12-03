@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -622,7 +623,7 @@ namespace HKX3
         private static float ParseSingle(string value)
             => ParseSingle(value.AsSpan());
 
-        private static float ParseSingle(ReadOnlySpan<char> value)
+        internal static float ParseSingle(ReadOnlySpan<char> value)
         {
             var token = value.Trim();
             if (token.SequenceEqual("-1.#IND00"))
@@ -889,6 +890,31 @@ namespace HKX3
         public IList<bool> ReadBooleanArray(XElement element, string name) => ReadScalarArray<bool>(element, name, bool.Parse);
 
         public IList<byte> ReadByteArray(XElement element, string name) => ReadScalarArray<byte>(element, name, ParseInteger<byte>);
+
+        /// \brief Reads legacy byte text or validates and replays complete structured spline records.
+        internal ImmutableArray<byte> ReadSplineData(XElement element, string name, SplineRecordLayout layout)
+        {
+            var parameter = GetVariableArrayParameter(element, name);
+            var dataParameters = element.Elements("hkparam")
+                .Where(candidate => (string?)candidate.Attribute("name") == "data").ToArray();
+            if (!dataParameters.Any(candidate => candidate.HasElements))
+                return ReadByteArray(element, name).ToImmutableArray();
+
+            if (dataParameters.Length != 1 || parameter is null)
+                throw new FormatException("Structured spline XML requires exactly one 'data' parameter.");
+
+            foreach (string field in new[] { "type", "duration", "numberOfTransformTracks", "numberOfFloatTracks", "numFrames",
+                "numBlocks", "maxFramesPerBlock", "maskAndQuantizationSize", "blockDuration", "blockInverseDuration",
+                "frameDuration", "blockOffsets", "floatBlockOffsets", "transformOffsets", "floatOffsets", "endian" })
+            {
+                var fields = element.Elements("hkparam").Where(candidate => (string?)candidate.Attribute("name") == field);
+                using var matches = fields.GetEnumerator();
+                if (!matches.MoveNext() || matches.Current.HasElements || matches.MoveNext())
+                    throw new FormatException($"Structured spline XML requires exactly one text parameter '{field}'.");
+            }
+
+            return SplineTransformCodec.PackRecords(SplineRecordXml.Read(parameter, layout)).ToImmutableArray();
+        }
 
         public IList<sbyte> ReadSByteArray(XElement element, string name) => ReadScalarArray<sbyte>(element, name, ParseInteger<sbyte>);
 

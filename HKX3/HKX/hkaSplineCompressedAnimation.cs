@@ -42,7 +42,7 @@ namespace HKX3
         public int m_maskAndQuantizationSize { get; private set; }
 
         /// \brief Stores the full block span in seconds, including for a clip whose last block is shorter.
-        /// \details The encoder calculates this as (block capacity - 1) times the frame interval because adjacent blocks share one frame.
+        /// \details Adjacent blocks share one frame. The transform encoder preserves the stored timing bits.
         [field: HavokValueMember]
         public float m_blockDuration { get; private set; }
 
@@ -64,12 +64,12 @@ namespace HKX3
         public ImmutableArray<uint> m_floatBlockOffsets { get; private set; } = ImmutableArray<uint>.Empty;
 
         /// \brief Stores the auxiliary transform offset table as serialized.
-        /// \details Packfile conversions preserve its entries. The encoder must reject a nonempty table until its layout is verified for rebuilding.
+        /// \details Exact replay preserves its entries. Edited repacks verify the original block-relative track starts before rebuilding it.
         [field: HavokValueMember]
         public ImmutableArray<uint> m_transformOffsets { get; private set; } = ImmutableArray<uint>.Empty;
 
         /// \brief Stores the auxiliary float offset table as serialized.
-        /// \details Packfile conversions preserve its entries. The encoder must reject a nonempty table until its layout is verified for rebuilding.
+        /// \details Exact replay preserves its entries. Edited repacks verify the original block-relative track starts before rebuilding it.
         [field: HavokValueMember]
         public ImmutableArray<uint> m_floatOffsets { get; private set; } = ImmutableArray<uint>.Empty;
 
@@ -84,6 +84,43 @@ namespace HKX3
         public int m_endian { get; private set; }
 
         public override uint Signature { get; internal set; } = 0x792ee0bb;
+
+        private WeakReference<PackFile>? _sourcePack;
+
+        /// \brief Associates this animation with the source layout without extending the packfile's lifetime.
+        internal void SetSourcePack(PackFile pack) => _sourcePack = new WeakReference<PackFile>(pack);
+
+        /// \brief Checks the physical packfile layout with the replacement bytes before publishing a repack.
+        internal void ValidateRepackLayout(ImmutableArray<byte> payload)
+        {
+            if (_sourcePack?.TryGetTarget(out var pack) == true)
+                PackFileSerializer.ValidateSplineRepack(pack, this, payload);
+        }
+
+        /// \brief Publishes validated storage after all parsing, packing, and layout checks have succeeded.
+        internal void ApplySplinePayload(SplineRecordLayout layout, byte[] payload) =>
+            ApplySplinePayload(layout, ImmutableArray.CreateRange(payload));
+
+        internal void ApplySplinePayload(SplineRecordLayout layout, ImmutableArray<byte> payload)
+        {
+            m_type = (int)layout.Format;
+            m_duration = BitConverter.UInt32BitsToSingle(layout.DurationBits);
+            m_numberOfTransformTracks = layout.TransformTrackCount;
+            m_numberOfFloatTracks = layout.FloatTrackCount;
+            m_numFrames = layout.FrameCount;
+            m_numBlocks = layout.BlockCount;
+            m_maxFramesPerBlock = layout.MaxFramesPerBlock;
+            m_maskAndQuantizationSize = layout.MaskAndQuantizationSize;
+            m_blockDuration = BitConverter.UInt32BitsToSingle(layout.BlockDurationBits);
+            m_blockInverseDuration = BitConverter.UInt32BitsToSingle(layout.BlockInverseDurationBits);
+            m_frameDuration = BitConverter.UInt32BitsToSingle(layout.FrameDurationBits);
+            m_blockOffsets = layout.BlockOffsets;
+            m_floatBlockOffsets = layout.FloatBlockOffsets;
+            m_transformOffsets = layout.TransformOffsets;
+            m_floatOffsets = layout.FloatOffsets;
+            m_endian = layout.Endian;
+            m_data = payload;
+        }
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
@@ -120,7 +157,7 @@ namespace HKX3
             s.WriteUInt32Array(bw, m_floatBlockOffsets);
             s.WriteUInt32Array(bw, m_transformOffsets);
             s.WriteUInt32Array(bw, m_floatOffsets);
-            s.WriteByteArray(bw, m_data);
+            s.WriteByteArray(bw, s.GetSplineData(this));
             bw.WriteInt32(m_endian);
             bw.Position += 4;
         }
@@ -128,19 +165,20 @@ namespace HKX3
         internal override void ReadXML(XMLDeserializer xd, XElement xe)
         {
             base.ReadXML(xd, xe);
-            m_numFrames = xd.ReadInt32(xe, nameof(m_numFrames));
-            m_numBlocks = xd.ReadInt32(xe, nameof(m_numBlocks));
-            m_maxFramesPerBlock = xd.ReadInt32(xe, nameof(m_maxFramesPerBlock));
-            m_maskAndQuantizationSize = xd.ReadInt32(xe, nameof(m_maskAndQuantizationSize));
-            m_blockDuration = xd.ReadSingle(xe, nameof(m_blockDuration));
-            m_blockInverseDuration = xd.ReadSingle(xe, nameof(m_blockInverseDuration));
-            m_frameDuration = xd.ReadSingle(xe, nameof(m_frameDuration));
-            m_blockOffsets = xd.ReadUInt32Array(xe, nameof(m_blockOffsets)).ToImmutableArray();
-            m_floatBlockOffsets = xd.ReadUInt32Array(xe, nameof(m_floatBlockOffsets)).ToImmutableArray();
-            m_transformOffsets = xd.ReadUInt32Array(xe, nameof(m_transformOffsets)).ToImmutableArray();
-            m_floatOffsets = xd.ReadUInt32Array(xe, nameof(m_floatOffsets)).ToImmutableArray();
-            m_data = xd.ReadByteArray(xe, nameof(m_data)).ToImmutableArray();
-            m_endian = xd.ReadInt32(xe, nameof(m_endian));
+            var layout = new SplineRecordLayout((AnimationType)m_type, xd.ReadInt32(xe, nameof(m_endian)),
+                m_numberOfTransformTracks, m_numberOfFloatTracks,
+                xd.ReadInt32(xe, nameof(m_numFrames)), xd.ReadInt32(xe, nameof(m_numBlocks)),
+                xd.ReadInt32(xe, nameof(m_maxFramesPerBlock)), BitConverter.SingleToUInt32Bits(m_duration),
+                BitConverter.SingleToUInt32Bits(xd.ReadSingle(xe, nameof(m_frameDuration))),
+                BitConverter.SingleToUInt32Bits(xd.ReadSingle(xe, nameof(m_blockDuration))),
+                BitConverter.SingleToUInt32Bits(xd.ReadSingle(xe, nameof(m_blockInverseDuration))),
+                xd.ReadInt32(xe, nameof(m_maskAndQuantizationSize)), 0,
+                xd.ReadUInt32Array(xe, nameof(m_blockOffsets)).ToImmutableArray(),
+                xd.ReadUInt32Array(xe, nameof(m_floatBlockOffsets)).ToImmutableArray(),
+                xd.ReadUInt32Array(xe, nameof(m_transformOffsets)).ToImmutableArray(),
+                xd.ReadUInt32Array(xe, nameof(m_floatOffsets)).ToImmutableArray());
+            var payload = xd.ReadSplineData(xe, nameof(m_data), layout);
+            ApplySplinePayload(layout with { ByteCount = payload.Length }, payload);
         }
 
         internal override void WriteXML(XMLSerializer xs, XElement xe)
@@ -157,7 +195,7 @@ namespace HKX3
             xs.WriteNumberArray(xe, nameof(m_floatBlockOffsets), m_floatBlockOffsets);
             xs.WriteNumberArray(xe, nameof(m_transformOffsets), m_transformOffsets);
             xs.WriteNumberArray(xe, nameof(m_floatOffsets), m_floatOffsets);
-            xs.WriteNumberArray(xe, nameof(m_data), m_data);
+            xs.WriteSplineData(xe, nameof(m_data), this);
             xs.WriteNumber(xe, nameof(m_endian), m_endian);
         }
 
