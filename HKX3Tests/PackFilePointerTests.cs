@@ -19,6 +19,41 @@ namespace HKX3.Tests
         private const int EventSenderOffset = 16;
 
         [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void WriteHKXPreservesPointerSlotBytesAndFixupOffsets(bool padded)
+        {
+            var header = padded ? HKXHeader.BotwNx() : HKXHeader.SkyrimSE();
+            byte[] bytes = PackFileFixture.WriteHKX(new PointerSlotFixture(), header);
+            const int slotWidth = sizeof(ulong);
+            int headerShift = padded ? 2 * 0x10 : 0;
+            int dataStart = ReadWord(bytes, DataStartField + headerShift);
+            int localStart = dataStart + ReadWord(bytes, LocalFixupsField + headerShift);
+            int globalStart = dataStart + ReadWord(bytes, GlobalFixupsField + headerShift);
+            int virtualStart = dataStart + ReadWord(bytes, VirtualFixupsField + headerShift);
+            int arraySlot = padded ? 24 : 10;
+            int classSlot = padded ? 48 : 27;
+            int emptyStringSlot = padded ? 80 : 45;
+            int arrayData = padded ? 96 : 64;
+            int emptyStringData = arrayData + 16;
+            int[] markerOffsets = padded ? [0, 16, 40, 56, 72] : [0, 9, 26, 35, 44];
+
+            var expectedData = new byte[emptyStringData + 16];
+            foreach (int offset in markerOffsets)
+                expectedData[offset] = PointerSlotFixture.Marker;
+            WriteWord(expectedData, arraySlot + slotWidth, 1);
+            WriteWord(expectedData, arraySlot + slotWidth + sizeof(uint), unchecked((int)0x80000001));
+            expectedData[arrayData] = 0xA5;
+            CollectionAssert.AreEqual(expectedData, bytes[dataStart..localStart]);
+            CollectionAssert.AreEqual(new[] { arraySlot, arrayData, emptyStringSlot, emptyStringData },
+                ReadFixupWords(localStart, globalStart));
+            CollectionAssert.AreEqual(new[] { classSlot, 2, 0, -1 }, ReadFixupWords(globalStart, virtualStart));
+
+            int[] ReadFixupWords(int start, int end) => Enumerable.Range(0, (end - start) / sizeof(uint))
+                .Select(index => ReadWord(bytes, start + index * sizeof(uint))).ToArray();
+        }
+
+        [TestMethod]
         public void ReadHKXAcceptsArrayFixupAtRootObjectOffset()
         {
             var root = new hkRootLevelContainer
@@ -384,6 +419,25 @@ namespace HKX3.Tests
         private static XElement Definition(XDocument xml)
         {
             return xml.Root!.Element("hksection")!.Element("hkobject")!;
+        }
+
+        private sealed class PointerSlotFixture : hkBaseObject
+        {
+            internal const byte Marker = 0xFE;
+
+            internal override void Write(PackFileSerializer serializer, BinaryWriterEx writer)
+            {
+                writer.WriteByte(Marker);
+                serializer.WriteVoidPointer(writer);
+                writer.WriteByte(Marker);
+                serializer.WriteByteArray(writer, new byte[] { 0xA5 });
+                writer.WriteByte(Marker);
+                serializer.WriteClassPointer(writer, this);
+                writer.WriteByte(Marker);
+                serializer.WriteStringPointer(writer, null);
+                writer.WriteByte(Marker);
+                serializer.WriteStringPointer(writer, string.Empty);
+            }
         }
     }
 }

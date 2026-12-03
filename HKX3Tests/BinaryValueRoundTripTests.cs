@@ -325,6 +325,23 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
+        public void UnpaddedIgnoredPointerAndArrayCanBeWrittenToANonseekableStream()
+        {
+            var serializer = new PackFileSerializer { _header = HKXHeader.SkyrimSE() };
+            var expected = new byte[2 * sizeof(ulong) + 2 * sizeof(uint)];
+            expected[^1] = 0x80;
+            var initial = new byte[expected.Length];
+            initial.AsSpan().Fill(0xFF);
+            using var output = new NonseekableMemoryStream(initial);
+            var writer = new BinaryWriterEx(false, true, output);
+
+            serializer.WriteVoidPointer(writer);
+            serializer.WriteVoidArray(writer);
+
+            CollectionAssert.AreEqual(expected, output.ToArray());
+        }
+
+        [TestMethod]
         public void RejectsConflictingSignaturesDiscoveredFromRootBeforeWriting()
         {
             var child = new hkSimpleLocalFrame { Signature = 0x5566_7788 };

@@ -328,16 +328,19 @@ namespace HKX3
 
         #region Write methods
 
-        private void PadToPointerSizeIfPaddingOption(BinaryWriterEx bw)
+        /// \brief Writes a zero pointer slot and optionally captures its aligned source offset.
+        private uint WritePointerSlot(BinaryWriterEx bw, bool captureOffset = true)
         {
             var header = Header;
             if (header.PaddingOption == 1) bw.Pad(header.PointerSize);
+            var sourceOffset = captureOffset ? (uint)bw.Position : 0;
+            bw.WriteUSize(0);
+            return sourceOffset;
         }
 
         public void WriteVoidPointer(BinaryWriterEx bw)
         {
-            PadToPointerSizeIfPaddingOption(bw);
-            bw.WriteUSize(0);
+            WritePointerSlot(bw, captureOffset: false);
         }
 
         public void WriteVoidArray(BinaryWriterEx bw)
@@ -349,12 +352,9 @@ namespace HKX3
 
         private void WriteArrayBase<T>(BinaryWriterEx bw, IList<T> l, Action<T> perElement, bool pad = false)
         {
-            PadToPointerSizeIfPaddingOption(bw);
-
-            var src = (uint)bw.Position;
             var size = (uint)l.Count;
+            var src = WritePointerSlot(bw);
 
-            bw.WriteUSize(0);
             bw.WriteUInt32(size);
             bw.WriteUInt32(size | ((uint)0x80 << 24));
 
@@ -403,9 +403,7 @@ namespace HKX3
 
         public void WriteClassPointer<T>(BinaryWriterEx bw, T? d) where T : IHavokObject
         {
-            PadToPointerSizeIfPaddingOption(bw);
-            var pos = (uint)bw.Position;
-            bw.WriteUSize(0);
+            var pos = WritePointerSlot(bw);
 
             if (d == null) return;
 
@@ -435,9 +433,7 @@ namespace HKX3
         /// \brief Writes a local fixup for each present string, including empty strings.
         public void WriteStringPointer(BinaryWriterEx bw, string? d, int padding = 16)
         {
-            PadToPointerSizeIfPaddingOption(bw);
-            var src = (uint)bw.Position;
-            bw.WriteUSize(0);
+            var src = WritePointerSlot(bw);
 
             if (d == null) return;
 
