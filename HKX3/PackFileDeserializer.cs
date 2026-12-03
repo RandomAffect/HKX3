@@ -605,9 +605,6 @@ namespace HKX3
         private const int TransformWidth = 4;
         private const int TransformFourthColumn = TransformWidth - 1;
 
-        /// \brief Canonical fourth components in the four rows of a serialized hkTransform.
-        private static ReadOnlySpan<float> TransformFourthComponentDefaults => [0f, 0f, 0f, 1f];
-
         private static int TransformFourthComponentOffset(int row) =>
             (row * TransformWidth + TransformFourthColumn) * sizeof(float);
 
@@ -617,7 +614,7 @@ namespace HKX3
             var data = Sections.Data;
             bool bigEndian = Header.Endian == 0;
             Span<byte> transform = stackalloc byte[TransformWidth * TransformWidth * sizeof(float)];
-            var defaults = TransformFourthComponentDefaults;
+            var defaults = HavokTransformW.Defaults;
             Span<byte> canonicalW = stackalloc byte[defaults.Length * sizeof(float)];
             for (int row = 0; row < defaults.Length; row++)
             {
@@ -1045,7 +1042,7 @@ namespace HKX3
         /// \brief Checks stored W defaults and approximate orthonormality of the rotation.
         private static void ValidateTransform(Action<long, HKXIssueKind, string> report, long offset, Matrix4x4 transform)
         {
-            var defaults = TransformFourthComponentDefaults;
+            var defaults = HavokTransformW.Defaults;
             for (int row = 0; row < defaults.Length; row++)
             {
                 uint bits = BitConverter.SingleToUInt32Bits(transform[row, TransformFourthColumn]);

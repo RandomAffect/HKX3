@@ -444,8 +444,9 @@ namespace HKX3
         /// \brief Checks exact default bit patterns so negative zero stays explicit in XML.
         private static bool HasDefaultWComponents(Matrix4x4 matrix, ReadOnlySpan<int> rows)
         {
+            var defaults = HavokTransformW.Defaults;
             foreach (int row in rows)
-                if (BitConverter.SingleToInt32Bits(matrix[row, XMLMatrixWLayout.WColumn]) != XMLMatrixWLayout.DefaultBits(row))
+                if (BitConverter.SingleToInt32Bits(matrix[row, XMLMatrixWLayout.WColumn]) != BitConverter.SingleToInt32Bits(defaults[row]))
                     return false;
             return true;
         }

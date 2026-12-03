@@ -709,11 +709,14 @@ namespace HKX3
                 components[12], components[13], components[14], components[15]);
 
         /// \brief Maps four XYZ rows with the default affine W components.
-        private static Matrix4x4 CreateTransform(ReadOnlySpan<float> components) =>
-            new(components[0], components[1], components[2], 0,
-                components[3], components[4], components[5], 0,
-                components[6], components[7], components[8], 0,
-                components[9], components[10], components[11], XMLMatrixWLayout.TransformTranslationWDefault);
+        private static Matrix4x4 CreateTransform(ReadOnlySpan<float> components)
+        {
+            var w = HavokTransformW.Defaults;
+            return new(components[0], components[1], components[2], w[0],
+                components[3], components[4], components[5], w[1],
+                components[6], components[7], components[8], w[2],
+                components[9], components[10], components[11], w[3]);
+        }
 
         /// \brief Maps translation, rotation, and scale, including the quaternion W in the rotation row.
         private static Matrix4x4 CreateQSTransform(ReadOnlySpan<float> components) =>
