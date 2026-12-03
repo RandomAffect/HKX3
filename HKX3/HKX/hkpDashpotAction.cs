@@ -56,7 +56,7 @@ namespace HKX3
         internal override void WriteXML(XMLSerializer xs, XElement xe)
         {
             base.WriteXML(xs, xe);
-            xs.WriteVector4Array(xe, nameof(m_point), m_point.Storage, fixedLength: 2);
+            xs.WriteVector4Array(xe, nameof(m_point), m_point);
             xs.WriteFloat(xe, nameof(m_strength), m_strength);
             xs.WriteFloat(xe, nameof(m_damping), m_damping);
             xs.WriteVector4(xe, nameof(m_impulse), m_impulse);

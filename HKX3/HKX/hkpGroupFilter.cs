@@ -52,7 +52,7 @@ namespace HKX3
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_nextFreeSystemGroup), m_nextFreeSystemGroup);
             xs.WriteNumberArray(xe, nameof(m_collisionLookupTable), m_collisionLookupTable);
-            xs.WriteVector4Array(xe, nameof(m_pad256), m_pad256.Storage, fixedLength: 4);
+            xs.WriteVector4Array(xe, nameof(m_pad256), m_pad256);
         }
 
         public bool Equals(hkpGroupFilter? other)

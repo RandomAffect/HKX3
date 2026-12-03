@@ -43,7 +43,7 @@ namespace HKX3
         {
             base.WriteXML(xs, xe);
             xs.WriteBoolean(xe, nameof(m_enable), m_enable);
-            xs.WriteBooleanArray(xe, nameof(m_padModifier), m_padModifier.Storage, fixedLength: 3);
+            xs.WriteBooleanArray(xe, nameof(m_padModifier), m_padModifier);
         }
 
         public bool Equals(hkbModifier? other)

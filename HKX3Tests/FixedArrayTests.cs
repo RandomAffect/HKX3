@@ -145,23 +145,100 @@ public partial class FixedArrayTests
     }
 
     [TestMethod]
-    public void FixedInlineArrayWritesAllDefaultSlots()
+    public void FixedInlineArrayWritesPopulatedAndDefaultSlotsInOrder()
     {
-        var header = HKXHeader.SkyrimSE();
-        var syncInfo = new hkbGeneratorSyncInfo();
+        var syncInfo = new hkbGeneratorSyncInfo
+        {
+            m_syncPoints = { [0] = new() { m_id = 17 }, [7] = new() { m_id = -3 } },
+        };
+
+        var field = AssertFixedArray(RoundTripFixedArrayXML(syncInfo), "syncPoints", "hkFixedArray8");
+        CollectionAssert.AreEqual(new[] { "17", "0", "0", "0", "0", "0", "0", "-3" },
+            field.Elements("hkobject").Select(point => point.Elements("hkparam")
+                .Single(parameter => (string?)parameter.Attribute("name") == "id").Value).ToArray());
+    }
+
+    [TestMethod]
+    public void FixedMotorPointerArrayWritesReferenceAndNullSlotsInOrder()
+    {
+        var constraint = new hkpPoweredChainDataConstraintInfo
+        {
+            m_motors = { [0] = new hkpPositionConstraintMotor(), [2] = new hkpVelocityConstraintMotor() },
+        };
+
+        var document = RoundTripFixedArrayXML(constraint);
+        var field = AssertFixedArray(document, "motors", "hkFixedArray3");
+        string? positionMotor = GetDefinitionId(nameof(hkpPositionConstraintMotor));
+        string? velocityMotor = GetDefinitionId(nameof(hkpVelocityConstraintMotor));
+        Assert.AreEqual($"{positionMotor} null {velocityMotor}", field.Value);
+
+        string? GetDefinitionId(string className) => (string?)document.Descendants("hkobject")
+            .Single(definition => (string?)definition.Attribute("class") == className).Attribute("name");
+    }
+
+    [TestMethod]
+    public void FixedBooleanArraysWriteExactSlotText()
+    {
+        var modifier = new hkbModifier();
+        modifier.ReadXML(new XMLDeserializer(), XElement.Parse("""
+            <hkobject>
+              <hkparam name="padNode" type="hkFixedArray1">true</hkparam>
+              <hkparam name="padModifier" type="hkFixedArray3">false true true</hkparam>
+            </hkobject>
+            """));
+
+        var document = RoundTripFixedArrayXML(modifier);
+        Assert.AreEqual("true", AssertFixedArray(document, "padNode", "hkFixedArray1").Value);
+        Assert.AreEqual("false true true", AssertFixedArray(document, "padModifier", "hkFixedArray3").Value);
+    }
+
+    [TestMethod]
+    public void FixedVectorArrayWritesExactTupleTextInSlotOrder()
+    {
+        var action = new hkpDashpotAction { m_point = { [0] = new Vector4(1, 2, 3, 4) } };
+
+        var field = AssertFixedArray(RoundTripFixedArrayXML(action), "point", "hkFixedArray2");
+        Assert.AreEqual("(1 2 3 4)(0 0 0 0)", field.Value);
+    }
+
+    [TestMethod]
+    public void FixedTransformArrayWritesExactTupleTextAndWComponentBits()
+    {
+        var second = Matrix4x4.CreateTranslation(5, 6, 7);
+        second.M14 = BitConverter.Int32BitsToSingle(int.MinValue);
+        second.M24 = BitConverter.Int32BitsToSingle(0x7FC1_2345);
+        var constraint = new hkpPointToPathConstraintData
+        {
+            m_transform_OS_KS = { [0] = Matrix4x4.CreateTranslation(2, 3, 4), [1] = second },
+        };
+
+        var field = AssertFixedArray(RoundTripFixedArrayXML(constraint), "transform_OS_KS", "hkFixedArray2");
+        Assert.AreEqual("(1 0 0)(0 1 0)(0 0 1)(2 3 4)(1 0 0)(0 1 0)(0 0 1)(5 6 7)", field.Value);
+        Assert.AreEqual("0 0 0 1 -0 NaN:7FC12345 0 1", (string?)field.Attribute("wcomponents"));
+    }
+
+    private static XDocument RoundTripFixedArrayXML(IHavokObject root)
+    {
+        byte[] input = PackFileFixture.WriteHKX(root, HKXHeader.SkyrimSE());
+        var packFile = Util.ReadHKX(input);
         using var xml = new MemoryStream();
-        Util.WriteXML(PackFileFixture.Create(syncInfo, header), xml);
+        Util.WriteXML(packFile, xml);
         xml.Position = 0;
-        var field = XDocument.Load(xml).Descendants("hkparam").Single(parameter =>
-            (string?)parameter.Attribute("name") == "syncPoints");
-
-        Assert.AreEqual("hkFixedArray8", (string?)field.Attribute("type"));
-        Assert.AreEqual(8, field.Elements("hkobject").Count());
+        var document = XDocument.Load(xml);
 
         xml.Position = 0;
-        using var binary = new MemoryStream();
-        Util.WriteHKX(Util.ReadXML(xml, header), binary);
-        CollectionAssert.AreEqual(PackFileFixture.WriteHKX(syncInfo, header), binary.ToArray());
+        using var output = new MemoryStream();
+        Util.WriteHKX(Util.ReadXML(xml, packFile.Header), output);
+        CollectionAssert.AreEqual(input, output.ToArray());
+        return document;
+    }
+
+    private static XElement AssertFixedArray(XDocument document, string name, string expectedType)
+    {
+        var field = document.Descendants("hkparam").Single(parameter => (string?)parameter.Attribute("name") == name);
+        Assert.AreEqual(expectedType, (string?)field.Attribute("type"));
+        Assert.IsNull(field.Attribute("numelements"));
+        return field;
     }
 
     [TestMethod]
@@ -209,14 +286,22 @@ public partial class FixedArrayTests
         Assert.ThrowsExactly<IndexOutOfRangeException>(() => _ = slots[-1]);
         Assert.ThrowsExactly<IndexOutOfRangeException>(() => slots[8] = (Half)3);
 
-        var binary = Util.ReadHKX(PackFileFixture.WriteHKX(value, header));
+        byte[] input = PackFileFixture.WriteHKX(value, header);
+        var binary = Util.ReadHKX(input);
         CollectionAssert.AreEqual(slots.ToArray(), ((hkHalf8)binary.Root).m_quad.ToArray());
         using var xml = new MemoryStream();
         Util.WriteXML(binary, xml);
         xml.Position = 0;
+        var field = AssertFixedArray(XDocument.Load(xml), "quad", "hkFixedArray8");
+        Assert.AreEqual("1 0 0 0 0 0 0 -2", field.Value);
+
+        xml.Position = 0;
         var restored = Util.ReadXML(xml, header);
         CollectionAssert.AreEqual(slots.ToArray(), ((hkHalf8)restored.Root).m_quad.ToArray());
         PackFileAssert.AreEqual(binary, restored, "Fixed array round trip");
+        using var output = new MemoryStream();
+        Util.WriteHKX(restored, output);
+        CollectionAssert.AreEqual(input, output.ToArray());
     }
 
     [TestMethod]

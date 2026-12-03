@@ -107,6 +107,10 @@ namespace HKX3
         public void WriteClassPointerArray<T>(XElement xe, string paramName, IList<T?> values) where T : IHavokObject
             => WriteClassPointerArray(xe, paramName, values, null);
 
+        /// \brief Writes the model's fixed pointer slots with the matching XML type marker.
+        internal void WriteClassPointerArray<T>(XElement xe, string paramName, FixedArray<T?> values) where T : IHavokObject
+            => WriteClassPointerArray(xe, paramName, values.Storage, values.Count);
+
         internal void WriteClassPointerArray<T>(XElement xe, string paramName, IList<T?> values, int? fixedLength) where T : IHavokObject
         {
             var hkparam = WriteArrayParam(xe, paramName, values, fixedLength);
@@ -130,7 +134,12 @@ namespace HKX3
         public void WriteClassArray<T>(XElement xe, string paramName, IList<T> values) where T : IHavokObject?
             => WriteClassArray(xe, paramName, values, null);
 
-        internal void WriteClassArray<T>(XElement xe, string paramName, IList<T> values, int? fixedLength) where T : IHavokObject?
+        /// \brief Writes the model's fixed inline object slots with the matching XML type marker.
+        /// \throws InvalidDataException If an array element is null.
+        internal void WriteClassArray<T>(XElement xe, string paramName, FixedArray<T> values) where T : IHavokObject?
+            => WriteClassArray(xe, paramName, values.Storage, values.Count);
+
+        private void WriteClassArray<T>(XElement xe, string paramName, IList<T> values, int? fixedLength) where T : IHavokObject?
         {
             var hkparam = WriteArrayParam(xe, paramName, values, fixedLength);
             var index = 0;
@@ -222,7 +231,11 @@ namespace HKX3
         public XElement WriteBooleanArray(XElement xe, string paramName, IList<bool> value)
             => WriteBooleanArray(xe, paramName, value, null);
 
-        internal XElement WriteBooleanArray(XElement xe, string paramName, IList<bool> value, int? fixedLength)
+        /// \brief Writes the model's fixed Boolean slots with the matching XML type marker.
+        internal XElement WriteBooleanArray(XElement xe, string paramName, FixedArray<bool> value)
+            => WriteBooleanArray(xe, paramName, value.Storage, value.Count);
+
+        private XElement WriteBooleanArray(XElement xe, string paramName, IList<bool> value, int? fixedLength)
         {
             var parameter = WriteArrayParam(xe, paramName, value, fixedLength);
             parameter.Add(new XText(string.Join(" ", value.Select(x => x ? "true" : "false"))));
@@ -319,7 +332,11 @@ namespace HKX3
         public XElement WriteFloatArray<T>(XElement xe, string paramName, IList<T> value) where T : IFloatingPoint<T>
             => WriteFloatArray(xe, paramName, value, null);
 
-        internal XElement WriteFloatArray<T>(XElement xe, string paramName, IList<T> value, int? fixedLength) where T : IFloatingPoint<T>
+        /// \brief Writes the model's fixed floating-point slots with the matching XML type marker.
+        internal XElement WriteFloatArray<T>(XElement xe, string paramName, FixedArray<T> value) where T : IFloatingPoint<T>
+            => WriteFloatArray(xe, paramName, value.Storage, value.Count);
+
+        private XElement WriteFloatArray<T>(XElement xe, string paramName, IList<T> value, int? fixedLength) where T : IFloatingPoint<T>
         {
             var parameter = WriteArrayParam(xe, paramName, value, fixedLength);
             parameter.Add(string.Join(" ", value.Select(FormatFloat)));
@@ -334,7 +351,11 @@ namespace HKX3
         public XElement WriteVector4Array(XElement xe, string paramName, IList<Vector4> value)
             => WriteVector4Array(xe, paramName, value, null);
 
-        internal XElement WriteVector4Array(XElement xe, string paramName, IList<Vector4> value, int? fixedLength)
+        /// \brief Writes the model's fixed vector slots with the matching XML type marker.
+        internal XElement WriteVector4Array(XElement xe, string paramName, FixedArray<Vector4> value)
+            => WriteVector4Array(xe, paramName, value.Storage, value.Count);
+
+        private XElement WriteVector4Array(XElement xe, string paramName, IList<Vector4> value, int? fixedLength)
         {
             var parameter = WriteArrayParam(xe, paramName, value, fixedLength);
             parameter.Add(JoinTupleText(value.Select(x => FormatTuple(x.X, x.Y, x.Z, x.W))));
@@ -452,7 +473,11 @@ namespace HKX3
         public XElement WriteTransformArray(XElement xe, string paramName, IList<Matrix4x4> value)
             => WriteTransformArray(xe, paramName, value, null);
 
-        internal XElement WriteTransformArray(XElement xe, string paramName, IList<Matrix4x4> value, int? fixedLength)
+        /// \brief Writes the model's fixed transform slots with the matching XML type marker.
+        internal XElement WriteTransformArray(XElement xe, string paramName, FixedArray<Matrix4x4> value)
+            => WriteTransformArray(xe, paramName, value.Storage, value.Count);
+
+        private XElement WriteTransformArray(XElement xe, string paramName, IList<Matrix4x4> value, int? fixedLength)
         {
             var parameter = WriteArrayParam(xe, paramName, value, fixedLength);
             parameter.Add(JoinTupleText(value.Select(FormatTransform)));

@@ -71,7 +71,7 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_initializedOffset), m_initializedOffset);
             xs.WriteNumber(xe, nameof(m_previousTargetAnglesOffset), m_previousTargetAnglesOffset);
             xs.WriteMatrix3(xe, nameof(m_target_bRca), m_target_bRca);
-            xs.WriteClassPointerArray(xe, nameof(m_motors), m_motors.Storage, fixedLength: 3);
+            xs.WriteClassPointerArray(xe, nameof(m_motors), m_motors);
         }
 
         public override bool Equals(object? obj)

@@ -84,7 +84,7 @@ namespace HKX3
 
         internal virtual void WriteXML(XMLSerializer xs, XElement xe)
         {
-            xs.WriteClassArray(xe, nameof(m_syncPoints), m_syncPoints.Storage, fixedLength: SyncPointCount);
+            xs.WriteClassArray(xe, nameof(m_syncPoints), m_syncPoints);
             xs.WriteFloat(xe, nameof(m_baseFrequency), m_baseFrequency);
             xs.WriteFloat(xe, nameof(m_localTime), m_localTime);
             xs.WriteFloat(xe, nameof(m_playbackSpeed), m_playbackSpeed);

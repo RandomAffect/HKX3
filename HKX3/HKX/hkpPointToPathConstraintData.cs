@@ -68,7 +68,7 @@ namespace HKX3
             xs.WriteClassPointer(xe, nameof(m_path), m_path);
             xs.WriteFloat(xe, nameof(m_maxFrictionForce), m_maxFrictionForce);
             xs.WriteEnum<OrientationConstraintType, sbyte>(xe, nameof(m_angularConstrainedDOF), m_angularConstrainedDOF);
-            xs.WriteTransformArray(xe, nameof(m_transform_OS_KS), m_transform_OS_KS.Storage, fixedLength: 2);
+            xs.WriteTransformArray(xe, nameof(m_transform_OS_KS), m_transform_OS_KS);
         }
 
         public bool Equals(hkpPointToPathConstraintData? other)

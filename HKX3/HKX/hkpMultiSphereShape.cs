@@ -45,7 +45,7 @@ namespace HKX3
         {
             base.WriteXML(xs, xe);
             xs.WriteNumber(xe, nameof(m_numSpheres), m_numSpheres);
-            xs.WriteVector4Array(xe, nameof(m_spheres), m_spheres.Storage, fixedLength: 8);
+            xs.WriteVector4Array(xe, nameof(m_spheres), m_spheres);
         }
 
         public bool Equals(hkpMultiSphereShape? other)

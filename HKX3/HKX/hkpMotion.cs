@@ -115,7 +115,7 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_inertiaAndMassInv), m_inertiaAndMassInv);
             xs.WriteVector4(xe, nameof(m_linearVelocity), m_linearVelocity);
             xs.WriteVector4(xe, nameof(m_angularVelocity), m_angularVelocity);
-            xs.WriteVector4Array(xe, nameof(m_deactivationRefPosition), m_deactivationRefPosition.Storage, fixedLength: 2);
+            xs.WriteVector4Array(xe, nameof(m_deactivationRefPosition), m_deactivationRefPosition);
             xs.WriteNumberArray(xe, nameof(m_deactivationRefOrientation), m_deactivationRefOrientation);
             xs.WriteClassPointer(xe, nameof(m_savedMotion), m_savedMotion);
             xs.WriteNumber(xe, nameof(m_savedQualityTypeIndex), m_savedQualityTypeIndex);

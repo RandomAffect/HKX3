@@ -168,6 +168,7 @@ The test runner versions below were verified with SDK 10.0.113 and target `net10
 ## Project documentation
 
 - [HKX3 code quality review](docs/hkx3-code-quality-review.md)
+- [HKX3 refactor review](docs/hkx3-refactor-review.md)
 - [HKX3 product requirements](docs/hkx3-requirements.md)
 - [Feature - Skyrim SE Spline Transform Codec](docs/Feature%20-%20Skyrim%20SE%20Spline%20Transform%20Codec.md)
 

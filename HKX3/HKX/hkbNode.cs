@@ -64,7 +64,7 @@ namespace HKX3
             xs.WriteString(xe, nameof(m_name), m_name);
             xs.WriteNumber(xe, nameof(m_id), m_id);
             xs.WriteNumber(xe, nameof(m_cloneState), m_cloneState);
-            xs.WriteBooleanArray(xe, nameof(m_padNode), m_padNode.Storage, fixedLength: 1);
+            xs.WriteBooleanArray(xe, nameof(m_padNode), m_padNode);
         }
 
         public bool Equals(hkbNode? other)

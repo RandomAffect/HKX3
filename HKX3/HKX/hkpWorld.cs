@@ -574,7 +574,7 @@ namespace HKX3
             xs.WriteEmptyPointer(xe, nameof(m_broadPhaseBorder));
             xs.WriteEmptyPointer(xe, nameof(m_destructionWorld));
             xs.WriteEmptyPointer(xe, nameof(m_npWorld));
-            xs.WriteVector4Array(xe, nameof(m_broadPhaseExtents), m_broadPhaseExtents.Storage, fixedLength: 2);
+            xs.WriteVector4Array(xe, nameof(m_broadPhaseExtents), m_broadPhaseExtents);
             xs.WriteNumber(xe, nameof(m_broadPhaseNumMarkers), m_broadPhaseNumMarkers);
             xs.WriteNumber(xe, nameof(m_sizeOfToiEventQueue), m_sizeOfToiEventQueue);
             xs.WriteNumber(xe, nameof(m_broadPhaseQuerySize), m_broadPhaseQuerySize);

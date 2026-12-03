@@ -75,7 +75,7 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_pivotInB), m_pivotInB);
             xs.WriteQuaternion(xe, nameof(m_aTc), m_aTc);
             xs.WriteQuaternion(xe, nameof(m_bTc), m_bTc);
-            xs.WriteClassPointerArray(xe, nameof(m_motors), m_motors.Storage, fixedLength: 3);
+            xs.WriteClassPointerArray(xe, nameof(m_motors), m_motors);
             xs.WriteBoolean(xe, nameof(m_switchBodies), m_switchBodies);
         }
 
