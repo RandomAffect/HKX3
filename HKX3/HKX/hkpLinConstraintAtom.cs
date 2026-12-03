@@ -39,19 +39,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_axisIndex), m_axisIndex);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpLinConstraintAtom);
-        }
-
         public bool Equals(hkpLinConstraintAtom? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

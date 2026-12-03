@@ -36,19 +36,9 @@ namespace HKX3
             xs.WriteEmptyPointer(xe, nameof(m_sender));
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkbEvent);
-        }
-
         public bool Equals(hkbEvent? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

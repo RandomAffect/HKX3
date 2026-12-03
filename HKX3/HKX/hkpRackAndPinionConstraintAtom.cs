@@ -67,19 +67,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_memOffsetToRevolutionCounter), m_memOffsetToRevolutionCounter);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpRackAndPinionConstraintAtom);
-        }
-
         public bool Equals(hkpRackAndPinionConstraintAtom? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

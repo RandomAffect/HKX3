@@ -45,19 +45,9 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_factorB), m_factorB);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpMassChangerModifierConstraintAtom);
-        }
-
         public bool Equals(hkpMassChangerModifierConstraintAtom? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

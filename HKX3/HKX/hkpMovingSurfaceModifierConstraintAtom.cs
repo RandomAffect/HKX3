@@ -38,19 +38,9 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_velocity), m_velocity);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpMovingSurfaceModifierConstraintAtom);
-        }
-
         public bool Equals(hkpMovingSurfaceModifierConstraintAtom? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

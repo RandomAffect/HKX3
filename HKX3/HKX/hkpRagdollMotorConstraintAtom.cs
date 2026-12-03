@@ -74,19 +74,9 @@ namespace HKX3
             xs.WriteClassPointerArray(xe, nameof(m_motors), m_motors);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpRagdollMotorConstraintAtom);
-        }
-
         public bool Equals(hkpRagdollMotorConstraintAtom? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

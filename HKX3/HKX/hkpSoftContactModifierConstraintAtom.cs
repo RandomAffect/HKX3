@@ -46,19 +46,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_maxAcceleration), m_maxAcceleration);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpSoftContactModifierConstraintAtom);
-        }
-
         public bool Equals(hkpSoftContactModifierConstraintAtom? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -53,9 +53,9 @@ Verify exact binary slot offsets, XML marker order, and rejection of malformed i
 
 ## 5. Inherit the remaining redundant equality overrides
 
-`dde6bb6` removed identical `Equals(object?)` and `GetHashCode()` forwarding overrides from 377 `hkBaseObject` descendants. The same wrappers remain on 40 descendants in seven other hierarchies. Their base implementations already use `HavokValueEquality` to compare runtime types and derived members. Inherit the object-level implementations and keep the typed `IEquatable<T>` overloads.
+`dde6bb6` removed identical `Equals(object?)` and `GetHashCode()` forwarding overrides from 377 `hkBaseObject` descendants. The 40 descendants below now inherit those methods from seven other bases that use `HavokValueEquality` to compare runtime types and derived members. Each descendant link points to the retained typed `IEquatable<T>` overload.
 
-| Existing base | Descendants with redundant overrides |
+| Existing base | Descendants inheriting the overrides |
 |---|---|
 | [hkbEventBase](../HKX3/HKX/hkbEventBase.cs) | [hkbEvent](../HKX3/HKX/hkbEvent.cs#L39), [hkbEventProperty](../HKX3/HKX/hkbEventProperty.cs#L35) |
 | [hkpBroadPhaseHandle](../HKX3/HKX/hkpBroadPhaseHandle.cs) | [hkpTypedBroadPhaseHandle](../HKX3/HKX/hkpTypedBroadPhaseHandle.cs#L63) |
@@ -65,7 +65,7 @@ Verify exact binary slot offsets, XML marker order, and rejection of malformed i
 | [hkpShapeContainer](../HKX3/HKX/hkpShapeContainer.cs) | [hkpSingleShapeContainer](../HKX3/HKX/hkpSingleShapeContainer.cs#L41) |
 | [hkpConstraintAtom](../HKX3/HKX/hkpConstraintAtom.cs) | [hkp2dAngConstraintAtom](../HKX3/HKX/hkp2dAngConstraintAtom.cs#L42), [hkpAngConstraintAtom](../HKX3/HKX/hkpAngConstraintAtom.cs#L47), [hkpAngFrictionConstraintAtom](../HKX3/HKX/hkpAngFrictionConstraintAtom.cs#L63), [hkpAngLimitConstraintAtom](../HKX3/HKX/hkpAngLimitConstraintAtom.cs#L68), [hkpAngMotorConstraintAtom](../HKX3/HKX/hkpAngMotorConstraintAtom.cs#L85), [hkpBallSocketConstraintAtom](../HKX3/HKX/hkpBallSocketConstraintAtom.cs#L70), [hkpBridgeConstraintAtom](../HKX3/HKX/hkpBridgeConstraintAtom.cs#L49), [hkpCenterOfMassChangerModifierConstraintAtom](../HKX3/HKX/hkpCenterOfMassChangerModifierConstraintAtom.cs#L48), [hkpCogWheelConstraintAtom](../HKX3/HKX/hkpCogWheelConstraintAtom.cs#L77), [hkpConeLimitConstraintAtom](../HKX3/HKX/hkpConeLimitConstraintAtom.cs#L91), [hkpIgnoreModifierConstraintAtom](../HKX3/HKX/hkpIgnoreModifierConstraintAtom.cs#L35), [hkpLinConstraintAtom](../HKX3/HKX/hkpLinConstraintAtom.cs#L42), [hkpLinFrictionConstraintAtom](../HKX3/HKX/hkpLinFrictionConstraintAtom.cs#L54), [hkpLinLimitConstraintAtom](../HKX3/HKX/hkpLinLimitConstraintAtom.cs#L56), [hkpLinMotorConstraintAtom](../HKX3/HKX/hkpLinMotorConstraintAtom.cs#L78), [hkpLinSoftConstraintAtom](../HKX3/HKX/hkpLinSoftConstraintAtom.cs#L56), [hkpMassChangerModifierConstraintAtom](../HKX3/HKX/hkpMassChangerModifierConstraintAtom.cs#L48), [hkpModifierConstraintAtom](../HKX3/HKX/hkpModifierConstraintAtom.cs#L69), [hkpMovingSurfaceModifierConstraintAtom](../HKX3/HKX/hkpMovingSurfaceModifierConstraintAtom.cs#L41), [hkpOverwritePivotConstraintAtom](../HKX3/HKX/hkpOverwritePivotConstraintAtom.cs#L42), [hkpPulleyConstraintAtom](../HKX3/HKX/hkpPulleyConstraintAtom.cs#L66), [hkpRackAndPinionConstraintAtom](../HKX3/HKX/hkpRackAndPinionConstraintAtom.cs#L70), [hkpRagdollMotorConstraintAtom](../HKX3/HKX/hkpRagdollMotorConstraintAtom.cs#L77), [hkpSetLocalRotationsConstraintAtom](../HKX3/HKX/hkpSetLocalRotationsConstraintAtom.cs#L50), [hkpSetLocalTransformsConstraintAtom](../HKX3/HKX/hkpSetLocalTransformsConstraintAtom.cs#L50), [hkpSetLocalTranslationsConstraintAtom](../HKX3/HKX/hkpSetLocalTranslationsConstraintAtom.cs#L50), [hkpSetupStabilizationAtom](../HKX3/HKX/hkpSetupStabilizationAtom.cs#L57), [hkpSimpleContactConstraintAtom](../HKX3/HKX/hkpSimpleContactConstraintAtom.cs#L94), [hkpSoftContactModifierConstraintAtom](../HKX3/HKX/hkpSoftContactModifierConstraintAtom.cs#L49), [hkpStiffSpringConstraintAtom](../HKX3/HKX/hkpStiffSpringConstraintAtom.cs#L42), [hkpTwistLimitConstraintAtom](../HKX3/HKX/hkpTwistLimitConstraintAtom.cs#L77), [hkpViscousSurfaceModifierConstraintAtom](../HKX3/HKX/hkpViscousSurfaceModifierConstraintAtom.cs#L35) |
 
-Verify object, base-type, and typed-interface dispatch, sibling inequality, derived-field changes, and hash agreement. As with `dde6bb6`, reflection using `DeclaredOnly` would see fewer overrides. [Equality tests](../HKX3Tests/HavokValueEqualityTests.cs#L61)
+The regression test covers object, base-type, and typed-interface dispatch, sibling inequality, derived-field changes, and hash agreement. Reflection with `DeclaredOnly` finds the object-level overrides on the declaring base classes. [Equality regression](../HKX3Tests/HavokValueEqualityTests.cs#L81)
 
 ## 6. Apply the CLI's file-identity check at the library boundary
 
@@ -93,7 +93,7 @@ Verify omitted and present-empty values, tagged NaNs, numeric enum aliases, and 
 
 ## 10. Give canonical hkTransform W values one source
 
-`c2eeaf6` shared `[+0, +0, +0, 1]` between binary checking and repair. `efcfeed` shared the same rule within XML reading and writing. The binary and XML definitions still duplicate each other. Share the defaults while retaining XML-specific row subsets and binary repair offsets. [Binary defaults](../HKX3/PackFileDeserializer.cs#L605) · [XML defaults](../HKX3/XMLMatrixWLayout.cs#L7)
+`c2eeaf6` shared `[+0, +0, +0, 1]` between binary checking and repair. `efcfeed` shared the same rule within XML reading and writing. The binary and XML definitions still duplicate each other. Share the defaults while retaining XML-specific row subsets and binary repair offsets. [Binary defaults](../HKX3/PackFileDeserializer.cs#L609) · [XML defaults](../HKX3/XMLMatrixWLayout.cs#L18)
 
 Verify signed zero and NaN bits in XML, plus exact repair bytes and diagnostic offsets in binary. [W component and repair tests](../HKX3Tests/PackFileStreamTests.cs#L924)
 
@@ -131,7 +131,7 @@ Verify consuming short reads, exact byte order, string diagnostics, spline byte 
 
 `c8d41fd` consolidated raw `Half` I/O through the unsigned 16-bit codecs. Binary validation and value equality still each implement Havok's numerical rule by shifting the stored bits into the high half of a binary32. Give that interpretation one named implementation while preserving the raw storage bits. [Binary validation](../HKX3/BinaryReaderEx.cs#L320) · [Value equality](../HKX3/HavokValueEquality.cs#L116)
 
-Verify finite-value classification, equality and hashing, and bit-exact XML round trips. [Half checker test](../HKX3Tests/ConversionCommandTests.cs#L461) · [Half equality test](../HKX3Tests/HavokValueEqualityTests.cs#L95) · [Half XML round trips](../HKX3Tests/PackFileStreamTests.cs#L343)
+Verify finite-value classification, equality and hashing, and bit-exact XML round trips. [Half checker test](../HKX3Tests/ConversionCommandTests.cs#L461) · [Half equality test](../HKX3Tests/HavokValueEqualityTests.cs#L119) · [Half XML round trips](../HKX3Tests/PackFileStreamTests.cs#L343)
 
 ## 17. Scope the new spline XML mode to one write
 

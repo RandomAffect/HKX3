@@ -39,19 +39,9 @@ namespace HKX3
             xs.WriteString(xe, nameof(m_name), m_name);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpNamedMeshMaterial);
-        }
-
         public bool Equals(hkpNamedMeshMaterial? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

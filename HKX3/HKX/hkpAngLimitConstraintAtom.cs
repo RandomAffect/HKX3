@@ -65,19 +65,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_angularLimitsTauFactor), m_angularLimitsTauFactor);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpAngLimitConstraintAtom);
-        }
-
         public bool Equals(hkpAngLimitConstraintAtom? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

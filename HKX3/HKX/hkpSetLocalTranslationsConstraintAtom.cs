@@ -47,19 +47,9 @@ namespace HKX3
             xs.WriteVector4(xe, nameof(m_translationB), m_translationB);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpSetLocalTranslationsConstraintAtom);
-        }
-
         public bool Equals(hkpSetLocalTranslationsConstraintAtom? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

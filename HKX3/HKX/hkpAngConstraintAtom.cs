@@ -44,19 +44,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_numConstrainedAxes), m_numConstrainedAxes);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpAngConstraintAtom);
-        }
-
         public bool Equals(hkpAngConstraintAtom? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

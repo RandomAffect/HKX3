@@ -46,19 +46,9 @@ namespace HKX3
             xs.WriteClassPointer(xe, nameof(m_constraintData), m_constraintData);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpBridgeConstraintAtom);
-        }
-
         public bool Equals(hkpBridgeConstraintAtom? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

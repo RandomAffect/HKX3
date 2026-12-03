@@ -47,19 +47,9 @@ namespace HKX3
             xs.WriteRotation(xe, nameof(m_rotationB), m_rotationB);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpSetLocalRotationsConstraintAtom);
-        }
-
         public bool Equals(hkpSetLocalRotationsConstraintAtom? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

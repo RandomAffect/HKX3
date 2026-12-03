@@ -78,6 +78,30 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
+        public void InheritedConstraintAtomEqualityUsesRuntimeTypesAndDerivedFields()
+        {
+            var first = new hkpMassChangerModifierConstraintAtom { m_factorA = Vector4.UnitX };
+            var second = new hkpMassChangerModifierConstraintAtom();
+            object firstObject = first;
+            hkpConstraintAtom firstAtom = first;
+            IEquatable<hkpMassChangerModifierConstraintAtom?> firstEquatable = first;
+
+            Assert.IsFalse(firstObject.Equals(second));
+            Assert.IsFalse(firstAtom.Equals(second));
+            Assert.IsFalse(firstEquatable.Equals(second));
+
+            second.m_factorA = Vector4.UnitX;
+            Assert.IsTrue(firstObject.Equals(second));
+            Assert.IsTrue(firstAtom.Equals(second));
+            Assert.IsTrue(firstEquatable.Equals(second));
+            Assert.AreEqual(firstObject.GetHashCode(), second.GetHashCode());
+
+            var sibling = new hkpCenterOfMassChangerModifierConstraintAtom { m_displacementA = Vector4.UnitX };
+            Assert.IsFalse(firstObject.Equals(sibling));
+            Assert.IsFalse(firstAtom.Equals(sibling));
+        }
+
+        [TestMethod]
         public void ScalarFloatEqualityAndHashAgreeForZerosAndNaNs()
         {
             var first = new hkbRealEventPayload { m_data = 0f };

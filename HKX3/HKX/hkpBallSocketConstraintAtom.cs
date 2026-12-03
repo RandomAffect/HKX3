@@ -67,19 +67,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_inertiaStabilizationFactor), m_inertiaStabilizationFactor);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpBallSocketConstraintAtom);
-        }
-
         public bool Equals(hkpBallSocketConstraintAtom? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

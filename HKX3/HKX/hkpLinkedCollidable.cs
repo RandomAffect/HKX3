@@ -37,19 +37,9 @@ namespace HKX3
             xs.WriteEmptyArray(xe, nameof(m_collisionEntries));
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpLinkedCollidable);
-        }
-
         public bool Equals(hkpLinkedCollidable? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

@@ -60,19 +60,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_collisionFilterInfo), m_collisionFilterInfo);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpTypedBroadPhaseHandle);
-        }
-
         public bool Equals(hkpTypedBroadPhaseHandle? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

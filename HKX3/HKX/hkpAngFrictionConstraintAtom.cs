@@ -60,19 +60,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_maxFrictionTorque), m_maxFrictionTorque);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpAngFrictionConstraintAtom);
-        }
-
         public bool Equals(hkpAngFrictionConstraintAtom? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

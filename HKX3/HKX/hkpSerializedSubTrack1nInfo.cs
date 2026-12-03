@@ -44,19 +44,9 @@ namespace HKX3
             xs.WriteNumber(xe, nameof(m_offsetInSector), m_offsetInSector);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpSerializedSubTrack1nInfo);
-        }
-
         public bool Equals(hkpSerializedSubTrack1nInfo? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

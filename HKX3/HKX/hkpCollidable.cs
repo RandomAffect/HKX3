@@ -76,19 +76,9 @@ namespace HKX3
             xs.WriteFloat(xe, nameof(m_allowedPenetrationDepth), m_allowedPenetrationDepth);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpCollidable);
-        }
-
         public bool Equals(hkpCollidable? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }

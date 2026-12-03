@@ -91,19 +91,9 @@ namespace HKX3
             xs.WriteClass<hkpSimpleContactConstraintDataInfo>(xe, nameof(m_info), m_info);
         }
 
-        public override bool Equals(object? obj)
-        {
-            return Equals(obj as hkpSimpleContactConstraintAtom);
-        }
-
         public bool Equals(hkpSimpleContactConstraintAtom? other)
         {
             return HavokValueEquality.AreEqual(this, other);
-        }
-
-        public override int GetHashCode()
-        {
-            return HavokValueEquality.GetHashCode(this);
         }
     }
 }
