@@ -123,9 +123,9 @@ The regression tests cover diagnostics and exact sanitized bytes, plus byte-iden
 
 ## 15. Remove intermediate buffers where ownership permits
 
-`d2db8da` removed temporary byte allocations and section copies, and `e59e1ea` decoded fixed arrays directly into their destination. The big-endian unsigned integer readers now decode from stack buffers. The terminated ASCII reader decodes a span over its collected bytes. The binary and packed XML spline readers fill private, exact-length arrays for the four offset tables and payload, then transfer ownership to immutable storage. Packed XML derives the length from the legacy token stream. [UInt16 reader](../HKX3/BinaryReaderEx.cs#L260) · [UInt32 reader](../HKX3/BinaryReaderEx.cs#L290) · [UInt64 reader](../HKX3/BinaryReaderEx.cs#L320) · [ASCII decoding](../HKX3/BinaryReaderEx.cs#L469) · [Spline binary import](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L136) · [Spline XML offsets](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L176) · [Spline XML payload](../HKX3/XMLDeserializer.cs#L917)
+`d2db8da` removed temporary byte allocations and section copies, and `e59e1ea` decoded fixed arrays directly into their destination. The big-endian unsigned integer readers now decode from stack buffers. The terminated ASCII reader decodes a span over its collected bytes. Binary spline reads fill private, exact-length arrays for the four offset tables and payload, then transfer ownership to immutable storage. XML spline reads retain the same optimization for offset tables and reconstruct the payload from structured records. [UInt16 reader](../HKX3/BinaryReaderEx.cs#L260) · [UInt32 reader](../HKX3/BinaryReaderEx.cs#L290) · [UInt64 reader](../HKX3/BinaryReaderEx.cs#L320) · [ASCII decoding](../HKX3/BinaryReaderEx.cs#L469) · [Spline binary import](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L136) · [Spline XML offsets](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L176) · [Structured spline XML](Feature%20-%20Skyrim%20SE%20Spline%20Transform%20Codec.md#structured-spline-xml)
 
-Regression tests cover exact primitive byte order, consuming short reads, terminated ASCII diagnostics, byte-identical spline round trips, immutable storage, and packed XML token handling. [Primitive byte order](../HKX3Tests/PackFileStreamTests.cs#L266) · [Primitive short reads](../HKX3Tests/PackFileStreamTests.cs#L303) · [Terminated ASCII](../HKX3Tests/BinaryValueRoundTripTests.cs#L129) · [Spline storage](../HKX3Tests/SplineAnimationStorageTests.cs#L12) · [Packed XML diagnostics](../HKX3Tests/SplineAnimationStorageTests.cs#L62)
+Regression tests cover exact primitive byte order, consuming short reads, terminated ASCII diagnostics, byte-identical spline round trips, immutable storage, and XML offset token handling. [Primitive byte order](../HKX3Tests/PackFileStreamTests.cs#L266) · [Primitive short reads](../HKX3Tests/PackFileStreamTests.cs#L303) · [Terminated ASCII](../HKX3Tests/BinaryValueRoundTripTests.cs#L129) · [Spline storage and XML offset diagnostics](../HKX3Tests/SplineAnimationStorageTests.cs)
 
 ## 16. Share Havok half-value interpretation
 
@@ -133,11 +133,11 @@ Regression tests cover exact primitive byte order, consuming short reads, termin
 
 Existing tests cover finite-value classification and exact repair bits, equality and hashing across Havok NaN payloads, and bit-exact scalar and array XML round trips. [Half checker test](../HKX3Tests/ConversionCommandTests.cs#L463) · [Half equality test](../HKX3Tests/HavokValueEqualityTests.cs#L119) · [Half XML round trips](../HKX3Tests/PackFileStreamTests.cs#L354)
 
-## 17. Scope the new spline XML mode to one write
+## 17. Scope spline XML write state to one serialization
 
-`6d425c2` scoped XML object IDs to one serialization. `67bda8c` added a separate field that retained the last spline mode. The XML writer now keeps the selected mode alongside the object IDs and clears both when the write ends. Inline spline writes outside an active packfile write use packed bytes. [Active write state](../HKX3/XMLSerializer.cs#L19) · [Spline writer](../HKX3/XMLSerializer.cs#L231)
+`6d425c2` scoped XML object IDs to one serialization. `67bda8c` added a separate field that retained the last spline mode, and `e16a6e4` scoped the mode to the active write. With structured spline XML as the sole format, the writer clears its active object IDs when serialization ends and emits structured records for inline spline writes. [XML writer](../HKX3/XMLSerializer.cs) · [Structured spline XML](Feature%20-%20Skyrim%20SE%20Spline%20Transform%20Codec.md#structured-spline-xml)
 
-The regression tests check exact packed data in an inline write and in the next default serialization after both successful and failed structured writes. They also check reentrancy rejection during a structured write. [Serializer reuse](../HKX3Tests/SplineStructuredXmlTests.cs#L113) · [Reentrancy](../HKX3Tests/SplineStructuredXmlTests.cs#L150)
+The regression tests exercise serializer reuse after successful and failed writes and check reentrancy rejection during a structured write. [Serializer reuse and reentrancy](../HKX3Tests/SplineStructuredXmlTests.cs)
 
 ## 18. Share strict binary32 validation in the new spline XML readers
 

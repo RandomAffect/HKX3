@@ -1,3 +1,4 @@
+using HKX3.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace HKX3.Tests;
@@ -39,6 +40,28 @@ public class SplineRecordCodecTests
         expected[38] = 126;
         CollectionAssert.AreEqual(expected, animation.m_data.ToArray());
         CollectionAssert.AreEqual(new ushort[] { 0, 127 }, x.Codes.ToArray());
+    }
+
+    [TestMethod]
+    public void StructuredXmlPreservesCodesThatDecodeToTheSameBinary32Value()
+    {
+        var animation = CreateAnimation();
+        var records = SplineTransformCodec.Unpack(animation);
+        var track = records.Blocks[0].TransformTracks[0];
+        var translation = track.Translation!;
+        var x = new SplineQuantizedAxis(BitConverter.SingleToUInt32Bits(1),
+            BitConverter.SingleToUInt32Bits(MathF.BitIncrement(1)), [0, 1]);
+        SplineTransformCodec.ReplayInto(animation, WithTrack(records, track with { Translation = translation with { X = x } }));
+
+        var samples = SplineTransformCodec.Decode(animation);
+        Assert.AreEqual(BitConverter.SingleToUInt32Bits(samples[0, 0, 0].Translation!.Value.X),
+            BitConverter.SingleToUInt32Bits(samples[0, 0, 2].Translation!.Value.X));
+        using var xml = new MemoryStream();
+        var header = HKXHeader.SkyrimSE();
+        Util.WriteXML(PackFileFixture.Create(animation, header), xml);
+        xml.Position = 0;
+        var replayed = (hkaSplineCompressedAnimation)Util.ReadXML(xml, header).Root;
+        CollectionAssert.AreEqual(animation.m_data.ToArray(), replayed.m_data.ToArray());
     }
 
     [TestMethod]

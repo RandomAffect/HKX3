@@ -18,6 +18,26 @@ internal static class PackFileFixture
         return stream.ToArray();
     }
 
+    /// \brief Creates a block with mixed masks, linear splines, a constant scalar and preserved float bytes.
+    internal static hkaSplineCompressedAnimation CreateMixedSpline(bool unsupportedRotation = false)
+    {
+        byte[] data =
+        [
+            unsupportedRotation ? (byte)13 : (byte)5, 152, 150, 4, 235, 0, 0, 0, 0, 165, 182, 199,
+            1, 0, 1, 0, 0, 1, 1, 222, 0, 0, 0, 128, 0, 0, 128, 63, 0, 0, 255, 255,
+            1, 0, 1, 0, 0, 1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 241, 242, 243,
+            69, 35, 161, 127,
+            0, 0, 128, 63, 244, 245, 246, 247
+        ];
+        var animation = new hkaSplineCompressedAnimation();
+        animation.ApplySplinePayload(new SplineRecordLayout(AnimationType.HK_SPLINE_COMPRESSED_ANIMATION, 0,
+            2, 1, 2, 1, 3,
+            BitConverter.SingleToUInt32Bits(0.25f), BitConverter.SingleToUInt32Bits(0.25f),
+            BitConverter.SingleToUInt32Bits(0.5f), BitConverter.SingleToUInt32Bits(2f),
+            12, data.Length, [0], [56], [12, 56], [56]), data);
+        return animation;
+    }
+
     /// \brief Creates a Skyrim SE binary fixture with explicit header metadata.
     internal static byte[] WriteHKXWithHeaderMetadata(int userTag, int flags, short maxPredicate)
     {

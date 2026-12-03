@@ -31,7 +31,19 @@ public class SplineAnimationStorageTests
                   <hkparam name="floatBlockOffsets">12</hkparam>
                   <hkparam name="transformOffsets">8</hkparam>
                   <hkparam name="floatOffsets">4</hkparam>
-                  <hkparam name="data" numelements="invalid">69&#x9;1 0 0 3&#xA;0 0 0 0 0 0 63 0 0 128 63</hkparam>
+                  <hkparam name="data">
+                    <splineBlocks xmlns="urn:hkx3:spline" version="1" byteCount="16">
+                      <block index="0">
+                        <transformTrack index="0" translationQuantization="BITS16" rotationQuantization="THREECOMP40"
+                                        scaleQuantization="BITS16" translationFlags="CONSTANT_X" rotationFlags="NONE" scaleFlags="NONE">
+                          <translation><axis name="x" value="0.5"/></translation>
+                        </transformTrack>
+                        <floatMasks>03</floatMasks>
+                        <padding offset="5">00 00 00</padding>
+                        <floatTail>00 00 80 3F</floatTail>
+                      </block>
+                    </splineBlocks>
+                  </hkparam>
                   <hkparam name="endian">0</hkparam>
                 </hkobject>
               </hksection>
@@ -56,18 +68,15 @@ public class SplineAnimationStorageTests
     }
 
     [TestMethod]
-    [DataRow("blockOffsets", "4294967296")]
-    [DataRow("data", "256")]
-    [DataRow("data", "1\u20032")]
-    public void PackedSplineXmlReportsInvalidArrayTokens(string name, string value)
+    public void SplineXmlReportsOverflowingBlockOffset()
     {
         var spline = new hkaSplineCompressedAnimation();
-        var element = XElement.Parse($"<hkobject><hkparam name=\"{name}\">0 {value}</hkparam></hkobject>");
+        var element = XElement.Parse("<hkobject><hkparam name=\"blockOffsets\">0 4294967296</hkparam></hkobject>");
 
         var error = Assert.ThrowsExactly<FormatException>(() => spline.ReadXML(new XMLDeserializer(), element));
 
-        StringAssert.Contains(error.Message, name);
-        StringAssert.Contains(error.Message, $"Invalid element value '{value}'.");
+        StringAssert.Contains(error.Message, "blockOffsets");
+        StringAssert.Contains(error.Message, "Invalid element value '4294967296'.");
     }
 
     [TestMethod]

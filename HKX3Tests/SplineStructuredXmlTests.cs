@@ -1,5 +1,6 @@
 using System.Text;
 using System.Xml.Linq;
+using HKX3.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace HKX3.Tests;
@@ -9,43 +10,10 @@ public class SplineStructuredXmlTests
 {
     private static readonly XNamespace Spline = "urn:hkx3:spline";
 
-    // Two masks, a float mask, two splines, a constant scalar, and a float tail.
-    private const string PackedXml = """
-        <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1" toplevelobject="urn:uuid:00000000-0000-0000-0000-000000000001">
-          <hksection name="__data__">
-            <hkobject name="urn:uuid:00000000-0000-0000-0000-000000000001" class="hkaSplineCompressedAnimation" signature="0x792ee0bb">
-              <hkparam name="type">HK_SPLINE_COMPRESSED_ANIMATION</hkparam>
-              <hkparam name="duration">0.25</hkparam>
-              <hkparam name="numberOfTransformTracks">2</hkparam>
-              <hkparam name="numberOfFloatTracks">1</hkparam>
-              <hkparam name="numFrames">2</hkparam>
-              <hkparam name="numBlocks">1</hkparam>
-              <hkparam name="maxFramesPerBlock">3</hkparam>
-              <hkparam name="maskAndQuantizationSize">12</hkparam>
-              <hkparam name="blockDuration">0.5</hkparam>
-              <hkparam name="blockInverseDuration">2</hkparam>
-              <hkparam name="frameDuration">0.25</hkparam>
-              <hkparam name="blockOffsets">0</hkparam>
-              <hkparam name="floatBlockOffsets">56</hkparam>
-              <hkparam name="transformOffsets">12 56</hkparam>
-              <hkparam name="floatOffsets">56</hkparam>
-              <hkparam name="data">
-                5 152 150 4 235 0 0 0 0 165 182 199
-                1 0 1 0 0 1 1 222 0 0 0 128 0 0 128 63 0 0 255 255
-                1 0 1 0 0 1 1 1 2 3 4 5 6 7 8 9 10 241 242 243
-                69 35 161 127
-                0 0 128 63 244 245 246 247
-              </hkparam>
-              <hkparam name="endian">0</hkparam>
-            </hkobject>
-          </hksection>
-        </hkx3packfile>
-        """;
-
     [TestMethod]
     public void StructuredXmlPreservesBinaryAndSidecarAndExportsCanonicalRecords()
     {
-        var pack = ReadXml(XDocument.Parse(PackedXml));
+        var pack = PackFileFixture.Create(PackFileFixture.CreateMixedSpline(), HKXHeader.SkyrimSE());
         using var binary = new MemoryStream();
         using var sidecar = new MemoryStream();
         Util.WriteStagedHKX(pack, binary, sidecar);
@@ -85,7 +53,7 @@ public class SplineStructuredXmlTests
     [TestMethod]
     public void StructuredXmlRejectsMixedContentInvalidSymbolsAndMissingPadding()
     {
-        var pack = ReadXml(XDocument.Parse(PackedXml));
+        var pack = PackFileFixture.Create(PackFileFixture.CreateMixedSpline(), HKXHeader.SkyrimSE());
         var mixed = StructuredXml(pack);
         mixed.Descendants(Spline + "splineBlocks").Single().AddBeforeSelf(new XText("0"));
         Assert.ThrowsExactly<FormatException>(() => ReadXml(mixed));
@@ -108,70 +76,81 @@ public class SplineStructuredXmlTests
     }
 
     [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public void SerializerUsesPackedDataAfterStructuredWriteEnds(bool unsupportedRotation)
+    [DataRow("0 0 0 0")]
+    [DataRow("")]
+    public void XmlReadersRejectPackedOrEmptySplineData(string input)
     {
-        var input = XDocument.Parse(PackedXml);
-        var data = input.Descendants("hkparam").Single(param => (string?)param.Attribute("name") == "data");
-        if (unsupportedRotation)
-            data.Value = data.Value.Replace("5 152 150 4", "13 152 150 4", StringComparison.Ordinal);
-        string expected = string.Join(" ", data.Value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        var pack = ReadXml(input);
-        var serializer = new XMLSerializer();
-        using var structured = new MemoryStream();
-        if (unsupportedRotation)
-        {
-            Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => serializer.Serialize(pack, structured, SplineXmlFormat.Structured));
-        }
-        else
-        {
-            serializer.Serialize(pack, structured, SplineXmlFormat.Structured);
-            structured.Position = 0;
-            Assert.HasCount(1, XDocument.Load(structured).Descendants(Spline + "splineBlocks"));
-        }
+        var pack = PackFileFixture.Create(PackFileFixture.CreateMixedSpline(), HKXHeader.SkyrimSE());
+        var xml = StructuredXml(pack);
+        xml.Descendants(Spline + "splineBlocks").Single().Parent!.Value = input;
+        var error = Assert.ThrowsExactly<FormatException>(() => ReadXml(xml));
+        StringAssert.Contains(error.Message, "splineBlocks");
 
-        var inline = new XElement("hkobject");
-        serializer.WriteClass(inline, "animation", (hkaSplineCompressedAnimation)pack.Root);
-        var inlineData = inline.Descendants("hkparam").Single(param => (string?)param.Attribute("name") == "data");
-        Assert.IsFalse(inlineData.HasElements);
-        Assert.AreEqual(expected, inlineData.Value);
-
-        using var packed = new MemoryStream();
-        serializer.Serialize(pack, packed);
-        packed.Position = 0;
-        var packedData = XDocument.Load(packed).Descendants("hkparam")
-            .Single(param => (string?)param.Attribute("name") == "data");
-        Assert.IsFalse(packedData.HasElements);
-        Assert.AreEqual(expected, packedData.Value);
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()));
+        using var output = new MemoryStream();
+        Assert.ThrowsExactly<FormatException>(() => Util.NormalizeXMLObjectIds(source, output));
+        Assert.AreEqual(0L, output.Length);
     }
 
     [TestMethod]
-    public void SerializerRejectsReentrancyDuringStructuredWrite()
+    public void StructuredXmlRequiresOneDataParameterAndOneSplineBlocksElement()
     {
-        var pack = ReadXml(XDocument.Parse(PackedXml));
-        var serializer = new XMLSerializer();
-        using var nested = new MemoryStream();
-        int attempts = 0;
-        using var structured = new FlushCallbackStream(() =>
-        {
-            var error = Assert.ThrowsExactly<InvalidOperationException>(() => serializer.Serialize(pack, nested));
-            Assert.AreEqual("An XML write is already in progress on this serializer.", error.Message);
-            attempts++;
-        });
+        var pack = PackFileFixture.Create(PackFileFixture.CreateMixedSpline(), HKXHeader.SkyrimSE());
+        var xml = StructuredXml(pack);
+        var blocks = xml.Descendants(Spline + "splineBlocks").Single();
+        var data = blocks.Parent!;
+        var duplicateBlocks = new XElement(blocks);
+        data.Add(duplicateBlocks);
+        Assert.ThrowsExactly<FormatException>(() => ReadXml(xml));
+        duplicateBlocks.Remove();
 
-        serializer.Serialize(pack, structured, SplineXmlFormat.Structured);
+        var duplicateData = new XElement(data);
+        data.AddAfterSelf(duplicateData);
+        Assert.ThrowsExactly<FormatException>(() => ReadXml(xml));
+        duplicateData.Remove();
 
-        Assert.IsGreaterThan(0, attempts);
-        Assert.AreEqual(0, nested.Length);
-        structured.Position = 0;
-        Assert.HasCount(1, XDocument.Load(structured).Descendants(Spline + "splineBlocks"));
+        data.Remove();
+        Assert.ThrowsExactly<FormatException>(() => ReadXml(xml));
+    }
+
+    [TestMethod]
+    public void ZeroBlockAnimationUsesAnExplicitStructuredPayload()
+    {
+        var animation = new hkaSplineCompressedAnimation();
+        animation.ApplySplinePayload(new SplineRecordLayout(AnimationType.HK_SPLINE_COMPRESSED_ANIMATION, 0,
+            0, 0, 0, 0, 256, 0, 0, 0, 0, 0, 0, [], [], [], []), Array.Empty<byte>());
+        var pack = PackFileFixture.Create(animation, HKXHeader.SkyrimSE());
+        var xml = StructuredXml(pack);
+        var blocks = xml.Descendants(Spline + "splineBlocks").Single();
+        Assert.AreEqual("1", (string?)blocks.Attribute("version"));
+        Assert.AreEqual("0", (string?)blocks.Attribute("byteCount"));
+        Assert.IsFalse(blocks.HasElements);
+        var reread = (hkaSplineCompressedAnimation)ReadXml(xml).Root;
+        Assert.AreEqual(0, reread.m_numBlocks);
+        Assert.IsTrue(reread.m_data.IsEmpty);
+    }
+
+    [TestMethod]
+    public void UnsupportedRotationFailsXmlExportAndRoundTripsThroughBinary()
+    {
+        byte[] binary = PackFileFixture.WriteHKX(PackFileFixture.CreateMixedSpline(unsupportedRotation: true), HKXHeader.SkyrimSE());
+        var pack = Util.ReadHKX(binary);
+        using var xml = new MemoryStream();
+        var error = Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => Util.WriteXML(pack, xml));
+        StringAssert.Contains(error.Message, pack.GetObjectId(pack.Root));
+        StringAssert.Contains(error.Message, "rotation");
+        Assert.IsInstanceOfType<HKXUnsupportedFormatException>(error.InnerException);
+        Assert.AreEqual(0L, xml.Length);
+
+        using var replay = new MemoryStream();
+        Util.WriteHKX(pack, replay);
+        CollectionAssert.AreEqual(binary, replay.ToArray());
     }
 
     [TestMethod]
     public void ObjectIdNormalizationPreservesTheStructuredPayload()
     {
-        var document = StructuredXml(ReadXml(XDocument.Parse(PackedXml)));
+        var document = StructuredXml(PackFileFixture.Create(PackFileFixture.CreateMixedSpline(), HKXHeader.SkyrimSE()));
         document.Root!.SetAttributeValue("toplevelobject", "#0001");
         document.Descendants("hkobject").Single().SetAttributeValue("name", "#0001");
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(document.ToString()));
@@ -188,7 +167,7 @@ public class SplineStructuredXmlTests
     [TestMethod]
     public void StructuredXmlPreservesBothInfinityBitPatterns()
     {
-        var structured = StructuredXml(ReadXml(XDocument.Parse(PackedXml)));
+        var structured = StructuredXml(PackFileFixture.Create(PackFileFixture.CreateMixedSpline(), HKXHeader.SkyrimSE()));
         var axis = structured.Descendants(Spline + "translation").Single().Element(Spline + "axis")!;
         axis.SetAttributeValue("min", "-Infinity");
         axis.SetAttributeValue("max", "Infinity");
@@ -210,7 +189,7 @@ public class SplineStructuredXmlTests
     [DataRow("1x", true)]
     public void StructuredXmlReportsInvalidBinary32Values(string token, bool parserFailure)
     {
-        var structured = StructuredXml(ReadXml(XDocument.Parse(PackedXml)));
+        var structured = StructuredXml(PackFileFixture.Create(PackFileFixture.CreateMixedSpline(), HKXHeader.SkyrimSE()));
         var axis = structured.Descendants(Spline + "translation").Single().Element(Spline + "axis")!;
         axis.SetAttributeValue("min", token);
 
@@ -219,6 +198,65 @@ public class SplineStructuredXmlTests
         StringAssert.StartsWith(error.Message, "Block 0, track 0, translation axis at line ");
         StringAssert.EndsWith(error.Message, $". Invalid binary32 value '{token}'.");
         Assert.AreEqual(parserFailure ? typeof(FormatException) : null, error.InnerException?.GetType());
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void SerializerWritesStructuredDataAfterSuccessOrFailure(bool unsupportedRotation)
+    {
+        var firstPack = PackFileFixture.Create(PackFileFixture.CreateMixedSpline(unsupportedRotation), HKXHeader.SkyrimSE());
+        var serializer = new XMLSerializer();
+        using var firstOutput = new MemoryStream();
+        if (unsupportedRotation)
+        {
+            Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => serializer.Serialize(firstPack, firstOutput));
+            Assert.AreEqual(0L, firstOutput.Length);
+        }
+        else
+        {
+            serializer.Serialize(firstPack, firstOutput);
+            firstOutput.Position = 0;
+            Assert.HasCount(1, XDocument.Load(firstOutput).Descendants(Spline + "splineBlocks"));
+        }
+
+        var nextAnimation = PackFileFixture.CreateMixedSpline();
+        var inline = new XElement("hkobject");
+        serializer.WriteClass(inline, "animation", nextAnimation);
+        var inlineBlocks = inline.Descendants(Spline + "splineBlocks").Single();
+
+        var nextPack = PackFileFixture.Create(nextAnimation, HKXHeader.SkyrimSE());
+        const string nextId = "urn:uuid:00000000-0000-0000-0000-000000000002";
+        nextPack.SetObjectId(nextAnimation, nextId);
+        using var nextOutput = new MemoryStream();
+        serializer.Serialize(nextPack, nextOutput);
+        nextOutput.Position = 0;
+        var nextDocument = XDocument.Load(nextOutput);
+        Assert.AreEqual(nextId, (string?)nextDocument.Root!.Attribute("toplevelobject"));
+        Assert.IsTrue(XNode.DeepEquals(XElement.Parse(inlineBlocks.ToString()),
+            nextDocument.Descendants(Spline + "splineBlocks").Single()));
+    }
+
+    [TestMethod]
+    public void SerializerRejectsReentrancyDuringStructuredWrite()
+    {
+        var pack = PackFileFixture.Create(PackFileFixture.CreateMixedSpline(), HKXHeader.SkyrimSE());
+        var serializer = new XMLSerializer();
+        using var nested = new MemoryStream();
+        int attempts = 0;
+        using var structured = new FlushCallbackStream(() =>
+        {
+            var error = Assert.ThrowsExactly<InvalidOperationException>(() => serializer.Serialize(pack, nested));
+            Assert.AreEqual("An XML write is already in progress on this serializer.", error.Message);
+            attempts++;
+        });
+
+        serializer.Serialize(pack, structured);
+
+        Assert.IsGreaterThan(0, attempts);
+        Assert.AreEqual(0L, nested.Length);
+        structured.Position = 0;
+        Assert.HasCount(1, XDocument.Load(structured).Descendants(Spline + "splineBlocks"));
     }
 
     private static PackFile ReadXml(XDocument document)
@@ -230,7 +268,7 @@ public class SplineStructuredXmlTests
     private static XDocument StructuredXml(PackFile packFile)
     {
         using var xml = new MemoryStream();
-        Util.WriteXML(packFile, xml, SplineXmlFormat.Structured);
+        Util.WriteXML(packFile, xml);
         xml.Position = 0;
         return XDocument.Load(xml);
     }

@@ -205,24 +205,17 @@ namespace HKX3
             document.Save(writer);
         }
 
-        public static void WriteXML(PackFile packFile, Stream stream) =>
-            WriteXML(packFile, stream, SplineXmlFormat.Packed);
-
-        /// \brief Writes XML using the selected spline payload representation.
-        public static void WriteXML(PackFile packFile, Stream stream, SplineXmlFormat splineFormat)
+        /// \brief Writes packfile XML with structured records for spline animations.
+        public static void WriteXML(PackFile packFile, Stream stream)
         {
             var s = new XMLSerializer();
-            s.Serialize(packFile, stream, splineFormat);
+            s.Serialize(packFile, stream);
         }
 
         /// \brief Writes XML to a file, replacing an existing output only after serialization succeeds.
-        public static void WriteXML(PackFile packFile, string filePath) =>
-            WriteXML(packFile, filePath, SplineXmlFormat.Packed);
-
-        /// \brief Writes XML in the selected spline format and replaces the output on success.
-        public static void WriteXML(PackFile packFile, string filePath, SplineXmlFormat splineFormat)
+        public static void WriteXML(PackFile packFile, string filePath)
         {
-            WriteFileAtomically(Path.GetFullPath(filePath), stream => WriteXML(packFile, stream, splineFormat));
+            WriteFileAtomically(Path.GetFullPath(filePath), stream => WriteXML(packFile, stream));
         }
 
         /// \brief Compares element multiplicities, including null entries, regardless of order.

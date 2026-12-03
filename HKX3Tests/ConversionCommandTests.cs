@@ -63,6 +63,71 @@ public class ConversionCommandTests
     });
 
     [TestMethod]
+    public Task ConvertersUseStructuredSplineXmlAndPreserveIds() => WithScratchDirectory(async directory =>
+    {
+        string hkx = Path.Combine(directory, "spline.hkx");
+        string sidecar = hkx + ".ids.json";
+        string xml = Path.ChangeExtension(hkx, ".xml");
+        byte[] original = PackFileFixture.WriteHKX(PackFileFixture.CreateMixedSpline(), HKXHeader.SkyrimSE());
+        File.WriteAllBytes(hkx, original);
+        Util.WriteHKXIdSidecar(hkx, sidecar);
+        byte[] originalSidecar = File.ReadAllBytes(sidecar);
+
+        var exported = await Run("hkx-to-xml", directory, "--sidecar", hkx);
+        Assert.AreEqual(0, exported.Code, exported.Error);
+        Assert.AreEqual(xml, exported.Output.TrimEnd());
+        var document = XDocument.Load(xml);
+        var splineBlocks = document.Descendants(XName.Get("splineBlocks", "urn:hkx3:spline")).Single();
+        Assert.AreEqual("1", (string?)splineBlocks.Attribute("version"));
+
+        var imported = await Run("xml-to-hkx", directory, "--sidecar", xml);
+        Assert.AreEqual(0, imported.Code, imported.Error);
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(hkx));
+        CollectionAssert.AreEqual(originalSidecar, File.ReadAllBytes(sidecar));
+
+        splineBlocks.Parent!.Value = "0 0 0 0";
+        document.Save(xml);
+        var rejected = await Run("xml-to-hkx", directory, "--sidecar", xml);
+        Assert.AreEqual(1, rejected.Code, rejected.Error);
+        Assert.AreEqual(string.Empty, rejected.Output);
+        StringAssert.Contains(rejected.Error, "splineBlocks");
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(hkx));
+        CollectionAssert.AreEqual(originalSidecar, File.ReadAllBytes(sidecar));
+        CollectionAssert.AreEquivalent(new[] { hkx, sidecar, xml }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
+    public Task SplineExportFailureKeepsExistingXml() => WithScratchDirectory(async directory =>
+    {
+        string hkx = Path.Combine(directory, "spline.hkx");
+        string xml = Path.ChangeExtension(hkx, ".xml");
+        byte[] source = PackFileFixture.WriteHKX(PackFileFixture.CreateMixedSpline(unsupportedRotation: true), HKXHeader.SkyrimSE());
+        File.WriteAllBytes(hkx, source);
+        File.WriteAllText(xml, "existing XML");
+
+        var rejected = await Run("hkx-to-xml", directory, hkx);
+
+        Assert.AreEqual(1, rejected.Code, rejected.Error);
+        Assert.AreEqual(string.Empty, rejected.Output);
+        StringAssert.Contains(rejected.Error, "rotation");
+        Assert.AreEqual("existing XML", File.ReadAllText(xml));
+        CollectionAssert.AreEquivalent(new[] { hkx, xml }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
+    [DataRow("-S")]
+    [DataRow("--structured-splines")]
+    public Task HkxConverterRejectsRetiredSplineOption(string option) => WithScratchDirectory(async directory =>
+    {
+        var rejected = await Run("hkx-to-xml", directory, option, "spline.hkx");
+        Assert.AreEqual(2, rejected.Code, rejected.Error);
+        Assert.AreEqual(string.Empty, rejected.Output);
+        StringAssert.Contains(rejected.Error, "Usage:");
+        Assert.IsFalse(rejected.Error.Contains(option, StringComparison.Ordinal));
+        Assert.AreEqual(0, Directory.GetFileSystemEntries(directory).Length);
+    });
+
+    [TestMethod]
     public Task XmlConverterPublishesBothOutputsWithoutUsingTheFormerLockPath() => WithScratchDirectory(async directory =>
     {
         string xml = Path.Combine(directory, "skeleton.xml");

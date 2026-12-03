@@ -62,7 +62,7 @@ The first conversion writes `skeleton.xml`. Copy or edit it as `skeleton-edited.
 
 Each tool takes one input path, with any option before the path. Pass `-h` or `--help` for usage. For a filename that begins with a dash, pass a second `--` to end the tool's own options, for example `dotnet run --project hkx-to-xml -- -- "-skeleton.hkx"`.
 
-Pass `-S` or `--structured-splines` to `hkx-to-xml` to export lossless spline records. The option can be combined with `--sidecar`. A structured export fails if any spline uses an unsupported encoding. The default export uses packed byte arrays. `xml-to-hkx` accepts both forms. [Structured spline XML](docs/Feature%20-%20Skyrim%20SE%20Spline%20Transform%20Codec.md#structured-spline-xml)
+`hkx-to-xml` exports spline animations as lossless structured records. An export fails if any spline cannot be represented exactly. `xml-to-hkx` requires structured spline records and rejects legacy packed spline XML. Re-export the original HKX to update a packed XML file. Both converters support `--sidecar`. [Structured spline XML](docs/Feature%20-%20Skyrim%20SE%20Spline%20Transform%20Codec.md#structured-spline-xml)
 
 ### Preserve XML object IDs through HKX
 
@@ -145,13 +145,13 @@ Run the self-contained tests without Skyrim fixtures using the default VSTest ru
 dotnet test HKX3.sln --filter 'TestCategory!=Corpus'
 ```
 
-Set `HKX3_TEST_CORPUS` to a local fixture directory containing Skyrim SE packfiles. The `Corpus` category runs the four corpus round trips and measures graph depth during binary reads. Omit the filter with the variable set to run the full suite. With the variable unset, an unfiltered run marks the corpus tests as skipped.
+Set `HKX3_TEST_CORPUS` to a local fixture directory containing Skyrim SE packfiles. The `Corpus` category runs the four corpus round trips, verifies sparse sample presence and multi-block no-op edits, checks native edits against independently calculated binary changes, and measures graph depth during binary reads. With the variable unset, the corpus tests are skipped.
 
 ```sh
 HKX3_TEST_CORPUS=/absolute/path/to/data dotnet test HKX3.sln --filter 'TestCategory=Corpus'
 ```
 
-The corpus tests scan the configured directory and its subdirectories for `.hkx` case-insensitively, skipping symlinks and other reparse points beneath the root. They read fixture HKX streams directly and write round-trip outputs separately. The HKX → XML → HKX test generates an input sidecar in the scratch directory and compares it byte-for-byte with the rebuilt sidecar. The XML → HKX → XML test uses the sidecar written with the intermediate HKX. Known legacy binary tagfiles are excluded from the corpus tests. A self-contained header test verifies their rejection and checks the diagnostic. Byte mismatch diagnostics report the first differing offset or a length mismatch. `ReportLargestBinaryReadDepth` prints the deepest chain of first visits during ordinary binary reads, including the fixture path, object class, and `__data__` offset.
+The corpus tests scan the configured directory and its subdirectories for `.hkx` case-insensitively, skipping symlinks and other reparse points beneath the root. They read fixture HKX streams directly and keep round-trip outputs in memory. The HKX → XML → HKX test compares the sidecar generated from the original HKX bytes with the rebuilt sidecar. The XML → HKX → XML test uses the sidecar written with the intermediate HKX. Known legacy binary tagfiles are excluded from the corpus tests. A self-contained header test verifies their rejection and checks the diagnostic. Byte mismatch diagnostics report the first differing offset or a length mismatch. `ReportLargestBinaryReadDepth` prints the deepest chain of first visits during ordinary binary reads, including the fixture path, object class, and `__data__` offset.
 
 With VSTest, add `--logger 'console;verbosity=detailed'` to display the depth report from a passing corpus run.
 

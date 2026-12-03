@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -18,8 +19,9 @@ public class SampledTransformClipXmlTests
     public void RoundTripPreservesSparseValuesAndBothSidesOfASharedFrame()
     {
         var clip = new SampledTransformClip(3, 6, 2, 5, 0.25f, 1.49f);
-        var translation = new Vector3(BitConverter.UInt32BitsToSingle(0x80000000),
-            BitConverter.UInt32BitsToSingle(0xFFA003A1), float.PositiveInfinity);
+        // The optimized Vector3 constructor can quiet a signaling NaN when folding literal arguments.
+        ReadOnlySpan<uint> translationBits = [0x80000000, 0xFFA003A1, 0x7F800000];
+        var translation = MemoryMarshal.Read<Vector3>(MemoryMarshal.AsBytes(translationBits));
         var rotation = new Quaternion(float.NegativeInfinity, 0.125f, -0.5f, -2f);
         clip[1, 1, 0] = new TransformSample(Rotation: rotation);
         clip[0, 1, 4] = new TransformSample(Translation: translation, Rotation: Quaternion.Identity);

@@ -177,7 +177,7 @@ namespace HKX3
                 xd.ReadImmutableUInt32Array(xe, nameof(m_floatBlockOffsets)),
                 xd.ReadImmutableUInt32Array(xe, nameof(m_transformOffsets)),
                 xd.ReadImmutableUInt32Array(xe, nameof(m_floatOffsets)));
-            var payload = xd.ReadSplineData(xe, nameof(m_data), layout);
+            var payload = xd.ReadSplineData(xe, layout);
             ApplySplinePayload(layout with { ByteCount = payload.Length }, payload);
         }
 

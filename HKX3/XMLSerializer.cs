@@ -15,42 +15,27 @@ namespace HKX3
     {
         internal const string PackfileElement = "hkx3packfile";
 
-        /// \brief Keeps object IDs and the selected spline representation for one serialization.
-        private sealed class WriteState(SplineXmlFormat splineFormat)
-        {
-            public readonly Dictionary<IHavokObject, string> ObjectIds = new(ReferenceEqualityComparer.Instance);
-            public readonly SplineXmlFormat SplineFormat = splineFormat;
-        }
-
-        private WriteState? _state;
+        private Dictionary<IHavokObject, string>? _objectIds;
 
         private static string FormatSignature(uint signature)
         {
             return "0x" + signature.ToString("x8");
         }
 
-        /// \throws InvalidOperationException If this serializer is already writing XML.
-        public void Serialize(PackFile packFile, Stream stream) =>
-            Serialize(packFile, stream, SplineXmlFormat.Packed);
-
-        /// \brief Writes packfile XML using the selected spline payload representation.
+        /// \brief Writes packfile XML with structured records for spline animations.
         /// \throws HKXUnsupportedFormatException If a spline cannot be written in structured form.
         /// \throws InvalidOperationException If this serializer is already writing XML.
-        public void Serialize(PackFile packFile, Stream stream, SplineXmlFormat splineFormat)
+        public void Serialize(PackFile packFile, Stream stream)
         {
-            if (splineFormat is not (SplineXmlFormat.Packed or SplineXmlFormat.Structured))
-                throw new ArgumentOutOfRangeException(nameof(splineFormat));
-
-            var state = new WriteState(splineFormat);
-            if (Interlocked.CompareExchange(ref _state, state, null) is not null)
+            var objectIds = new Dictionary<IHavokObject, string>(ReferenceEqualityComparer.Instance);
+            if (Interlocked.CompareExchange(ref _objectIds, objectIds, null) is not null)
                 throw new InvalidOperationException("An XML write is already in progress on this serializer.");
             try
             {
-                if (state.SplineFormat == SplineXmlFormat.Structured)
+                var definitions = packFile.SortedObjects;
+                if (definitions.Any(value => value is hkaSplineCompressedAnimation))
                     packFile.Header.RequireSkyrimSELayout();
 
-                var objectIds = state.ObjectIds;
-                var definitions = packFile.SortedObjects;
                 foreach (var value in definitions)
                     objectIds.Add(value, packFile.GetObjectId(value));
 
@@ -87,7 +72,7 @@ namespace HKX3
             }
             finally
             {
-                Volatile.Write(ref _state, null);
+                Volatile.Write(ref _objectIds, null);
             }
         }
 
@@ -97,7 +82,7 @@ namespace HKX3
             if (value is null)
                 return "null";
 
-            var objectIds = _state?.ObjectIds;
+            var objectIds = _objectIds;
             if (objectIds is null || !objectIds.TryGetValue(value, out var id))
                 throw new InvalidDataException($"XML pointer to '{value.GetType().Name}' requires a standalone HKX definition.");
 
@@ -227,13 +212,25 @@ namespace HKX3
             return WriteParam(xe, paramName, value);
         }
 
-        /// \brief Writes the exact spline payload in the active write's format, defaulting to packed bytes.
+        /// \brief Writes the exact spline payload as structured XML with the owning object's ID in error messages.
         internal void WriteSplineData(XElement xe, string name, hkaSplineCompressedAnimation animation)
         {
-            if (_state?.SplineFormat == SplineXmlFormat.Structured)
+            try
+            {
                 WriteParam(xe, name, SplineRecordXml.Write(SplineTransformCodec.Unpack(animation)));
-            else
-                WriteNumberArray(xe, name, animation.m_data);
+            }
+            catch (HKXUnsupportedFormatException error)
+            {
+                throw new HKXUnsupportedFormatException(DescribeError(error), error);
+            }
+            catch (InvalidDataException error)
+            {
+                throw new InvalidDataException(DescribeError(error), error);
+            }
+
+            string DescribeError(Exception error) => (string?)xe.Attribute("name") is { } id
+                ? $"Spline animation '{id}': {error.Message}"
+                : $"Inline spline animation: {error.Message}";
         }
 
         public XElement WriteBoolean(XElement xe, string paramName, bool value)

@@ -1,6 +1,8 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Globalization;
+using System.Numerics;
 using System.Xml;
 
 namespace HKX3.Tests
@@ -10,6 +12,7 @@ namespace HKX3.Tests
     public class CompareTests
     {
         private const string CorpusRootVariable = "HKX3_TEST_CORPUS";
+        private const string SplineNamespace = "urn:hkx3:spline";
 
         [TestMethod]
         [TestCategory("Corpus")]
@@ -44,14 +47,15 @@ namespace HKX3.Tests
         [TestCategory("Corpus")]
         public void XMLToXMLDeepCompare()
         {
-            CheckFixtures("XML to XML", (path, directory, failures) =>
+            CheckFixtures("XML to XML", (path, _, failures) =>
             {
                 var (expected, input) = ReadFixture(path);
-                var originalXML = Path.Combine(directory, "input.xml");
-                var resultXML = Path.Combine(directory, "result.xml");
+                using var originalXML = new MemoryStream();
+                using var resultXML = new MemoryStream();
                 var fromXML = RoundTripXML(input, expected, originalXML, failures);
-                WriteXML(fromXML, resultXML);
-                CheckFile(originalXML, resultXML, failures);
+                Util.WriteXML(fromXML, resultXML);
+                CheckStreams(originalXML, "input.xml", resultXML, "result.xml", failures);
+                resultXML.Position = 0;
                 CheckHierarchy(expected, Util.ReadXML(resultXML, input.Header), "XML to XML", failures);
             });
         }
@@ -60,13 +64,15 @@ namespace HKX3.Tests
         [TestCategory("Corpus")]
         public void HKXToHKXDeepCompare()
         {
-            CheckFixtures("HKX to HKX", (path, directory, failures) =>
+            CheckFixtures("HKX to HKX", (path, _, failures) =>
             {
                 var (expected, input) = ReadFixture(path);
-                var resultHKX = Path.Combine(directory, "result.hkx");
-                WriteHKX(input, resultHKX);
-                CheckFile(path, resultHKX, failures);
-                CheckHierarchy(expected, ReadHKX(resultHKX), "HKX to HKX", failures);
+                using var source = File.OpenRead(path);
+                using var resultHKX = new MemoryStream();
+                Util.WriteHKX(input, resultHKX);
+                CheckStreams(source, Path.GetFileName(path), resultHKX, "result.hkx", failures);
+                resultHKX.Position = 0;
+                CheckHierarchy(expected, Util.ReadHKX(resultHKX), "HKX to HKX", failures);
             });
         }
 
@@ -74,19 +80,27 @@ namespace HKX3.Tests
         [TestCategory("Corpus")]
         public void HKXToXMLToHKXDeepCompare()
         {
-            CheckFixtures("HKX to XML to HKX", (path, directory, failures) =>
+            CheckFixtures("HKX to XML to HKX", (path, _, failures) =>
             {
-                var expected = ReadHKX(path);
-                var originalSidecar = Path.Combine(directory, "input.hkx.ids.json");
-                Util.WriteHKXIdSidecar(path, originalSidecar);
-                var input = ReadHKX(path, originalSidecar);
-                var fromXML = RoundTripXML(input, expected, Path.Combine(directory, "intermediate.xml"), failures);
-                var resultHKX = Path.Combine(directory, "result.hkx");
-                var resultSidecar = resultHKX + ".ids.json";
-                WriteHKX(fromXML, resultHKX, preserveXMLIds: true);
-                CheckFile(path, resultHKX, failures);
-                CheckFile(originalSidecar, resultSidecar, failures);
-                CheckHierarchy(expected, ReadHKX(resultHKX, resultSidecar), "HKX to XML to HKX", failures);
+                using var source = File.OpenRead(path);
+                using var originalSidecar = new MemoryStream();
+                using var intermediateXML = new MemoryStream();
+                using var resultHKX = new MemoryStream();
+                using var resultSidecar = new MemoryStream();
+                var expected = Util.ReadHKX(source);
+                source.Position = 0;
+                var snapshot = HKXIdSidecar.ReadSnapshot(source, null, path, null);
+                HKXIdSidecar.Write(snapshot, originalSidecar);
+                source.Position = 0;
+                originalSidecar.Position = 0;
+                var input = Util.ReadHKX(source, originalSidecar);
+                var fromXML = RoundTripXML(input, expected, intermediateXML, failures);
+                Util.WriteStagedHKX(fromXML, resultHKX, resultSidecar);
+                CheckStreams(source, Path.GetFileName(path), resultHKX, "result.hkx", failures);
+                CheckStreams(originalSidecar, "input.hkx.ids.json", resultSidecar, "result.hkx.ids.json", failures);
+                resultHKX.Position = 0;
+                resultSidecar.Position = 0;
+                CheckHierarchy(expected, Util.ReadHKX(resultHKX, resultSidecar), "HKX to XML to HKX", failures);
             });
         }
 
@@ -94,21 +108,242 @@ namespace HKX3.Tests
         [TestCategory("Corpus")]
         public void XMLToHKXToXMLDeepCompare()
         {
-            CheckFixtures("XML to HKX to XML", (path, directory, failures) =>
+            CheckFixtures("XML to HKX to XML", (path, _, failures) =>
             {
                 var (expected, input) = ReadFixture(path);
-                var originalXML = Path.Combine(directory, "input.xml");
-                var intermediateHKX = Path.Combine(directory, "intermediate.hkx");
-                var resultXML = Path.Combine(directory, "result.xml");
+                using var originalXML = new MemoryStream();
+                using var intermediateHKX = new MemoryStream();
+                using var intermediateSidecar = new MemoryStream();
+                using var resultXML = new MemoryStream();
                 var fromXML = RoundTripXML(input, expected, originalXML, failures);
-                WriteHKX(fromXML, intermediateHKX, preserveXMLIds: true);
-                var fromHKX = ReadHKX(intermediateHKX, intermediateHKX + ".ids.json");
+                Util.WriteStagedHKX(fromXML, intermediateHKX, intermediateSidecar);
+                intermediateHKX.Position = 0;
+                intermediateSidecar.Position = 0;
+                var fromHKX = Util.ReadHKX(intermediateHKX, intermediateSidecar);
                 CheckHierarchy(expected, fromHKX, "XML to HKX", failures);
-                WriteXML(fromHKX, resultXML);
-                CheckFile(originalXML, resultXML, failures);
+                Util.WriteXML(fromHKX, resultXML);
+                CheckStreams(originalXML, "input.xml", resultXML, "result.xml", failures);
+                resultXML.Position = 0;
                 CheckHierarchy(expected, Util.ReadXML(resultXML, input.Header), "XML to HKX to XML", failures);
             });
         }
+
+        [TestMethod]
+        [TestCategory("Corpus")]
+        public void NativeSplineSamplesRetainSourceTimesAndApplyWithoutEdits()
+        {
+            int clipCount = 0;
+            int noOpPackCount = 0;
+            bool skippedFrames = false;
+            bool differentKnotSets = false;
+            bool differentSeamSamples = false;
+            CheckFixtures("Native spline samples", (path, directory, failures) =>
+            {
+                var pack = ReadHKX(path);
+                bool appliedSamples = false;
+                foreach (var animation in pack.SortedObjects.OfType<hkaSplineCompressedAnimation>())
+                {
+                    var records = SplineTransformCodec.Unpack(animation);
+                    var clip = SplineTransformCodec.Decode(animation);
+                    CheckSampleTimes(records, clip, ref skippedFrames, ref differentKnotSets, ref differentSeamSamples);
+                    clipCount++;
+
+                    if (clip.BlockCount < 2)
+                        continue;
+
+                    using var xml = new MemoryStream();
+                    SampledTransformClipXml.Write(clip, xml);
+                    xml.Position = 0;
+                    SplineTransformCodec.EncodeInto(animation, SampledTransformClipXml.Read(xml));
+                    appliedSamples = true;
+                }
+
+                if (appliedSamples)
+                {
+                    var result = Path.Combine(directory, "sample-no-op.hkx");
+                    WriteHKX(pack, result);
+                    CheckFile(path, result, failures);
+                    noOpPackCount++;
+                }
+            });
+
+            Trace.WriteLine($"Checked sparse times for {clipCount} spline clips and whole-file sample no-ops for {noOpPackCount} multi-block packfiles.");
+            Assert.IsGreaterThan(0, noOpPackCount, "The corpus needs a packfile with a multi-block spline clip.");
+            Assert.IsTrue(skippedFrames, "The corpus needs a varying channel that skips frames.");
+            Assert.IsTrue(differentKnotSets, "The corpus needs a track with varying channels sampled at different knots.");
+            Assert.IsTrue(differentSeamSamples, "The corpus needs different explicit samples on the two sides of a shared frame.");
+        }
+
+        [TestMethod]
+        [TestCategory("Corpus")]
+        public void NativeSplineConstantEditsChangeOnlyTheAuthoredBytes()
+        {
+            int editedPackCount = 0;
+            CheckFixtures("Native spline constant edits", (path, directory, failures) =>
+            {
+                const int block = 1;
+                const int track = 0;
+                var pack = ReadHKX(path);
+                var objects = pack.SortedObjects;
+                var bindings = objects.OfType<hkaAnimationBinding>().ToArray();
+                var animations = objects.OfType<hkaSplineCompressedAnimation>().ToArray();
+                for (int animationIndex = 0; animationIndex < animations.Length; animationIndex++)
+                {
+                    var animation = animations[animationIndex];
+                    if (animation.m_numBlocks < 2 || animation.m_numberOfTransformTracks == 0 || animation.m_numberOfFloatTracks == 0
+                        || !bindings.Any(binding => ReferenceEquals(binding.m_animation, animation)
+                            && binding.m_floatTrackToFloatSlotIndices.Count == animation.m_numberOfFloatTracks)
+                        || GetConstantTranslationEdit(animation, block) is not { } edit)
+                        continue;
+
+                    byte[] expected = File.ReadAllBytes(path);
+                    var sourcePayload = animation.m_data.AsSpan();
+                    int payloadOffset = expected.AsSpan().IndexOf(sourcePayload);
+                    Assert.IsTrue(payloadOffset >= 0 && expected.AsSpan().LastIndexOf(sourcePayload) == payloadOffset,
+                        "The native spline payload must occupy one identifiable location in the source HKX.");
+                    BinaryPrimitives.WriteSingleLittleEndian(expected.AsSpan(payloadOffset + edit.Offset), edit.Component);
+
+                    var samples = SplineTransformCodec.Decode(animation);
+                    int earlierFrame = samples.GetBlockFrameCount(block - 1) - 1;
+                    var earlierSeam = samples[block - 1, track, earlierFrame];
+                    Assert.AreEqual(edit.Original, samples[block, track, 0].Translation);
+                    samples[block, track, 0] = samples[block, track, 0] with { Translation = edit.Edited };
+                    SplineTransformCodec.EncodeInto(animation, samples);
+
+                    var expectedPath = Path.Combine(directory, "constant-edit-expected.hkx");
+                    var actualPath = Path.Combine(directory, "constant-edit-actual.hkx");
+                    File.WriteAllBytes(expectedPath, expected);
+                    WriteHKX(pack, actualPath);
+                    CheckFile(expectedPath, actualPath, failures);
+
+                    var reopened = ReadHKX(actualPath).SortedObjects.OfType<hkaSplineCompressedAnimation>().ElementAt(animationIndex);
+                    var edited = SplineTransformCodec.Decode(reopened);
+                    Assert.AreEqual(earlierSeam, edited[block - 1, track, earlierFrame]);
+                    Assert.AreEqual(edit.Edited, edited[block, track, 0].Translation);
+                    editedPackCount++;
+                    break;
+                }
+            });
+
+            Trace.WriteLine($"Checked byte-exact constant translation edits in {editedPackCount} native multi-block packfiles with bound float tracks.");
+            Assert.IsGreaterThan(0, editedPackCount, "The corpus needs a bound, float-bearing, multi-block spline with an editable first translation track.");
+        }
+
+        /// \brief Locates a size-preserving translation edit from the first track's native flags and scalar bytes.
+        private static (int Offset, float Component, Vector3 Original, Vector3 Edited)? GetConstantTranslationEdit(
+            hkaSplineCompressedAnimation animation, int block)
+        {
+            var payload = animation.m_data.AsSpan();
+            int blockStart = checked((int)animation.m_blockOffsets[block]);
+            byte flags = payload[blockStart + 1]; // Translation flags are byte one of the first track mask.
+            if ((flags & 0x70) != 0 || (flags & 7) == 0)
+                return null;
+
+            int offset = blockStart + animation.m_maskAndQuantizationSize;
+            int firstAxis = -1;
+            var original = Vector3.Zero;
+            for (int axis = 0; axis < 3; axis++)
+            {
+                if ((flags & (1 << axis)) == 0)
+                    continue;
+
+                float value = BinaryPrimitives.ReadSingleLittleEndian(payload[offset..]);
+                if (!float.IsFinite(value) || value == 0f)
+                    return null;
+                original[axis] = value;
+                if (firstAxis < 0)
+                    firstAxis = axis;
+                offset += sizeof(float);
+            }
+
+            float component = original[firstAxis] + MathF.CopySign(1f, original[firstAxis]);
+            if (!float.IsFinite(component) || component == original[firstAxis])
+                return null;
+
+            var edited = original;
+            edited[firstAxis] = component;
+            return (blockStart + animation.m_maskAndQuantizationSize, component, original, edited);
+        }
+
+        /// \brief Derives each channel's expected presence from the source records before checking the decoded clip.
+        private static void CheckSampleTimes(SplineRecordSet records, SampledTransformClip clip, ref bool skippedFrames,
+            ref bool differentKnotSets, ref bool differentSeamSamples)
+        {
+            var layout = records.Layout;
+            Assert.AreEqual(layout.TransformTrackCount, clip.TrackCount);
+            Assert.AreEqual(layout.FrameCount, clip.FrameCount);
+            Assert.AreEqual(layout.BlockCount, clip.BlockCount);
+            Assert.AreEqual(layout.MaxFramesPerBlock, clip.MaxFramesPerBlock);
+            Assert.AreEqual(layout.FrameDurationBits, BitConverter.SingleToUInt32Bits(clip.FrameDuration));
+            Assert.AreEqual(layout.DurationBits, BitConverter.SingleToUInt32Bits(clip.Duration));
+
+            long expectedChannelSamples = 0;
+            for (int block = 0; block < records.Blocks.Length; block++)
+            {
+                int frameCount = clip.GetBlockFrameCount(block);
+                int previousEnd = block > 0 ? clip.GetBlockFrameCount(block - 1) - 1 : 0;
+                if (block > 0)
+                    Assert.AreEqual(clip.GetFrameTimestamp(block - 1, previousEnd), clip.GetFrameTimestamp(block, 0));
+
+                var tracks = records.Blocks[block].TransformTracks;
+                for (int track = 0; track < tracks.Length; track++)
+                {
+                    var record = tracks[track];
+                    var translation = SourceFrames(record.Translation is not null, record.Translation?.KnotVector);
+                    var rotation = SourceFrames(record.Rotation is not null, record.Rotation?.KnotVector);
+                    var scale = SourceFrames(record.Scale is not null, record.Scale?.KnotVector);
+                    RequireSamples(clip, block, track, translation, "translation", static sample => sample.Translation.HasValue);
+                    RequireSamples(clip, block, track, rotation, "rotation", static sample => sample.Rotation.HasValue);
+                    RequireSamples(clip, block, track, scale, "scale", static sample => sample.Scale.HasValue);
+                    expectedChannelSamples += translation.Length + rotation.Length + scale.Length;
+
+                    if (!skippedFrames)
+                        skippedFrames = (record.Translation?.KnotVector is not null && translation.Length < frameCount)
+                            || (record.Rotation?.KnotVector is not null && rotation.Length < frameCount)
+                            || (record.Scale?.KnotVector is not null && scale.Length < frameCount);
+                    if (!differentKnotSets)
+                        differentKnotSets = HaveDifferentFrameSets(translation, rotation) || HaveDifferentFrameSets(translation, scale)
+                            || HaveDifferentFrameSets(rotation, scale);
+                    if (block > 0 && !differentSeamSamples)
+                    {
+                        var earlier = clip[block - 1, track, previousEnd];
+                        var later = clip[block, track, 0];
+                        differentSeamSamples = Differ(earlier.Translation, later.Translation) || Differ(earlier.Rotation, later.Rotation)
+                            || Differ(earlier.Scale, later.Scale);
+                    }
+                }
+            }
+
+            long actualChannelSamples = clip.Entries.Sum(static entry =>
+                (entry.Value.Translation.HasValue ? 1L : 0) + (entry.Value.Rotation.HasValue ? 1L : 0) + (entry.Value.Scale.HasValue ? 1L : 0));
+            Assert.AreEqual(expectedChannelSamples, actualChannelSamples, "The decoded clip contains samples outside the source times.");
+        }
+
+        private static byte[] SourceFrames(bool present, SplineKnotVector? vector)
+        {
+            if (!present)
+                return [];
+            if (vector is null)
+                return [0];
+
+            int first = vector.Knots[vector.Degree];
+            int last = vector.Knots[vector.Knots.Length - vector.Degree - 1];
+            return vector.Knots.Where(frame => frame >= first && frame <= last).Distinct().ToArray();
+        }
+
+        private static void RequireSamples(SampledTransformClip clip, int block, int track, ReadOnlySpan<byte> frames,
+            string channel, Func<TransformSample, bool> isPresent)
+        {
+            foreach (int frame in frames)
+                if (!isPresent(clip[block, track, frame]))
+                    Assert.Fail($"Missing {channel} sample at block {block}, track {track}, frame {frame}.");
+        }
+
+        private static bool HaveDifferentFrameSets(ReadOnlySpan<byte> left, ReadOnlySpan<byte> right) =>
+            left.Length > 1 && right.Length > 1 && !left.SequenceEqual(right);
+
+        private static bool Differ<T>(T? left, T? right) where T : struct, IEquatable<T> =>
+            left is T before && right is T after && !before.Equals(after);
 
         [TestMethod]
         public void FileComparisonReportsLengthAndByteMismatches()
@@ -223,47 +458,47 @@ namespace HKX3.Tests
         /// \brief Loads an independent expected packfile so a writer cannot change the comparison baseline.
         private static (PackFile Expected, PackFile Input) ReadFixture(string path) => (ReadHKX(path), ReadHKX(path));
 
-        /// \brief Reads the HKX and opens a sidecar only when its path is supplied.
-        private static PackFile ReadHKX(string path, string? sidecarPath = null)
+        private static PackFile ReadHKX(string path)
         {
             using var stream = File.OpenRead(path);
-            using var sidecar = sidecarPath is null ? null : File.OpenRead(sidecarPath);
-            return Util.ReadHKX(stream, sidecar);
+            return Util.ReadHKX(stream);
         }
 
-        private static void WriteHKX(PackFile packFile, string path, bool preserveXMLIds = false)
+        private static void WriteHKX(PackFile packFile, string path)
         {
             using var stream = File.Create(path);
-            if (preserveXMLIds)
-            {
-                using var sidecar = File.Create(path + ".ids.json");
-                Util.WriteHKX(packFile, stream, sidecar);
-            }
-            else
-            {
-                Util.WriteHKX(packFile, stream);
-            }
+            Util.WriteHKX(packFile, stream);
         }
 
-        private static void WriteXML(PackFile packFile, string path)
+        private static PackFile RoundTripXML(PackFile input, PackFile expected, Stream xml, List<string> failures)
         {
-            using var stream = File.Create(path);
-            Util.WriteXML(packFile, stream);
-        }
-
-        private static PackFile RoundTripXML(PackFile input, PackFile expected, string path, List<string> failures)
-        {
-            WriteXML(input, path);
-            using (var reader = XmlReader.Create(path))
+            Util.WriteXML(input, xml);
+            xml.Position = 0;
+            using (var reader = XmlReader.Create(xml))
             {
                 reader.MoveToContent();
                 if (reader.GetAttribute("classversion") != expected.Header.FileVersion.ToString(CultureInfo.InvariantCulture))
                     failures.Add("XML classversion changed.");
                 if (reader.GetAttribute("contentsversion") != expected.Header.ContentsVersionString)
                     failures.Add("XML contentsversion changed.");
+
+                int expectedSplineCount = expected.SortedObjects.OfType<hkaSplineCompressedAnimation>().Count();
+                if (expectedSplineCount != 0)
+                {
+                    int actualSplineCount = 0;
+                    while (reader.ReadToFollowing("splineBlocks", SplineNamespace))
+                    {
+                        actualSplineCount++;
+                        if (reader.GetAttribute("version") != "1")
+                            failures.Add("Expected version 1 structured spline XML.");
+                    }
+                    if (expectedSplineCount != actualSplineCount)
+                        failures.Add($"Expected {expectedSplineCount} structured spline payloads, found {actualSplineCount}.");
+                }
             }
 
-            var result = Util.ReadXML(path, input.Header);
+            xml.Position = 0;
+            var result = Util.ReadXML(xml, input.Header);
             CheckHierarchy(expected, result, "HKX to XML", failures);
             return result;
         }
@@ -285,15 +520,21 @@ namespace HKX3.Tests
         {
             using var expectedFile = File.OpenRead(expected);
             using var actualFile = File.OpenRead(actual);
-            long expectedLength = expectedFile.Length;
-            long actualLength = actualFile.Length;
+            CheckStreams(expectedFile, Path.GetFileName(expected), actualFile, Path.GetFileName(actual), failures);
+        }
+
+        private static void CheckStreams(Stream expected, string expectedName, Stream actual, string actualName, List<string> failures)
+        {
+            long expectedLength = expected.Length;
+            long actualLength = actual.Length;
             if (expectedLength != actualLength)
             {
-                failures.Add($"File mismatch: '{Path.GetFileName(expected)}' has {expectedLength} bytes, " +
-                    $"'{Path.GetFileName(actual)}' has {actualLength} bytes.");
+                failures.Add($"File mismatch: '{expectedName}' has {expectedLength} bytes, '{actualName}' has {actualLength} bytes.");
                 return;
             }
 
+            expected.Position = 0;
+            actual.Position = 0;
             Span<byte> expectedBuffer = stackalloc byte[4096];
             Span<byte> actualBuffer = stackalloc byte[4096];
             for (long offset = 0; offset < expectedLength;)
@@ -301,14 +542,13 @@ namespace HKX3.Tests
                 int count = (int)Math.Min(expectedBuffer.Length, expectedLength - offset);
                 var expectedBytes = expectedBuffer[..count];
                 var actualBytes = actualBuffer[..count];
-                expectedFile.ReadExactly(expectedBytes);
-                actualFile.ReadExactly(actualBytes);
+                expected.ReadExactly(expectedBytes);
+                actual.ReadExactly(actualBytes);
                 if (!expectedBytes.SequenceEqual(actualBytes))
                 {
                     int difference = expectedBytes.CommonPrefixLength(actualBytes);
                     failures.Add($"File mismatch at byte offset {offset + difference}: " +
-                        $"'{Path.GetFileName(expected)}' has 0x{expectedBytes[difference]:X2}, " +
-                        $"'{Path.GetFileName(actual)}' has 0x{actualBytes[difference]:X2}.");
+                        $"'{expectedName}' has 0x{expectedBytes[difference]:X2}, '{actualName}' has 0x{actualBytes[difference]:X2}.");
                     return;
                 }
 

@@ -17,7 +17,7 @@ When changing a Havok field, encoding rule, or file operation, trace the affecte
 ## Control output and operation state
 
 - Enforce file alias checks at the library boundary before opening a destination for truncation, writing to a supplied stream, or publishing staged output. Reuse native file identity for paths and open file handles, and continue accepting distinct non-file streams where supported. Stage path-based writes before replacement where practical, and document when caller-supplied streams can contain partial output after failure. [File identity](../HKX3/Utils/NativeFileIdentity.cs) · [Library file operations](../HKX3/Utils/Util.cs)
-- Keep per-call options and object IDs in the same active write state. Clear that state on success and failure, preserve the reentrancy guard, and verify that the next call uses its own spline mode. [XML writer](../HKX3/XMLSerializer.cs)
+- Scope object IDs to the active XML serialization. Clear them on success and failure, preserve the reentrancy guard, and verify that the serializer can be reused after either outcome. [XML writer](../HKX3/XMLSerializer.cs)
 - Measure allocations before optimizing them. Decode into validated, exact-length private buffers when the size is known. Transfer a buffer to immutable storage only when the operation owns it exclusively and no writable alias can survive. [Spline storage tests](../HKX3Tests/SplineAnimationStorageTests.cs)
 
 ## Verify the affected contracts

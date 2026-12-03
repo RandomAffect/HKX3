@@ -907,17 +907,15 @@ namespace HKX3
 
         public IList<byte> ReadByteArray(XElement element, string name) => ReadScalarArray<byte>(element, name, ParseInteger<byte>);
 
-        /// \brief Reads legacy byte text or validates and replays complete structured spline records.
-        internal ImmutableArray<byte> ReadSplineData(XElement element, string name, SplineRecordLayout layout)
+        /// \brief Requires and replays a complete structured spline payload.
+        internal ImmutableArray<byte> ReadSplineData(XElement element, SplineRecordLayout layout)
         {
-            var parameter = GetVariableArrayParameter(element, name);
             var dataParameters = element.Elements("hkparam")
                 .Where(candidate => (string?)candidate.Attribute("name") == "data").ToArray();
-            if (!dataParameters.Any(candidate => candidate.HasElements))
-                return ReadImmutableScalarArray<byte>(parameter, name, ParseInteger<byte>);
-
-            if (dataParameters.Length != 1 || parameter is null)
-                throw new FormatException("Structured spline XML requires exactly one 'data' parameter.");
+            if (dataParameters is not [var parameter])
+                throw ArrayFormatError(element, "data", "Expected exactly one spline 'data' parameter.");
+            if (!parameter.HasElements)
+                throw ArrayFormatError(parameter, "data", "Expected a version 1 splineBlocks element.");
 
             foreach (string field in new[] { "type", "duration", "numberOfTransformTracks", "numberOfFloatTracks", "numFrames",
                 "numBlocks", "maxFramesPerBlock", "maskAndQuantizationSize", "blockDuration", "blockInverseDuration",

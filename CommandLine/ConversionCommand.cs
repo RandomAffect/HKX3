@@ -10,8 +10,7 @@ internal static class ConversionCommand
 
     /// \brief Converts one input file and publishes the output in the input directory.
     internal static int Run(string[] args, string command, string inputFormat, string outputExtension,
-        SidecarMode sidecarMode, Func<Stream, Stream?, PackFile> read, Action<PackFile, Stream, Stream?> write,
-        Action<PackFile, Stream, Stream?>? writeStructuredSplines = null)
+        SidecarMode sidecarMode, Func<Stream, Stream?, PackFile> read, Action<PackFile, Stream, Stream?> write)
         => RunCore(args, command,
             $"Convert a {inputFormat} file to {outputExtension} beside the input, replacing an existing output on success.",
             outputExtension, sidecarMode, (inputPath, sidecarPath) =>
@@ -19,7 +18,7 @@ internal static class ConversionCommand
                 using var input = File.OpenRead(inputPath);
                 using var sidecar = sidecarPath is null ? null : File.OpenRead(sidecarPath);
                 return read(input, sidecar);
-            }, write, writeStructuredSplines);
+            }, write);
 
     /// \brief Repairs a private copy of the input and publishes it on success.
     internal static int RunInPlace(string[] args, string command, string description, Action<Stream, bool> repair)
@@ -128,30 +127,14 @@ internal static class ConversionCommand
     }
 
     private static int RunCore<T>(string[] args, string command, string description, string? outputExtension,
-        SidecarMode sidecarMode, Func<string, string?, T> prepare, Action<T, Stream, Stream?> write,
-        Action<T, Stream, Stream?>? writeStructuredSplines = null)
+        SidecarMode sidecarMode, Func<string, string?, T> prepare, Action<T, Stream, Stream?> write)
     {
         bool inPlace = outputExtension is null;
         string optionUsage = inPlace ? " [--auto-correct]" : sidecarMode == SidecarMode.None ? "" : " [--sidecar]";
-        if (writeStructuredSplines is not null)
-            optionUsage += " [--structured-splines]";
         string usage = $"Usage: {command}{optionUsage} [--] FILE";
-        bool withSidecar = false;
-        bool structured = false;
-        int firstArgument = 0;
-        for (; firstArgument < args.Length; firstArgument++)
-        {
-            string option = args[firstArgument];
-            if (!withSidecar && sidecarMode != SidecarMode.None && option is ("-s" or "--sidecar"))
-                withSidecar = true;
-            else if (!structured && writeStructuredSplines is not null && option is ("-S" or "--structured-splines"))
-                structured = true;
-            else
-                break;
-        }
-        args = args[firstArgument..];
-        if (structured)
-            write = writeStructuredSplines!;
+        bool withSidecar = sidecarMode != SidecarMode.None && args is ["-s" or "--sidecar", ..];
+        if (withSidecar)
+            args = args[1..];
 
         if (args is ["-h"] or ["--help"])
         {
@@ -160,8 +143,6 @@ internal static class ConversionCommand
             Console.WriteLine("  -h, --help  Show this help.");
             if (inPlace)
                 Console.WriteLine("  -a, --auto-correct  Replace non-finite values and unrepresentable payload string bytes.");
-            if (writeStructuredSplines is not null)
-                Console.WriteLine("  -S, --structured-splines  Write exact spline records in XML. Packed byte arrays are the default.");
             switch (sidecarMode)
             {
                 case SidecarMode.Read:
