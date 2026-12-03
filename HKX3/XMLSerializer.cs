@@ -15,8 +15,14 @@ namespace HKX3
     {
         internal const string PackfileElement = "hkx3packfile";
 
-        private Dictionary<IHavokObject, string>? _objectIds;
-        private SplineXmlFormat _splineFormat;
+        /// \brief Keeps object IDs and the selected spline representation for one serialization.
+        private sealed class WriteState(SplineXmlFormat splineFormat)
+        {
+            public readonly Dictionary<IHavokObject, string> ObjectIds = new(ReferenceEqualityComparer.Instance);
+            public readonly SplineXmlFormat SplineFormat = splineFormat;
+        }
+
+        private WriteState? _state;
 
         private static string FormatSignature(uint signature)
         {
@@ -35,15 +41,15 @@ namespace HKX3
             if (splineFormat is not (SplineXmlFormat.Packed or SplineXmlFormat.Structured))
                 throw new ArgumentOutOfRangeException(nameof(splineFormat));
 
-            var objectIds = new Dictionary<IHavokObject, string>(ReferenceEqualityComparer.Instance);
-            if (Interlocked.CompareExchange(ref _objectIds, objectIds, null) is not null)
+            var state = new WriteState(splineFormat);
+            if (Interlocked.CompareExchange(ref _state, state, null) is not null)
                 throw new InvalidOperationException("An XML write is already in progress on this serializer.");
             try
             {
-                _splineFormat = splineFormat;
-                if (splineFormat == SplineXmlFormat.Structured)
+                if (state.SplineFormat == SplineXmlFormat.Structured)
                     packFile.Header.RequireSkyrimSELayout();
 
+                var objectIds = state.ObjectIds;
                 var definitions = packFile.SortedObjects;
                 foreach (var value in definitions)
                     objectIds.Add(value, packFile.GetObjectId(value));
@@ -81,7 +87,7 @@ namespace HKX3
             }
             finally
             {
-                Volatile.Write(ref _objectIds, null);
+                Volatile.Write(ref _state, null);
             }
         }
 
@@ -91,7 +97,7 @@ namespace HKX3
             if (value is null)
                 return "null";
 
-            var objectIds = _objectIds;
+            var objectIds = _state?.ObjectIds;
             if (objectIds is null || !objectIds.TryGetValue(value, out var id))
                 throw new InvalidDataException($"XML pointer to '{value.GetType().Name}' requires a standalone HKX definition.");
 
@@ -221,10 +227,10 @@ namespace HKX3
             return WriteParam(xe, paramName, value);
         }
 
-        /// \brief Writes the exact spline payload in the representation selected by this write.
+        /// \brief Writes the exact spline payload in the active write's format, defaulting to packed bytes.
         internal void WriteSplineData(XElement xe, string name, hkaSplineCompressedAnimation animation)
         {
-            if (_splineFormat == SplineXmlFormat.Structured)
+            if (_state?.SplineFormat == SplineXmlFormat.Structured)
                 WriteParam(xe, name, SplineRecordXml.Write(SplineTransformCodec.Unpack(animation)));
             else
                 WriteNumberArray(xe, name, animation.m_data);

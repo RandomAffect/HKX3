@@ -2,7 +2,7 @@
 
 Reviewed the HKX models in `HKX3/HKX`, the library in `HKX3`, and its utilities in `HKX3/Utils`, relative to the HKX3 repository root. The history review covered 32 commits after `ba05b741bb3aa0d93c86a5e9a2e586bcce8bca1f` through `378c5e7`, plus the spline work in the working tree. The spline work was subsequently committed as `67bda8c`, and the source references were checked against that commit when saving the report. The external Havok model fields are mandated. All proposed model edits preserve their declarations.
 
-**Status.** Items 1–16 are complete.
+**Status.** Items 1–17 are complete.
 
 ## 1. Derive fixed-array XML lengths from storage
 
@@ -135,9 +135,9 @@ Existing tests cover finite-value classification and exact repair bits, equality
 
 ## 17. Scope the new spline XML mode to one write
 
-`6d425c2` scoped XML object IDs to one serialization and cleared them after success or failure. `67bda8c` adds `_splineFormat` as a separate field that retains the last mode. Put the mode alongside the IDs in the active write state. [Mode and write state](../HKX3/XMLSerializer.cs#L18) · [Spline writer](../HKX3/XMLSerializer.cs#L225)
+`6d425c2` scoped XML object IDs to one serialization. `67bda8c` added a separate field that retained the last spline mode. The XML writer now keeps the selected mode alongside the object IDs and clears both when the write ends. Inline spline writes outside an active packfile write use packed bytes. [Active write state](../HKX3/XMLSerializer.cs#L19) · [Spline writer](../HKX3/XMLSerializer.cs#L231)
 
-Verify reuse after successful and failed structured writes, packed output on the next call, and the existing reentrancy rejection.
+The regression tests check exact packed data in an inline write and in the next default serialization after both successful and failed structured writes. They also check reentrancy rejection during a structured write. [Serializer reuse](../HKX3Tests/SplineStructuredXmlTests.cs#L113) · [Reentrancy](../HKX3Tests/SplineStructuredXmlTests.cs#L150)
 
 ## 18. Share strict binary32 validation in the new spline XML readers
 
