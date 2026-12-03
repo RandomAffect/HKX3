@@ -260,10 +260,12 @@ public partial class FixedArrayTests
     [TestMethod]
     [DataRow("(1 0 0)(0 1 0)(0 0 1)(2 3 4) (1 0 0)(0 1 0)(0 0 1)(5 6 7)")]
     [DataRow("1 0 0  0 1 0  0 0 1  2 3 4  1 0 0  0 1 0  0 0 1  5 6 7")]
+    [DataRow("(1,,\t0 \u00A0 0)(0 1 0)(0 0 1)(2 3 4),,\n(1 0 0)(0 1 0)(0 0 1)(5 6 7)")]
+    [DataRow("1,,\t0 \u00A0 0, 0 1 0  0 0 1  2 3 4\n1 0 0  0 1 0  0 0 1  5 6 7")]
     public void FixedTransformsKeepTupleGroupingAndExplicitWValues(string payload)
     {
         var xml = XElement.Parse($"""
-            <hkobject><hkparam name="transform_OS_KS" type="hkFixedArray2" wcomponents="2 -0 4 5 6 7 8 9">{payload}</hkparam></hkobject>
+            <hkobject><hkparam name="transform_OS_KS" type="hkFixedArray2" wcomponents="2,, -0, &#xA0; ,4 5,6,,7 8  9">{payload}</hkparam></hkobject>
             """);
         var constraint = new hkpPointToPathConstraintData();
         constraint.ReadXML(new XMLDeserializer(), xml);

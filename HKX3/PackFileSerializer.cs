@@ -25,6 +25,75 @@ namespace HKX3
             public readonly List<VirtualFixup> VirtualFixups = new();
         }
 
+        /// \brief Tracks which regenerated slots can retain the source layout's opaque bytes.
+        private sealed class LayoutRestoration
+        {
+            private readonly PackFileLayout _layout;
+            private readonly HashSet<int>? _preservableOffsets;
+            private readonly HashSet<uint>? _stringFieldOffsets;
+
+            public LayoutRestoration(PackFileLayout layout, BinaryWriterEx writer)
+            {
+                _layout = layout;
+                if (layout.PreservedBytes is not { } preservedBytes)
+                    return;
+
+                var preservableOffsets = new HashSet<int>();
+                _preservableOffsets = preservableOffsets;
+                if (preservedBytes.Any(value => value.Kind == PackFileByteKind.String))
+                {
+                    var stringFieldOffsets = new HashSet<uint>();
+                    _stringFieldOffsets = stringFieldOffsets;
+                    writer.WriteStringField = offset => stringFieldOffsets.Add(checked((uint)offset));
+                }
+                var byOffset = preservedBytes.ToDictionary(value => value.Offset);
+                writer.PreservableField = (start, length, kind, terminatedString) =>
+                {
+                    for (int i = 0; i < length; i++)
+                    {
+                        int offset = checked((int)(start + i));
+                        if (byOffset.TryGetValue(offset, out var value) && value.Kind == kind
+                            && !(terminatedString && value.Value == 0))
+                            preservableOffsets.Add(offset);
+                    }
+                };
+            }
+
+            /// \brief Restores source values only when the regenerated layout still identifies their original slots.
+            public void Restore(HKXHeader header, ReadOnlySpan<byte> classNameData, HKXSection data, Span<byte> objectData)
+            {
+                if (_layout.DataLayoutHash is not { } hash)
+                    return;
+                if (PackFileLayout.GetDataLayoutHash(header, classNameData, data, objectData.Length, _stringFieldOffsets) != hash)
+                    throw new InvalidDataException("The HKX layout changed, so the preserved bytes, root class reference, or empty-array fixups cannot be restored.");
+
+                if (_layout.RootClassReference is { } root)
+                {
+                    header.ContentsClassNameSectionIndex = root.Section;
+                    header.ContentsClassNameSectionOffset = root.Offset;
+                }
+
+                foreach (var preserved in _layout.PreservedBytes ?? Array.Empty<PreservedPackFileByte>())
+                {
+                    int offset = preserved.Offset;
+                    if ((uint)offset < objectData.Length)
+                    {
+                        if (_preservableOffsets?.Contains(offset) == true)
+                        {
+                            // A different modeled byte is an explicit edit to the field.
+                            if (objectData[offset] == preserved.EncodedValue)
+                                objectData[offset] = preserved.Value;
+                            continue;
+                        }
+                        if (objectData[offset] == preserved.Value)
+                            continue;
+                    }
+
+                    throw new InvalidDataException($"Cannot restore the original {preserved.Kind.ToString().ToLowerInvariant()} byte at __data__+0x{offset:X}.");
+                }
+            }
+        }
+
         private WriteState? _state;
         private WriteState State => _state ?? throw new InvalidOperationException("No packfile write is in progress.");
         public HKXHeader? _header;
@@ -98,27 +167,7 @@ namespace HKX3
             using var datams = new MemoryStream();
             var databw = new BinaryWriterEx(
                 _header.Endian == 0, _header.PointerSize == 8, datams);
-            var preservableOffsets = new HashSet<int>();
-            HashSet<uint>? stringFieldOffsets = null;
-            if (layout?.PreservedBytes is { } preservedBytes)
-            {
-                if (preservedBytes.Any(value => value.Kind == PackFileByteKind.String))
-                {
-                    stringFieldOffsets = new HashSet<uint>();
-                    databw.WriteStringField = offset => stringFieldOffsets.Add(checked((uint)offset));
-                }
-                var byOffset = preservedBytes.ToDictionary(value => value.Offset);
-                databw.PreservableField = (start, length, kind, terminatedString) =>
-                {
-                    for (int i = 0; i < length; i++)
-                    {
-                        int offset = checked((int)(start + i));
-                        if (byOffset.TryGetValue(offset, out var value) && value.Kind == kind
-                            && !(terminatedString && value.Value == 0))
-                            preservableOffsets.Add(offset);
-                    }
-                };
-            }
+            var restoration = layout is null ? null : new LayoutRestoration(layout, databw);
 
             // Populate class names with some stuff havok always has
             var hkClass = new HKXClassName("hkClass", 0x75585EF6);
@@ -182,8 +231,7 @@ namespace HKX3
             outputHeader.ContentsSectionOffset = checked((int)state.ObjectOffsets[rootObject]);
             outputHeader.ContentsClassNameSectionIndex = classNames.SectionID;
             outputHeader.ContentsClassNameSectionOffset = checked((int)classesByName[rootObject.GetType().Name].Offset);
-            RestoreSourceBytes(layout, outputHeader, classNameData.AsSpan(), data, objectData.AsSpan(),
-                preservableOffsets, stringFieldOffsets);
+            restoration?.Restore(outputHeader, classNameData.AsSpan(), data, objectData.AsSpan());
 
             outputHeader.Write(bw);
             classNames.WriteHeader(bw);
@@ -255,41 +303,6 @@ namespace HKX3
             }
 
             return defaultOrder is null ? fixups : fixups.OrderBy(defaultOrder).ToList();
-        }
-
-        /// \brief Restores opaque data only when the regenerated layout still identifies the original slots.
-        private static void RestoreSourceBytes(PackFileLayout? layout, HKXHeader header, ReadOnlySpan<byte> classNameData,
-            HKXSection data, Span<byte> objectData, HashSet<int> preservableOffsets, IReadOnlyCollection<uint>? stringFieldOffsets)
-        {
-            if (layout?.DataLayoutHash is not { } hash)
-                return;
-            if (PackFileLayout.GetDataLayoutHash(header, classNameData, data, objectData.Length, stringFieldOffsets) != hash)
-                throw new InvalidDataException("The HKX layout changed, so the preserved bytes, root class reference, or empty-array fixups cannot be restored.");
-
-            if (layout.RootClassReference is { } root)
-            {
-                header.ContentsClassNameSectionIndex = root.Section;
-                header.ContentsClassNameSectionOffset = root.Offset;
-            }
-
-            foreach (var preserved in layout.PreservedBytes ?? Array.Empty<PreservedPackFileByte>())
-            {
-                int offset = preserved.Offset;
-                if ((uint)offset < objectData.Length)
-                {
-                    if (preservableOffsets.Contains(offset))
-                    {
-                        // A different modeled byte is an explicit edit to the field.
-                        if (objectData[offset] == preserved.EncodedValue)
-                            objectData[offset] = preserved.Value;
-                        continue;
-                    }
-                    if (objectData[offset] == preserved.Value)
-                        continue;
-                }
-
-                throw new InvalidDataException($"Cannot restore the original {preserved.Kind.ToString().ToLowerInvariant()} byte at __data__+0x{offset:X}.");
-            }
         }
 
         #region Write methods

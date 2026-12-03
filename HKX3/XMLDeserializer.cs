@@ -504,12 +504,9 @@ namespace HKX3
 
             destination ??= new T?[length];
             int index = 0;
-            foreach (var range in text.SplitAny(SplitSpaceList))
-            {
-                var token = text[range].Trim();
-                if (!token.IsEmpty)
-                    destination[index++] = token.SequenceEqual("null") ? default : ReadDefinition<T>(token.ToString(), parameter, name);
-            }
+            var tokens = text.SplitAny(SplitSpaceList);
+            while (TryReadArrayToken(text, ref tokens, out var token))
+                destination[index++] = token.SequenceEqual("null") ? default : ReadDefinition<T>(token.ToString(), parameter, name);
             return destination;
         }
 
@@ -769,12 +766,8 @@ namespace HKX3
             ReadOnlySpan<char> text, ref MemoryExtensions.SpanSplitEnumerator<char> tokens)
         {
             int component = 0;
-            while (component < rows.Length && tokens.MoveNext())
-            {
-                var token = text[tokens.Current].Trim();
-                if (!token.IsEmpty)
-                    matrix[rows[component++], XMLMatrixWLayout.WColumn] = ParseSingle(token);
-            }
+            while (component < rows.Length && TryReadArrayToken(text, ref tokens, out var token))
+                matrix[rows[component++], XMLMatrixWLayout.WColumn] = ParseSingle(token);
             return matrix;
         }
 
@@ -816,13 +809,28 @@ namespace HKX3
         private static string[] ReadArrayTokens(XElement parameter, string name) =>
             ReadArrayText(parameter, name).Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
+        /// \brief Reads the next nonempty, trimmed token from a split of the supplied text.
+        private static bool TryReadArrayToken(ReadOnlySpan<char> text,
+            scoped ref MemoryExtensions.SpanSplitEnumerator<char> tokens, out ReadOnlySpan<char> token)
+        {
+            while (tokens.MoveNext())
+            {
+                token = text[tokens.Current].Trim();
+                if (!token.IsEmpty)
+                    return true;
+            }
+
+            token = default;
+            return false;
+        }
+
         /// \brief Counts nonempty, trimmed tokens using the same separators as array parsing.
         private static int CountArrayTokens(ReadOnlySpan<char> text, ReadOnlySpan<char> separators)
         {
             int count = 0;
-            foreach (var range in text.SplitAny(separators))
-                if (!text[range].Trim().IsEmpty)
-                    count++;
+            var tokens = text.SplitAny(separators);
+            while (TryReadArrayToken(text, ref tokens, out _))
+                count++;
             return count;
         }
 
@@ -951,11 +959,9 @@ namespace HKX3
             else
             {
                 int component = 0;
-                foreach (var range in text.SplitAny(SplitCharList))
+                var tokens = text.SplitAny(SplitCharList);
+                while (TryReadArrayToken(text, ref tokens, out var token))
                 {
-                    var token = text[range].Trim();
-                    if (token.IsEmpty)
-                        continue;
                     components[component++] = ParseArrayToken<float>(parameter, name, token, ParseSingle);
                     if (component == elementWidth)
                     {
@@ -994,12 +1000,9 @@ namespace HKX3
 
                 if (!components.IsEmpty)
                 {
-                    foreach (var range in tuple.SplitAny(SplitCharList))
-                    {
-                        var token = tuple[range].Trim();
-                        if (!token.IsEmpty)
-                            components[component++] = ParseArrayToken<float>(parameter, name, token, ParseSingle);
-                    }
+                    var tokens = tuple.SplitAny(SplitCharList);
+                    while (TryReadArrayToken(tuple, ref tokens, out var token))
+                        components[component++] = ParseArrayToken<float>(parameter, name, token, ParseSingle);
                 }
 
                 remaining = remaining[(end + 1)..].TrimStart(" \r\n\t,");
@@ -1144,12 +1147,9 @@ namespace HKX3
 
             destination ??= new T[length];
             int index = 0;
-            foreach (var range in text.SplitAny(SplitSpaceList))
-            {
-                var token = text[range].Trim();
-                if (!token.IsEmpty)
-                    destination[index++] = ParseArrayToken(parameter, name, token, parse);
-            }
+            var tokens = text.SplitAny(SplitSpaceList);
+            while (TryReadArrayToken(text, ref tokens, out var token))
+                destination[index++] = ParseArrayToken(parameter, name, token, parse);
             return destination;
         }
 

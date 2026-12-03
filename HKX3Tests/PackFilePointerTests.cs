@@ -209,6 +209,53 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
+        public void BehaviorGraphIgnoredPointersPreserveBinarySlotsAndXmlOrder()
+        {
+            const int firstPointerOffset = 144;
+            const int lastPointerOffset = 248;
+            const int intermediateOutputsOffset = 256;
+            var header = HKXHeader.SkyrimSE();
+            byte[] bytes = PackFileFixture.WriteHKX(new hkbBehaviorGraph { m_name = null }, header);
+            int dataStart = ReadWord(bytes, DataStartField);
+            for (int offset = firstPointerOffset; offset <= lastPointerOffset; offset += sizeof(ulong))
+                Assert.AreEqual(0UL, BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan(dataStart + offset)));
+
+            WriteWord(bytes, dataStart + intermediateOutputsOffset, 37);
+            using var xml = new MemoryStream();
+            Util.WriteXML(Util.ReadHKX(bytes), xml);
+            xml.Position = 0;
+            var fromXml = Util.ReadXML(xml, header);
+            using var roundTrip = new MemoryStream();
+            Util.WriteHKX(fromXml, roundTrip);
+            CollectionAssert.AreEqual(bytes, roundTrip.ToArray());
+
+            xml.Position = 0;
+            var document = XDocument.Load(xml);
+            var data = Definition(document).Elements("hkparam").Single(field => (string?)field.Attribute("name") == "data");
+            string[] expected =
+            [
+                "rootGeneratorClone", "activeNodes", "activeNodeTemplateToIndexMap", "activeNodesChildrenIndices",
+                "globalTransitionData", "eventIdMap", "attributeIdMap", "variableIdMap", "characterPropertyIdMap",
+                "variableValueSet", "nodeTemplateToCloneMap", "nodeCloneToTemplateMap", "stateListenerTemplateToCloneMap",
+                "nodePartitionInfo",
+            ];
+            var comments = data.NodesAfterSelf().Take(expected.Length).OfType<XComment>().ToArray();
+            CollectionAssert.AreEqual(expected.Select(name => name + " SERIALIZE_IGNORED").ToArray(),
+                comments.Select(comment => comment.Value).ToArray());
+            var intermediateOutputs = (XElement)comments[^1].NextNode!;
+            Assert.AreEqual("numIntermediateOutputs", (string?)intermediateOutputs.Attribute("name"));
+            Assert.AreEqual("37", intermediateOutputs.Value);
+
+            comments[^1].ReplaceWith(new XElement("hkparam", new XAttribute("name", "nodePartitionInfo"), "null"));
+            var xmlError = Assert.ThrowsExactly<InvalidDataException>(() => ReadXML(document));
+            StringAssert.Contains(xmlError.Message, "Ignored XML field 'nodePartitionInfo' requires a SERIALIZE_IGNORED marker.");
+
+            WriteWord(bytes, dataStart + lastPointerOffset, 1);
+            var binaryError = Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(bytes));
+            StringAssert.Contains(binaryError.Message, "Read USize64: 0x1 | Expected: 0x0 | Ending position: 0x100");
+        }
+
+        [TestMethod]
         public void XMLMarksIgnoredPointerAndReadsMarkedValueOrLegacyOmission()
         {
             XDocument xml = WriteXML(new hkbEvent { m_id = 42 });

@@ -81,6 +81,25 @@ namespace HKX3
         [field: HavokValueMember]
         private bool m_stateOrTransitionChanged { set; get; }
 
+        /// \brief Names the contiguous ignored pointer slots that follow m_data in serialization order.
+        private static readonly string[] s_ignoredPointersAfterData =
+        [
+            nameof(m_rootGeneratorClone),
+            nameof(m_activeNodes),
+            nameof(m_activeNodeTemplateToIndexMap),
+            nameof(m_activeNodesChildrenIndices),
+            nameof(m_globalTransitionData),
+            nameof(m_eventIdMap),
+            nameof(m_attributeIdMap),
+            nameof(m_variableIdMap),
+            nameof(m_characterPropertyIdMap),
+            nameof(m_variableValueSet),
+            nameof(m_nodeTemplateToCloneMap),
+            nameof(m_nodeCloneToTemplateMap),
+            nameof(m_stateListenerTemplateToCloneMap),
+            nameof(m_nodePartitionInfo),
+        ];
+
         public override uint Signature { get; internal set; } = 0xb1218f86;
 
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
@@ -94,20 +113,8 @@ namespace HKX3
             des.ReadEmptyPointer(br);
             m_rootGenerator = des.ReadClassPointer<hkbGenerator>(br);
             m_data = des.ReadClassPointer<hkbBehaviorGraphData>(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            foreach (var _ in s_ignoredPointersAfterData)
+                des.ReadEmptyPointer(br);
             m_numIntermediateOutputs = br.ReadInt32();
             br.Position += 4;
             des.ReadEmptyArray(br);
@@ -131,20 +138,8 @@ namespace HKX3
             s.WriteVoidPointer(bw);
             s.WriteClassPointer(bw, m_rootGenerator);
             s.WriteClassPointer(bw, m_data);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            foreach (var _ in s_ignoredPointersAfterData)
+                s.WriteVoidPointer(bw);
             bw.WriteInt32(m_numIntermediateOutputs);
             bw.Position += 4;
             s.WriteVoidArray(bw);
@@ -167,20 +162,8 @@ namespace HKX3
             xd.ReadEmptyPointer(xe, nameof(m_pseudoRandomGenerator));
             m_rootGenerator = xd.ReadClassPointer<hkbGenerator>(xe, nameof(m_rootGenerator));
             m_data = xd.ReadClassPointer<hkbBehaviorGraphData>(xe, nameof(m_data));
-            xd.ReadEmptyPointer(xe, nameof(m_rootGeneratorClone));
-            xd.ReadEmptyPointer(xe, nameof(m_activeNodes));
-            xd.ReadEmptyPointer(xe, nameof(m_activeNodeTemplateToIndexMap));
-            xd.ReadEmptyPointer(xe, nameof(m_activeNodesChildrenIndices));
-            xd.ReadEmptyPointer(xe, nameof(m_globalTransitionData));
-            xd.ReadEmptyPointer(xe, nameof(m_eventIdMap));
-            xd.ReadEmptyPointer(xe, nameof(m_attributeIdMap));
-            xd.ReadEmptyPointer(xe, nameof(m_variableIdMap));
-            xd.ReadEmptyPointer(xe, nameof(m_characterPropertyIdMap));
-            xd.ReadEmptyPointer(xe, nameof(m_variableValueSet));
-            xd.ReadEmptyPointer(xe, nameof(m_nodeTemplateToCloneMap));
-            xd.ReadEmptyPointer(xe, nameof(m_nodeCloneToTemplateMap));
-            xd.ReadEmptyPointer(xe, nameof(m_stateListenerTemplateToCloneMap));
-            xd.ReadEmptyPointer(xe, nameof(m_nodePartitionInfo));
+            foreach (var name in s_ignoredPointersAfterData)
+                xd.ReadEmptyPointer(xe, name);
             m_numIntermediateOutputs = xd.ReadInt32(xe, nameof(m_numIntermediateOutputs));
             xd.ReadEmptyArray(xe, nameof(m_jobs));
             xd.ReadEmptyArray(xe, nameof(m_allPartitionMemory));
@@ -202,20 +185,8 @@ namespace HKX3
             xs.WriteEmptyPointer(xe, nameof(m_pseudoRandomGenerator));
             xs.WriteClassPointer(xe, nameof(m_rootGenerator), m_rootGenerator);
             xs.WriteClassPointer(xe, nameof(m_data), m_data);
-            xs.WriteEmptyPointer(xe, nameof(m_rootGeneratorClone));
-            xs.WriteEmptyPointer(xe, nameof(m_activeNodes));
-            xs.WriteEmptyPointer(xe, nameof(m_activeNodeTemplateToIndexMap));
-            xs.WriteEmptyPointer(xe, nameof(m_activeNodesChildrenIndices));
-            xs.WriteEmptyPointer(xe, nameof(m_globalTransitionData));
-            xs.WriteEmptyPointer(xe, nameof(m_eventIdMap));
-            xs.WriteEmptyPointer(xe, nameof(m_attributeIdMap));
-            xs.WriteEmptyPointer(xe, nameof(m_variableIdMap));
-            xs.WriteEmptyPointer(xe, nameof(m_characterPropertyIdMap));
-            xs.WriteEmptyPointer(xe, nameof(m_variableValueSet));
-            xs.WriteEmptyPointer(xe, nameof(m_nodeTemplateToCloneMap));
-            xs.WriteEmptyPointer(xe, nameof(m_nodeCloneToTemplateMap));
-            xs.WriteEmptyPointer(xe, nameof(m_stateListenerTemplateToCloneMap));
-            xs.WriteEmptyPointer(xe, nameof(m_nodePartitionInfo));
+            foreach (var name in s_ignoredPointersAfterData)
+                xs.WriteEmptyPointer(xe, name);
             xs.WriteNumber(xe, nameof(m_numIntermediateOutputs), m_numIntermediateOutputs);
             xs.WriteEmptyArray(xe, nameof(m_jobs));
             xs.WriteEmptyArray(xe, nameof(m_allPartitionMemory));
