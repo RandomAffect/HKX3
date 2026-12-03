@@ -77,4 +77,55 @@ public class WorldIgnoredArrayTests
         var error = Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(bytes));
         StringAssert.Contains(error.Message, "Read UInt32: 0x1 | Expected: 0x0 | Ending position: 0x284");
     }
+
+    [TestMethod]
+    public void WorldIgnoredPointersPreserveBinarySlotsAndXmlOrder()
+    {
+        const int firstPointerOffset = 160;
+        const int lastPointerOffset = 232;
+        const int pendingOperationsCountOffset = 240;
+        var header = HKXHeader.SkyrimSE();
+        byte[] bytes = PackFileFixture.WriteHKX(new hkpWorld { m_autoUpdateTree = true }, header);
+        int dataStart = BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(DataSectionStartField));
+        for (int offset = firstPointerOffset; offset <= lastPointerOffset; offset += sizeof(ulong))
+            Assert.AreEqual(0UL, BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan(dataStart + offset)));
+
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(dataStart + pendingOperationsCountOffset), 37);
+        var pack = Util.ReadHKX(bytes);
+        pack.SetObjectId(pack.Root, "urn:uuid:00000000-0000-0000-0000-000000000001");
+        using var xml = new MemoryStream();
+        Util.WriteXML(pack, xml);
+        xml.Position = 0;
+        var fromXml = Util.ReadXML(xml, header);
+        using var roundTrip = new MemoryStream();
+        Util.WriteHKX(fromXml, roundTrip);
+        CollectionAssert.AreEqual(bytes, roundTrip.ToArray());
+
+        xml.Position = 0;
+        var document = XDocument.Load(xml);
+        var autoUpdateTree = document.Descendants("hkparam").Single(element => (string?)element.Attribute("name") == "autoUpdateTree");
+        string[] expected =
+        [
+            "broadPhaseDispatcher", "phantomBroadPhaseListener", "entityEntityBroadPhaseListener",
+            "broadPhaseBorderListener", "multithreadedSimulationJobData", "collisionInput",
+            "collisionFilter", "collisionDispatcher", "convexListFilter", "pendingOperations",
+        ];
+        var comments = autoUpdateTree.NodesAfterSelf().Take(expected.Length).OfType<XComment>().ToArray();
+        CollectionAssert.AreEqual(expected.Select(name => name + " SERIALIZE_IGNORED").ToArray(),
+            comments.Select(comment => comment.Value).ToArray());
+        var pendingOperationsCount = (XElement)comments[^1].NextNode!;
+        Assert.AreEqual("pendingOperationsCount", (string?)pendingOperationsCount.Attribute("name"));
+        Assert.AreEqual("37", pendingOperationsCount.Value);
+
+        comments[^1].ReplaceWith(new XElement("hkparam", new XAttribute("name", "pendingOperations"), "null"));
+        using var invalidXml = new MemoryStream();
+        document.Save(invalidXml);
+        invalidXml.Position = 0;
+        var xmlError = Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadXML(invalidXml, header));
+        StringAssert.Contains(xmlError.Message, "Ignored XML field 'pendingOperations' requires a SERIALIZE_IGNORED marker.");
+
+        BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(dataStart + lastPointerOffset), 1);
+        var binaryError = Assert.ThrowsExactly<InvalidDataException>(() => Util.ReadHKX(bytes));
+        StringAssert.Contains(binaryError.Message, "Read USize64: 0x1 | Expected: 0x0 | Ending position: 0xF0");
+    }
 }

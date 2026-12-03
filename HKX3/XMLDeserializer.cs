@@ -676,52 +676,39 @@ namespace HKX3
             return new Vector4(vec[0], vec[1], vec[2], vec[3]);
         }
 
-        public Matrix4x4 ReadMatrix3(XElement element, string name)
+        public Matrix4x4 ReadMatrix3(XElement element, string name) =>
+            ReadScalarMatrix(element, name, CreateMatrix3, XMLMatrixWLayout.Matrix3);
+
+        public Matrix4x4 ReadMatrix4(XElement element, string name) =>
+            ReadScalarMatrix(element, name, CreateMatrix4);
+
+        public Matrix4x4 ReadTransform(XElement element, string name) =>
+            ReadScalarMatrix(element, name, CreateTransform, XMLMatrixWLayout.Transform);
+
+        public Matrix4x4 ReadRotation(XElement element, string name) => ReadMatrix3(element, name);
+
+        public Matrix4x4 ReadQSTransform(XElement element, string name) =>
+            ReadScalarMatrix(element, name, CreateQSTransform, XMLMatrixWLayout.QSTransform);
+
+        /// \brief Reads a scalar matrix, accepting legacy tuple separators without checking tuple widths.
+        private static Matrix4x4 ReadScalarMatrix(XElement element, string name,
+            Func<ReadOnlySpan<float>, Matrix4x4> create, ReadOnlySpan<int> wRows = default)
         {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null)
-                return new Matrix4x4();
+            var parameter = GetPropertyElement(element, name);
+            if (parameter is null)
+                return default;
 
-            var components = Normalize(ele.Value).Select(ParseSingle).ToArray();
-            var matrix = CreateMatrix3(components);
-            return ReadMatrixWComponents(ele, new[] { matrix }, XMLMatrixWLayout.Matrix3)[0];
-        }
+            var components = Normalize(parameter.Value).Select(ParseSingle).ToArray();
+            var matrix = create(components);
+            if (wRows.IsEmpty)
+                return matrix;
 
-        public Matrix4x4 ReadMatrix4(XElement element, string name)
-        {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null)
-                return new Matrix4x4();
+            var text = ReadMatrixWText(parameter, wRows.Length);
+            if (text.IsEmpty)
+                return matrix;
 
-            var components = Normalize(ele.Value).Select(ParseSingle).ToArray();
-            return CreateMatrix4(components);
-        }
-
-        public Matrix4x4 ReadTransform(XElement element, string name)
-        {
-            var ele = GetPropertyElement(element, name);
-            if (ele is null)
-                return new Matrix4x4();
-
-            var components = Normalize(ele.Value).Select(ParseSingle).ToArray();
-            var matrix = CreateTransform(components);
-            return ReadMatrixWComponents(ele, new[] { matrix }, XMLMatrixWLayout.Transform)[0];
-        }
-
-        public Matrix4x4 ReadRotation(XElement element, string name)
-        {
-            return ReadMatrix3(element, name);
-        }
-
-        public Matrix4x4 ReadQSTransform(XElement element, string name)
-        {
-            var ele = GetPropertyElement(element, name);
-            if (ele == null)
-                return new Matrix4x4();
-
-            var components = Normalize(ele.Value).Select(ParseSingle).ToArray();
-            var matrix = CreateQSTransform(components);
-            return ReadMatrixWComponents(ele, new[] { matrix }, XMLMatrixWLayout.QSTransform)[0];
+            var tokens = text.SplitAny(SplitCharList);
+            return ApplyMatrixWComponents(matrix, wRows, text, ref tokens);
         }
 
         /// \brief Maps three XYZ rows, filling the unused components with zero.
@@ -755,33 +742,40 @@ namespace HKX3
         private static T ReadMatrixWComponents<T>(XElement parameter, T matrices, ReadOnlySpan<int> rows)
             where T : IList<Matrix4x4>
         {
-            if (parameter.Attribute(XMLMatrixWLayout.AttributeName) is not { } attribute)
+            var text = ReadMatrixWText(parameter, matrices.Count * (long)rows.Length);
+            if (text.IsEmpty)
                 return matrices;
 
-            var text = attribute.Value.AsSpan();
-            if (CountArrayTokens(text, SplitCharList) != matrices.Count * (long)rows.Length)
-                throw new FormatException($"Invalid W component count for '{(string?)parameter.Attribute("name")}'.");
-
-            Span<float> components = stackalloc float[rows.Length];
-            int component = 0;
-            int index = 0;
-            foreach (var range in text.SplitAny(SplitCharList))
-            {
-                var token = text[range].Trim();
-                if (token.IsEmpty)
-                    continue;
-                components[component++] = ParseSingle(token);
-                if (component != rows.Length)
-                    continue;
-
-                var matrix = matrices[index];
-                for (int i = 0; i < rows.Length; i++)
-                    matrix[rows[i], XMLMatrixWLayout.WColumn] = components[i];
-                matrices[index++] = matrix;
-                component = 0;
-            }
-
+            var tokens = text.SplitAny(SplitCharList);
+            for (int i = 0; i < matrices.Count; i++)
+                matrices[i] = ApplyMatrixWComponents(matrices[i], rows, text, ref tokens);
             return matrices;
+        }
+
+        /// \brief Validates the total W component count before any W values are applied.
+        private static ReadOnlySpan<char> ReadMatrixWText(XElement parameter, long expectedCount)
+        {
+            if (parameter.Attribute(XMLMatrixWLayout.AttributeName) is not { } attribute)
+                return default;
+
+            var text = attribute.Value.AsSpan();
+            if (CountArrayTokens(text, SplitCharList) != expectedCount)
+                throw new FormatException($"Invalid W component count for '{(string?)parameter.Attribute("name")}'.");
+            return text;
+        }
+
+        /// \brief Consumes one matrix's W components from an input with a validated token count.
+        private static Matrix4x4 ApplyMatrixWComponents(Matrix4x4 matrix, ReadOnlySpan<int> rows,
+            ReadOnlySpan<char> text, ref MemoryExtensions.SpanSplitEnumerator<char> tokens)
+        {
+            int component = 0;
+            while (component < rows.Length && tokens.MoveNext())
+            {
+                var token = text[tokens.Current].Trim();
+                if (!token.IsEmpty)
+                    matrix[rows[component++], XMLMatrixWLayout.WColumn] = ParseSingle(token);
+            }
+            return matrix;
         }
 
         public Quaternion ReadQuaternion(XElement element, string name)

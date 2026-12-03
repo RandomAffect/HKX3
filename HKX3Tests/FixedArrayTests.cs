@@ -339,6 +339,29 @@ public partial class FixedArrayTests
     }
 
     [TestMethod]
+    public void XMLScalarMatrixRetainsLegacyGroupingAndExplicitWBits()
+    {
+        var xml = XElement.Parse("""
+            <hkobject>
+              <hkparam name="matrix" wcomponents="(-0, NaN:7FC12345, 12)">(1 2)(3 5 6 7)(9 10 11)</hkparam>
+            </hkobject>
+            """);
+        var reader = new XMLDeserializer();
+
+        Assert.AreEqual(default(Matrix4x4), reader.ReadTransform(xml, "omitted"));
+        var matrix = reader.ReadMatrix3(xml, "matrix");
+        Assert.AreEqual(3f, matrix.M13);
+        Assert.AreEqual(5f, matrix.M21);
+        Assert.AreEqual(12f, matrix.M34);
+        Assert.AreEqual(0x8000_0000u, BitConverter.SingleToUInt32Bits(matrix.M14));
+        Assert.AreEqual(0x7FC1_2345u, BitConverter.SingleToUInt32Bits(matrix.M24));
+
+        xml.Element("hkparam")!.SetAttributeValue("wcomponents", "invalid 0");
+        var error = Assert.ThrowsExactly<FormatException>(() => reader.ReadMatrix3(xml, "matrix"));
+        Assert.AreEqual("Invalid W component count for 'matrix'.", error.Message);
+    }
+
+    [TestMethod]
     public void FixedBinaryBytesReadAcrossShortChunksAndRejectATruncatedBuffer()
     {
         var value = new hkpAgent1nSector();

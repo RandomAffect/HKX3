@@ -313,6 +313,18 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
+        public void ClassNameRecordCanBeWrittenToANonseekableStream()
+        {
+            var className = new HKXClassName(nameof(hkbEvent), 0x1122_3344);
+            byte[] expected = [0x44, 0x33, 0x22, 0x11, 0x09, .. "hkbEvent\0"u8];
+            using var output = new NonseekableMemoryStream(new byte[expected.Length]);
+
+            className.Write(new BinaryWriterEx(output));
+
+            CollectionAssert.AreEqual(expected, output.ToArray());
+        }
+
+        [TestMethod]
         public void RejectsConflictingSignaturesDiscoveredFromRootBeforeWriting()
         {
             var child = new hkSimpleLocalFrame { Signature = 0x5566_7788 };

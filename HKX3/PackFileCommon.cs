@@ -367,11 +367,18 @@ namespace HKX3
             Signature = signature;
         }
 
-        public void Write(BinaryWriterEx bw)
+        public void Write(BinaryWriterEx bw) => WriteRecord(bw, captureNameOffset: false);
+
+        /// \brief Writes the class-name record and returns the position of its name within the section.
+        internal uint WriteWithNameOffset(BinaryWriterEx bw) => WriteRecord(bw, captureNameOffset: true);
+
+        private uint WriteRecord(BinaryWriterEx bw, bool captureNameOffset)
         {
             bw.WriteUInt32(Signature);
             bw.WriteByte(0x09);
+            uint nameOffset = captureNameOffset ? (uint)bw.Position : 0;
             bw.WriteASCII(ClassName, true);
+            return nameOffset;
         }
     }
 

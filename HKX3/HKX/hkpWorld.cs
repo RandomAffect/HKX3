@@ -236,6 +236,21 @@ namespace HKX3
         [field: HavokValueMember]
         private sbyte m_contactPointGeneration { set; get; }
 
+        /// \brief Names the contiguous ignored pointer slots that follow m_autoUpdateTree in serialization order.
+        private static readonly string[] s_ignoredPointersAfterAutoUpdateTree =
+        [
+            nameof(m_broadPhaseDispatcher),
+            nameof(m_phantomBroadPhaseListener),
+            nameof(m_entityEntityBroadPhaseListener),
+            nameof(m_broadPhaseBorderListener),
+            nameof(m_multithreadedSimulationJobData),
+            nameof(m_collisionInput),
+            nameof(m_collisionFilter),
+            nameof(m_collisionDispatcher),
+            nameof(m_convexListFilter),
+            nameof(m_pendingOperations),
+        ];
+
         /// \brief Names the contiguous ignored array slots that follow m_phantoms in serialization order.
         private static readonly string[] s_ignoredListenerAndExtensionArrays =
         [
@@ -276,16 +291,8 @@ namespace HKX3
             des.ReadEmptyPointer(br);
             m_autoUpdateTree = br.ReadBoolean();
             br.Position += 7;
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
-            des.ReadEmptyPointer(br);
+            foreach (var _ in s_ignoredPointersAfterAutoUpdateTree)
+                des.ReadEmptyPointer(br);
             m_pendingOperationsCount = br.ReadInt32();
             m_pendingBodyOperationsCount = br.ReadInt32();
             m_criticalOperationsLockCount = br.ReadInt32();
@@ -367,16 +374,8 @@ namespace HKX3
             s.WriteVoidPointer(bw);
             bw.WriteBoolean(m_autoUpdateTree);
             bw.Position += 7;
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
-            s.WriteVoidPointer(bw);
+            foreach (var _ in s_ignoredPointersAfterAutoUpdateTree)
+                s.WriteVoidPointer(bw);
             bw.WriteInt32(m_pendingOperationsCount);
             bw.WriteInt32(m_pendingBodyOperationsCount);
             bw.WriteInt32(m_criticalOperationsLockCount);
@@ -455,16 +454,8 @@ namespace HKX3
             xd.ReadEmptyPointer(xe, nameof(m_broadPhase));
             xd.ReadEmptyPointer(xe, nameof(m_kdTreeManager));
             m_autoUpdateTree = xd.ReadBoolean(xe, nameof(m_autoUpdateTree));
-            xd.ReadEmptyPointer(xe, nameof(m_broadPhaseDispatcher));
-            xd.ReadEmptyPointer(xe, nameof(m_phantomBroadPhaseListener));
-            xd.ReadEmptyPointer(xe, nameof(m_entityEntityBroadPhaseListener));
-            xd.ReadEmptyPointer(xe, nameof(m_broadPhaseBorderListener));
-            xd.ReadEmptyPointer(xe, nameof(m_multithreadedSimulationJobData));
-            xd.ReadEmptyPointer(xe, nameof(m_collisionInput));
-            xd.ReadEmptyPointer(xe, nameof(m_collisionFilter));
-            xd.ReadEmptyPointer(xe, nameof(m_collisionDispatcher));
-            xd.ReadEmptyPointer(xe, nameof(m_convexListFilter));
-            xd.ReadEmptyPointer(xe, nameof(m_pendingOperations));
+            foreach (var name in s_ignoredPointersAfterAutoUpdateTree)
+                xd.ReadEmptyPointer(xe, name);
             m_pendingOperationsCount = xd.ReadInt32(xe, nameof(m_pendingOperationsCount));
             m_pendingBodyOperationsCount = xd.ReadInt32(xe, nameof(m_pendingBodyOperationsCount));
             m_criticalOperationsLockCount = xd.ReadInt32(xe, nameof(m_criticalOperationsLockCount));
@@ -535,16 +526,8 @@ namespace HKX3
             xs.WriteEmptyPointer(xe, nameof(m_broadPhase));
             xs.WriteEmptyPointer(xe, nameof(m_kdTreeManager));
             xs.WriteBoolean(xe, nameof(m_autoUpdateTree), m_autoUpdateTree);
-            xs.WriteEmptyPointer(xe, nameof(m_broadPhaseDispatcher));
-            xs.WriteEmptyPointer(xe, nameof(m_phantomBroadPhaseListener));
-            xs.WriteEmptyPointer(xe, nameof(m_entityEntityBroadPhaseListener));
-            xs.WriteEmptyPointer(xe, nameof(m_broadPhaseBorderListener));
-            xs.WriteEmptyPointer(xe, nameof(m_multithreadedSimulationJobData));
-            xs.WriteEmptyPointer(xe, nameof(m_collisionInput));
-            xs.WriteEmptyPointer(xe, nameof(m_collisionFilter));
-            xs.WriteEmptyPointer(xe, nameof(m_collisionDispatcher));
-            xs.WriteEmptyPointer(xe, nameof(m_convexListFilter));
-            xs.WriteEmptyPointer(xe, nameof(m_pendingOperations));
+            foreach (var name in s_ignoredPointersAfterAutoUpdateTree)
+                xs.WriteEmptyPointer(xe, name);
             xs.WriteNumber(xe, nameof(m_pendingOperationsCount), m_pendingOperationsCount);
             xs.WriteNumber(xe, nameof(m_pendingBodyOperationsCount), m_pendingBodyOperationsCount);
             xs.WriteNumber(xe, nameof(m_criticalOperationsLockCount), m_criticalOperationsLockCount);

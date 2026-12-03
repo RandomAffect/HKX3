@@ -205,8 +205,7 @@ namespace HKX3
                 if (!classesByName.TryGetValue(className, out var classRecord))
                 {
                     var classEntry = new HKXClassName(className, signature);
-                    classRecord = ((uint)classbw.Position + 5, signature);
-                    classEntry.Write(classbw);
+                    classRecord = (classEntry.WriteWithNameOffset(classbw), signature);
                     classesByName.Add(className, classRecord);
                 }
                 else if (classRecord.Signature != signature)
