@@ -83,22 +83,24 @@ namespace HKX3
             sidecar is null ? ReadHKX(stream) : HKXIdSidecar.ReadSnapshot(stream, sidecar, hkxPath, sidecarPath).Pack;
 
         /// \brief Creates a missing sidecar or retains IDs for the same HKX snapshot, defaulting to the HKX path plus .ids.json.
+        /// \throws ArgumentException If the sidecar path refers to the source HKX.
         /// \throws InvalidDataException If the existing sidecar is stale.
         public static PackFile UpdateHKXIdSidecar(string hkxPath, string? sidecarPath = null) =>
             WriteHKXIdSidecar(hkxPath, sidecarPath, keepExistingIds: true);
 
         /// \brief Generates new standalone object IDs from the HKX and atomically replaces the sidecar.
+        /// \throws ArgumentException If the sidecar path refers to the source HKX.
         public static void WriteHKXIdSidecar(string hkxPath, string sidecarPath) =>
             WriteHKXIdSidecar(hkxPath, sidecarPath, keepExistingIds: false);
 
         private static PackFile WriteHKXIdSidecar(string hkxPath, string? sidecarPath, bool keepExistingIds)
         {
-            sidecarPath = Path.GetFullPath(sidecarPath ?? hkxPath + ".ids.json");
-            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-            if (string.Equals(Path.GetFullPath(hkxPath), sidecarPath, comparison))
+            string inputPath = Path.GetFullPath(hkxPath);
+            sidecarPath = sidecarPath is null ? inputPath + ".ids.json" : Path.GetFullPath(sidecarPath);
+            if (NativeFileIdentity.Aliases(sidecarPath, inputPath))
                 throw new ArgumentException("The sidecar and HKX must use different paths.", nameof(sidecarPath));
 
-            using var hkx = File.OpenRead(hkxPath);
+            using var hkx = File.OpenRead(inputPath);
             HKXIdSidecar.Snapshot snapshot;
             using (var previous = keepExistingIds ? OpenOptionalSidecar(sidecarPath) : null)
                 snapshot = HKXIdSidecar.ReadSnapshot(hkx, previous, hkxPath, sidecarPath);
@@ -146,9 +148,10 @@ namespace HKX3
         }
 
         /// \brief Writes ordered HKX and its matching sidecar, retaining the packfile's assigned standalone IDs.
+        /// \throws ArgumentException If the streams are the same object or are file streams for the same file.
         public static void WriteHKX(PackFile packFile, Stream stream, Stream sidecar)
         {
-            if (ReferenceEquals(stream, sidecar))
+            if (NativeFileIdentity.Aliases(stream, sidecar))
                 throw new ArgumentException("The sidecar and HKX must use different streams.", nameof(sidecar));
 
             using var binary = new MemoryStream();
@@ -164,9 +167,10 @@ namespace HKX3
         /// \param hkxStage An empty, readable, writable, seekable HKX staging stream at position zero.
         /// \param sidecarStage An empty, writable sidecar staging stream.
         /// Either stage may hold partial output on failure.
+        /// \throws ArgumentException If the streams are the same object, refer to the same file, or the HKX stage fails validation.
         public static void WriteStagedHKX(PackFile packFile, Stream hkxStage, Stream sidecarStage)
         {
-            if (ReferenceEquals(hkxStage, sidecarStage))
+            if (NativeFileIdentity.Aliases(hkxStage, sidecarStage))
                 throw new ArgumentException("The sidecar and HKX must use different streams.", nameof(sidecarStage));
             if (!hkxStage.CanRead || !hkxStage.CanWrite || !hkxStage.CanSeek || hkxStage.Length != 0 || hkxStage.Position != 0)
                 throw new ArgumentException("The HKX stage must be empty, readable, writable, and seekable at position zero.", nameof(hkxStage));
@@ -189,10 +193,11 @@ namespace HKX3
         }
 
         /// \brief Rewrites legacy object names and linked references as UUID URNs in an XML copy.
+        /// \throws ArgumentException If the streams are the same object or are file streams for the same file.
         /// \throws FormatException If required XML header metadata is missing.
         public static void NormalizeXMLObjectIds(Stream input, Stream output)
         {
-            if (ReferenceEquals(input, output))
+            if (NativeFileIdentity.Aliases(input, output))
                 throw new ArgumentException("The input and output XML must use different streams.", nameof(output));
 
             var document = new XMLDeserializer().NormalizeObjectIds(input);

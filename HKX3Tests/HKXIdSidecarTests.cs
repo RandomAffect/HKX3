@@ -1,6 +1,8 @@
 using HKX3.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Buffers.Binary;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -12,6 +14,85 @@ namespace HKX3.Tests
     [TestClass]
     public class HKXIdSidecarTests
     {
+        [TestMethod]
+        [DataRow("direct")]
+        [DataRow("linked parent")]
+        [DataRow("symbolic link")]
+        [DataRow("hard link")]
+        public void SidecarPathApisRejectAliasesAndPreserveTheSource(string aliasKind)
+        {
+            WithBinaryFile((hkx, sidecar) =>
+            {
+                byte[] original = PackFileFixture.WriteHKX(CreateRoot("child"), HKXHeader.SkyrimSE());
+                File.WriteAllBytes(hkx, original);
+                string alias = CreateAlias(hkx, sidecar, aliasKind);
+
+                AssertSidecarPathsRejected(hkx, alias, original);
+            });
+        }
+
+        [TestMethod]
+        public void SidecarPathApisRespectNativeCaseSensitivity()
+        {
+            WithBinaryFile((hkx, _) =>
+            {
+                byte[] original = PackFileFixture.WriteHKX(CreateRoot("child"), HKXHeader.SkyrimSE());
+                File.WriteAllBytes(hkx, original);
+                string alias = Path.Combine(Path.GetDirectoryName(hkx)!, Path.GetFileName(hkx).ToUpperInvariant());
+
+                if (File.Exists(alias))
+                {
+                    AssertSidecarPathsRejected(hkx, alias, original);
+                }
+                else
+                {
+                    Util.WriteHKXIdSidecar(hkx, alias);
+                    byte[] sidecar = File.ReadAllBytes(alias);
+                    Util.UpdateHKXIdSidecar(hkx, alias);
+                    Assert.AreEqual(2, ReadEntries(alias).Length);
+                    CollectionAssert.AreEqual(sidecar, File.ReadAllBytes(alias));
+                    CollectionAssert.AreEqual(original, File.ReadAllBytes(hkx));
+                }
+            });
+        }
+
+        [TestMethod]
+        [DataRow(nameof(Util.WriteHKX), "direct")]
+        [DataRow(nameof(Util.WriteStagedHKX), "hard link")]
+        [DataRow(nameof(Util.NormalizeXMLObjectIds), "hard link")]
+        public void StreamApisRejectSeparateHandlesForOneFile(string api, string aliasKind)
+        {
+            WithBinaryFile((path, aliasPath) =>
+            {
+                var pack = PackFileFixture.Create(CreateRoot("child"), HKXHeader.SkyrimSE());
+                (byte[] Original, string Parameter, Action<Stream, Stream> Invoke) scenario = api switch
+                {
+                    nameof(Util.WriteHKX) => (PackFileFixture.WriteHKX(pack.Root, pack.Header),
+                        "sidecar", (first, second) => Util.WriteHKX(pack, first, second)),
+                    nameof(Util.WriteStagedHKX) => ([],
+                        "sidecarStage", (first, second) => Util.WriteStagedHKX(pack, first, second)),
+                    nameof(Util.NormalizeXMLObjectIds) => (Encoding.UTF8.GetBytes(WriteXML(pack).ToString()),
+                        "output", Util.NormalizeXMLObjectIds),
+                    _ => throw new ArgumentOutOfRangeException(nameof(api))
+                };
+                File.WriteAllBytes(path, scenario.Original);
+                string alias = CreateAlias(path, aliasPath, aliasKind);
+
+                const FileShare share = FileShare.ReadWrite;
+                using (var first = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, share))
+                using (var secondHandle = File.OpenHandle(alias, FileMode.Open, FileAccess.ReadWrite, share))
+                using (var second = new FileStream(secondHandle, FileAccess.ReadWrite))
+                {
+                    var error = Assert.ThrowsExactly<ArgumentException>(() => scenario.Invoke(first, second));
+                    Assert.AreEqual(scenario.Parameter, error.ParamName);
+                    Assert.AreEqual(0L, first.Position);
+                    Assert.AreEqual(0L, second.Position);
+                }
+
+                CollectionAssert.AreEqual(scenario.Original, File.ReadAllBytes(path));
+            });
+        }
+
         [TestMethod]
         public void ChangedParentTargetsMakeIdenticalFrameRecordsStale()
         {
@@ -404,6 +485,68 @@ namespace HKX3.Tests
 
         private static bool IsUuid(string id) => id.StartsWith("urn:uuid:", StringComparison.Ordinal)
             && Guid.TryParseExact(id.AsSpan("urn:uuid:".Length), "D", out _);
+
+        private static void AssertSidecarPathsRejected(string hkx, string alias, byte[] original)
+        {
+            var write = Assert.ThrowsExactly<ArgumentException>(() => Util.WriteHKXIdSidecar(hkx, alias));
+            Assert.AreEqual("sidecarPath", write.ParamName);
+            CollectionAssert.AreEqual(original, File.ReadAllBytes(hkx));
+            CollectionAssert.AreEqual(original, File.ReadAllBytes(alias));
+
+            var update = Assert.ThrowsExactly<ArgumentException>(() => Util.UpdateHKXIdSidecar(hkx, alias));
+            Assert.AreEqual("sidecarPath", update.ParamName);
+            CollectionAssert.AreEqual(original, File.ReadAllBytes(hkx));
+            CollectionAssert.AreEqual(original, File.ReadAllBytes(alias));
+        }
+
+        private static string CreateAlias(string path, string alias, string kind)
+        {
+            switch (kind)
+            {
+                case "direct":
+                    return path;
+                case "linked parent":
+                case "symbolic link":
+                    try
+                    {
+                        if (kind == "symbolic link")
+                            return File.CreateSymbolicLink(alias, path).FullName;
+
+                        Directory.CreateSymbolicLink(alias, Path.GetDirectoryName(path)!);
+                        return Path.Combine(alias, Path.GetFileName(path));
+                    }
+                    catch (IOException error) when (OperatingSystem.IsWindows() && (error.HResult & 0xFFFF) == 1314)
+                    {
+                        Assert.Inconclusive("Creating symbolic links requires privileges on this Windows setup.");
+                        throw;
+                    }
+                case "hard link":
+                    bool created;
+                    if (OperatingSystem.IsWindows())
+                        created = CreateWindowsHardLink(alias, path, IntPtr.Zero);
+                    else if (OperatingSystem.IsMacOS())
+                        created = CreateMacHardLink(path, alias) == 0;
+                    else
+                        created = CreateUnixHardLink(path, alias) == 0;
+                    if (!created)
+                        Assert.Fail($"Could not create a hard link: {new Win32Exception(Marshal.GetLastPInvokeError()).Message}");
+                    return alias;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(kind));
+            }
+        }
+
+        [DllImport("kernel32.dll", EntryPoint = "CreateHardLinkW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CreateWindowsHardLink(string link, string target, IntPtr reserved);
+
+        [DllImport("/usr/lib/libSystem.B.dylib", EntryPoint = "link", SetLastError = true)]
+        private static extern int CreateMacHardLink([MarshalAs(UnmanagedType.LPUTF8Str)] string target,
+            [MarshalAs(UnmanagedType.LPUTF8Str)] string link);
+
+        [DllImport("libc", EntryPoint = "link", SetLastError = true)]
+        private static extern int CreateUnixHardLink([MarshalAs(UnmanagedType.LPUTF8Str)] string target,
+            [MarshalAs(UnmanagedType.LPUTF8Str)] string link);
 
         private static void AssertStaleDiagnostic(Exception error, string hkx, string sidecar)
         {
