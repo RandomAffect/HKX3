@@ -425,8 +425,8 @@ namespace HKX3
             if (parameter is null)
                 return Array.Empty<T>();
 
-            var entries = ReadArrayElements(parameter, name, "hkobject");
-            var result = new List<T>(entries.Length);
+            var entries = GetArrayElements(parameter, name, "hkobject");
+            var result = new List<T>();
             foreach (var entry in entries)
             {
                 var cls = new T();
@@ -483,11 +483,12 @@ namespace HKX3
             if (parameter is null)
                 return Array.Empty<T?>();
 
-            var refNames = ReadArrayTokens(parameter, name);
+            var text = ReadArrayText(parameter, name).AsSpan();
             _operation?.ReferenceParameters?.TryAdd(parameter, false);
-            var result = new List<T?>(refNames.Length);
-            foreach (var refName in refNames)
-                result.Add(refName == "null" ? default : ReadDefinition<T>(refName, parameter, name));
+            var result = new List<T?>();
+            var tokens = text.SplitAny(SplitSpaceList);
+            while (TryReadArrayToken(text, ref tokens, out var token))
+                result.Add(token.SequenceEqual("null") ? default : ReadDefinition<T>(token.ToString(), parameter, name));
             return result;
         }
 
@@ -552,11 +553,9 @@ namespace HKX3
 
             destination ??= new byte[length];
             int index = 0;
-            foreach (var range in text.SplitAny(ReadOnlySpan<char>.Empty))
+            var tokens = text.SplitAny(ReadOnlySpan<char>.Empty);
+            while (TryReadArrayToken(text, ref tokens, out var token))
             {
-                var token = text[range];
-                if (token.IsEmpty)
-                    continue;
                 if (token.Length != 2 || !byte.TryParse(token, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out byte value))
                     throw ArrayFormatError(parameter, name, $"Invalid hexadecimal byte '{token}' at index {index}.");
                 destination[index++] = value;
@@ -810,9 +809,6 @@ namespace HKX3
 
         private static readonly char[] SplitSpaceList = { ' ', '\n', '\r', '\t' };
 
-        private static string[] ReadArrayTokens(XElement parameter, string name) =>
-            ReadArrayText(parameter, name).Split(SplitSpaceList, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-
         /// \brief Reads the next nonempty, trimmed token from a split of the supplied text.
         private static bool TryReadArrayToken(ReadOnlySpan<char> text,
             scoped ref MemoryExtensions.SpanSplitEnumerator<char> tokens, out ReadOnlySpan<char> token)
@@ -837,9 +833,6 @@ namespace HKX3
                 count++;
             return count;
         }
-
-        private static XElement[] ReadArrayElements(XElement parameter, string name, XName childName) =>
-            GetArrayElements(parameter, name, childName).ToArray();
 
         private static IEnumerable<XElement> GetArrayElements(XElement parameter, string name, XName childName)
         {
@@ -868,8 +861,12 @@ namespace HKX3
             if (parameter is null)
                 return Array.Empty<T>();
 
-            var tokens = ReadArrayTokens(parameter, name);
-            return tokens.Select(token => ParseArrayToken(parameter, name, token, parse)).ToList();
+            var text = ReadArrayText(parameter, name).AsSpan();
+            var result = new List<T>();
+            var tokens = text.SplitAny(SplitSpaceList);
+            while (TryReadArrayToken(text, ref tokens, out var token))
+                result.Add(ParseArrayToken(parameter, name, token, parse));
+            return result;
         }
 
         /// \brief Reads string array entries, including explicit null elements.
@@ -879,7 +876,7 @@ namespace HKX3
             if (parameter is null)
                 return Array.Empty<string?>();
 
-            var entries = ReadArrayElements(parameter, name, "hkcstring");
+            var entries = GetArrayElements(parameter, name, "hkcstring");
             // Legacy array entries always treated the marker character as text.
             return entries.Select(entry =>
             {

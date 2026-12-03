@@ -2,7 +2,7 @@
 
 Reviewed the HKX models in `HKX3/HKX`, the library in `HKX3`, and its utilities in `HKX3/Utils`, relative to the HKX3 repository root. The history review covered 32 commits after `ba05b741bb3aa0d93c86a5e9a2e586bcce8bca1f` through `378c5e7`, plus the spline work in the working tree. The spline work was subsequently committed as `67bda8c`, and the source references were checked against that commit when saving the report. The external Havok model fields are mandated. All proposed model edits preserve their declarations.
 
-**Priority.** Address the sidecar alias check in item 6 first because the earlier review documented source-file loss. Start the behavior-preserving cleanup with the 12 opaque-byte calls in item 1. They can use the existing overload with call-site edits alone.
+**Status.** Items 1–7 are complete.
 
 ## 1. Derive fixed-array XML lengths from storage
 
@@ -69,25 +69,25 @@ The regression test covers object, base-type, and typed-interface dispatch, sibl
 
 ## 6. Apply the CLI's file-identity check at the library boundary
 
-`af05db4` taught the CLI to reject aliases by native file identity. Both `WriteHKXIdSidecar` and `UpdateHKXIdSidecar` still reach a shared path-string comparison. The earlier repository review reproduced an overwrite through the fresh-write API using a symlinked parent directory. `WriteHKX(pack, stream, sidecar)`, `WriteStagedHKX`, and `NormalizeXMLObjectIds` compare stream object identity and have the analogous gap when two distinct file streams refer to the same file. Share the identity check where the underlying file is available and retain support for non-file streams. [CLI check](../CommandLine/ConversionCommand.cs#L296) · [Path APIs](../HKX3/Utils/Util.cs#L87) · [Binary stream APIs](../HKX3/Utils/Util.cs#L149) · [XML stream API](../HKX3/Utils/Util.cs#L193) · [Documented overwrite](hkx3-code-quality-review.md#remaining-findings)
+`af05db4` taught the CLI to reject aliases by native file identity. The earlier review reproduced a source overwrite through `WriteHKXIdSidecar` using a symlinked parent directory. Both sidecar path APIs now share the CLI's native check before reading or publishing the sidecar. The paired HKX writers and XML normalization also reject distinct file streams whose open handles refer to the same file. They continue to support distinct non-file streams. [Shared identity check](../HKX3/Utils/NativeFileIdentity.cs#L15) · [CLI check](../CommandLine/ConversionCommand.cs#L60) · [Sidecar update](../HKX3/Utils/Util.cs#L88) · [Sidecar write](../HKX3/Utils/Util.cs#L93) · [Paired HKX write](../HKX3/Utils/Util.cs#L152) · [Staged HKX write](../HKX3/Utils/Util.cs#L171) · [XML normalization](../HKX3/Utils/Util.cs#L198) · [Documented overwrite](hkx3-code-quality-review.md#remaining-findings)
 
-Verify both path APIs and all three stream APIs with disposable fixtures. Cover direct aliases, symlinks, hard links, and native case behavior. Check that rejected calls preserve the original bytes. [CLI path handling tests](../HKX3Tests/ConversionCommandTests.cs#L284) · [Sidecar tests](../HKX3Tests/HKXIdSidecarTests.cs)
+The regression tests cover direct aliases, symlinks, hard links, distinct handles, native case behavior, and preservation of the fixture bytes on rejection. [CLI path handling](../HKX3Tests/ConversionCommandTests.cs#L284) · [Path API aliases](../HKX3Tests/HKXIdSidecarTests.cs#L22) · [Case behavior](../HKX3Tests/HKXIdSidecarTests.cs#L35) · [Stream API aliases](../HKX3Tests/HKXIdSidecarTests.cs#L63)
 
 ## 7. Finish reusing the XML array scanners
 
-`378c5e7` shared span-based counting and decoding. Fixed hex arrays still split independently for decoding, and variable pointer and scalar arrays still materialize `string[]` tokens. `e59e1ea` removed the intermediate `XElement[]` for fixed inline arrays, while variable inline-object and string arrays still materialize it. Reuse the existing scanners and validated enumeration. [Hex](../HKX3/XMLDeserializer.cs#L544) · [Variable pointers](../HKX3/XMLDeserializer.cs#L480) · [Variable scalars](../HKX3/XMLDeserializer.cs#L865) · [Inline objects](../HKX3/XMLDeserializer.cs#L422) · [Strings](../HKX3/XMLDeserializer.cs#L876)
+`378c5e7` shared span-based counting and decoding, and `e59e1ea` removed the intermediate `XElement[]` for fixed inline arrays. Fixed hex and variable pointer and scalar arrays now use the same span scanner. Variable inline-object and string arrays enumerate validated children directly. [Hex](../HKX3/XMLDeserializer.cs#L545) · [Variable pointers](../HKX3/XMLDeserializer.cs#L480) · [Variable scalars](../HKX3/XMLDeserializer.cs#L858) · [Inline objects](../HKX3/XMLDeserializer.cs#L422) · [Strings](../HKX3/XMLDeserializer.cs#L873)
 
-Verify the distinct whitespace rules, omitted versus present-empty fields, count-before-write validation, and null string and pointer slots. [Variable array tests](../HKX3Tests/XMLVariableArrayTests.cs) · [Fixed array tests](../HKX3Tests/FixedArrayTests.cs) · [Opaque buffer tests](../HKX3Tests/OpaqueBufferRoundTripTests.cs)
+The regression tests cover the distinct whitespace rules, omitted and present-empty fields, count validation before fixed-buffer writes, and null string and pointer slots. [Variable array tests](../HKX3Tests/XMLVariableArrayTests.cs) · [Fixed array tests](../HKX3Tests/FixedArrayTests.cs) · [Opaque buffer tests](../HKX3Tests/OpaqueBufferRoundTripTests.cs)
 
 ## 8. Reuse the scalar tuple parser and constructors
 
-`fac6f04` shared matrix constructors across scalar and array readers, and `c6cb51d` shared the legacy scalar matrix parser. Scalar `ReadVector4` and `ReadQuaternion` still repeat token parsing and constructors already used by their array counterparts. The related width-validation gap affects vectors, quaternions, Matrix3 and its Rotation alias, Matrix4, Transform, and QSTransform. Rejecting short or overlong input would change malformed-input behavior. [Vector](../HKX3/XMLDeserializer.cs#L670) · [Matrices and transforms](../HKX3/XMLDeserializer.cs#L680) · [Quaternion](../HKX3/XMLDeserializer.cs#L778) · [Shared constructors](../HKX3/XMLDeserializer.cs#L1104)
+`fac6f04` shared matrix constructors across scalar and array readers, and `c6cb51d` shared the legacy scalar matrix parser. Scalar `ReadVector4` and `ReadQuaternion` still repeat token parsing and constructors already used by their array counterparts. The related width-validation gap affects vectors, quaternions, Matrix3 and its Rotation alias, Matrix4, Transform, and QSTransform. Rejecting short or overlong input would change malformed-input behavior. [Vector](../HKX3/XMLDeserializer.cs#L669) · [Matrices and transforms](../HKX3/XMLDeserializer.cs#L679) · [Quaternion](../HKX3/XMLDeserializer.cs#L777) · [Shared constructors](../HKX3/XMLDeserializer.cs#L1101)
 
 Verify omitted defaults, legacy separators and grouping, and exact floating-point bits. If adding width checks, exercise one missing and one extra component in every shape, including matrix input with valid irregular grouping. [Legacy grouping regression](../HKX3Tests/FixedArrayTests.cs#L429)
 
 ## 9. Share lookup and defaulting for optional XML scalars
 
-`7fcac3e` gave all eight integer readers one lookup, omitted-default, and parse path. `ReadBoolean`, `ReadHalf`, `ReadSingle`, `ReadFlag`, and `ReadEnum` still repeat that control flow. Share the lookup while retaining each parser and typed default. [Boolean, Half, and Single](../HKX3/XMLDeserializer.cs#L568) · [Flags and enums](../HKX3/XMLDeserializer.cs#L1110)
+`7fcac3e` gave all eight integer readers one lookup, omitted-default, and parse path. `ReadBoolean`, `ReadHalf`, `ReadSingle`, `ReadFlag`, and `ReadEnum` still repeat that control flow. Share the lookup while retaining each parser and typed default. [Boolean, Half, and Single](../HKX3/XMLDeserializer.cs#L567) · [Flags and enums](../HKX3/XMLDeserializer.cs#L1107)
 
 Verify omitted and present-empty values, tagged NaNs, numeric enum aliases, and mixed flag tokens. [Scalar and float tests](../HKX3Tests/PackFileStreamTests.cs) · [Flag tests](../HKX3Tests/Utils/FlagUtilsTests.cs)
 
@@ -123,7 +123,7 @@ Verify diagnostics, sanitized bytes, and untouched round trips with noncanonical
 
 ## 15. Remove intermediate buffers where ownership permits
 
-`d2db8da` removed temporary byte allocations and section copies, and `e59e1ea` decoded fixed arrays directly into their destination. The big-endian `ReadUInt16`, `ReadUInt32`, and `ReadUInt64` still allocate a temporary buffer per read. `ReadASCII()` copies its byte list immediately before decoding. Spline import builds mutable lists and then copies the four offset arrays and payload into immutable storage on both binary and packed XML paths. Measure allocations before changing these paths. [Primitive readers](../HKX3/BinaryReaderEx.cs#L253) · [ASCII copy](../HKX3/BinaryReaderEx.cs#L445) · [Spline binary import](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L136) · [Spline XML offsets](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L176) · [Spline XML payload](../HKX3/XMLDeserializer.cs#L898)
+`d2db8da` removed temporary byte allocations and section copies, and `e59e1ea` decoded fixed arrays directly into their destination. The big-endian `ReadUInt16`, `ReadUInt32`, and `ReadUInt64` still allocate a temporary buffer per read. `ReadASCII()` copies its byte list immediately before decoding. Spline import builds mutable lists and then copies the four offset arrays and payload into immutable storage on both binary and packed XML paths. Measure allocations before changing these paths. [Primitive readers](../HKX3/BinaryReaderEx.cs#L253) · [ASCII copy](../HKX3/BinaryReaderEx.cs#L445) · [Spline binary import](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L136) · [Spline XML offsets](../HKX3/HKX/hkaSplineCompressedAnimation.cs#L176) · [Spline XML payload](../HKX3/XMLDeserializer.cs#L895)
 
 Verify consuming short reads, exact byte order, string diagnostics, spline byte fidelity, and immutable ownership. [Primitive short-read tests](../HKX3Tests/PackFileStreamTests.cs#L302) · [Spline storage tests](../HKX3Tests/SplineAnimationStorageTests.cs)
 
@@ -147,4 +147,4 @@ Verify signed zero, tagged NaN payload bits, exact infinity spellings, and rejec
 
 ## Review verification
 
-The findings come from source and Git history inspection. `git diff --check` passed. The behavior checks above are proposed. No runtime tests or destructive reproductions were run for this review.
+The original review inspected source and Git history and verified `git diff --check`. It proposed behavior checks for each item. The completed items record the regression coverage added during implementation.

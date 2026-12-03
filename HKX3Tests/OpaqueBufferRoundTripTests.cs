@@ -68,7 +68,7 @@ namespace HKX3.Tests
         public void HexReaderAllowsWhitespaceAndLowercaseAndDefaultsOmittedBuffers()
         {
             var node = new XElement("hkobject",
-                new XElement("hkparam", new XAttribute("name", "unk0"), new XAttribute("type", "hkFixedArray2"), "  ab\n\t\u2003Cd  "));
+                new XElement("hkparam", new XAttribute("name", "unk0"), new XAttribute("type", "hkFixedArray2"), "  \n\tab\u2003Cd  "));
 
             CollectionAssert.AreEqual(new byte[] { 0xab, 0xcd }, new XMLDeserializer().ReadHexBytes(node, "unk0", 2));
             CollectionAssert.AreEqual(new byte[8], new XMLDeserializer().ReadHexBytes(node, "absent", 8));
@@ -79,12 +79,25 @@ namespace HKX3.Tests
         [DataRow("F", 1, 1)]
         [DataRow("FE FD", 2, 1)]
         [DataRow("FE", 2, 2)]
+        [DataRow("", 1, 1)]
         public void HexReaderRejectsInvalidBytesOrLengths(string value, int typeLength, int expectedLength)
         {
             var node = new XElement("hkobject",
                 new XElement("hkparam", new XAttribute("name", "unk0"), new XAttribute("type", $"hkFixedArray{typeLength}"), value));
 
             Assert.ThrowsExactly<FormatException>(() => new XMLDeserializer().ReadHexBytes(node, "unk0", expectedLength));
+        }
+
+        [TestMethod]
+        public void HexReaderChecksCountBeforeWritingToDestination()
+        {
+            var node = XElement.Parse("<hkobject><hkparam name=\"unk0\" type=\"hkFixedArray2\">FE</hkparam></hkobject>");
+            byte[] destination = [0xAA, 0xBB];
+
+            var error = Assert.ThrowsExactly<FormatException>(() => new XMLDeserializer().ReadHexBytes(node, "unk0", destination));
+
+            StringAssert.Contains(error.Message, "Expected 2 elements, found 1.");
+            CollectionAssert.AreEqual(new byte[] { 0xAA, 0xBB }, destination);
         }
     }
 }

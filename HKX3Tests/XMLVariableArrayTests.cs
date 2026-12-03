@@ -54,6 +54,36 @@ public class XMLVariableArrayTests
     }
 
     [TestMethod]
+    public void ReadScalarArrayTrimsUnicodeWhitespaceButSplitsOnlyOnXmlWhitespace()
+    {
+        var node = new XElement("hkobject",
+            new XElement("hkparam", new XAttribute("name", "values"), "\u2003-1\u2003\t\u2003 2"),
+            new XElement("hkparam", new XAttribute("name", "invalid"), "1\u20032"));
+        var reader = new XMLDeserializer();
+
+        CollectionAssert.AreEqual(new[] { -1, 2 }, reader.ReadInt32Array(node, "values").ToArray());
+        var error = Assert.ThrowsExactly<FormatException>(() => reader.ReadInt32Array(node, "invalid"));
+        StringAssert.Contains(error.Message, "Invalid element value '1\u20032'.");
+    }
+
+    [TestMethod]
+    public void OmittedVariableArraysAreReadOnlyAndPresentEmptyArraysAreMutable()
+    {
+        var node = XElement.Parse("<hkobject><hkparam name=\"empty\"/></hkobject>");
+        var reader = new XMLDeserializer();
+
+        Assert.IsTrue(reader.ReadInt32Array(node, "omitted").IsReadOnly);
+        Assert.IsTrue(reader.ReadClassPointerArray<hkSimpleLocalFrame>(node, "omitted").IsReadOnly);
+        Assert.IsTrue(reader.ReadClassArray<hkaBone>(node, "omitted").IsReadOnly);
+        Assert.IsTrue(reader.ReadStringArray(node, "omitted").IsReadOnly);
+
+        Assert.IsFalse(reader.ReadInt32Array(node, "empty").IsReadOnly);
+        Assert.IsFalse(reader.ReadClassPointerArray<hkSimpleLocalFrame>(node, "empty").IsReadOnly);
+        Assert.IsFalse(reader.ReadClassArray<hkaBone>(node, "empty").IsReadOnly);
+        Assert.IsFalse(reader.ReadStringArray(node, "empty").IsReadOnly);
+    }
+
+    [TestMethod]
     [DataRow("(1 2 3) (4 5 6 7 8)")]
     [DataRow("(1 2 3 4) (5 6 7)")]
     [DataRow("1 2 3 4 5 6 7")]
