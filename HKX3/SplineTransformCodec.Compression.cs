@@ -118,7 +118,7 @@ public static partial class SplineTransformCodec
               knotFrequency > 0f && float.IsFinite(knotFrequency)))
             throw new ArgumentException("The source timing cannot be represented on the spline frame grid.", nameof(source));
 
-        int blockCount = SampledTransformClip.GetExpectedBlockCount(frameCount, maxFramesPerBlock);
+        int blockCount = SparseTransformClip.GetExpectedBlockCount(frameCount, maxFramesPerBlock);
         var template = new SplineRecordLayout(AnimationType.HK_SPLINE_COMPRESSED_ANIMATION, 0, trackCount, floatCount,
             frameCount, blockCount, maxFramesPerBlock, BitConverter.SingleToUInt32Bits(duration),
             BitConverter.SingleToUInt32Bits(frameDuration), BitConverter.SingleToUInt32Bits(blockDuration),

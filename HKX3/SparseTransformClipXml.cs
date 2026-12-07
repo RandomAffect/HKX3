@@ -10,14 +10,14 @@ using System.Xml.Linq;
 namespace HKX3;
 
 /// \brief Reads and writes the standalone, versioned XML representation of sparse transform samples.
-public static class SampledTransformClipXml
+public static class SparseTransformClipXml
 {
     private static readonly XNamespace s_namespace = "urn:hkx3:spline";
 
     /// \brief Writes exact sample values and source timing and grid metadata in canonical index order.
     /// \param clip Clip to write.
     /// \param stream Output stream, which remains open.
-    public static void Write(SampledTransformClip clip, Stream stream)
+    public static void Write(SparseTransformClip clip, Stream stream)
     {
         ArgumentNullException.ThrowIfNull(clip);
         var root = new XElement(s_namespace + "sampledTransformClip",
@@ -48,7 +48,7 @@ public static class SampledTransformClipXml
     /// \param stream Input stream, which remains open.
     /// \throws XmlException If the XML document is malformed.
     /// \throws FormatException If the document violates the sampled transform clip format.
-    public static SampledTransformClip Read(Stream stream)
+    public static SparseTransformClip Read(Stream stream)
     {
         using var reader = XmlReader.Create(stream);
         var root = XDocument.Load(reader).Root ?? throw new FormatException("Missing sampled transform clip root.");
@@ -58,10 +58,10 @@ public static class SampledTransformClipXml
         if (version != "1")
             throw new FormatException($"Unsupported sampled transform clip XML version '{version}'.");
 
-        SampledTransformClip clip;
+        SparseTransformClip clip;
         try
         {
-            clip = new SampledTransformClip(ReadIndex(root, "trackCount"), ReadIndex(root, "frameCount"),
+            clip = new SparseTransformClip(ReadIndex(root, "trackCount"), ReadIndex(root, "frameCount"),
                 ReadIndex(root, "blockCount"), ReadIndex(root, "maxFramesPerBlock"),
                 ParseFloat(RequireAttribute(root, "frameDuration")), ParseFloat(RequireAttribute(root, "duration")));
         }

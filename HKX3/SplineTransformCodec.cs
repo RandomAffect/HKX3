@@ -50,7 +50,7 @@ public static partial class SplineTransformCodec
         animation.m_blockOffsets, animation.m_floatBlockOffsets, animation.m_transformOffsets, animation.m_floatOffsets);
 
     internal static int GetBlockFrameCount(SplineRecordLayout layout, int blockIndex) =>
-        SampledTransformClip.GetBlockFrameCount(layout.FrameCount, layout.MaxFramesPerBlock, blockIndex);
+        SparseTransformClip.GetBlockFrameCount(layout.FrameCount, layout.MaxFramesPerBlock, blockIndex);
 
     internal static byte[] PackRecords(SplineRecordSet records) => PackRecords(records, null);
 
@@ -155,7 +155,7 @@ public static partial class SplineTransformCodec
             throw new InvalidDataException("Spline layout contains a negative count.");
 
         if (layout.FrameCount > 0 && layout.MaxFramesPerBlock < Math.Min(layout.FrameCount, 2) ||
-            layout.BlockCount != SampledTransformClip.GetExpectedBlockCount(layout.FrameCount, layout.MaxFramesPerBlock))
+            layout.BlockCount != SparseTransformClip.GetExpectedBlockCount(layout.FrameCount, layout.MaxFramesPerBlock))
             throw new InvalidDataException("Spline frame and block counts do not describe a shared-frame grid.");
 
         long maskBytes = (long)layout.TransformTrackCount * 4 + layout.FloatTrackCount;
@@ -554,38 +554,15 @@ public static partial class SplineTransformCodec
         SplineRecordLayout layout, int blockIndex, SplineBlockRecord block, Span<uint> trackOffsets,
         bool allowDegreeTwo = false)
     {
-        var window = GetBlockWindow(layout, blockIndex);
-        int start = window.FloatStart!.Value;
         var context = $"Spline block {blockIndex}";
-        if (start % 4 != 0)
-            throw new HKXUnsupportedFormatException($"{context}: cannot relocate an unaligned float payload.");
-        var bytes = block.FloatTail.GetValueOrDefault().AsSpan();
-        var reader = new BlockReader(bytes, window.Start + start, context, null);
+        var reader = OpenFloatBlock(layout, blockIndex, block, out int start);
         int frames = GetBlockFrameCount(layout, blockIndex);
         for (var track = 0; track < block.FloatMasks.Length; track++)
         {
             reader.Context = $"{context}, float track {track}";
             if (!trackOffsets.IsEmpty)
                 trackOffsets[track] = (uint)(start + reader.Position);
-            byte mask = block.FloatMasks[track];
-            int kind = mask & ~6;
-            switch (kind)
-            {
-                case 0:
-                    break;
-                case 1:
-                    reader.Read(sizeof(uint));
-                    break;
-                case 16:
-                    int codeSize = GetScalarCodeSize((ScalarQuantization)((mask >> 1) & 3), reader.Context);
-                    ReadKnots(ref reader, frames, out int count, allowDegreeTwo);
-                    reader.Align(4);
-                    reader.Read(2 * sizeof(uint) + codeSize * count);
-                    reader.Align(4);
-                    break;
-                default:
-                    throw new HKXUnsupportedFormatException($"{reader.Context}: cannot relocate float mask 0x{mask:X2}.");
-            }
+            ReadFloatTrackPayload(ref reader, block.FloatMasks[track], frames, allowDegreeTwo, out _, out _);
         }
         return reader.Position;
     }

@@ -10,7 +10,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace HKX3.Tests;
 
 [TestClass]
-public class SampledTransformClipXmlTests
+public class SparseTransformClipXmlTests
 {
     private const string ValidAttributes = "xmlns='urn:hkx3:spline' version='1' trackCount='2' frameCount='6' " +
         "blockCount='2' maxFramesPerBlock='5' frameDuration='0.25' duration='1.49'";
@@ -18,7 +18,7 @@ public class SampledTransformClipXmlTests
     [TestMethod]
     public void RoundTripPreservesSparseValuesAndBothSidesOfASharedFrame()
     {
-        var clip = new SampledTransformClip(3, 6, 2, 5, 0.25f, 1.49f);
+        var clip = new SparseTransformClip(3, 6, 2, 5, 0.25f, 1.49f);
         // The optimized Vector3 constructor can quiet a signaling NaN when folding literal arguments.
         ReadOnlySpan<uint> translationBits = [0x80000000, 0xFFA003A1, 0x7F800000];
         var translation = MemoryMarshal.Read<Vector3>(MemoryMarshal.AsBytes(translationBits));
@@ -31,10 +31,11 @@ public class SampledTransformClipXmlTests
         clip[1, 2, 1] = default;
 
         using var xml = new MemoryStream();
-        SampledTransformClipXml.Write(clip, xml);
+        SparseTransformClipXml.Write(clip, xml);
         xml.Position = 0;
         var root = XDocument.Load(xml).Root!;
         XNamespace ns = "urn:hkx3:spline";
+        Assert.AreEqual(ns + "sampledTransformClip", root.Name);
         var keys = from block in root.Elements(ns + "block")
                    from track in block.Elements(ns + "track")
                    from sample in track.Elements(ns + "sample")
@@ -44,7 +45,7 @@ public class SampledTransformClipXmlTests
         Assert.AreEqual("(-0 NaN:FFA003A1 Infinity)", (string?)encodedTranslation.Attribute("translation"));
 
         xml.Position = 0;
-        var copy = SampledTransformClipXml.Read(xml);
+        var copy = SparseTransformClipXml.Read(xml);
         Assert.IsTrue(xml.CanRead);
         Assert.AreEqual(3, copy.TrackCount);
         Assert.AreEqual(6, copy.FrameCount);
@@ -73,15 +74,15 @@ public class SampledTransformClipXmlTests
     [TestMethod]
     public void EmptyGridRetainsMetadataWithoutWritingEntries()
     {
-        var clip = new SampledTransformClip(int.MaxValue, 0, 0, 256,
+        var clip = new SparseTransformClip(int.MaxValue, 0, 0, 256,
             BitConverter.UInt32BitsToSingle(0x80000000), 0f);
         using var xml = new MemoryStream();
-        SampledTransformClipXml.Write(clip, xml);
+        SparseTransformClipXml.Write(clip, xml);
         xml.Position = 0;
         Assert.IsFalse(XDocument.Load(xml).Root!.HasElements);
 
         xml.Position = 0;
-        var copy = SampledTransformClipXml.Read(xml);
+        var copy = SparseTransformClipXml.Read(xml);
         Assert.AreEqual(int.MaxValue, copy.TrackCount);
         Assert.AreEqual(0, copy.FrameCount);
         Assert.AreEqual(0, copy.BlockCount);
@@ -106,7 +107,7 @@ public class SampledTransformClipXmlTests
     public void ReadRejectsInvalidEntries(string contents)
     {
         using var xml = OpenXml(ValidAttributes, contents);
-        Assert.ThrowsExactly<FormatException>(() => SampledTransformClipXml.Read(xml));
+        Assert.ThrowsExactly<FormatException>(() => SparseTransformClipXml.Read(xml));
     }
 
     [TestMethod]
@@ -120,7 +121,7 @@ public class SampledTransformClipXmlTests
     public void ReadRejectsInvalidMetadata(string field, string replacement)
     {
         using var xml = OpenXml(ValidAttributes.Replace(field, replacement, StringComparison.Ordinal), "");
-        Assert.ThrowsExactly<FormatException>(() => SampledTransformClipXml.Read(xml));
+        Assert.ThrowsExactly<FormatException>(() => SparseTransformClipXml.Read(xml));
     }
 
     [TestMethod]
@@ -137,7 +138,7 @@ public class SampledTransformClipXmlTests
         using var xml = OpenXml(ValidAttributes,
             $"<block index='0'><track index='0'><sample frame='0' translation='({token} 0 0)'/></track></block>");
 
-        var error = Assert.ThrowsExactly<FormatException>(() => SampledTransformClipXml.Read(xml));
+        var error = Assert.ThrowsExactly<FormatException>(() => SparseTransformClipXml.Read(xml));
 
         string sampledDiagnostic = $"Invalid sampled transform binary32 token '{token}'.";
         if (parserFailure)

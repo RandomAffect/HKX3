@@ -161,9 +161,9 @@ public class SplineTransformSamplingTests
         var pack = Util.ReadHKX(source, sourceSidecar);
         var animation = (hkaSplineCompressedAnimation)pack.Root;
         using var sampledXml = new MemoryStream();
-        SampledTransformClipXml.Write(SplineTransformCodec.Decode(animation), sampledXml);
+        SparseTransformClipXml.Write(SplineTransformCodec.Decode(animation), sampledXml);
         sampledXml.Position = 0;
-        SplineTransformCodec.EncodeInto(animation, SampledTransformClipXml.Read(sampledXml));
+        SplineTransformCodec.EncodeInto(animation, SparseTransformClipXml.Read(sampledXml));
 
         using var output = new MemoryStream();
         using var outputSidecar = new MemoryStream();

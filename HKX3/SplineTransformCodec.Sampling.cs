@@ -9,15 +9,15 @@ namespace HKX3;
 public static partial class SplineTransformCodec
 {
     /// \brief Evaluates each stored channel at its own source knots, retaining both sides of shared block frames.
-    public static SampledTransformClip Decode(hkaSplineCompressedAnimation animation) => Decode(Unpack(animation));
+    public static SparseTransformClip Decode(hkaSplineCompressedAnimation animation) => Decode(Unpack(animation));
 
-    private static SampledTransformClip Decode(SplineRecordSet records)
+    private static SparseTransformClip Decode(SplineRecordSet records)
     {
         var layout = records.Layout;
-        SampledTransformClip clip;
+        SparseTransformClip clip;
         try
         {
-            clip = new SampledTransformClip(layout.TransformTrackCount, layout.FrameCount, layout.BlockCount,
+            clip = new SparseTransformClip(layout.TransformTrackCount, layout.FrameCount, layout.BlockCount,
                 layout.MaxFramesPerBlock, BitConverter.UInt32BitsToSingle(layout.FrameDurationBits),
                 BitConverter.UInt32BitsToSingle(layout.DurationBits));
         }
@@ -59,6 +59,47 @@ public static partial class SplineTransformCodec
             }
         }
         return clip;
+    }
+
+    /// \brief Samples every integer frame of a validated block-local transform track.
+    /// \details Omitted components resolve to neutral values. A spline holds the nearest endpoint outside its domain.
+    internal static TransformSample[] SampleDenseTransformTrack(SplineTransformTrackRecord record, int frameCount)
+    {
+        var (translationQuantization, rotationQuantization, scaleQuantization, _, _, _) = record.Encoding;
+        var translation = record.Translation;
+        var rotation = record.Rotation;
+        var scale = record.Scale;
+        Vector3 constantTranslation = translation is { KnotVector: null }
+            ? EvaluateScalar(translation, translationQuantization, 0f, 0d) : Vector3.Zero;
+        Vector3 constantScale = scale is { KnotVector: null }
+            ? EvaluateScalar(scale, scaleQuantization, 1f, 0d) : Vector3.One;
+        Quaternion[]? controls = rotation is null ? null : DecodeRotationControls(rotation, rotationQuantization, "Dense rotation track");
+        Quaternion constantRotation = controls is null ? Quaternion.Identity : controls[0];
+
+        var samples = new TransformSample[frameCount];
+        for (int frame = 0; frame < samples.Length; frame++)
+        {
+            Vector3 position = translation?.KnotVector is { } translationKnots
+                ? EvaluateScalar(translation, translationQuantization, 0f, ClampSplineFrame(translationKnots, frame))
+                : constantTranslation;
+            Quaternion orientation = rotation?.KnotVector is { } rotationKnots
+                ? EvaluateRotation(rotationKnots, controls!, ClampSplineFrame(rotationKnots, frame))
+                : constantRotation;
+            Vector3 size = scale?.KnotVector is { } scaleKnots
+                ? EvaluateScalar(scale, scaleQuantization, 1f, ClampSplineFrame(scaleKnots, frame))
+                : constantScale;
+            samples[frame] = new TransformSample(position, orientation, size);
+        }
+        return samples;
+    }
+
+    /// \brief Holds the nearest endpoint when densely sampling a partial knot domain.
+    private static double ClampSplineFrame(SplineKnotVector? vector, double frame)
+    {
+        if (vector is null)
+            return frame;
+        var knots = vector.Knots;
+        return Math.Clamp(frame, knots[vector.Degree], knots[knots.Length - vector.Degree - 1]);
     }
 
     private static void AtSourceFrames(SplineKnotVector? vector, Action<int> sample)

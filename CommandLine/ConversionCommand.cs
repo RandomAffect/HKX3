@@ -56,7 +56,7 @@ internal static class ConversionCommand
             string requestedSidecar = requestedInput + ".ids.json";
             string inputPath = ResolveFileTarget(ResolveEntry(requestedInput));
             string outputPath = ResolveEntry(requestedSidecar);
-            if (NativeFileIdentity.Aliases(outputPath, inputPath))
+            if (Util.FilePathsAlias(outputPath, inputPath))
             {
                 Console.Error.WriteLine($"{command}: An output path refers to an input file.");
                 return 2;
@@ -173,9 +173,9 @@ internal static class ConversionCommand
                 : null;
             string? sidecarOutput = withSidecar && sidecarMode == SidecarMode.Write ? outputPath + ".ids.json" : null;
 
-            if (!inPlace && (NativeFileIdentity.Aliases(outputPath, inputPath) ||
-                (sidecarInput is not null && NativeFileIdentity.Aliases(outputPath, sidecarInput)) ||
-                (sidecarOutput is not null && NativeFileIdentity.Aliases(sidecarOutput, inputPath))))
+            if (!inPlace && (Util.FilePathsAlias(outputPath, inputPath) ||
+                (sidecarInput is not null && Util.FilePathsAlias(outputPath, sidecarInput)) ||
+                (sidecarOutput is not null && Util.FilePathsAlias(sidecarOutput, inputPath))))
             {
                 Console.Error.WriteLine($"{command}: An output path refers to an input file.");
                 return 2;

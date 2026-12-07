@@ -11,7 +11,7 @@ namespace HKX3;
 public static partial class SplineTransformCodec
 {
     /// \brief Applies changed channels on the original block grid, staging the repack before updating the animation.
-    public static void EncodeInto(hkaSplineCompressedAnimation animation, SampledTransformClip samples)
+    public static void EncodeInto(hkaSplineCompressedAnimation animation, SparseTransformClip samples)
     {
         ArgumentNullException.ThrowIfNull(samples);
         var records = Unpack(animation);
@@ -48,7 +48,7 @@ public static partial class SplineTransformCodec
             Repack(animation, records, blocks);
     }
 
-    private static ILookup<(int Block, int Track), TrackSample> GetTrackSamples(SampledTransformClip clip) =>
+    private static ILookup<(int Block, int Track), TrackSample> GetTrackSamples(SparseTransformClip clip) =>
         clip.Entries.OrderBy(entry => entry.Key.LocalFrameIndex).ToLookup(
             entry => (entry.Key.BlockIndex, entry.Key.TrackIndex), entry => (entry.Key.LocalFrameIndex, entry.Value));
 

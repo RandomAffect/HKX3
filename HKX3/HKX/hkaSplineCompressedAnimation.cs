@@ -20,7 +20,7 @@ namespace HKX3
     // m_data m_class:  Type.TYPE_ARRAY Type.TYPE_UINT8 arrSize: 0 offset: 152 flags: FLAGS_NONE enum: 
     // m_endian m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 168 flags: FLAGS_NONE enum: 
     /// \brief Stores the serialized spline clip shared by binary HKX and HKX3 XML.
-    /// \details The readers retain the stored payload and layout fields. The spline decoder reads them into a separate \ref SampledTransformClip. The encoder must stage the replacement payload and matching metadata before applying them together to this instance, which preserves existing binding references.
+    /// \details The readers retain the stored payload and layout fields. The spline decoder reads them into a separate \ref SparseTransformClip. The encoder must stage the replacement payload and matching metadata before applying them together to this instance, which preserves existing binding references.
     public partial class hkaSplineCompressedAnimation : hkaAnimation, IEquatable<hkaSplineCompressedAnimation?>
     {
         /// \brief Stores the number of distinct sampled frames per transform track, counting shared block boundaries once.

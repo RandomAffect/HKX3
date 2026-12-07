@@ -32,6 +32,11 @@ namespace HKX3
             return ReadHKX(new MemoryStream(bytes));
         }
 
+        /// \brief Tests whether two native paths name the same entry or refer to the same existing file.
+        /// Relative paths are resolved against the current working directory.
+        public static bool FilePathsAlias(string firstPath, string secondPath) =>
+            NativeFileIdentity.Aliases(Path.GetFullPath(firstPath), Path.GetFullPath(secondPath));
+
         /// \brief Returns HKX bytes with canonical TYPE_TRANSFORM W components and global fixup order, leaving the input stream open.
         /// \throws HKXUnsupportedFormatException If the binary format, packfile layout, or section content is unsupported.
         public static byte[] ReadSanitizedHKX(Stream input) => PackFileDeserializer.ReadSanitizedPackFile(input);
@@ -178,6 +183,10 @@ namespace HKX3
             var written = new PackFileSerializer().SerializeWithOffsets(packFile, new BinaryWriterEx(hkxStage));
             HKXIdSidecar.WriteEmittedSnapshot(hkxStage, packFile, written, sidecarStage);
         }
+
+        /// \brief Reads HKX3 XML using the Skyrim SE binary layout.
+        /// \throws FormatException If required XML header metadata is missing.
+        public static PackFile ReadXML(Stream stream) => ReadXML(stream, HKXHeader.SkyrimSE());
 
         /// \brief Reads XML object definitions and retains their order and XML header values in a packfile.
         /// \throws FormatException If required XML header metadata is missing.

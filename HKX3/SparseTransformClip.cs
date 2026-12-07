@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace HKX3;
 
 /// \brief Stores editable sparse transform samples in the source block windows.
-public sealed class SampledTransformClip
+public sealed class SparseTransformClip
 {
     private readonly Dictionary<(int BlockIndex, int TrackIndex, int LocalFrameIndex), TransformSample> _samples = new();
 
@@ -14,7 +14,7 @@ public sealed class SampledTransformClip
     /// \param frameDuration Uniform interval between frames, in seconds.
     /// \param duration Stored total clip duration, in seconds.
     /// \throws ArgumentOutOfRangeException Counts must be nonnegative and timing must be finite and nonnegative. Clips with multiple frames require a positive interval and a finite final timestamp.
-    public SampledTransformClip(int trackCount, int frameCount, float frameDuration, float duration)
+    public SparseTransformClip(int trackCount, int frameCount, float frameDuration, float duration)
         : this(trackCount, frameCount, frameCount > 0 ? 1 : 0, frameCount, frameDuration, duration)
     {
     }
@@ -27,7 +27,7 @@ public sealed class SampledTransformClip
     /// \param frameDuration Uniform interval between frames, in seconds.
     /// \param duration Stored total clip duration, in seconds.
     /// \throws ArgumentOutOfRangeException If counts or timing cannot describe a valid grid.
-    public SampledTransformClip(int trackCount, int frameCount, int blockCount, int maxFramesPerBlock,
+    public SparseTransformClip(int trackCount, int frameCount, int blockCount, int maxFramesPerBlock,
         float frameDuration, float duration)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(trackCount);

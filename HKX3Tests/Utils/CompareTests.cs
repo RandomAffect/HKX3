@@ -9,7 +9,7 @@ namespace HKX3.Tests
 {
     /// \brief Checks decoded hierarchies and compares complete round trips from untouched packfile fixtures.
     [TestClass]
-    public class CompareTests
+    public partial class CompareTests
     {
         private const string CorpusRootVariable = "HKX3_TEST_CORPUS";
         private const string SplineNamespace = "urn:hkx3:spline";
@@ -152,9 +152,9 @@ namespace HKX3.Tests
                         continue;
 
                     using var xml = new MemoryStream();
-                    SampledTransformClipXml.Write(clip, xml);
+                    SparseTransformClipXml.Write(clip, xml);
                     xml.Position = 0;
-                    SplineTransformCodec.EncodeInto(animation, SampledTransformClipXml.Read(xml));
+                    SplineTransformCodec.EncodeInto(animation, SparseTransformClipXml.Read(xml));
                     appliedSamples = true;
                 }
 
@@ -266,7 +266,7 @@ namespace HKX3.Tests
         }
 
         /// \brief Derives each channel's expected presence from the source records before checking the decoded clip.
-        private static void CheckSampleTimes(SplineRecordSet records, SampledTransformClip clip, ref bool skippedFrames,
+        private static void CheckSampleTimes(SplineRecordSet records, SparseTransformClip clip, ref bool skippedFrames,
             ref bool differentKnotSets, ref bool differentSeamSamples)
         {
             var layout = records.Layout;
@@ -331,7 +331,7 @@ namespace HKX3.Tests
             return vector.Knots.Where(frame => frame >= first && frame <= last).Distinct().ToArray();
         }
 
-        private static void RequireSamples(SampledTransformClip clip, int block, int track, ReadOnlySpan<byte> frames,
+        private static void RequireSamples(SparseTransformClip clip, int block, int track, ReadOnlySpan<byte> frames,
             string channel, Func<TransformSample, bool> isPresent)
         {
             foreach (int frame in frames)

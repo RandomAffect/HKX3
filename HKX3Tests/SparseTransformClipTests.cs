@@ -4,12 +4,12 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace HKX3.Tests;
 
 [TestClass]
-public class SampledTransformClipTests
+public class SparseTransformClipTests
 {
     [TestMethod]
     public void ResolvingAnOmittedSampleSuppliesIdentityWithoutMakingChannelsExplicit()
     {
-        var clip = new SampledTransformClip(1, 1, 0f, 0f);
+        var clip = new SparseTransformClip(1, 1, 0f, 0f);
         TransformSample omitted = clip[0, 0];
         var explicitIdentity = new TransformSample(Vector3.Zero, Quaternion.Identity, Vector3.One);
 
@@ -31,7 +31,7 @@ public class SampledTransformClipTests
     [TestMethod]
     public void ReplacingOneSamplePreservesOtherTracksAndFrames()
     {
-        var clip = new SampledTransformClip(2, 3, 0.25f, 0.51f);
+        var clip = new SparseTransformClip(2, 3, 0.25f, 0.51f);
         var firstTrackSample = new TransformSample(Translation: new Vector3(1f, 2f, 3f));
         var secondTrackSample = new TransformSample(Rotation: new Quaternion(0f, 0f, 1f, 0f));
         var lastFrameSample = new TransformSample(Scale: new Vector3(1f, 2f, 3f));
@@ -54,7 +54,7 @@ public class SampledTransformClipTests
     [TestMethod]
     public void FrameTimestampsUseTheFrameIntervalAndPreserveTheStoredDuration()
     {
-        var clip = new SampledTransformClip(2, 3, 0.25f, 0.51f);
+        var clip = new SparseTransformClip(2, 3, 0.25f, 0.51f);
 
         Assert.AreEqual(2, clip.TrackCount);
         Assert.AreEqual(3, clip.FrameCount);
@@ -74,7 +74,7 @@ public class SampledTransformClipTests
     [DataRow(0, 3)]
     public void IndexerRejectsAnIndexOutsideItsDimension(int trackIndex, int frameIndex)
     {
-        var clip = new SampledTransformClip(2, 3, 0.25f, 0.5f);
+        var clip = new SparseTransformClip(2, 3, 0.25f, 0.5f);
 
         Assert.ThrowsExactly<IndexOutOfRangeException>(() => _ = clip[trackIndex, frameIndex]);
         Assert.ThrowsExactly<IndexOutOfRangeException>(() => clip[trackIndex, frameIndex] = default);
@@ -83,8 +83,8 @@ public class SampledTransformClipTests
     [TestMethod]
     public void ZeroTracksAndZeroFramesAreSupportedIndependently()
     {
-        var noTracks = new SampledTransformClip(0, 2, 0.25f, 0.25f);
-        var noFrames = new SampledTransformClip(2, 0, 0f, 0f);
+        var noTracks = new SparseTransformClip(0, 2, 0.25f, 0.25f);
+        var noFrames = new SparseTransformClip(2, 0, 0f, 0f);
 
         Assert.AreEqual(0, noTracks.TrackCount);
         Assert.AreEqual(0.25f, noTracks.GetFrameTimestamp(1));
@@ -108,6 +108,6 @@ public class SampledTransformClipTests
     public void ConstructorRejectsInvalidCountsAndTiming(int tracks, int frames, float frameDuration, float duration)
     {
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
-            new SampledTransformClip(tracks, frames, frameDuration, duration));
+            new SparseTransformClip(tracks, frames, frameDuration, duration));
     }
 }

@@ -2,12 +2,12 @@
 
 ## Scope
 
-Use lossless structured XML as the sole HKX3 packfile XML representation of `hkaSplineCompressedAnimation`. It unpacks the stored splines into fields for exact binary replay. Standalone `SampledTransformClip` XML preserves sparse samples at the source times identified by each channel. Both target 64-bit little-endian Skyrim Special Edition (SE) animations. Binary HKX stores the original compressed payload and metadata. [HKX3 spline model](../HKX3/HKX/hkaSplineCompressedAnimation.cs)
+Use lossless structured XML as the sole HKX3 packfile XML representation of `hkaSplineCompressedAnimation`. It unpacks the stored splines into fields for exact binary replay. Standalone `SparseTransformClip` XML preserves sparse samples at the source times identified by each channel. Both target 64-bit little-endian Skyrim Special Edition (SE) animations. Binary HKX stores the original compressed payload and metadata. [HKX3 spline model](../HKX3/HKX/hkaSplineCompressedAnimation.cs)
 
 ## Implementation tasks in priority order
 
 1. **Unpack and replay spline records.** Read and write per-block transform records and their original encoding fields according to the [structured XML contract](#structured-spline-xml). Bound reads by the stored mask size, block offsets, and float starts. Support identity and constant channels, degree-one and degree-three splines, 8- and 16-bit scalar controls, and 32-, 40-, 48-bit, and uncompressed rotations. Report unsupported active quantizers, malformed knots, invalid offsets, or truncated data with block and track context.
-2. **Evaluate and persist sparse samples.** Decode values at the source times described in the [sampled API](#sampled-api). Preserve the explicit times, channel presence, and value bits through the [sampled XML reader and writer](#sampled-transform-xml). [Sample type](../HKX3/TransformSample.cs) · [Current sampled clip](../HKX3/SampledTransformClip.cs)
+2. **Evaluate and persist sparse samples.** Decode values at the source times described in the [sampled API](#sampled-api). Preserve the explicit times, channel presence, and value bits through the [sampled XML reader and writer](#sampled-transform-xml). [Sample type](../HKX3/TransformSample.cs) · [Sparse transform clip](../HKX3/SparseTransformClip.cs)
 3. **Apply edits explicitly.** Pack edited spline controls directly and fit changed sample channels at their explicit times. Preserve float data on the original block windows and rebuild verified seek tables when repacking. Stage all changes before updating the existing animation. [Editing and repacking](#editing-and-repacking)
 4. **Verify both exact paths and edited output.** Check sample XML for bit preservation and compare untouched native packfiles byte for byte after a structured XML round trip. Measure transform errors after editing and verify float data and regenerated offsets independently. [Acceptance checks](#acceptance-checks)
 
@@ -17,7 +17,7 @@ Use lossless structured XML as the sole HKX3 packfile XML representation of `hka
 | --- | --- |
 | HKX → structured spline XML → HKX | Exact spline header fields, masks, control codes, float bytes, offsets, and padding. For an untouched supported packfile, the entire HKX and its ID sidecar must match under the existing lossless conversion rules. |
 | Structured spline XML → HKX → structured spline XML | The same spline records and stored fields in canonical XML order. Use the ID sidecar across the binary step to preserve object IDs. |
-| `SampledTransformClip` → sampled XML → `SampledTransformClip` | Exact block and clip metadata, sparse block-local sample times, nullable channel presence, and all component bits. The XML writer emits canonical block, track, and local frame order. |
+| `SparseTransformClip` → sampled XML → `SparseTransformClip` | Exact block and clip metadata, sparse block-local sample times, nullable channel presence, and all component bits. The XML writer emits canonical block, track, and local frame order. |
 | Edited samples or curve controls → HKX | Preserve the unaffected data required by the edit contract. Check the changed motion with stated translation, rotation, and scale error bounds. |
 
 ## Dense compression
@@ -135,9 +135,9 @@ In the XML example, \(p=1\), \(N=2\), \(U=(0,0,1,1)\), and the decoded controls 
 
 ## Sampled transform XML
 
-Use `SampledTransformClipXml.Write(clip, stream)` to export samples and `SampledTransformClipXml.Read(stream)` to import them. Both methods leave the supplied stream open. [Sampled XML API](../HKX3/SampledTransformClipXml.cs)
+Use `SparseTransformClipXml.Write(clip, stream)` to export samples and `SparseTransformClipXml.Read(stream)` to import them. Both methods leave the supplied stream open. [Sampled XML API](../HKX3/SparseTransformClipXml.cs)
 
-Read and write a standalone `sampledTransformClip` root in `urn:hkx3:spline` with `version="1"` and required `trackCount`, `frameCount`, `blockCount`, `maxFramesPerBlock`, `frameDuration`, and `duration` attributes. Store the frame interval and duration independently, in seconds. Nest `sample` elements under their `block` and `track` elements. Block and track `index` values and each sample's block-local `frame` are zero-based. Each sample has at least one of `translation`, `rotation`, and `scale`, with XYZ, XYZW, and XYZ tuples respectively. A missing channel means there is no explicit sample for that channel at that time. Write a supplied identity tuple explicitly. Omit blocks, tracks, and times with no samples. Source counts retain their extent.
+The standalone XML format uses the `sampledTransformClip` root in `urn:hkx3:spline` with `version="1"` and required `trackCount`, `frameCount`, `blockCount`, `maxFramesPerBlock`, `frameDuration`, and `duration` attributes. Store the frame interval and duration independently, in seconds. Nest `sample` elements under their `block` and `track` elements. Block and track `index` values and each sample's block-local `frame` are zero-based. Each sample has at least one of `translation`, `rotation`, and `scale`, with XYZ, XYZW, and XYZ tuples respectively. A missing channel means there is no explicit sample for that channel at that time. Write a supplied identity tuple explicitly. Omit blocks, tracks, and times with no samples. Source counts retain their extent.
 
 ```xml
 <sampledTransformClip xmlns="urn:hkx3:spline" version="1" trackCount="2"
@@ -153,7 +153,7 @@ Read and write a standalone `sampledTransformClip` root in `urn:hkx3:spline` wit
 </sampledTransformClip>
 ```
 
-Import directly into a `SampledTransformClip` using only the supplied samples. Reject duplicate or out-of-range indices, unknown fields and versions, inconsistent block metadata, and tuples with incorrect arity. Preserve quaternion components and sign exactly as supplied, including nonunit values. XML I/O preserves the stored values without filling gaps. Applying samples to a spline animation requires an explicit `EncodeInto` call.
+Import directly into a `SparseTransformClip` using only the supplied samples. Reject duplicate or out-of-range indices, unknown fields and versions, inconsistent block metadata, and tuples with incorrect arity. Preserve quaternion components and sign exactly as supplied, including nonunit values. XML I/O preserves the stored values without filling gaps. Applying samples to a spline animation requires an explicit `EncodeInto` call.
 
 ### Binary32 text
 
@@ -282,19 +282,19 @@ public sealed record SplineRotationRecord(
 
 ## Sampled API
 
-`TransformSample` holds nullable floating-point XYZ translation, XYZW rotation, and XYZ scale. Construct an empty sparse grid with `new SampledTransformClip(trackCount, frameCount, blockCount, maxFramesPerBlock, frameDuration, duration)`. Use `clip[blockIndex, trackIndex, localFrameIndex]` to get or set an entry. An absent entry reads as an all-omitted sample, and assigning that value removes an entry. `GetBlockFrameCount(blockIndex)` reports the available local frames and `GetFrameTimestamp(blockIndex, localFrameIndex)` reports their clip-relative timestamps. The four-argument constructor uses one block for a nonempty grid. The two-index accessor addresses global frames and selects the earlier block at shared boundaries. [Sample type](../HKX3/TransformSample.cs) · [Clip type](../HKX3/SampledTransformClip.cs)
+`TransformSample` holds nullable floating-point XYZ translation, XYZW rotation, and XYZ scale. Construct an empty sparse grid with `new SparseTransformClip(trackCount, frameCount, blockCount, maxFramesPerBlock, frameDuration, duration)`. Use `clip[blockIndex, trackIndex, localFrameIndex]` to get or set an entry. An absent entry reads as an all-omitted sample, and assigning that value removes an entry. `GetBlockFrameCount(blockIndex)` reports the available local frames and `GetFrameTimestamp(blockIndex, localFrameIndex)` reports their clip-relative timestamps. The four-argument constructor uses one block for a nonempty grid. The two-index accessor addresses global frames and selects the earlier block at shared boundaries. [Sample type](../HKX3/TransformSample.cs) · [Clip type](../HKX3/SparseTransformClip.cs)
 
 ```csharp
 namespace HKX3;
 
 public static class SplineTransformCodec
 {
-    public static SampledTransformClip Decode(
+    public static SparseTransformClip Decode(
         hkaSplineCompressedAnimation animation);
 
     public static void EncodeInto(
         hkaSplineCompressedAnimation animation,
-        SampledTransformClip samples);
+        SparseTransformClip samples);
 }
 ```
 
@@ -327,6 +327,6 @@ The native corpus contains both linear and cubic splines, different knot sets ev
 ### Edited-output coverage
 
 1. **Check emitted bytes and offsets.** Extend the self-contained edit fixtures to serialize and reopen successful repacks. Use a test-only cursor over the emitted spline payload, starting at byte zero. Derive the expected starts from raw mask and record bytes, control widths, and fixture alignment. Compare those starts with the stored block and float offsets and both seek arrays, including empty arrays and duplicate or end offsets for zero-byte tracks. Compare unaffected transform records, including an active channel in an edited block, and preserved float masks and encoded float records byte for byte. Check regenerated trailing alignment separately. Cover a successful size increase, 256 and 257 frames at capacity 256, a smaller multi-block capacity, both sides of a shared frame, and rollback when preserved packfile layout prevents the edit. [Current edit fixtures](../HKX3Tests/SplineTransformSamplingTests.cs)
-2. **Check a whole-file no-op.** Open the original HKX, decode its samples, round-trip them through standalone sampled XML, and call `EncodeInto` on the original animation. Compare the entire serialized HKX with the original input bytes. Apply this check to the multi-block clips discovered by the full corpus test and to a controlled fixture with nonzero preserved padding and seek entries. When checking the sidecar, assign the source IDs once and use those same IDs for the comparison. [Sampled XML API](../HKX3/SampledTransformClipXml.cs) · [Sidecar checks](../HKX3Tests/SplineStructuredXmlTests.cs)
+2. **Check a whole-file no-op.** Open the original HKX, decode its samples, round-trip them through standalone sampled XML, and call `EncodeInto` on the original animation. Compare the entire serialized HKX with the original input bytes. Apply this check to the multi-block clips discovered by the full corpus test and to a controlled fixture with nonzero preserved padding and seek entries. When checking the sidecar, assign the source IDs once and use those same IDs for the comparison. [Sampled XML API](../HKX3/SparseTransformClipXml.cs) · [Sidecar checks](../HKX3Tests/SplineStructuredXmlTests.cs)
 3. **Check native edits against the HKX format.** Discover eligible clips during full corpus traversal. Use a size-preserving edit on native cases and keep size-increase and rollback checks in controlled fixtures. Verify the output header, offsets, unaffected transform records, binding and float data against the binary format and original bytes. Derive the expected edited motion independently and check both block records at a shared frame when present. [Binary format verification](#binary-format-verification) · [Native corpus tests](../HKX3Tests/Utils/CompareTests.cs)
 4. **Bound errors on reopened output.** Use independent piecewise linear scalar and normalized quaternion interpolation at supplied times and between knots. Assert per-axis translation and scale error within half the 16-bit quantizer step plus an explicit floating-point allowance for each fixture. Measure quaternion error as `2 * acos(clamp(abs(dot(qExpected, qActual)), 0, 1))` for unit quaternions and retain the existing `0.001` radian bound for the controlled fixture. Document bounds and worst observed errors for native cases. Run the spline and CLI tests, then the repository's standard suite and opt-in full corpus checks. [Existing tolerance checks](../HKX3Tests/SplineTransformSamplingTests.cs#L76) · [Test commands](../README.md#run-the-tests)

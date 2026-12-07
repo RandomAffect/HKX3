@@ -126,7 +126,7 @@ using var ids = File.Create("skeleton-rebuilt.hkx.ids.json");
 Util.WriteHKX(imported, binary, ids);
 ```
 
-- Use `PackFile.Root` to access the decoded root and `PackFile.SortedObjects` to inspect standalone definitions. For an XML import without a source binary header, pass `HKXHeader.SkyrimSE()` to `Util.ReadXML`.
+- Use `PackFile.Root` to access the decoded root and `PackFile.SortedObjects` to inspect standalone definitions. Call `Util.ReadXML(stream)` to import XML using the default Skyrim SE binary layout.
 - Model signatures are available for inspection through `IHavokObject.Signature`. The library manages signature assignment and per-object serialization as part of binary and XML packfile operations. Model padding and runtime bookkeeping are retained by the codecs for round trips.
 - `PackFile.Header` exposes read-only packfile metadata to library callers. `UserTag` is writable.
 - Use `Util.WriteHKX(pack, output)` for binary-only output. The path overload of `Util.WriteXML` publishes the file after serialization succeeds.
@@ -145,7 +145,7 @@ Run the self-contained tests without Skyrim fixtures using the default VSTest ru
 dotnet test HKX3.sln --filter 'TestCategory!=Corpus'
 ```
 
-Set `HKX3_TEST_CORPUS` to a local fixture directory containing Skyrim SE packfiles. The `Corpus` category runs the four corpus round trips, verifies sparse sample presence and multi-block no-op edits, checks native edits against independently calculated binary changes, and measures graph depth during binary reads. With the variable unset, the corpus tests are skipped.
+Set `HKX3_TEST_CORPUS` to a local fixture directory containing Skyrim SE packfiles. The `Corpus` category runs the four corpus round trips, verifies sparse sample presence and multi-block no-op edits, checks native edits against independently calculated binary changes, measures graph depth during binary reads, and measures decoded frame error after adaptive recompression. With the variable unset, the corpus tests are skipped.
 
 ```sh
 HKX3_TEST_CORPUS=/absolute/path/to/data dotnet test HKX3.sln --filter 'TestCategory=Corpus'
@@ -154,6 +154,16 @@ HKX3_TEST_CORPUS=/absolute/path/to/data dotnet test HKX3.sln --filter 'TestCateg
 The corpus tests scan the configured directory and its subdirectories for `.hkx` case-insensitively, skipping symlinks and other reparse points beneath the root. They read fixture HKX streams directly and keep round-trip outputs in memory. The HKX → XML → HKX test compares the sidecar generated from the original HKX bytes with the rebuilt sidecar. The XML → HKX → XML test uses the sidecar written with the intermediate HKX. Known legacy binary tagfiles are excluded from the corpus tests. A self-contained header test verifies their rejection and checks the diagnostic. Byte mismatch diagnostics report the first differing offset or a length mismatch. `ReportLargestBinaryReadDepth` prints the deepest chain of first visits during ordinary binary reads, including the fixture path, object class, and `__data__` offset.
 
 With VSTest, add `--logger 'console;verbosity=detailed'` to display the depth report from a passing corpus run.
+
+Run `SplineRecompression` by itself to measure the adaptive compressor and optionally write a JSON report with per-file peaks and their animation, track, frame, and block indices. Use a destination in an existing directory. Errors are absolute relative ratios, with 1 meaning 100 percent. Translation and scale divide Euclidean distance by the magnitude of the original XYZ vector. Rotation divides the shortest sign-independent angular difference by the original orientation's shortest angle from identity. Floats divide the absolute difference by the absolute original value. At a zero reference an exact match gives 0 and any difference gives `"Infinity"` in the JSON. Each native float track is recompressed separately because the encoder supports one float track per clip.
+
+```sh
+HKX3_TEST_CORPUS=/absolute/path/to/corpus \
+HKX3_SPLINE_RECOMPRESSION_REPORT=/absolute/path/to/report.json \
+  dotnet test HKX3.sln --filter 'TestCategory=SplineRecompression'
+```
+
+At a shared frame the earlier source block supplies the dense input. Both recompressed sides are compared with that input. The report also gives separate peaks against the original later side, which can already differ before recompression. Omitted transform channels use neutral values, omitted floats use zero, and samples outside a stored knot domain hold the nearest endpoint. The test records invalid source samples as exclusions and reports other failures after writing available measurements. [Corpus recompression test](HKX3Tests/Utils/SplineRecompressionCorpusTests.cs)
 
 ### Test runner dependencies
 
@@ -173,6 +183,7 @@ The test runner versions below were verified with SDK 10.0.113 and target `net10
 - [HKX3 refactor review](docs/hkx3-refactor-review.md)
 - [HKX3 product requirements](docs/hkx3-requirements.md)
 - [HKX3 XML encoding design](docs/hkx3-xml-encoding-design.md)
+- [Feature - Animation Clips](docs/Feature%20-%20Animation%20Clips.md)
 - [Feature - Skyrim SE Spline Transform Codec](docs/Feature%20-%20Skyrim%20SE%20Spline%20Transform%20Codec.md)
 - [Havok spline compression source analysis](docs/havok-spline-compression-source-analysis.md)
 - [Havok spline compression mathematics](docs/havok-spline-compression-mathematics.md)

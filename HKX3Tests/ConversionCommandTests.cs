@@ -128,6 +128,19 @@ public class ConversionCommandTests
     });
 
     [TestMethod]
+    [DataRow("hkx-to-xml", "skeleton.hkx")]
+    [DataRow("xml-to-hkx", "skeleton.xml")]
+    public Task ConvertersRejectAnExplicitSidecarPath(string command, string input) => WithScratchDirectory(async directory =>
+    {
+        var rejected = await Run(command, directory, "--sidecar", input, "custom.ids.json");
+
+        Assert.AreEqual(2, rejected.Code, rejected.Error);
+        Assert.AreEqual(string.Empty, rejected.Output);
+        StringAssert.Contains(rejected.Error, "Usage:");
+        Assert.AreEqual(0, Directory.GetFileSystemEntries(directory).Length);
+    });
+
+    [TestMethod]
     public Task XmlConverterPublishesBothOutputsWithoutUsingTheFormerLockPath() => WithScratchDirectory(async directory =>
     {
         string xml = Path.Combine(directory, "skeleton.xml");
@@ -222,6 +235,24 @@ public class ConversionCommandTests
     });
 
     [TestMethod]
+    public Task HkxConverterRequiresTheCompanionWhenRequested() => WithScratchDirectory(async directory =>
+    {
+        string xml = Path.Combine(directory, "skeleton.xml");
+        string hkx = Path.ChangeExtension(xml, ".hkx");
+        File.WriteAllText(xml, SampleXML);
+
+        var encoded = await Run("xml-to-hkx", directory, xml);
+        Assert.AreEqual(0, encoded.Code, encoded.Error);
+        var rejected = await Run("hkx-to-xml", directory, "--sidecar", hkx);
+
+        Assert.AreEqual(1, rejected.Code, rejected.Error);
+        Assert.AreEqual(string.Empty, rejected.Output);
+        StringAssert.Contains(rejected.Error, hkx + ".ids.json");
+        Assert.AreEqual(SampleXML, File.ReadAllText(xml));
+        CollectionAssert.AreEquivalent(new[] { hkx, xml }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
     public Task HkxConverterRejectsStaleSidecarAndOnlyExplicitReplacementRestartsTracing() => WithScratchDirectory(async directory =>
     {
         string xml = Path.Combine(directory, "skeleton.xml");
@@ -247,6 +278,10 @@ public class ConversionCommandTests
         Assert.AreEqual(SampleXML, File.ReadAllText(xml));
         CollectionAssert.AreEqual(originalSidecar, File.ReadAllBytes(sidecar));
         CollectionAssert.AreEquivalent(new[] { hkx, sidecar, xml }, Directory.GetFileSystemEntries(directory));
+
+        var withoutSidecar = await Run("hkx-to-xml", directory, hkx);
+        Assert.AreEqual(0, withoutSidecar.Code, withoutSidecar.Error);
+        CollectionAssert.AreEqual(originalSidecar, File.ReadAllBytes(sidecar));
 
         var replaced = await Run("hkx-id-sidecar", directory, hkx);
         Assert.AreEqual(0, replaced.Code, replaced.Error);

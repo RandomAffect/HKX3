@@ -21,7 +21,7 @@ namespace HKX3
         public int m_type { get; internal set; }
 
         /// \brief Stores the total clip duration in seconds.
-        /// \details Retain the stored value when decoding to \ref SampledTransformClip, including differences caused by floating-point rounding of the frame interval.
+        /// \details Retain the stored value when decoding to \ref SparseTransformClip, including differences caused by floating-point rounding of the frame interval.
         [field: HavokValueMember]
         public float m_duration { get; internal set; }
 
