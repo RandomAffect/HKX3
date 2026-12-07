@@ -13,11 +13,11 @@ Organize an animation by frame windows and tracks so callers can inspect a track
 | `AnimationBlockTrack` | One track within one block, identified by its block and track indices. Also called a `BlockTrack`, it is the single source of truth for that track's stored data. It is the unit of sampling and fitting. |
 | `AnimationTrack` | One track from the start of an animation to the end. It presents the corresponding block tracks in order using the same track index within its kind. |
 
-A transform track supplies translation, rotation, and scale. A float track supplies one scalar value. Track indices identify streams within the animation. An animation binding supplies any mapping to skeleton bones or float slots. [HKX animation binding](../HKX3/HKX/hkaAnimationBinding.cs)
+A transform track supplies translation, rotation, and scale. A float track supplies one scalar value. Track indices identify streams within the animation. An animation binding supplies any mapping to skeleton bones or float slots. [HKX animation binding](../HKX3/HKX/Internal/Models/hkaAnimationBinding.cs)
 
 ## HKX editor wrapper
 
-The HKX adapter opens an `Animation` from an existing internal `hkaAnimationContainer`. The editor holds the container privately and exposes editing through its blocks and tracks. Opening requires one entry each in `m_animations` and `m_bindings`. Both entries must be present, and the binding's `m_animation` must point to that animation. Report other layouts as unsupported for editing. Revisit this rule when an animation container with a different relationship is encountered. [HKX animation container](../HKX3/HKX/hkaAnimationContainer.cs#L15) · [Binding reference](../HKX3/HKX/hkaAnimationBinding.cs#L19)
+The HKX adapter opens an `Animation` from an existing internal `hkaAnimationContainer`. The editor holds the container privately and exposes editing through its blocks and tracks. Opening requires one entry each in `m_animations` and `m_bindings`. Both entries must be present, and the binding's `m_animation` must point to that animation. Report other layouts as unsupported for editing. Revisit this rule when an animation container with a different relationship is encountered. [HKX animation container](../HKX3/HKX/Internal/Models/hkaAnimationContainer.cs#L15) · [Binding reference](../HKX3/HKX/Internal/Models/hkaAnimationBinding.cs#L19)
 
 The corpus audit read 7,858 supported HKX packfiles across the Skyrim SE and XP32MSSE fixture roots. Each of the 6,256 files that contained an animation had one animation object and one binding referencing that object. The audit found zero unbound animations and zero animations with multiple bindings. Six legacy tagfiles were excluded.
 
@@ -27,7 +27,7 @@ When writing edits back to HKX, update the wrapped animation object in place whe
 
 The length of a block is its frame count, including both endpoints (`lastFrameIndex - firstFrameIndex + 1`). Every track in the block uses the same local frame indices. The final block can be shorter. A one-frame animation has one block of length one.
 
-Adjacent blocks share one endpoint. For example, a 300-frame animation can have a 256-frame block covering frames 0–255 and a 45-frame block covering frames 255–299. Frame 255 occurs once on the global frame grid and has a sample position in each block. A global frame lookup uses the earlier block at that frame. A block-local lookup can address either side so that values already stored on the two sides remain distinguishable. [Current sparse transform indexing](../HKX3/SparseTransformClip.cs#L110)
+Adjacent blocks share one endpoint. For example, a 300-frame animation can have a 256-frame block covering frames 0–255 and a 45-frame block covering frames 255–299. Frame 255 occurs once on the global frame grid and has a sample position in each block. A global frame lookup uses the earlier block at that frame. A block-local lookup can address either side so that values already stored on the two sides remain distinguishable. [Current sparse transform indexing](../HKX3/HKX/SparseTransformClip.cs#L110)
 
 ## Transform track views
 
@@ -37,25 +37,25 @@ Adjacent blocks share one endpoint. For example, a 300-frame animation can have 
 | `BlockTrackSamples` | An editable, fixed-length copy of one block track's evaluated floating-point samples, with one sample per integer local frame. |
 | `AnimationTrackSamples` | A read-only view of one `TrackSample` per global frame for an `AnimationTrack`. |
 
-`BlockTrackSamples` and `AnimationTrackSamples` use the same `TrackSample` type. It pairs a frame index with a `TransformSample` containing translation, rotation, and scale values. The frame index is local to the block in `BlockTrackSamples` and global to the animation in `AnimationTrackSamples`. [TransformSample](../HKX3/TransformSample.cs)
+`BlockTrackSamples` and `AnimationTrackSamples` use the same `TrackSample` type. It pairs a frame index with a `TransformSample` containing translation, rotation, and scale values. The frame index is local to the block in `BlockTrackSamples` and global to the animation in `AnimationTrackSamples`. [TransformSample](../HKX3/HKX/TransformSample.cs)
 
 Each view exposes separate access methods for the translation, rotation, and scale channels. In `BlockTrackControls`, selecting a channel gives access to its decoded controls. In `BlockTrackSamples`, it gives access to that channel's editable values by local frame. In `AnimationTrackSamples`, it gives read-only access to that channel's values by global frame. The channel access method names and signatures are open.
 
-**Decode controls.** From an encoded block track, dequantize translation and scale controls and decode rotation controls as quaternions. Keep controls in stored order and retain repeated knots. Translation, rotation, and scale can have different knot vectors and control counts. Keep omitted components marked as default and represent each constant with one decoded value. A spline control influences a range of frames through the spline basis. The control view exposes the inputs to curve evaluation. The existing `SparseTransformClip` stores the result of evaluating each curve at its source knots. [Stored controls](../HKX3/SplineRecords.cs#L82) · [Current sparse decoder](../HKX3/SplineTransformCodec.Sampling.cs#L11)
+**Decode controls.** From an encoded block track, dequantize translation and scale controls and decode rotation controls as quaternions. Keep controls in stored order and retain repeated knots. Translation, rotation, and scale can have different knot vectors and control counts. Keep omitted components marked as default and represent each constant with one decoded value. A spline control influences a range of frames through the spline basis. The control view exposes the inputs to curve evaluation. The existing `SparseTransformClip` stores the result of evaluating each curve at its source knots. [Stored controls](../HKX3/HKX/Internal/SplineRecords.cs#L82) · [Current sparse decoder](../HKX3/HKX/Internal/SplineTransformCodec.Sampling.cs#L11)
 
-**Sample one block.** Evaluate each channel at every integer local frame, using the adapter's evaluation rules. Resolve omitted components to their defaults, repeat constants, and hold the nearest endpoint outside a partial knot domain for HKX spline input. A block of length 256 produces 256 transform samples per track. [Current dense block sampler](../HKX3/SplineTransformCodec.Sampling.cs#L64)
+**Sample one block.** Evaluate each channel at every integer local frame, using the adapter's evaluation rules. Resolve omitted components to their defaults, repeat constants, and hold the nearest endpoint outside a partial knot domain for HKX spline input. A block of length 256 produces 256 transform samples per track. [Current dense block sampler](../HKX3/HKX/Internal/SplineTransformCodec.Sampling.cs#L64)
 
 **Assemble an animation track.** Take the same track index from every block and place the block samples on the global frame grid. Set each sample's index to `blockFirstFrameIndex + localFrameIndex` and carry over its transform value. Emit one sample at each shared frame using the earlier block's value. The later block's value remains addressable in its block view. For an encoded source, the block curves supply these samples. For an interleaved sampled source, the dense views can read the source samples directly.
 
 ## Storage and editing
 
-The `BlockTrack` owns the authoritative record for its track in the block. For an imported HKX spline track, that record contains the original flags, quantization selectors, knots, and encoded values. For an uncompressed track, it contains the source samples. The adapter writes an untouched track from its stored record. [HKX track record](../HKX3/SplineRecords.cs#L36) · [Exact record replay](../HKX3/SplineTransformCodec.cs#L25)
+The `BlockTrack` owns the authoritative record for its track in the block. For an imported HKX spline track, that record contains the original flags, quantization selectors, knots, and encoded values. For an uncompressed track, it contains the source samples. The adapter writes an untouched track from its stored record. [HKX track record](../HKX3/HKX/Internal/SplineRecords.cs#L36) · [Exact record replay](../HKX3/HKX/Internal/SplineTransformCodec.cs#L25)
 
 `BlockTrackControls` and `BlockTrackSamples` are floating-point working copies derived from the stored record. Reading them and editing a copy leaves the stored data intact until the caller applies the edit. An apply operation with no changes keeps the original record. A successful edit replaces the affected channels in the `BlockTrack` after validation. `AnimationTrackSamples` reads from committed block tracks.
 
-An `AnimationBlockTrack` can use default, constant, or spline-compressed storage. Default storage omits the value and supplies the applicable default when sampled. The track slot still exists. Constant storage applies one value throughout the block. Spline-compressed storage evaluates a curve from knots and control values. A transform block track can mix storage modes by channel or axis where its format supports that. For example, its X translation can be omitted, Y constant, and Z spline-compressed. [Stored spline records](../HKX3/SplineRecords.cs)
+An `AnimationBlockTrack` can use default, constant, or spline-compressed storage. Default storage omits the value and supplies the applicable default when sampled. The track slot still exists. Constant storage applies one value throughout the block. Spline-compressed storage evaluates a curve from knots and control values. A transform block track can mix storage modes by channel or axis where its format supports that. For example, its X translation can be omitted, Y constant, and Z spline-compressed. [Stored spline records](../HKX3/HKX/Internal/SplineRecords.cs)
 
-Sampled input can supply values directly, as in an interleaved uncompressed animation. The block and track identities are the same regardless of how the source supplies the values. A caller can address one block track for sampling or editing without assembling the whole animation track. [Interleaved animation](../HKX3/HKX/hkaInterleavedUncompressedAnimation.cs)
+Sampled input can supply values directly, as in an interleaved uncompressed animation. The block and track identities are the same regardless of how the source supplies the values. A caller can address one block track for sampling or editing without assembling the whole animation track. [Interleaved animation](../HKX3/HKX/Internal/Models/hkaInterleavedUncompressedAnimation.cs)
 
 When a codec needs to fit edited samples, it fits within the affected block track. Use explicit block-local edits to change either side of a shared frame. To change both sides, edit the corresponding position in both block tracks.
 
@@ -78,7 +78,7 @@ The following C# signatures specify the proposed API.
 | `Animation` | `AnimationTrack GetTrack(string boneName)` | Return the bone's track across the whole animation. |
 | `AnimationTrack` | `AnimationTrackSamples GetSamples()` | Return read-only samples across the track. |
 
-Both bone-name lookups resolve the exact name in the animation's bound skeleton and use the binding to find its transform track index. The block lookup uses that same index within its block. Report invalid block indices, unavailable skeletons, unknown bone names, bones without a mapped track, and ambiguous matches. [HKX animation binding](../HKX3/HKX/hkaAnimationBinding.cs) · [HKX skeleton](../HKX3/HKX/hkaSkeleton.cs)
+Both bone-name lookups resolve the exact name in the animation's bound skeleton and use the binding to find its transform track index. The block lookup uses that same index within its block. Report invalid block indices, unavailable skeletons, unknown bone names, bones without a mapped track, and ambiguous matches. [HKX animation binding](../HKX3/HKX/Internal/Models/hkaAnimationBinding.cs) · [HKX skeleton](../HKX3/HKX/Internal/Models/hkaSkeleton.cs)
 
 `GetSamples()` can read a sampled block track directly. For a block track supplied only as samples, `GetControls()` requires a fitted curve and reports when controls are unavailable.
 
@@ -88,7 +88,7 @@ Both bone-name lookups resolve the exact name in the animation's bound skeleton 
 
 Keep each track's samples at local indices that still exist. Shrinking discards the trailing samples from every track. Growing fills each new position with that track's previous final value. The block keeps its first global frame, and later blocks shift by the change in frame count. Adjacent blocks still share one frame. Recompute the animation's frame count and duration using its frame spacing.
 
-Stage the resize and validate all affected tracks before publishing it. Obtain fresh control and sample copies for the resized block before applying further edits. The HKX spline adapter requires one capacity for full blocks and allows a shorter final block. Report an incompatible frame grid when exporting a layout that the adapter cannot encode. [HKX block grid](../HKX3/SparseTransformClip.cs#L75)
+Stage the resize and validate all affected tracks before publishing it. Obtain fresh control and sample copies for the resized block before applying further edits. The HKX spline adapter requires one capacity for full blocks and allows a shorter final block. Report an incompatible frame grid when exporting a layout that the adapter cannot encode. [HKX block grid](../HKX3/HKX/SparseTransformClip.cs#L75)
 
 ### Edit block controls
 

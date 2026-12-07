@@ -35,7 +35,7 @@ Use the same reader-based fingerprint calculation to create and validate sidecar
 
 Hash the components in the deterministic field and element order defined by the HKX binary layout, with unambiguous boundaries. The digest must preserve array order and distinguish null payloads from present empty payloads. Reordering fixup table entries leaves the digest unchanged if the same fields resolve to the same destinations.
 
-For example, a frame's fixed record contains its transform, child count, and pointer slots. The name string and child-array contents live elsewhere in `__data__` and are located through local fixups. The parent pointer slot contains zero in the record. Its destination comes from a global fixup. Changing the string bytes or changing the parent fixup's destination changes the frame digest even if the fixed record bytes stay identical. [Array writer](../HKX3/PackFileSerializer.cs#L306) · [Object pointer writer](../HKX3/PackFileSerializer.cs#L355) · [String writer](../HKX3/PackFileSerializer.cs#L392)
+For example, a frame's fixed record contains its transform, child count, and pointer slots. The name string and child-array contents live elsewhere in `__data__` and are located through local fixups. The parent pointer slot contains zero in the record. Its destination comes from a global fixup. Changing the string bytes or changing the parent fixup's destination changes the frame digest even if the fixed record bytes stay identical. [Array writer](../HKX3/HKX/Internal/PackFileSerializer.cs#L306) · [Object pointer writer](../HKX3/HKX/Internal/PackFileSerializer.cs#L355) · [String writer](../HKX3/HKX/Internal/PackFileSerializer.cs#L392)
 
 ### Sidecar validation and replacement
 
