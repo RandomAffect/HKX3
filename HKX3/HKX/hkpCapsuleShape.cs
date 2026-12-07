@@ -8,7 +8,7 @@ namespace HKX3
 
     // m_vertexA m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     // m_vertexB m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
-    public partial class hkpCapsuleShape : hkpConvexShape, IEquatable<hkpCapsuleShape?>
+    internal partial class hkpCapsuleShape : hkpConvexShape, IEquatable<hkpCapsuleShape?>
     {
         [field: HavokValueMember]
         public Vector4 m_vertexA { set; get; }

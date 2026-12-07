@@ -9,7 +9,7 @@ namespace HKX3
 
     // m_keyframeInfo m_class: hkbKeyframeBonesModifierKeyframeInfo Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_keyframedBonesList m_class: hkbBoneIndexArray Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 
-    public partial class hkbKeyframeBonesModifier : hkbModifier, IEquatable<hkbKeyframeBonesModifier?>
+    internal partial class hkbKeyframeBonesModifier : hkbModifier, IEquatable<hkbKeyframeBonesModifier?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]

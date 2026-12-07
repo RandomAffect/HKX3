@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum BuildType : sbyte
+    internal enum BuildType : sbyte
     {
         BUILT_WITH_CHUNK_SUBDIVISION = 0,
         BUILT_WITHOUT_CHUNK_SUBDIVISION = 1,

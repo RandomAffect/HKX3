@@ -9,7 +9,7 @@ namespace HKX3
     // hkxVertexVectorDataChannel Signature: 0x2ea63179 size: 32 flags: FLAGS_NONE
 
     // m_perVertexVectors m_class:  Type.TYPE_ARRAY Type.TYPE_VECTOR4 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkxVertexVectorDataChannel : hkReferencedObject, IEquatable<hkxVertexVectorDataChannel?>
+    internal partial class hkxVertexVectorDataChannel : hkReferencedObject, IEquatable<hkxVertexVectorDataChannel?>
     {
         [field: HavokValueMember]
         public IList<Vector4> m_perVertexVectors { set; get; } = Array.Empty<Vector4>();

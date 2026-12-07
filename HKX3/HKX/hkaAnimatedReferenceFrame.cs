@@ -6,7 +6,7 @@ namespace HKX3
     // hkaAnimatedReferenceFrame Signature: 0xda8c7d7d size: 16 flags: FLAGS_NONE
 
 
-    public partial class hkaAnimatedReferenceFrame : hkReferencedObject, IEquatable<hkaAnimatedReferenceFrame?>
+    internal partial class hkaAnimatedReferenceFrame : hkReferencedObject, IEquatable<hkaAnimatedReferenceFrame?>
     {
 
 

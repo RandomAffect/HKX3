@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum SimulationType : sbyte
+    internal enum SimulationType : sbyte
     {
         SIMULATION_TYPE_INVALID = 0,
         SIMULATION_TYPE_DISCRETE = 1,

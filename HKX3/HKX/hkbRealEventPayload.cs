@@ -6,7 +6,7 @@ namespace HKX3
     // hkbRealEventPayload Signature: 0x9416affd size: 24 flags: FLAGS_NONE
 
     // m_data m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkbRealEventPayload : hkbEventPayload, IEquatable<hkbRealEventPayload?>
+    internal partial class hkbRealEventPayload : hkbEventPayload, IEquatable<hkbRealEventPayload?>
     {
         [field: HavokValueMember]
         public float m_data { set; get; }

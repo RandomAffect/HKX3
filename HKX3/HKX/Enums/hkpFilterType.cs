@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum hkpFilterType : uint
+    internal enum hkpFilterType : uint
     {
         HK_FILTER_UNKNOWN = 0,
         HK_FILTER_NULL = 1,

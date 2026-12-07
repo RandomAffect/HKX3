@@ -10,7 +10,7 @@ namespace HKX3
 
     // m_vertices m_class:  Type.TYPE_ARRAY Type.TYPE_VECTOR4 arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_triangles m_class: hkGeometryTriangle Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkGeometry : IHavokObject, IEquatable<hkGeometry?>
+    internal partial class hkGeometry : IHavokObject, IEquatable<hkGeometry?>
     {
         [field: HavokValueMember]
         public IList<Vector4> m_vertices { set; get; } = Array.Empty<Vector4>();

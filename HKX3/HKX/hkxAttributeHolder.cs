@@ -8,7 +8,7 @@ namespace HKX3
     // hkxAttributeHolder Signature: 0x7468cc44 size: 32 flags: FLAGS_NONE
 
     // m_attributeGroups m_class: hkxAttributeGroup Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkxAttributeHolder : hkReferencedObject, IEquatable<hkxAttributeHolder?>
+    internal partial class hkxAttributeHolder : hkReferencedObject, IEquatable<hkxAttributeHolder?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]

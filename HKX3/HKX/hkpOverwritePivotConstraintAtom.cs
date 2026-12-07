@@ -6,7 +6,7 @@ namespace HKX3
     // hkpOverwritePivotConstraintAtom Signature: 0x1f11b467 size: 4 flags: FLAGS_NONE
 
     // m_copyToPivotBFromPivotA m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 2 flags: FLAGS_NONE enum: 
-    public partial class hkpOverwritePivotConstraintAtom : hkpConstraintAtom, IEquatable<hkpOverwritePivotConstraintAtom?>
+    internal partial class hkpOverwritePivotConstraintAtom : hkpConstraintAtom, IEquatable<hkpOverwritePivotConstraintAtom?>
     {
         [field: HavokValueMember]
         public byte m_copyToPivotBFromPivotA { set; get; }

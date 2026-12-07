@@ -11,7 +11,7 @@ namespace HKX3
     // m_arraySize m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 
     // m_startReferenceIndex m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 28 flags: FLAGS_NONE enum: 
     // m_numReferences m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
-    public partial class hkTrackerSerializableScanSnapshotBlock : IHavokObject, IEquatable<hkTrackerSerializableScanSnapshotBlock?>
+    internal partial class hkTrackerSerializableScanSnapshotBlock : IHavokObject, IEquatable<hkTrackerSerializableScanSnapshotBlock?>
     {
         [field: HavokValueMember]
         public int m_typeIndex { set; get; }

@@ -12,7 +12,7 @@ namespace HKX3
     // m_vertexB m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     // m_perpendicular1 m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_perpendicular2 m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 
-    public partial class hkpCylinderShape : hkpConvexShape, IEquatable<hkpCylinderShape?>
+    internal partial class hkpCylinderShape : hkpConvexShape, IEquatable<hkpCylinderShape?>
     {
         [field: HavokValueMember]
         public float m_cylRadius { set; get; }

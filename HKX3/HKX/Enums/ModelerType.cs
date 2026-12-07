@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum ModelerType : sbyte
+    internal enum ModelerType : sbyte
     {
         DEFAULT = 0,
         LOCATOR = 1,

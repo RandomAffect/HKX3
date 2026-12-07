@@ -9,7 +9,7 @@ namespace HKX3
     // m_pivotInA m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_pivotInB m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_springLength m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
-    public partial class hkpStiffSpringChainDataConstraintInfo : IHavokObject, IEquatable<hkpStiffSpringChainDataConstraintInfo?>
+    internal partial class hkpStiffSpringChainDataConstraintInfo : IHavokObject, IEquatable<hkpStiffSpringChainDataConstraintInfo?>
     {
         [field: HavokValueMember]
         public Vector4 m_pivotInA { set; get; }

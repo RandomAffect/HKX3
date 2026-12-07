@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum SelfTransitionMode : sbyte
+    internal enum SelfTransitionMode : sbyte
     {
         SELF_TRANSITION_MODE_CONTINUE_IF_CYCLIC_BLEND_IF_ACYCLIC = 0,
         SELF_TRANSITION_MODE_CONTINUE = 1,

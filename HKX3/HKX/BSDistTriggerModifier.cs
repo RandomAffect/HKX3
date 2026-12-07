@@ -10,7 +10,7 @@ namespace HKX3
     // m_distance m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 
     // m_distanceTrigger m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 100 flags: FLAGS_NONE enum: 
     // m_triggerEvent m_class: hkbEventProperty Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 104 flags: FLAGS_NONE enum: 
-    public partial class BSDistTriggerModifier : hkbModifier, IEquatable<BSDistTriggerModifier?>
+    internal partial class BSDistTriggerModifier : hkbModifier, IEquatable<BSDistTriggerModifier?>
     {
         [field: HavokValueMember]
         public Vector4 m_targetPosition { set; get; }

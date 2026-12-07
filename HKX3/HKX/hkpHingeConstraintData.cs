@@ -6,7 +6,7 @@ namespace HKX3
     // hkpHingeConstraintData Signature: 0x9590f046 size: 224 flags: FLAGS_NONE
 
     // m_atoms m_class: hkpHingeConstraintDataAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: ALIGN_16|FLAGS_NONE enum: 
-    public partial class hkpHingeConstraintData : hkpConstraintData, IEquatable<hkpHingeConstraintData?>
+    internal partial class hkpHingeConstraintData : hkpConstraintData, IEquatable<hkpHingeConstraintData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]

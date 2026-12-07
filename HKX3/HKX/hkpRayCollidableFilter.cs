@@ -6,7 +6,7 @@ namespace HKX3
     // hkpRayCollidableFilter Signature: 0xe0708a00 size: 8 flags: FLAGS_NONE
 
 
-    public partial class hkpRayCollidableFilter : IHavokObject, IEquatable<hkpRayCollidableFilter?>
+    internal partial class hkpRayCollidableFilter : IHavokObject, IEquatable<hkpRayCollidableFilter?>
     {
         [HavokValueMember]
         private readonly FixedArray<byte> unk0 = new(8);

@@ -7,7 +7,7 @@ namespace HKX3
     // hkpConvexTranslateShape Signature: 0x5ba0a5f7 size: 80 flags: FLAGS_NONE
 
     // m_translation m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
-    public partial class hkpConvexTranslateShape : hkpConvexTransformShapeBase, IEquatable<hkpConvexTranslateShape?>
+    internal partial class hkpConvexTranslateShape : hkpConvexTransformShapeBase, IEquatable<hkpConvexTranslateShape?>
     {
         [field: HavokValueMember]
         public Vector4 m_translation { set; get; }

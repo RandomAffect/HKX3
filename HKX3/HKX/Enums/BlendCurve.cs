@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum BlendCurve : sbyte
+    internal enum BlendCurve : sbyte
     {
         BLEND_CURVE_SMOOTH = 0,
         BLEND_CURVE_LINEAR = 1,

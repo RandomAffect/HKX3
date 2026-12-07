@@ -7,7 +7,7 @@ namespace HKX3
 
     // m_boundingVolumeShape m_class: hkpShape Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     // m_childShape m_class: hkpSingleShapeContainer Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
-    public partial class hkpBvShape : hkpShape, IEquatable<hkpBvShape?>
+    internal partial class hkpBvShape : hkpShape, IEquatable<hkpBvShape?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]

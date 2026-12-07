@@ -6,7 +6,7 @@ namespace HKX3
     // hkpConstrainedSystemFilter Signature: 0x20a447fe size: 88 flags: FLAGS_NONE
 
     // m_otherFilter m_class: hkpCollisionFilter Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
-    public partial class hkpConstrainedSystemFilter : hkpCollisionFilter, IEquatable<hkpConstrainedSystemFilter?>
+    internal partial class hkpConstrainedSystemFilter : hkpCollisionFilter, IEquatable<hkpConstrainedSystemFilter?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]

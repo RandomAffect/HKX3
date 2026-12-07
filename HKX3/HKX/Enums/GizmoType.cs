@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum GizmoType : sbyte
+    internal enum GizmoType : sbyte
     {
         POINT = 0,
         SPHERE = 1,

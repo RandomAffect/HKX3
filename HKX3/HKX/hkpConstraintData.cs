@@ -6,7 +6,7 @@ namespace HKX3
     // hkpConstraintData Signature: 0x80559a4e size: 24 flags: FLAGS_NONE
 
     // m_userData m_class:  Type.TYPE_ULONG Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkpConstraintData : hkReferencedObject, IEquatable<hkpConstraintData?>
+    internal partial class hkpConstraintData : hkReferencedObject, IEquatable<hkpConstraintData?>
     {
         [field: HavokValueMember]
         public ulong m_userData { set; get; }

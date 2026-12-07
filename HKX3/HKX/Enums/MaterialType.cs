@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum MaterialType : byte
+    internal enum MaterialType : byte
     {
         MATERIAL_NONE = 0,
         MATERIAL_SINGLE_VALUE_PER_CHUNK = 1,

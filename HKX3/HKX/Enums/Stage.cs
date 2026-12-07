@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum Stage : sbyte
+    internal enum Stage : sbyte
     {
         STAGE_BLENDING_IN = 0,
         STAGE_PLAYING_TRANSITION_GENERATOR = 1,

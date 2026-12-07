@@ -7,7 +7,7 @@ namespace HKX3
     // hkpMountedBallGun Signature: 0x6791ffce size: 128 flags: FLAGS_NONE
 
     // m_position m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
-    public partial class hkpMountedBallGun : hkpBallGun, IEquatable<hkpMountedBallGun?>
+    internal partial class hkpMountedBallGun : hkpBallGun, IEquatable<hkpMountedBallGun?>
     {
         [field: HavokValueMember]
         public Vector4 m_position { set; get; }

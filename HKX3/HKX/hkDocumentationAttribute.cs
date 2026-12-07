@@ -6,7 +6,7 @@ namespace HKX3
     // hkDocumentationAttribute Signature: 0x630edd9e size: 8 flags: FLAGS_NONE
 
     // m_docsSectionTag m_class:  Type.TYPE_CSTRING Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
-    public partial class hkDocumentationAttribute : IHavokObject, IEquatable<hkDocumentationAttribute?>
+    internal partial class hkDocumentationAttribute : IHavokObject, IEquatable<hkDocumentationAttribute?>
     {
         [field: HavokValueMember]
         public string? m_docsSectionTag { set; get; } = "";

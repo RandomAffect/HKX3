@@ -16,7 +16,7 @@ namespace HKX3
     // m_extractedMotionMapping m_class:  Type.TYPE_QSTRANSFORM Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     // m_keepUnmappedLocal m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
     // m_mappingType m_class:  Type.TYPE_ENUM Type.TYPE_INT32 arrSize: 0 offset: 116 flags: FLAGS_NONE enum: MappingType
-    public partial class hkaSkeletonMapperData : IHavokObject, IEquatable<hkaSkeletonMapperData?>
+    internal partial class hkaSkeletonMapperData : IHavokObject, IEquatable<hkaSkeletonMapperData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]

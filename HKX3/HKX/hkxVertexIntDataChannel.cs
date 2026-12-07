@@ -8,7 +8,7 @@ namespace HKX3
     // hkxVertexIntDataChannel Signature: 0x5a50e673 size: 32 flags: FLAGS_NONE
 
     // m_perVertexInts m_class:  Type.TYPE_ARRAY Type.TYPE_INT32 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkxVertexIntDataChannel : hkReferencedObject, IEquatable<hkxVertexIntDataChannel?>
+    internal partial class hkxVertexIntDataChannel : hkReferencedObject, IEquatable<hkxVertexIntDataChannel?>
     {
         [field: HavokValueMember]
         public IList<int> m_perVertexInts { set; get; } = Array.Empty<int>();

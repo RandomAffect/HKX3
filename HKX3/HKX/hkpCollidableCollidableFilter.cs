@@ -6,7 +6,7 @@ namespace HKX3
     // hkpCollidableCollidableFilter Signature: 0xe0708a00 size: 8 flags: FLAGS_NONE
 
 
-    public partial class hkpCollidableCollidableFilter : IHavokObject, IEquatable<hkpCollidableCollidableFilter?>
+    internal partial class hkpCollidableCollidableFilter : IHavokObject, IEquatable<hkpCollidableCollidableFilter?>
     {
         [HavokValueMember]
         private readonly FixedArray<byte> unk0 = new(8);

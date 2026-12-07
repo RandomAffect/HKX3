@@ -6,7 +6,7 @@ namespace HKX3
     // BSGetTimeStepModifier Signature: 0xbda33bfe size: 88 flags: FLAGS_NONE
 
     // m_timeStep m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
-    public partial class BSGetTimeStepModifier : hkbModifier, IEquatable<BSGetTimeStepModifier?>
+    internal partial class BSGetTimeStepModifier : hkbModifier, IEquatable<BSGetTimeStepModifier?>
     {
         [field: HavokValueMember]
         public float m_timeStep { set; get; }

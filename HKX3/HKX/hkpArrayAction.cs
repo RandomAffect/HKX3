@@ -8,7 +8,7 @@ namespace HKX3
     // hkpArrayAction Signature: 0x674bcd2d size: 64 flags: FLAGS_NONE
 
     // m_entities m_class: hkpEntity Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
-    public partial class hkpArrayAction : hkpAction, IEquatable<hkpArrayAction?>
+    internal partial class hkpArrayAction : hkpAction, IEquatable<hkpArrayAction?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]

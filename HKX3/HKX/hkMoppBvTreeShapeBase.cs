@@ -10,7 +10,7 @@ namespace HKX3
     // m_moppData m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 48 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_moppDataSize m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 56 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_codeInfoCopy m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkMoppBvTreeShapeBase : hkpBvTreeShape, IEquatable<hkMoppBvTreeShapeBase?>
+    internal partial class hkMoppBvTreeShapeBase : hkpBvTreeShape, IEquatable<hkMoppBvTreeShapeBase?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]

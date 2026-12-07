@@ -22,7 +22,7 @@ Use lossless structured XML as the sole HKX3 packfile XML representation of `hka
 
 ## Dense compression
 
-Call `SplineTransformCodec.Compress(interleaved)` with a [dense interleaved animation](../HKX3/HKX/hkaInterleavedUncompressedAnimation.cs). It returns a detached `hkaSplineCompressedAnimation`. Rebind it in the destination animation graph before writing the packfile. The result preserves transform track order, copies annotation tracks and their timed entries in order, and retains the extracted-motion reference. Each interleaved transform supplies translation XYZ, rotation XYZW, and scale XYZ from its first three stored rows. Translation and scale fourth lanes are padding.
+The internal `SplineTransformCodec.Compress(interleaved)` method takes a dense interleaved animation and returns a detached `hkaSplineCompressedAnimation`. Rebind it in the destination animation graph before writing the packfile. The result preserves transform track order, copies annotation tracks and their timed entries in order, and retains the extracted-motion reference. Each interleaved transform supplies translation XYZ, rotation XYZW, and scale XYZ from its first three stored rows. Translation and scale fourth lanes are padding. [Interleaved animation](../HKX3/HKX/hkaInterleavedUncompressedAnimation.cs)
 
 Supply at least two complete interleaved frames, a positive finite duration, finite participating components, and nonzero quaternions. A source can supply transforms, one float track, or both on the same frame grid. `maxFramesPerBlock` defaults to 256 and accepts 2 through 256, including the frame shared by adjacent blocks. The uniform overload defaults to `CompressAnim` arithmetic, 16-bit translation and scale, and `THREECOMP48` rotation. Varying channels request degree three and fall back to degree one when a cubic requires more controls than the block has samples. The float track uses a binary32 constant or a 16-bit spline per block.
 
@@ -64,7 +64,7 @@ This fragment illustrates a one-track two-frame block with a 16-bit translation 
 </hkparam>
 ```
 
-On import, parse and validate the complete record set into temporary storage and replay the stored records directly from their authoritative codes. Every byte must be covered exactly once by a record or preserved bytes. Check the declared offsets, counts, lengths, masks, quantizer widths, and knot order and domain before committing. Reject mixed raw byte text and structured children, unrecognized versions, and conflicting, overlapping, missing, or truncated records. Replay preserves the stored seek entries verbatim. Apply the existing packfile layout and source-byte checks for whole-file fidelity. Commit to the existing `hkaSplineCompressedAnimation` instance after validation, preserving UUIDs, bindings, annotations, and extracted motion. Object ID normalization changes IDs and references while preserving the structured payload. [Layout metadata](../HKX3/PackFileLayoutXml.cs) · [Binary layout check](../HKX3/PackFileSerializer.cs#L261-L268) · [ID normalization](../HKX3/Utils/Util.cs#L191-L201)
+On import, parse and validate the complete record set into temporary storage and replay the stored records directly from their authoritative codes. Every byte must be covered exactly once by a record or preserved bytes. Check the declared offsets, counts, lengths, masks, quantizer widths, and knot order and domain before committing. Reject mixed raw byte text and structured children, unrecognized versions, and conflicting, overlapping, missing, or truncated records. Replay preserves the stored seek entries verbatim. Apply the existing packfile layout and source-byte checks for whole-file fidelity. Commit to the existing `hkaSplineCompressedAnimation` instance after validation, preserving UUIDs, bindings, annotations, and extracted motion. Object ID normalization changes IDs and references while preserving the structured payload. [Layout metadata](../HKX3/PackFileLayoutXml.cs) · [Binary layout check](../HKX3/PackFileSerializer.cs#L261-L268) · [ID normalization](../HKX3/Utils/Util.cs#L211)
 
 ### Track encoding mask
 
@@ -179,7 +179,7 @@ Use invariant, round-trip decimal text for finite values, preserving the sign of
 
 ## Spline record API
 
-`Unpack` returns a detached, immutable snapshot of the stored spline layout and records. The same `SplineTransformCodec` type exposes the sampled operations below. Callers can inspect the original encoding and prepare fixed-layout edits with C# `with` expressions and immutable array replacements. `ReplayInto` applies those edits explicitly to a compatible existing animation.
+The internal `SplineTransformCodec.Unpack` returns a detached, immutable snapshot of the stored spline layout and records. The codec uses the same records for its sampled operations. Library code can prepare fixed-layout edits with C# `with` expressions and immutable array replacements. `ReplayInto` applies those edits explicitly to a compatible existing animation.
 
 ```csharp
 using System;
@@ -187,17 +187,17 @@ using System.Collections.Immutable;
 
 namespace HKX3;
 
-public static class SplineTransformCodec
+internal static class SplineTransformCodec
 {
     public static SplineRecordSet Unpack(hkaSplineCompressedAnimation animation);
     public static void ReplayInto(hkaSplineCompressedAnimation animation, SplineRecordSet records);
 }
 
-public sealed record SplineRecordSet(
+internal sealed record SplineRecordSet(
     SplineRecordLayout Layout,
     ImmutableArray<SplineBlockRecord> Blocks);
 
-public sealed record SplineRecordLayout(
+internal sealed record SplineRecordLayout(
     AnimationType Format, int Endian,
     int TransformTrackCount, int FloatTrackCount,
     int FrameCount, int BlockCount, int MaxFramesPerBlock,
@@ -209,21 +209,21 @@ public sealed record SplineRecordLayout(
     ImmutableArray<uint> TransformOffsets,
     ImmutableArray<uint> FloatOffsets);
 
-public sealed record SplineBlockRecord(
+internal sealed record SplineBlockRecord(
     ImmutableArray<SplineTransformTrackRecord> TransformTracks,
     ImmutableArray<byte> FloatMasks,
     ImmutableArray<SplinePadding> Padding,
     ImmutableArray<byte>? FloatTail);
 
-public readonly record struct SplinePadding(int Offset, ImmutableArray<byte> Bytes);
+internal readonly record struct SplinePadding(int Offset, ImmutableArray<byte> Bytes);
 
-public sealed record SplineTransformTrackRecord(
+internal sealed record SplineTransformTrackRecord(
     SplineTrackEncoding Encoding,
     SplineScalarChannelRecord? Translation,
     SplineRotationRecord? Rotation,
     SplineScalarChannelRecord? Scale);
 
-public readonly record struct SplineTrackEncoding(
+internal readonly record struct SplineTrackEncoding(
     ScalarQuantization TranslationQuantization,
     RotationQuantization RotationQuantization,
     ScalarQuantization ScaleQuantization,
@@ -232,7 +232,7 @@ public readonly record struct SplineTrackEncoding(
     SplineScalarFlags ScaleFlags);
 
 [Flags]
-public enum SplineScalarFlags : byte
+internal enum SplineScalarFlags : byte
 {
     NONE = 0,
     CONSTANT_X = 1 << 0,
@@ -246,7 +246,7 @@ public enum SplineScalarFlags : byte
 }
 
 [Flags]
-public enum SplineRotationFlags : byte
+internal enum SplineRotationFlags : byte
 {
     NONE = 0,
     CONSTANT_X = 1 << 0,
@@ -259,18 +259,18 @@ public enum SplineRotationFlags : byte
     SPLINE_W = 1 << 7,
 }
 
-public sealed record SplineKnotVector(byte Degree, ImmutableArray<byte> Knots);
+internal sealed record SplineKnotVector(byte Degree, ImmutableArray<byte> Knots);
 
-public sealed record SplineScalarChannelRecord(
+internal sealed record SplineScalarChannelRecord(
     SplineScalarAxisRecord? X, SplineScalarAxisRecord? Y, SplineScalarAxisRecord? Z,
     SplineKnotVector? KnotVector);
 
-public abstract record SplineScalarAxisRecord;
-public sealed record SplineConstantAxis(uint ValueBits) : SplineScalarAxisRecord;
-public sealed record SplineQuantizedAxis(
+internal abstract record SplineScalarAxisRecord;
+internal sealed record SplineConstantAxis(uint ValueBits) : SplineScalarAxisRecord;
+internal sealed record SplineQuantizedAxis(
     uint MinBits, uint MaxBits, ImmutableArray<ushort> Codes) : SplineScalarAxisRecord;
 
-public sealed record SplineRotationRecord(
+internal sealed record SplineRotationRecord(
     SplineKnotVector? KnotVector, ImmutableArray<byte> Codes);
 ```
 
@@ -287,7 +287,7 @@ public sealed record SplineRotationRecord(
 ```csharp
 namespace HKX3;
 
-public static class SplineTransformCodec
+internal static class SplineTransformCodec
 {
     public static SparseTransformClip Decode(
         hkaSplineCompressedAnimation animation);
@@ -302,7 +302,7 @@ public static class SplineTransformCodec
 - **Decode.** For each varying channel, evaluate only its distinct stored knot times within the valid spline domain. Keep one value per constant channel at the source block's first frame. Omitted channels contribute no value. Merge entries at the same block, track, and local frame, leaving each channel absent at times it did not contribute. A varying translation or scale channel supplies identity values for axes omitted by its mask. Normalize evaluated quaternions. Knot times come from the stored curve. The evaluated values at those times are a sample view of that curve.
 - **Encode.** `EncodeInto` requires the target's original timing, counts, and block windows. Use each channel's explicit samples for fitting. Encoding validates and stages the payload before updating the same animation instance, preserving bindings, annotations, and extracted motion. Failure leaves the animation untouched. [HKX3 binding model](../HKX3/HKX/hkaAnimationBinding.cs)
 
-Binary and packfile XML deserialization populate the spline object's stored fields. Callers can read its counts, timing, format, and immutable payload and offset arrays. The format discriminator, duration, and both track-count setters are internal on the shared `hkaAnimation` base class. Both the structured importer and the encoder publish the complete layout and payload together through an internal update on the existing object. [Spline storage](../HKX3/HKX/hkaSplineCompressedAnimation.cs) · [Animation header](../HKX3/HKX/hkaAnimation.cs)
+The internal spline object stores counts, timing, format, and immutable payload and offset arrays from binary or packfile XML deserialization. Both the structured importer and the encoder publish the complete layout and payload together through an internal update on the existing object. [Spline storage](../HKX3/HKX/hkaSplineCompressedAnimation.cs) · [Animation header](../HKX3/HKX/hkaAnimation.cs)
 
 ## Binary format verification
 

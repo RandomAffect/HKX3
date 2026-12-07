@@ -13,7 +13,7 @@ namespace HKX3
     // m_parentFrame m_class: hkLocalFrame Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 96 flags: NOT_OWNED|FLAGS_NONE enum: 
     // m_group m_class: hkLocalFrameGroup Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 104 flags: FLAGS_NONE enum: 
     // m_name m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
-    public partial class hkSimpleLocalFrame : hkLocalFrame, IEquatable<hkSimpleLocalFrame?>
+    internal partial class hkSimpleLocalFrame : hkLocalFrame, IEquatable<hkSimpleLocalFrame?>
     {
         [field: HavokValueMember]
         public Matrix4x4 m_transform { set; get; }

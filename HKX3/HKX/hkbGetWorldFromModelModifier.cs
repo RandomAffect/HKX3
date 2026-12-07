@@ -8,7 +8,7 @@ namespace HKX3
 
     // m_translationOut m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_rotationOut m_class:  Type.TYPE_QUATERNION Type.TYPE_VOID arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 
-    public partial class hkbGetWorldFromModelModifier : hkbModifier, IEquatable<hkbGetWorldFromModelModifier?>
+    internal partial class hkbGetWorldFromModelModifier : hkbModifier, IEquatable<hkbGetWorldFromModelModifier?>
     {
         [field: HavokValueMember]
         public Vector4 m_translationOut { set; get; }

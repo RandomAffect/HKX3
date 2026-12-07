@@ -9,7 +9,7 @@ namespace HKX3
     // m_plane m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     // m_aabbCenter m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     // m_aabbHalfExtents m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
-    public partial class hkpPlaneShape : hkpHeightFieldShape, IEquatable<hkpPlaneShape?>
+    internal partial class hkpPlaneShape : hkpHeightFieldShape, IEquatable<hkpPlaneShape?>
     {
         [field: HavokValueMember]
         public Vector4 m_plane { set; get; }

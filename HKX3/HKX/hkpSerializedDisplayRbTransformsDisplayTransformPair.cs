@@ -8,7 +8,7 @@ namespace HKX3
 
     // m_rb m_class: hkpRigidBody Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_localToDisplay m_class:  Type.TYPE_TRANSFORM Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkpSerializedDisplayRbTransformsDisplayTransformPair : IHavokObject, IEquatable<hkpSerializedDisplayRbTransformsDisplayTransformPair?>
+    internal partial class hkpSerializedDisplayRbTransformsDisplayTransformPair : IHavokObject, IEquatable<hkpSerializedDisplayRbTransformsDisplayTransformPair?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]

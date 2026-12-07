@@ -15,7 +15,7 @@ namespace HKX3
     // m_invertLeftTransform m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 176 flags: FLAGS_NONE enum: 
     // m_invertRightTransform m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 177 flags: FLAGS_NONE enum: 
     // m_invertResult m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 178 flags: FLAGS_NONE enum: 
-    public partial class hkbCombineTransformsModifier : hkbModifier, IEquatable<hkbCombineTransformsModifier?>
+    internal partial class hkbCombineTransformsModifier : hkbModifier, IEquatable<hkbCombineTransformsModifier?>
     {
         [field: HavokValueMember]
         public Vector4 m_translationOut { set; get; }

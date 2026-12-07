@@ -9,7 +9,7 @@ namespace HKX3
 
     // m_name m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_attributes m_class: hkxAttribute Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
-    public partial class hkxAttributeGroup : IHavokObject, IEquatable<hkxAttributeGroup?>
+    internal partial class hkxAttributeGroup : IHavokObject, IEquatable<hkxAttributeGroup?>
     {
         [field: HavokValueMember]
         public string? m_name { set; get; } = "";

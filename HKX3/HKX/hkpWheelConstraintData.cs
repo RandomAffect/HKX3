@@ -9,7 +9,7 @@ namespace HKX3
     // m_atoms m_class: hkpWheelConstraintDataAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: ALIGN_16|FLAGS_NONE enum: 
     // m_initialAxleInB m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 336 flags: FLAGS_NONE enum: 
     // m_initialSteeringAxisInB m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 352 flags: FLAGS_NONE enum: 
-    public partial class hkpWheelConstraintData : hkpConstraintData, IEquatable<hkpWheelConstraintData?>
+    internal partial class hkpWheelConstraintData : hkpConstraintData, IEquatable<hkpWheelConstraintData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]

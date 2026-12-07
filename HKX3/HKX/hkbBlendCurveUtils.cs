@@ -6,7 +6,7 @@ namespace HKX3
     // hkbBlendCurveUtils Signature: 0x23041af0 size: 1 flags: FLAGS_NONE
 
 
-    public partial class hkbBlendCurveUtils : IHavokObject, IEquatable<hkbBlendCurveUtils?>
+    internal partial class hkbBlendCurveUtils : IHavokObject, IEquatable<hkbBlendCurveUtils?>
     {
         [HavokValueMember]
         private readonly FixedArray<byte> unk0 = new(1);

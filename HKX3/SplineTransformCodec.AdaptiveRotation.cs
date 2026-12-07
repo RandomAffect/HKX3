@@ -4,7 +4,7 @@ using System.Numerics;
 
 namespace HKX3;
 
-public static partial class SplineTransformCodec
+internal static partial class SplineTransformCodec
 {
     private static void ValidateAdaptiveRotationControl(Vector4 fitted, ReadOnlySpan<byte> packed,
         RotationQuantization quantization, string context)

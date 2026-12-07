@@ -6,7 +6,7 @@ namespace HKX3
     // hkaSkeletonMapper Signature: 0x12df42a5 size: 144 flags: FLAGS_NONE
 
     // m_mapping m_class: hkaSkeletonMapperData Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkaSkeletonMapper : hkReferencedObject, IEquatable<hkaSkeletonMapper?>
+    internal partial class hkaSkeletonMapper : hkReferencedObject, IEquatable<hkaSkeletonMapper?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]

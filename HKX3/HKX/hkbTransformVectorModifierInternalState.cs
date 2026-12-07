@@ -7,7 +7,7 @@ namespace HKX3
     // hkbTransformVectorModifierInternalState Signature: 0x5ca91c99 size: 32 flags: FLAGS_NONE
 
     // m_vectorOut m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkbTransformVectorModifierInternalState : hkReferencedObject, IEquatable<hkbTransformVectorModifierInternalState?>
+    internal partial class hkbTransformVectorModifierInternalState : hkReferencedObject, IEquatable<hkbTransformVectorModifierInternalState?>
     {
         [field: HavokValueMember]
         public Vector4 m_vectorOut { set; get; }

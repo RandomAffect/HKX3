@@ -10,7 +10,7 @@ namespace HKX3
     // m_lowerBound m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 84 flags: FLAGS_NONE enum: 
     // m_eventRanges m_class: hkbEventRangeDataArray Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 
     // m_wasActiveInPreviousFrame m_class:  Type.TYPE_ARRAY Type.TYPE_VOID arrSize: 0 offset: 96 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkbEventsFromRangeModifier : hkbModifier, IEquatable<hkbEventsFromRangeModifier?>
+    internal partial class hkbEventsFromRangeModifier : hkbModifier, IEquatable<hkbEventsFromRangeModifier?>
     {
         [field: HavokValueMember]
         public float m_inputValue { set; get; }

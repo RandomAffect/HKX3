@@ -10,7 +10,7 @@ namespace HKX3
     // m_iStateVar m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_stateData m_class: BSIStateManagerModifierBSiStateData Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 
     // m_myStateListener m_class: BSIStateManagerModifierBSIStateManagerStateListener Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 104 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class BSIStateManagerModifier : hkbModifier, IEquatable<BSIStateManagerModifier?>
+    internal partial class BSIStateManagerModifier : hkbModifier, IEquatable<BSIStateManagerModifier?>
     {
         [field: HavokValueMember]
         public int m_iStateVar { set; get; }

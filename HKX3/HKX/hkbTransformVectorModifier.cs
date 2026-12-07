@@ -14,7 +14,7 @@ namespace HKX3
     // m_inverse m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 145 flags: FLAGS_NONE enum: 
     // m_computeOnActivate m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 146 flags: FLAGS_NONE enum: 
     // m_computeOnModify m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 147 flags: FLAGS_NONE enum: 
-    public partial class hkbTransformVectorModifier : hkbModifier, IEquatable<hkbTransformVectorModifier?>
+    internal partial class hkbTransformVectorModifier : hkbModifier, IEquatable<hkbTransformVectorModifier?>
     {
         [field: HavokValueMember]
         public Quaternion m_rotation { set; get; }

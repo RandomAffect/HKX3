@@ -10,7 +10,7 @@ namespace HKX3
     // m_upAxis m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_strength m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 
     // m_damping m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 100 flags: FLAGS_NONE enum: 
-    public partial class hkpReorientAction : hkpUnaryAction, IEquatable<hkpReorientAction?>
+    internal partial class hkpReorientAction : hkpUnaryAction, IEquatable<hkpReorientAction?>
     {
         [field: HavokValueMember]
         public Vector4 m_rotationAxis { set; get; }

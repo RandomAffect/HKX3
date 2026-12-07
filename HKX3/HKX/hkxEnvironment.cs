@@ -8,7 +8,7 @@ namespace HKX3
     // hkxEnvironment Signature: 0x41e1aa5 size: 32 flags: FLAGS_NONE
 
     // m_variables m_class: hkxEnvironmentVariable Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkxEnvironment : hkReferencedObject, IEquatable<hkxEnvironment?>
+    internal partial class hkxEnvironment : hkReferencedObject, IEquatable<hkxEnvironment?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]

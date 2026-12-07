@@ -13,7 +13,7 @@ namespace HKX3
     // m_radius m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 60 flags: FLAGS_NONE enum: 
     // m_weldingInfo m_class:  Type.TYPE_ARRAY Type.TYPE_UINT16 arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     // m_triangleExtrusion m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
-    public partial class hkpTriSampledHeightFieldCollection : hkpShapeCollection, IEquatable<hkpTriSampledHeightFieldCollection?>
+    internal partial class hkpTriSampledHeightFieldCollection : hkpShapeCollection, IEquatable<hkpTriSampledHeightFieldCollection?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]

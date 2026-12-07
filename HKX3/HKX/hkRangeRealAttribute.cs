@@ -9,7 +9,7 @@ namespace HKX3
     // m_absmax m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 
     // m_softmin m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     // m_softmax m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 12 flags: FLAGS_NONE enum: 
-    public partial class hkRangeRealAttribute : IHavokObject, IEquatable<hkRangeRealAttribute?>
+    internal partial class hkRangeRealAttribute : IHavokObject, IEquatable<hkRangeRealAttribute?>
     {
         [field: HavokValueMember]
         public float m_absmin { set; get; }

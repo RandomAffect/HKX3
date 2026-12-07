@@ -8,7 +8,7 @@ using System.Numerics;
 
 namespace HKX3;
 
-public static partial class SplineTransformCodec
+internal static partial class SplineTransformCodec
 {
     private readonly record struct DenseSplineSample(Vector4 Translation, Vector4 Rotation, Vector4 Scale);
 

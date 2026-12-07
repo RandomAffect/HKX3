@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum WeldingType : byte
+    internal enum WeldingType : byte
     {
         WELDING_TYPE_ANTICLOCKWISE = 0,
         WELDING_TYPE_CLOCKWISE = 4,

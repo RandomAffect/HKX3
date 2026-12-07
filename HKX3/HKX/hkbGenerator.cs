@@ -6,7 +6,7 @@ namespace HKX3
     // hkbGenerator Signature: 0xd68aefc size: 72 flags: FLAGS_NONE
 
 
-    public partial class hkbGenerator : hkbNode, IEquatable<hkbGenerator?>
+    internal partial class hkbGenerator : hkbNode, IEquatable<hkbGenerator?>
     {
 
 

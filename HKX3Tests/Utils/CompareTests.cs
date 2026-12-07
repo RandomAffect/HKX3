@@ -56,7 +56,7 @@ namespace HKX3.Tests
                 Util.WriteXML(fromXML, resultXML);
                 CheckStreams(originalXML, "input.xml", resultXML, "result.xml", failures);
                 resultXML.Position = 0;
-                CheckHierarchy(expected, Util.ReadXML(resultXML, input.Header), "XML to XML", failures);
+                CheckHierarchy(expected, Util.ReadXML(resultXML), "XML to XML", failures);
             });
         }
 
@@ -124,7 +124,7 @@ namespace HKX3.Tests
                 Util.WriteXML(fromHKX, resultXML);
                 CheckStreams(originalXML, "input.xml", resultXML, "result.xml", failures);
                 resultXML.Position = 0;
-                CheckHierarchy(expected, Util.ReadXML(resultXML, input.Header), "XML to HKX to XML", failures);
+                CheckHierarchy(expected, Util.ReadXML(resultXML), "XML to HKX to XML", failures);
             });
         }
 
@@ -498,7 +498,7 @@ namespace HKX3.Tests
             }
 
             xml.Position = 0;
-            var result = Util.ReadXML(xml, input.Header);
+            var result = Util.ReadXML(xml);
             CheckHierarchy(expected, result, "HKX to XML", failures);
             return result;
         }

@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum ConstraintPriority : byte
+    internal enum ConstraintPriority : byte
     {
         PRIORITY_INVALID = 0,
         PRIORITY_PSI = 1,

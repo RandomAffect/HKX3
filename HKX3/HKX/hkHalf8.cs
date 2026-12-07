@@ -7,7 +7,7 @@ namespace HKX3
     // hkHalf8 Signature: 0x7684dc80 size: 16 flags: FLAGS_NONE
 
     // m_quad m_class:  Type.TYPE_HALF Type.TYPE_VOID arrSize: 8 offset: 0 flags: ALIGN_16|FLAGS_NONE enum: 
-    public partial class hkHalf8 : IHavokObject, IEquatable<hkHalf8?>
+    internal partial class hkHalf8 : IHavokObject, IEquatable<hkHalf8?>
     {
         [field: HavokValueMember]
         public FixedArray<Half> m_quad { get; } = new(8);

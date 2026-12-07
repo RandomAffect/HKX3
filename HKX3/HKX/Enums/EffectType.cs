@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum EffectType : byte
+    internal enum EffectType : byte
     {
         EFFECT_TYPE_INVALID = 0,
         EFFECT_TYPE_UNKNOWN = 1,

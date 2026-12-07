@@ -17,7 +17,7 @@ A transform track supplies translation, rotation, and scale. A float track suppl
 
 ## HKX editor wrapper
 
-Open an `Animation` from an existing `hkaAnimationContainer`. The editor holds the container privately and exposes editing through its blocks and tracks. Opening requires one entry each in `m_animations` and `m_bindings`. Both entries must be present, and the binding's `m_animation` must point to that animation. Report other layouts as unsupported for editing. Revisit this rule when an animation container with a different relationship is encountered. [HKX animation container](../HKX3/HKX/hkaAnimationContainer.cs#L15) · [Binding reference](../HKX3/HKX/hkaAnimationBinding.cs#L19)
+The HKX adapter opens an `Animation` from an existing internal `hkaAnimationContainer`. The editor holds the container privately and exposes editing through its blocks and tracks. Opening requires one entry each in `m_animations` and `m_bindings`. Both entries must be present, and the binding's `m_animation` must point to that animation. Report other layouts as unsupported for editing. Revisit this rule when an animation container with a different relationship is encountered. [HKX animation container](../HKX3/HKX/hkaAnimationContainer.cs#L15) · [Binding reference](../HKX3/HKX/hkaAnimationBinding.cs#L19)
 
 The corpus audit read 7,858 supported HKX packfiles across the Skyrim SE and XP32MSSE fixture roots. Each of the 6,256 files that contained an animation had one animation object and one binding referencing that object. The audit found zero unbound animations and zero animations with multiple bindings. Six legacy tagfiles were excluded.
 
@@ -67,7 +67,7 @@ The following C# signatures specify the proposed API.
 
 | Owner | Signature | Behavior |
 | --- | --- | --- |
-| `Animation` | `Animation(hkaAnimationContainer container)` | Open the container for editing after validating its animation and binding. |
+| `Animation` | `internal Animation(hkaAnimationContainer container)` | Open the container for editing within the HKX adapter after validating its animation and binding. |
 | `Animation` | `AnimationBlock GetBlock(int blockIndex)` | Return the block at a zero-based index. |
 | `AnimationBlock` | `AnimationBlockTrack GetTrack(string boneName)` | Return the bone's track in this block, including a track whose values default here. |
 | `AnimationBlock` | `void ResizeFrames(int frameCount)` | Change the block's frame count and resize all of its tracks together. |

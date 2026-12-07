@@ -6,7 +6,7 @@ namespace HKX3
     // hkbEventInfo Signature: 0x5874eed4 size: 4 flags: FLAGS_NONE
 
     // m_flags m_class:  Type.TYPE_FLAGS Type.TYPE_UINT32 arrSize: 0 offset: 0 flags: FLAGS_NONE enum: Flags
-    public partial class hkbEventInfo : IHavokObject, IEquatable<hkbEventInfo?>
+    internal partial class hkbEventInfo : IHavokObject, IEquatable<hkbEventInfo?>
     {
         [field: HavokValueMember]
         public uint m_flags { set; get; }

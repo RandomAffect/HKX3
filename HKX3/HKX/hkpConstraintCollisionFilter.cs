@@ -6,7 +6,7 @@ namespace HKX3
     // hkpConstraintCollisionFilter Signature: 0xc3b577b1 size: 104 flags: FLAGS_NONE
 
 
-    public partial class hkpConstraintCollisionFilter : hkpPairCollisionFilter, IEquatable<hkpConstraintCollisionFilter?>
+    internal partial class hkpConstraintCollisionFilter : hkpPairCollisionFilter, IEquatable<hkpConstraintCollisionFilter?>
     {
 
 

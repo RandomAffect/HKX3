@@ -13,7 +13,7 @@ namespace HKX3
     // m_worldFromModel m_class:  Type.TYPE_QSTRANSFORM Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     // m_poseModelSpace m_class:  Type.TYPE_ARRAY Type.TYPE_QSTRANSFORM arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_rigidAttachmentTransforms m_class:  Type.TYPE_ARRAY Type.TYPE_QSTRANSFORM arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 
-    public partial class hkbCharacterSteppedInfo : hkReferencedObject, IEquatable<hkbCharacterSteppedInfo?>
+    internal partial class hkbCharacterSteppedInfo : hkReferencedObject, IEquatable<hkbCharacterSteppedInfo?>
     {
         [field: HavokValueMember]
         public ulong m_characterId { set; get; }

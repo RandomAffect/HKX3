@@ -7,7 +7,7 @@ namespace HKX3
 
     // m_name m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_value m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
-    public partial class hkxEnvironmentVariable : IHavokObject, IEquatable<hkxEnvironmentVariable?>
+    internal partial class hkxEnvironmentVariable : IHavokObject, IEquatable<hkxEnvironmentVariable?>
     {
         [field: HavokValueMember]
         public string? m_name { set; get; } = "";

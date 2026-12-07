@@ -6,7 +6,7 @@ namespace HKX3
     // hkbDetectCloseToGroundModifierInternalState Signature: 0x7b32d942 size: 24 flags: FLAGS_NONE
 
     // m_isCloseToGround m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkbDetectCloseToGroundModifierInternalState : hkReferencedObject, IEquatable<hkbDetectCloseToGroundModifierInternalState?>
+    internal partial class hkbDetectCloseToGroundModifierInternalState : hkReferencedObject, IEquatable<hkbDetectCloseToGroundModifierInternalState?>
     {
         [field: HavokValueMember]
         public bool m_isCloseToGround { set; get; }

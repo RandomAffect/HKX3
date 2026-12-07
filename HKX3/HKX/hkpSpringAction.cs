@@ -14,7 +14,7 @@ namespace HKX3
     // m_damping m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 120 flags: FLAGS_NONE enum: 
     // m_onCompression m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 124 flags: FLAGS_NONE enum: 
     // m_onExtension m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 125 flags: FLAGS_NONE enum: 
-    public partial class hkpSpringAction : hkpBinaryAction, IEquatable<hkpSpringAction?>
+    internal partial class hkpSpringAction : hkpBinaryAction, IEquatable<hkpSpringAction?>
     {
         [field: HavokValueMember]
         public Vector4 m_lastForce { set; get; }

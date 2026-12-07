@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum BlendHint : sbyte
+    internal enum BlendHint : sbyte
     {
         NORMAL = 0,
         ADDITIVE = 1,

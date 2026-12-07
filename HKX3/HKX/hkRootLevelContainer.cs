@@ -8,7 +8,7 @@ namespace HKX3
 
     // m_namedVariants m_class: hkRootLevelContainerNamedVariant Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
 
-    public partial class hkRootLevelContainer : IHavokObject, IEquatable<hkRootLevelContainer?>
+    internal partial class hkRootLevelContainer : IHavokObject, IEquatable<hkRootLevelContainer?>
     {
 
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]

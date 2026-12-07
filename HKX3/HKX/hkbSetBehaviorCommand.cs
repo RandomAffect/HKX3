@@ -14,7 +14,7 @@ namespace HKX3
     // m_startStateIndex m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 56 flags: FLAGS_NONE enum: 
     // m_randomizeSimulation m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 60 flags: FLAGS_NONE enum: 
     // m_padding m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
-    public partial class hkbSetBehaviorCommand : hkReferencedObject, IEquatable<hkbSetBehaviorCommand?>
+    internal partial class hkbSetBehaviorCommand : hkReferencedObject, IEquatable<hkbSetBehaviorCommand?>
     {
         [field: HavokValueMember]
         public ulong m_characterId { set; get; }

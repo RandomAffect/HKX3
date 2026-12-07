@@ -15,7 +15,7 @@ namespace HKX3
     // m_skeleton m_class: hkaSkeleton Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     // m_worldFromModel m_class:  Type.TYPE_QSTRANSFORM Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     // m_poseModelSpace m_class:  Type.TYPE_ARRAY Type.TYPE_QSTRANSFORM arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
-    public partial class hkbCharacterAddedInfo : hkReferencedObject, IEquatable<hkbCharacterAddedInfo?>
+    internal partial class hkbCharacterAddedInfo : hkReferencedObject, IEquatable<hkbCharacterAddedInfo?>
     {
         [field: HavokValueMember]
         public ulong m_characterId { set; get; }

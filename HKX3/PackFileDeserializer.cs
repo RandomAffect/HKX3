@@ -12,7 +12,7 @@ using System.Threading;
 
 namespace HKX3
 {
-    public class PackFileDeserializer
+    internal class PackFileDeserializer
     {
         private sealed record ReadSections(HKXSection Class, HKXSection Types, HKXSection Data, HKXClassNames ClassNames)
         {

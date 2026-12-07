@@ -31,7 +31,7 @@ namespace HKX3
     // m_hasTarget m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 176 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_directAtTargetLocation m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 192 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_boneChainIndices m_class:  Type.TYPE_ARRAY Type.TYPE_VOID arrSize: 0 offset: 208 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class BSDirectAtModifier : hkbModifier, IEquatable<BSDirectAtModifier?>
+    internal partial class BSDirectAtModifier : hkbModifier, IEquatable<BSDirectAtModifier?>
     {
         [field: HavokValueMember]
         public bool m_directAtTarget { set; get; }

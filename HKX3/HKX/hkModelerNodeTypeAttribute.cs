@@ -6,7 +6,7 @@ namespace HKX3
     // hkModelerNodeTypeAttribute Signature: 0x338c092f size: 1 flags: FLAGS_NONE
 
     // m_type m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 0 flags: FLAGS_NONE enum: ModelerType
-    public partial class hkModelerNodeTypeAttribute : IHavokObject, IEquatable<hkModelerNodeTypeAttribute?>
+    internal partial class hkModelerNodeTypeAttribute : IHavokObject, IEquatable<hkModelerNodeTypeAttribute?>
     {
         [field: HavokValueMember]
         public sbyte m_type { set; get; }

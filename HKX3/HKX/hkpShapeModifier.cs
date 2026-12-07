@@ -6,7 +6,7 @@ namespace HKX3
     // hkpShapeModifier Signature: 0xda8c7d7d size: 16 flags: FLAGS_NONE
 
 
-    public partial class hkpShapeModifier : hkReferencedObject, IEquatable<hkpShapeModifier?>
+    internal partial class hkpShapeModifier : hkReferencedObject, IEquatable<hkpShapeModifier?>
     {
 
 

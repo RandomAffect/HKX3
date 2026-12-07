@@ -13,7 +13,7 @@ namespace HKX3
     // m_numberOfFloatTracks m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 28 flags: FLAGS_NONE enum: 
     // m_extractedMotion m_class: hkaAnimatedReferenceFrame Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     // m_annotationTracks m_class: hkaAnnotationTrack Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
-    public partial class hkaAnimation : hkReferencedObject, IEquatable<hkaAnimation?>
+    internal partial class hkaAnimation : hkReferencedObject, IEquatable<hkaAnimation?>
     {
         /// \brief Stores the serialized animation format discriminator.
         /// \details Format-specific writers own this value. The spline codec must validate it before interpreting the packed data.

@@ -11,7 +11,7 @@ namespace HKX3
     // m_triangleFlip m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 128 flags: FLAGS_NONE enum: 
     // m_offset m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 132 flags: FLAGS_NONE enum: 
     // m_scale m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 136 flags: FLAGS_NONE enum: 
-    public partial class hkpCompressedSampledHeightFieldShape : hkpSampledHeightFieldShape, IEquatable<hkpCompressedSampledHeightFieldShape?>
+    internal partial class hkpCompressedSampledHeightFieldShape : hkpSampledHeightFieldShape, IEquatable<hkpCompressedSampledHeightFieldShape?>
     {
         [field: HavokValueMember]
         public IList<ushort> m_storage { set; get; } = Array.Empty<ushort>();

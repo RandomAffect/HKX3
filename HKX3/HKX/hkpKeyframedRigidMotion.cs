@@ -6,7 +6,7 @@ namespace HKX3
     // hkpKeyframedRigidMotion Signature: 0xbafa2bb7 size: 320 flags: FLAGS_NONE
 
 
-    public partial class hkpKeyframedRigidMotion : hkpMotion, IEquatable<hkpKeyframedRigidMotion?>
+    internal partial class hkpKeyframedRigidMotion : hkpMotion, IEquatable<hkpKeyframedRigidMotion?>
     {
 
 

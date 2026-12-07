@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum OnDestructionRemapInfo : byte
+    internal enum OnDestructionRemapInfo : byte
     {
         ON_DESTRUCTION_REMAP = 0,
         ON_DESTRUCTION_REMOVE = 1,

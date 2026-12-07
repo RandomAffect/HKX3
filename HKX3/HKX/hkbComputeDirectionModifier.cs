@@ -17,7 +17,7 @@ namespace HKX3
     // m_normalizePoint m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 127 flags: FLAGS_NONE enum: 
     // m_computeOnlyOnce m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 128 flags: FLAGS_NONE enum: 
     // m_computedOutput m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 129 flags: FLAGS_NONE enum: 
-    public partial class hkbComputeDirectionModifier : hkbModifier, IEquatable<hkbComputeDirectionModifier?>
+    internal partial class hkbComputeDirectionModifier : hkbModifier, IEquatable<hkbComputeDirectionModifier?>
     {
         [field: HavokValueMember]
         public Vector4 m_pointIn { set; get; }

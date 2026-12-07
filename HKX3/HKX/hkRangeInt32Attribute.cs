@@ -9,7 +9,7 @@ namespace HKX3
     // m_absmax m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 
     // m_softmin m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     // m_softmax m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 12 flags: FLAGS_NONE enum: 
-    public partial class hkRangeInt32Attribute : IHavokObject, IEquatable<hkRangeInt32Attribute?>
+    internal partial class hkRangeInt32Attribute : IHavokObject, IEquatable<hkRangeInt32Attribute?>
     {
         [field: HavokValueMember]
         public int m_absmin { set; get; }

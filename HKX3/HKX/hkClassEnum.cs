@@ -9,7 +9,7 @@ namespace HKX3
     // m_items m_class: hkClassEnumItem Type.TYPE_SIMPLEARRAY Type.TYPE_STRUCT arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     // m_attributes m_class: hkCustomAttributes Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 24 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_flags m_class:  Type.TYPE_FLAGS Type.TYPE_UINT32 arrSize: 0 offset: 32 flags: FLAGS_NONE enum: FlagValues
-    public partial class hkClassEnum : IHavokObject, IEquatable<hkClassEnum?>
+    internal partial class hkClassEnum : IHavokObject, IEquatable<hkClassEnum?>
     {
         [field: HavokValueMember]
         public string? m_name { set; get; } = "";

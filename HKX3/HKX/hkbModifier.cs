@@ -7,7 +7,7 @@ namespace HKX3
 
     // m_enable m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 
     // m_padModifier m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 3 offset: 73 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkbModifier : hkbNode, IEquatable<hkbModifier?>
+    internal partial class hkbModifier : hkbNode, IEquatable<hkbModifier?>
     {
         [field: HavokValueMember]
         public bool m_enable { set; get; }

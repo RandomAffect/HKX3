@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum MotionType : byte
+    internal enum MotionType : byte
     {
         MOTION_INVALID = 0,
         MOTION_DYNAMIC = 1,

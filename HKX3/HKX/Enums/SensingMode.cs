@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum SensingMode : sbyte
+    internal enum SensingMode : sbyte
     {
         SENSE_IN_NEARBY_RIGID_BODIES = 0,
         SENSE_IN_RIGID_BODIES_OUTSIDE_THIS_CHARACTER = 1,

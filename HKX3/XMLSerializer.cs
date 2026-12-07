@@ -11,7 +11,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    public class XMLSerializer
+    internal class XMLSerializer
     {
         internal const string PackfileElement = "hkx3packfile";
 

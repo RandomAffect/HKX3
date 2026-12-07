@@ -12,7 +12,7 @@ namespace HKX3
     // m_max m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 3 offset: 16 flags: FLAGS_NONE enum: 
     // m_expansionMax m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 3 offset: 28 flags: FLAGS_NONE enum: 
     // m_shapeKeyByte m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 31 flags: FLAGS_NONE enum: 
-    public partial class hkAabbUint32 : IHavokObject, IEquatable<hkAabbUint32?>
+    internal partial class hkAabbUint32 : IHavokObject, IEquatable<hkAabbUint32?>
     {
         [field: HavokValueMember]
         public FixedArray<uint> m_min { get; } = new(3);

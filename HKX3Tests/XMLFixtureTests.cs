@@ -46,7 +46,7 @@ public class XMLFixtureTests
     }
 
     private static PackFile ReadFixture(string name) =>
-        Util.ReadXML(Path.Combine(AppContext.BaseDirectory, "Fixtures", name), HKXHeader.SkyrimSE());
+        Util.ReadXML(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
 
     private static void AssertSkeleton(PackFile pack)
     {

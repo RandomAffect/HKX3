@@ -6,7 +6,7 @@ namespace HKX3
     // hkResourceBase Signature: 0x660d7cac size: 16 flags: FLAGS_NONE
 
 
-    public partial class hkResourceBase : hkReferencedObject, IEquatable<hkResourceBase?>
+    internal partial class hkResourceBase : hkReferencedObject, IEquatable<hkResourceBase?>
     {
 
 

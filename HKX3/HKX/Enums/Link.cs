@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum Link : sbyte
+    internal enum Link : sbyte
     {
         NONE = 0,
         DIRECT_LINK = 1,

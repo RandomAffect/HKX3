@@ -11,7 +11,7 @@ namespace HKX3
     // m_rotation0 m_class:  Type.TYPE_QUATERNION Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     // m_rotation1 m_class:  Type.TYPE_QUATERNION Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     // m_centerOfMassLocal m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
-    public partial class hkSweptTransform : IHavokObject, IEquatable<hkSweptTransform?>
+    internal partial class hkSweptTransform : IHavokObject, IEquatable<hkSweptTransform?>
     {
         [field: HavokValueMember]
         public Vector4 m_centerOfMass0 { set; get; }

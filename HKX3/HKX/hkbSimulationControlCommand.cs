@@ -6,7 +6,7 @@ namespace HKX3
     // hkbSimulationControlCommand Signature: 0x2a241367 size: 24 flags: FLAGS_NONE
 
     // m_command m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: SimulationControlCommand
-    public partial class hkbSimulationControlCommand : hkReferencedObject, IEquatable<hkbSimulationControlCommand?>
+    internal partial class hkbSimulationControlCommand : hkReferencedObject, IEquatable<hkbSimulationControlCommand?>
     {
         [field: HavokValueMember]
         public byte m_command { set; get; }

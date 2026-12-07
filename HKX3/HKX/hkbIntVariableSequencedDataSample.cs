@@ -7,7 +7,7 @@ namespace HKX3
 
     // m_time m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_value m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 
-    public partial class hkbIntVariableSequencedDataSample : IHavokObject, IEquatable<hkbIntVariableSequencedDataSample?>
+    internal partial class hkbIntVariableSequencedDataSample : IHavokObject, IEquatable<hkbIntVariableSequencedDataSample?>
     {
         [field: HavokValueMember]
         public float m_time { set; get; }

@@ -8,14 +8,15 @@ using System.Runtime.CompilerServices;
 
 namespace HKX3;
 
+/// \brief A loaded HKX3 document for binary and XML packfile operations.
 public class PackFile
 {
     private const string ObjectIdPrefix = "urn:uuid:";
     private static readonly ConcurrentDictionary<System.Type, (FieldInfo Field, bool IsPointer)[]> s_binaryMembers = new();
 
-    public HKXHeader Header { get; }
+    internal HKXHeader Header { get; }
 
-    public IHavokObject Root { get; }
+    internal IHavokObject Root { get; }
 
     /// \brief Preserves source order when an object stays alive and is attached again.
     private readonly WeakReference<IHavokObject>[] _originalOrder;
@@ -83,7 +84,7 @@ public class PackFile
     /// \brief Returns a read-only snapshot of standalone definitions reachable from the root or an imported disconnected definition.
     /// Definitions from the input retain their relative order. Other definitions follow in depth-first order.
     /// \throws HKXObjectDepthException If the next object would exceed the allowed depth or stack reserve.
-    public IReadOnlyList<IHavokObject> SortedObjects
+    internal IReadOnlyList<IHavokObject> SortedObjects
     {
         get
         {
@@ -153,7 +154,7 @@ public class PackFile
         return members.ToArray();
     }
 
-    public PackFile(HKXHeader header, IHavokObject root, Dictionary<uint, IHavokObject> deserializedObjects)
+    internal PackFile(HKXHeader header, IHavokObject root, Dictionary<uint, IHavokObject> deserializedObjects)
         : this(header, root, deserializedObjects, null)
     {
     }

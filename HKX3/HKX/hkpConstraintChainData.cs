@@ -6,7 +6,7 @@ namespace HKX3
     // hkpConstraintChainData Signature: 0x5facc7ff size: 24 flags: FLAGS_NONE
 
 
-    public partial class hkpConstraintChainData : hkpConstraintData, IEquatable<hkpConstraintChainData?>
+    internal partial class hkpConstraintChainData : hkpConstraintData, IEquatable<hkpConstraintChainData?>
     {
 
 

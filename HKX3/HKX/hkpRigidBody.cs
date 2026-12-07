@@ -6,7 +6,7 @@ namespace HKX3
     // hkpRigidBody Signature: 0x75f8d805 size: 720 flags: FLAGS_NONE
 
 
-    public partial class hkpRigidBody : hkpEntity, IEquatable<hkpRigidBody?>
+    internal partial class hkpRigidBody : hkpEntity, IEquatable<hkpRigidBody?>
     {
 
 

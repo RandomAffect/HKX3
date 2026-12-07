@@ -9,7 +9,7 @@ namespace HKX3
     // m_sizeOfSchemas m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 
     // m_numSolverResults m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     // m_numSolverElemTemps m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 12 flags: FLAGS_NONE enum: 
-    public partial class hkpGenericConstraintDataSchemeConstraintInfo : IHavokObject, IEquatable<hkpGenericConstraintDataSchemeConstraintInfo?>
+    internal partial class hkpGenericConstraintDataSchemeConstraintInfo : IHavokObject, IEquatable<hkpGenericConstraintDataSchemeConstraintInfo?>
     {
         [field: HavokValueMember]
         public int m_maxSizeOfSchema { set; get; }

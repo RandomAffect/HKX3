@@ -9,7 +9,7 @@ namespace HKX3
 
     // m_eventNames m_class:  Type.TYPE_ARRAY Type.TYPE_STRINGPTR arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_variableNames m_class:  Type.TYPE_ARRAY Type.TYPE_STRINGPTR arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
-    public partial class hkbSequenceStringData : hkReferencedObject, IEquatable<hkbSequenceStringData?>
+    internal partial class hkbSequenceStringData : hkReferencedObject, IEquatable<hkbSequenceStringData?>
     {
         [field: HavokValueMember]
         public IList<string?> m_eventNames { set; get; } = Array.Empty<string?>();

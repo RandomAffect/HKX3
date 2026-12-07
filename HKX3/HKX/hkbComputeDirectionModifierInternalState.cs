@@ -10,7 +10,7 @@ namespace HKX3
     // m_groundAngleOut m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     // m_upAngleOut m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 36 flags: FLAGS_NONE enum: 
     // m_computedOutput m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
-    public partial class hkbComputeDirectionModifierInternalState : hkReferencedObject, IEquatable<hkbComputeDirectionModifierInternalState?>
+    internal partial class hkbComputeDirectionModifierInternalState : hkReferencedObject, IEquatable<hkbComputeDirectionModifierInternalState?>
     {
         [field: HavokValueMember]
         public Vector4 m_pointOut { set; get; }

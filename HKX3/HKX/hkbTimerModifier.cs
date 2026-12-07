@@ -8,7 +8,7 @@ namespace HKX3
     // m_alarmTimeSeconds m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_alarmEvent m_class: hkbEventProperty Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 
     // m_secondsElapsed m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 104 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkbTimerModifier : hkbModifier, IEquatable<hkbTimerModifier?>
+    internal partial class hkbTimerModifier : hkbModifier, IEquatable<hkbTimerModifier?>
     {
         [field: HavokValueMember]
         public float m_alarmTimeSeconds { set; get; }

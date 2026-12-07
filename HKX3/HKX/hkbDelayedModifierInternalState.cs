@@ -7,7 +7,7 @@ namespace HKX3
 
     // m_secondsElapsed m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_isActive m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 20 flags: FLAGS_NONE enum: 
-    public partial class hkbDelayedModifierInternalState : hkReferencedObject, IEquatable<hkbDelayedModifierInternalState?>
+    internal partial class hkbDelayedModifierInternalState : hkReferencedObject, IEquatable<hkbDelayedModifierInternalState?>
     {
         [field: HavokValueMember]
         public float m_secondsElapsed { set; get; }

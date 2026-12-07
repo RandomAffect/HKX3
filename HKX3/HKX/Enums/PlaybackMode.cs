@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum PlaybackMode : sbyte
+    internal enum PlaybackMode : sbyte
     {
         MODE_SINGLE_PLAY = 0,
         MODE_LOOPING = 1,

@@ -7,7 +7,7 @@ namespace HKX3
     // hkSphere Signature: 0x143dff99 size: 16 flags: FLAGS_NONE
 
     // m_pos m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
-    public partial class hkSphere : IHavokObject, IEquatable<hkSphere?>
+    internal partial class hkSphere : IHavokObject, IEquatable<hkSphere?>
     {
         [field: HavokValueMember]
         public Vector4 m_pos { set; get; }

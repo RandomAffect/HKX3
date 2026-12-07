@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum HeightFieldType : byte
+    internal enum HeightFieldType : byte
     {
         HEIGHTFIELD_STORAGE = 0,
         HEIGHTFIELD_COMPRESSED = 1,

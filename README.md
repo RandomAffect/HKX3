@@ -26,7 +26,7 @@ HKX2Library's XML reader could handle only a small part of the packfile content 
 HKX3 uses `<hkx3packfile>` as the root of its XML format. It reports Havok XML documents with an `<hkpackfile>` root as unsupported.
 
 - The reader indexes named objects in `__data__` and uses `toplevelobject` to select the root. It registers each object before reading its fields, which lets it resolve forward references, shared targets, and cycles. It keeps standalone definitions in document order, including definitions disconnected from the root. Inline objects stay embedded in their owners.
-- The `<hkx3packfile>` root requires `classversion`, `contentsversion`, `usertag`, `flags`, and `maxpredicate`. The reader applies these values to a copy of the supplied binary header and raises `FormatException` if an attribute is missing. Class signatures are retained, and a binary write rejects conflicting signatures for the same class.
+- The `<hkx3packfile>` root requires `classversion`, `contentsversion`, `usertag`, `flags`, and `maxpredicate`. The reader applies these values to the binary header and raises `FormatException` if an attribute is missing. Class signatures are retained, and a binary write rejects conflicting signatures for the same class.
 - The writer uses UUID URNs for standalone definitions, pointer targets, and `toplevelobject`. The reader selects the root container when `toplevelobject` is absent and treats a missing `rootPath` as null. Use `Util.NormalizeXMLObjectIds` to migrate legacy numeric names such as `#0050` before import.
 - Scalar and array strings preserve the difference between null and empty. An empty element marked `null="true"` represents null, while an unmarked empty element represents an empty string. The reader accepts the legacy `␀` marker for a null scalar string. Binary strings require ASCII without embedded NUL characters.
 - Integer scalars and array elements use invariant decimal text. The reader also accepts the Unicode minus sign that older exports could emit. The `float` and `Half` codecs use invariant round-trip formatting. `NaN:<hex>` preserves the exact bits, using eight hexadecimal digits for `float` and four for `Half`. The codecs preserve unknown numeric enum and flag values, store opaque buffers as hexadecimal bytes, and use `wcomponents` for the additional stored lanes of transforms, matrices, and QSTransforms. Fields marked `SERIALIZE_IGNORED` can be omitted. When supplying one of those fields in XML, keep its matching comment.
@@ -120,15 +120,13 @@ using System.IO;
 PackFile source = Util.ReadHKX("skeleton.hkx");
 Util.WriteXML(source, "skeleton.xml");
 
-PackFile imported = Util.ReadXML("skeleton.xml", source.Header);
+PackFile imported = Util.ReadXML("skeleton.xml");
 using var binary = File.Create("skeleton-rebuilt.hkx");
 using var ids = File.Create("skeleton-rebuilt.hkx.ids.json");
 Util.WriteHKX(imported, binary, ids);
 ```
 
-- Use `PackFile.Root` to access the decoded root and `PackFile.SortedObjects` to inspect standalone definitions. Call `Util.ReadXML(stream)` to import XML using the default Skyrim SE binary layout.
-- Model signatures are available for inspection through `IHavokObject.Signature`. The library manages signature assignment and per-object serialization as part of binary and XML packfile operations. Model padding and runtime bookkeeping are retained by the codecs for round trips.
-- `PackFile.Header` exposes read-only packfile metadata to library callers. `UserTag` is writable.
+- `PackFile` is an opaque document returned by `Util.ReadHKX` and `Util.ReadXML`. The Havok object graph, binary header, and low-level codecs are internal. To inspect or edit a document's stored data, export it with `Util.WriteXML` and import the edited XML with `Util.ReadXML(path)` or `Util.ReadXML(stream)`. Both overloads use the Skyrim SE binary layout.
 - Use `Util.WriteHKX(pack, output)` for binary-only output. The path overload of `Util.WriteXML` publishes the file after serialization succeeds.
 - `Util.ReadHKX(path)` automatically loads an adjacent `.hkx.ids.json` when present. For another sidecar location, pass separate streams to `Util.ReadHKX(hkxStream, sidecarStream)`. `Util.UpdateHKXIdSidecar(hkxPath)` creates a missing sidecar or retains the IDs of a valid sidecar for the same snapshot. To explicitly start a new tracing history, call `Util.WriteHKXIdSidecar(hkxPath, sidecarPath)`.
 - To migrate legacy XML object names to UUID URNs, call `Util.NormalizeXMLObjectIds(input, output)` with separate streams. It rewrites named definitions, their linked references, and the top-level identifier.

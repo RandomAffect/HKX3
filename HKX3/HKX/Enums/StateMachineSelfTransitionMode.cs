@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum StateMachineSelfTransitionMode : sbyte
+    internal enum StateMachineSelfTransitionMode : sbyte
     {
         SELF_TRANSITION_MODE_NO_TRANSITION = 0,
         SELF_TRANSITION_MODE_TRANSITION_TO_START_STATE = 1,

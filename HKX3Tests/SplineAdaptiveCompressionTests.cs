@@ -510,15 +510,15 @@ public class SplineAdaptiveCompressionTests
     }
 
     [TestMethod]
-    [DataRow(SplineCompressionFlavor.CompressAnim)]
-    [DataRow(SplineCompressionFlavor.Games)]
-    public void SkyrimFortyBitValidationAcceptsTheExpectedThreeLaneTruncationError(SplineCompressionFlavor flavor)
+    [DataRow(nameof(SplineCompressionFlavor.CompressAnim))]
+    [DataRow(nameof(SplineCompressionFlavor.Games))]
+    public void SkyrimFortyBitValidationAcceptsTheExpectedThreeLaneTruncationError(string flavor)
     {
         var orientation = Quaternion.Normalize(new Quaternion(0.49984f, 0.49984f, 0.49984f, 0.5004797f));
         var pose = Transform(Vector3.Zero, orientation, Vector3.One);
         var animation = SplineTransformCodec.Compress(Interleaved(1, 0.25f, [pose, pose]), new SplineCompressionOptions
         {
-            Flavor = flavor,
+            Flavor = Enum.Parse<SplineCompressionFlavor>(flavor),
             DefaultTransformTrack = new() { RotationQuantization = RotationQuantization.THREECOMP40 }
         });
         var decoded = SplineTransformCodec.Decode(animation)[0, 0].Rotation!.Value;

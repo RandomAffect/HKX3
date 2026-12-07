@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum ResponseType : sbyte
+    internal enum ResponseType : sbyte
     {
         RESPONSE_INVALID = 0,
         RESPONSE_SIMPLE_CONTACT = 1,

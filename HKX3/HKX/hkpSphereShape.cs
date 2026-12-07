@@ -6,7 +6,7 @@ namespace HKX3
     // hkpSphereShape Signature: 0x795d9fa size: 56 flags: FLAGS_NONE
 
     // m_pad16 m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 3 offset: 40 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkpSphereShape : hkpConvexShape, IEquatable<hkpSphereShape?>
+    internal partial class hkpSphereShape : hkpConvexShape, IEquatable<hkpSphereShape?>
     {
         [field: HavokValueMember]
         private FixedArray<uint> m_pad16 { get; } = new(3);

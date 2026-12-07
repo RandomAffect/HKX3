@@ -24,7 +24,7 @@ namespace HKX3
     // m_error m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 224 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_resetCurrentMatchLocalTime m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 228 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_poseMatchingUtility m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 232 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkbPoseMatchingGenerator : hkbBlenderGenerator, IEquatable<hkbPoseMatchingGenerator?>
+    internal partial class hkbPoseMatchingGenerator : hkbBlenderGenerator, IEquatable<hkbPoseMatchingGenerator?>
     {
         [field: HavokValueMember]
         public Quaternion m_worldFromModelRotation { set; get; }

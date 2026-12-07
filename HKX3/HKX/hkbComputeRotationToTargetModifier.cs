@@ -13,7 +13,7 @@ namespace HKX3
     // m_localAxisOfRotation m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 144 flags: FLAGS_NONE enum: 
     // m_localFacingDirection m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 160 flags: FLAGS_NONE enum: 
     // m_resultIsDelta m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 176 flags: FLAGS_NONE enum: 
-    public partial class hkbComputeRotationToTargetModifier : hkbModifier, IEquatable<hkbComputeRotationToTargetModifier?>
+    internal partial class hkbComputeRotationToTargetModifier : hkbModifier, IEquatable<hkbComputeRotationToTargetModifier?>
     {
         [field: HavokValueMember]
         public Quaternion m_rotationOut { set; get; }

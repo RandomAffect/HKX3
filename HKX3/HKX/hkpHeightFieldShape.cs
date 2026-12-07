@@ -6,7 +6,7 @@ namespace HKX3
     // hkpHeightFieldShape Signature: 0xe7eca7eb size: 32 flags: FLAGS_NONE
 
 
-    public partial class hkpHeightFieldShape : hkpShape, IEquatable<hkpHeightFieldShape?>
+    internal partial class hkpHeightFieldShape : hkpShape, IEquatable<hkpHeightFieldShape?>
     {
 
 

@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum ContactPointGeneration : sbyte
+    internal enum ContactPointGeneration : sbyte
     {
         CONTACT_POINT_ACCEPT_ALWAYS = 0,
         CONTACT_POINT_REJECT_DUBIOUS = 1,

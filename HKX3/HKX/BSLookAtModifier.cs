@@ -27,7 +27,7 @@ namespace HKX3
     // m_timeStep m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 200 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_ballBonesValid m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 204 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_pSkeletonMemory m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 208 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class BSLookAtModifier : hkbModifier, IEquatable<BSLookAtModifier?>
+    internal partial class BSLookAtModifier : hkbModifier, IEquatable<BSLookAtModifier?>
     {
         [field: HavokValueMember]
         public bool m_lookAtTarget { set; get; }

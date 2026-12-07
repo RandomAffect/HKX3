@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum ArrayType : sbyte
+    internal enum ArrayType : sbyte
     {
         NONE = 0,
         POINTSOUP = 1,

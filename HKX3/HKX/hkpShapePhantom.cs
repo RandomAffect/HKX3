@@ -6,7 +6,7 @@ namespace HKX3
     // hkpShapePhantom Signature: 0xcb22fbcd size: 416 flags: FLAGS_NONE
 
     // m_motionState m_class: hkMotionState Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 240 flags: FLAGS_NONE enum: 
-    public partial class hkpShapePhantom : hkpPhantom, IEquatable<hkpShapePhantom?>
+    internal partial class hkpShapePhantom : hkpPhantom, IEquatable<hkpShapePhantom?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]

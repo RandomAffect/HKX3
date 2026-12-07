@@ -10,7 +10,7 @@ namespace HKX3
     // m_nextFreeSystemGroup m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 
     // m_collisionLookupTable m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 32 offset: 76 flags: FLAGS_NONE enum: 
     // m_pad256 m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 4 offset: 208 flags: FLAGS_NONE enum: 
-    public partial class hkpGroupFilter : hkpCollisionFilter, IEquatable<hkpGroupFilter?>
+    internal partial class hkpGroupFilter : hkpCollisionFilter, IEquatable<hkpGroupFilter?>
     {
         [field: HavokValueMember]
         public int m_nextFreeSystemGroup { set; get; }

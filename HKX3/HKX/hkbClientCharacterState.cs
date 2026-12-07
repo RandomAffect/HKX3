@@ -27,7 +27,7 @@ namespace HKX3
     // m_worldFromModel m_class:  Type.TYPE_QSTRANSFORM Type.TYPE_VOID arrSize: 0 offset: 192 flags: FLAGS_NONE enum: 
     // m_poseModelSpace m_class:  Type.TYPE_ARRAY Type.TYPE_QSTRANSFORM arrSize: 0 offset: 240 flags: FLAGS_NONE enum: 
     // m_rigidAttachmentTransforms m_class:  Type.TYPE_ARRAY Type.TYPE_QSTRANSFORM arrSize: 0 offset: 256 flags: FLAGS_NONE enum: 
-    public partial class hkbClientCharacterState : hkReferencedObject, IEquatable<hkbClientCharacterState?>
+    internal partial class hkbClientCharacterState : hkReferencedObject, IEquatable<hkbClientCharacterState?>
     {
         [field: HavokValueMember]
         public IList<ulong> m_deformableSkinIds { set; get; } = Array.Empty<ulong>();

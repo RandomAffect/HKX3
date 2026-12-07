@@ -15,7 +15,7 @@ namespace HKX3
     // m_throwVelocity m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 
     // m_capturedObjectPosition m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 
     // m_capturedObjectsOffset m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
-    public partial class hkpGravityGun : hkpFirstPersonGun, IEquatable<hkpGravityGun?>
+    internal partial class hkpGravityGun : hkpFirstPersonGun, IEquatable<hkpGravityGun?>
     {
         private IList<object> m_grabbedBodies { set; get; } = Array.Empty<object>();
         [field: HavokValueMember]

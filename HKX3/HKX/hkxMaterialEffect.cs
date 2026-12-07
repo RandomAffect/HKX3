@@ -10,7 +10,7 @@ namespace HKX3
     // m_name m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_type m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 24 flags: FLAGS_NONE enum: EffectType
     // m_data m_class:  Type.TYPE_ARRAY Type.TYPE_UINT8 arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
-    public partial class hkxMaterialEffect : hkReferencedObject, IEquatable<hkxMaterialEffect?>
+    internal partial class hkxMaterialEffect : hkReferencedObject, IEquatable<hkxMaterialEffect?>
     {
         [field: HavokValueMember]
         public string? m_name { set; get; } = "";

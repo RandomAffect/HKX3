@@ -6,7 +6,7 @@ namespace HKX3
     // hkpSphereMotion Signature: 0xbafa2bb7 size: 320 flags: FLAGS_NONE
 
 
-    public partial class hkpSphereMotion : hkpMotion, IEquatable<hkpSphereMotion?>
+    internal partial class hkpSphereMotion : hkpMotion, IEquatable<hkpSphereMotion?>
     {
 
 

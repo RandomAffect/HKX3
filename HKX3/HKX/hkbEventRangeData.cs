@@ -8,7 +8,7 @@ namespace HKX3
     // m_upperBound m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_event m_class: hkbEventProperty Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     // m_eventMode m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 24 flags: FLAGS_NONE enum: EventRangeMode
-    public partial class hkbEventRangeData : IHavokObject, IEquatable<hkbEventRangeData?>
+    internal partial class hkbEventRangeData : IHavokObject, IEquatable<hkbEventRangeData?>
     {
         [field: HavokValueMember]
         public float m_upperBound { set; get; }

@@ -7,6 +7,41 @@ namespace HKX3.Tests;
 public class HavokModelApiTests
 {
     [TestMethod]
+    public void RawHavokTypesAreNotExported()
+    {
+        System.Type[] rawTypes =
+        [
+            typeof(HKXBinaryMemberAttribute), typeof(HKXBinaryMemberKind), typeof(FixedArray<>),
+            typeof(AnimationType), typeof(ScalarQuantization), typeof(RotationQuantization),
+            typeof(BinaryReaderEx), typeof(BinaryWriterEx), typeof(PackFileSerializer), typeof(PackFileDeserializer),
+            typeof(XMLSerializer), typeof(XMLDeserializer), typeof(HKXHeader), typeof(HKXSection), typeof(HKXClassName),
+            typeof(Fixup), typeof(LocalFixup), typeof(GlobalFixup), typeof(VirtualFixup),
+            typeof(SplineTransformCodec), typeof(SplineRecordLayout), typeof(SplineTrackEncoding), typeof(SplineCompressionOptions)
+        ];
+
+        foreach (var type in typeof(PackFile).Assembly.GetExportedTypes())
+            Assert.IsFalse(typeof(IHavokObject).IsAssignableFrom(type) || rawTypes.Contains(type), $"{type.FullName} is exported.");
+    }
+
+    [TestMethod]
+    public void PackFileAndUtilHideTheRawGraph()
+    {
+        var document = typeof(PackFile);
+        Assert.IsTrue(document.IsVisible);
+        Assert.IsEmpty(document.GetConstructors());
+        foreach (string name in new[] { nameof(PackFile.Header), nameof(PackFile.Root), nameof(PackFile.SortedObjects) })
+            Assert.IsNull(document.GetProperty(name), $"PackFile.{name} is public.");
+
+        var operations = typeof(Util);
+        Assert.IsNull(operations.GetMethod(nameof(Util.TraverseDepthFirst)));
+        foreach (var input in new[] { typeof(Stream), typeof(string) })
+        {
+            Assert.IsNotNull(operations.GetMethod(nameof(Util.ReadXML), [input]));
+            Assert.IsNull(operations.GetMethod(nameof(Util.ReadXML), [input, typeof(HKXHeader)]));
+        }
+    }
+
+    [TestMethod]
     public void ModelCodecHooksAndSignatureWritesAreInternal()
     {
         const BindingFlags members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;

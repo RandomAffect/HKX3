@@ -7,7 +7,7 @@ namespace HKX3
 
     // m_entityA m_class: hkpEntity Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
     // m_entityB m_class: hkpEntity Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 56 flags: FLAGS_NONE enum: 
-    public partial class hkpBinaryAction : hkpAction, IEquatable<hkpBinaryAction?>
+    internal partial class hkpBinaryAction : hkpAction, IEquatable<hkpBinaryAction?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]

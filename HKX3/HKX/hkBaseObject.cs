@@ -7,7 +7,7 @@ namespace HKX3
 
 
 
-    public partial class hkBaseObject : IHavokObject, IEquatable<hkBaseObject?>
+    internal partial class hkBaseObject : IHavokObject, IEquatable<hkBaseObject?>
     {
         public virtual uint Signature { get; internal set; } = 0xe0708a00;
 

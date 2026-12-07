@@ -7,7 +7,7 @@ using System.Text;
 
 namespace HKX3
 {
-    public class BinaryWriterEx
+    internal class BinaryWriterEx
     {
         public readonly BinaryWriter bw;
         private readonly Dictionary<(string Name, System.Type ValueType), long> reservations;

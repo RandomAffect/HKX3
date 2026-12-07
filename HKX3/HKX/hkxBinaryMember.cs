@@ -3,7 +3,7 @@ using System;
 namespace HKX3;
 
 /// \brief Describes how an object-valued member or its collection elements are written in binary HKX.
-public enum HKXBinaryMemberKind
+internal enum HKXBinaryMemberKind
 {
     /// \brief The value is a reference to a standalone definition.
     Pointer,
@@ -17,7 +17,7 @@ public enum HKXBinaryMemberKind
 
 /// \brief Marks an instance field's role in the binary HKX object graph.
 [AttributeUsage(AttributeTargets.Field, Inherited = false)]
-public sealed class HKXBinaryMemberAttribute : Attribute
+internal sealed class HKXBinaryMemberAttribute : Attribute
 {
     /// \brief The field or collection element's serialization role.
     public HKXBinaryMemberKind Kind { get; }

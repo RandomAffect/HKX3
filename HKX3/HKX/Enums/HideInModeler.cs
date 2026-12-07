@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum HideInModeler : sbyte
+    internal enum HideInModeler : sbyte
     {
         NONE = 0,
         MAX = 1,

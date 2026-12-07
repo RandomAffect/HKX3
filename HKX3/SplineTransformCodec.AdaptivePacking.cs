@@ -7,7 +7,7 @@ using System.IO;
 
 namespace HKX3;
 
-public static partial class SplineTransformCodec
+internal static partial class SplineTransformCodec
 {
     private const byte AdaptiveStaticFloatMask = 0x03;
     private const byte AdaptiveSplineFloatMask = 0x12;

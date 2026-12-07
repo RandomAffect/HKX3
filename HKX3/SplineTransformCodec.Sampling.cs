@@ -6,7 +6,7 @@ using System.Numerics;
 
 namespace HKX3;
 
-public static partial class SplineTransformCodec
+internal static partial class SplineTransformCodec
 {
     /// \brief Evaluates each stored channel at its own source knots, retaining both sides of shared block frames.
     public static SparseTransformClip Decode(hkaSplineCompressedAnimation animation) => Decode(Unpack(animation));

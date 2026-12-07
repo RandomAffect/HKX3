@@ -9,7 +9,7 @@ namespace HKX3
     // m_poseMatchingBone1 m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 82 flags: FLAGS_NONE enum: 
     // m_poseMatchingBone2 m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 84 flags: FLAGS_NONE enum: 
     // m_enableComputeWorldFromModel m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 86 flags: FLAGS_NONE enum: 
-    public partial class hkbExtractRagdollPoseModifier : hkbModifier, IEquatable<hkbExtractRagdollPoseModifier?>
+    internal partial class hkbExtractRagdollPoseModifier : hkbModifier, IEquatable<hkbExtractRagdollPoseModifier?>
     {
         [field: HavokValueMember]
         public short m_poseMatchingBone0 { set; get; }

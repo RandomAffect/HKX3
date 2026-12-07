@@ -6,7 +6,7 @@ using System.Linq;
 
 namespace HKX3
 {
-    public class HKXHeader
+    internal class HKXHeader
     {
         private const int SignatureSize = 8;
         private const int EndianOffset = 0x11;
@@ -276,11 +276,11 @@ namespace HKX3
         }
     }
 
-    public interface Fixup
+    internal interface Fixup
     {
     }
 
-    public class LocalFixup : Fixup
+    internal class LocalFixup : Fixup
     {
         public LocalFixup()
         {
@@ -321,7 +321,7 @@ namespace HKX3
         }
     }
 
-    public class GlobalFixup : Fixup
+    internal class GlobalFixup : Fixup
     {
         public GlobalFixup()
         {
@@ -365,7 +365,7 @@ namespace HKX3
         }
     }
 
-    public class VirtualFixup : Fixup
+    internal class VirtualFixup : Fixup
     {
         internal VirtualFixup()
         {
@@ -407,7 +407,7 @@ namespace HKX3
         }
     }
 
-    public class HKXClassName
+    internal class HKXClassName
     {
         public string ClassName;
         public uint Signature;
@@ -462,7 +462,7 @@ namespace HKX3
         }
     }
 
-    public class HKXSection
+    internal class HKXSection
     {
         public readonly Dictionary<uint, GlobalFixup> _globalMap = new();
 

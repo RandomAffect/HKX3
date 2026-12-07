@@ -6,7 +6,7 @@ using System.IO;
 namespace HKX3;
 
 /// \brief Exposes the individual slots of a fixed-length Havok field.
-public sealed class FixedArray<T> : IReadOnlyList<T>
+internal sealed class FixedArray<T> : IReadOnlyList<T>
 {
     private readonly T[] values;
 

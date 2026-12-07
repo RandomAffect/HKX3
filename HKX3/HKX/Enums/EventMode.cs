@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum EventMode : sbyte
+    internal enum EventMode : sbyte
     {
         EVENT_MODE_DEFAULT = 0,
         EVENT_MODE_PROCESS_ALL = 1,

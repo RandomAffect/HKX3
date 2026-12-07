@@ -15,7 +15,7 @@ namespace HKX3
     // m_bInvertActive3 m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 87 flags: FLAGS_NONE enum: 
     // m_bIsActive4 m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 
     // m_bInvertActive4 m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 89 flags: FLAGS_NONE enum: 
-    public partial class BSIsActiveModifier : hkbModifier, IEquatable<BSIsActiveModifier?>
+    internal partial class BSIsActiveModifier : hkbModifier, IEquatable<BSIsActiveModifier?>
     {
         [field: HavokValueMember]
         public bool m_bIsActive0 { set; get; }

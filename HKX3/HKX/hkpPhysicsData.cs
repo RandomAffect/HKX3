@@ -9,7 +9,7 @@ namespace HKX3
 
     // m_worldCinfo m_class: hkpWorldCinfo Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_systems m_class: hkpPhysicsSystem Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 
-    public partial class hkpPhysicsData : hkReferencedObject, IEquatable<hkpPhysicsData?>
+    internal partial class hkpPhysicsData : hkReferencedObject, IEquatable<hkpPhysicsData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]

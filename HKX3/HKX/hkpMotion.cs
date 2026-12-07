@@ -19,7 +19,7 @@ namespace HKX3
     // m_savedMotion m_class: hkpMaxSizeMotion Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 296 flags: FLAGS_NONE enum: 
     // m_savedQualityTypeIndex m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 0 offset: 304 flags: FLAGS_NONE enum: 
     // m_gravityFactor m_class:  Type.TYPE_HALF Type.TYPE_VOID arrSize: 0 offset: 306 flags: FLAGS_NONE enum: 
-    public partial class hkpMotion : hkReferencedObject, IEquatable<hkpMotion?>
+    internal partial class hkpMotion : hkReferencedObject, IEquatable<hkpMotion?>
     {
         [field: HavokValueMember]
         public byte m_type { set; get; }

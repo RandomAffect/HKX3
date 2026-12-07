@@ -8,7 +8,7 @@ namespace HKX3
     // m_visible m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_label m_class:  Type.TYPE_CSTRING Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     // m_type m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: GizmoType
-    public partial class hkGizmoAttribute : IHavokObject, IEquatable<hkGizmoAttribute?>
+    internal partial class hkGizmoAttribute : IHavokObject, IEquatable<hkGizmoAttribute?>
     {
         [field: HavokValueMember]
         public bool m_visible { set; get; }

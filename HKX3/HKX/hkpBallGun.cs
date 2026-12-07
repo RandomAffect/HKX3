@@ -13,7 +13,7 @@ namespace HKX3
     // m_maxBulletsInWorld m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 
     // m_bulletOffsetFromCenter m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_addedBodies m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 96 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkpBallGun : hkpFirstPersonGun, IEquatable<hkpBallGun?>
+    internal partial class hkpBallGun : hkpFirstPersonGun, IEquatable<hkpBallGun?>
     {
         [field: HavokValueMember]
         public float m_bulletRadius { set; get; }

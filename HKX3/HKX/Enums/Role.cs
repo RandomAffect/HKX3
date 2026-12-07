@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum Role : short
+    internal enum Role : short
     {
         ROLE_DEFAULT = 0,
         ROLE_FILE_NAME = 1,

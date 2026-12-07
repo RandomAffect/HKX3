@@ -6,7 +6,7 @@ namespace HKX3
     // hkArrayTypeAttribute Signature: 0xd404a39a size: 1 flags: FLAGS_NONE
 
     // m_type m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 0 flags: FLAGS_NONE enum: ArrayType
-    public partial class hkArrayTypeAttribute : IHavokObject, IEquatable<hkArrayTypeAttribute?>
+    internal partial class hkArrayTypeAttribute : IHavokObject, IEquatable<hkArrayTypeAttribute?>
     {
         [field: HavokValueMember]
         public sbyte m_type { set; get; }

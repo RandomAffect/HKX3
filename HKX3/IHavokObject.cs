@@ -3,7 +3,7 @@
 namespace HKX3
 {
     /// \brief A Havok model object whose binary and XML codecs run within a packfile operation.
-    public interface IHavokObject
+    internal interface IHavokObject
     {
         /// \brief The stored Havok class signature used to identify standalone records.
         public uint Signature { get; internal set; }

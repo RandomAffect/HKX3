@@ -8,7 +8,7 @@ namespace HKX3
 
     // m_data m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 6 offset: 0 flags: FLAGS_NONE enum: 
     // m_extras m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 2 offset: 12 flags: FLAGS_NONE enum: 
-    public partial class hkAabbHalf : IHavokObject, IEquatable<hkAabbHalf?>
+    internal partial class hkAabbHalf : IHavokObject, IEquatable<hkAabbHalf?>
     {
         [field: HavokValueMember]
         public FixedArray<ushort> m_data { get; } = new(6);

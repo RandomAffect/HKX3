@@ -15,7 +15,7 @@ namespace HKX3
     // m_timeSinceBegin m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 112 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_timeStep m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 116 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_initNextModify m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 120 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkbGetUpModifier : hkbModifier, IEquatable<hkbGetUpModifier?>
+    internal partial class hkbGetUpModifier : hkbModifier, IEquatable<hkbGetUpModifier?>
     {
         [field: HavokValueMember]
         public Vector4 m_groundNormal { set; get; }

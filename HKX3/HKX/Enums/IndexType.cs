@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum IndexType : sbyte
+    internal enum IndexType : sbyte
     {
         INDEX_TYPE_INVALID = 0,
         INDEX_TYPE_TRI_LIST = 1,

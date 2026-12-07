@@ -10,7 +10,7 @@ namespace HKX3
     // m_spinRate m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_gain m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 84 flags: FLAGS_NONE enum: 
     // m_active m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 
-    public partial class hkpMotorAction : hkpUnaryAction, IEquatable<hkpMotorAction?>
+    internal partial class hkpMotorAction : hkpUnaryAction, IEquatable<hkpMotorAction?>
     {
         [field: HavokValueMember]
         public Vector4 m_axis { set; get; }

@@ -17,7 +17,7 @@ namespace HKX3
     // m_subMaterials m_class: hkxMaterial Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 128 flags: FLAGS_NONE enum: 
     // m_extraData m_class: hkReferencedObject Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 144 flags: FLAGS_NONE enum: 
     // m_properties m_class: hkxMaterialProperty Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 152 flags: FLAGS_NONE enum: 
-    public partial class hkxMaterial : hkxAttributeHolder, IEquatable<hkxMaterial?>
+    internal partial class hkxMaterial : hkxAttributeHolder, IEquatable<hkxMaterial?>
     {
         [field: HavokValueMember]
         public string? m_name { set; get; } = "";

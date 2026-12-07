@@ -6,7 +6,7 @@ namespace HKX3
     // hkpViscousSurfaceModifierConstraintAtom Signature: 0x5c6aa14d size: 48 flags: FLAGS_NONE
 
 
-    public partial class hkpViscousSurfaceModifierConstraintAtom : hkpModifierConstraintAtom, IEquatable<hkpViscousSurfaceModifierConstraintAtom?>
+    internal partial class hkpViscousSurfaceModifierConstraintAtom : hkpModifierConstraintAtom, IEquatable<hkpViscousSurfaceModifierConstraintAtom?>
     {
 
 

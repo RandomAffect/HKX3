@@ -9,7 +9,7 @@ namespace HKX3
     // m_island m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 24 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_userData m_class:  Type.TYPE_ULONG Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     // m_name m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
-    public partial class hkpAction : hkReferencedObject, IEquatable<hkpAction?>
+    internal partial class hkpAction : hkReferencedObject, IEquatable<hkpAction?>
     {
         private object? m_world { set; get; }
         private object? m_island { set; get; }

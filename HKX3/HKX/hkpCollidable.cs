@@ -11,7 +11,7 @@ namespace HKX3
     // m_broadPhaseHandle m_class: hkpTypedBroadPhaseHandle Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 36 flags: FLAGS_NONE enum: 
     // m_boundingVolumeData m_class: hkpCollidableBoundingVolumeData Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 48 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_allowedPenetrationDepth m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 104 flags: FLAGS_NONE enum: 
-    public partial class hkpCollidable : hkpCdBody, IEquatable<hkpCollidable?>
+    internal partial class hkpCollidable : hkpCdBody, IEquatable<hkpCollidable?>
     {
         [field: HavokValueMember]
         private sbyte m_ownerOffset { set; get; }

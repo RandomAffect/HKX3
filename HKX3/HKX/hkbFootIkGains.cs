@@ -17,7 +17,7 @@ namespace HKX3
     // m_hipOrientationGain m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 36 flags: FLAGS_NONE enum: 
     // m_maxKneeAngleDifference m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
     // m_ankleOrientationGain m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 44 flags: FLAGS_NONE enum: 
-    public partial class hkbFootIkGains : IHavokObject, IEquatable<hkbFootIkGains?>
+    internal partial class hkbFootIkGains : IHavokObject, IEquatable<hkbFootIkGains?>
     {
         [field: HavokValueMember]
         public float m_onOffGain { set; get; }

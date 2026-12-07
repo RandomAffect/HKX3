@@ -15,7 +15,7 @@ namespace HKX3
     // m_weldingType m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 104 flags: FLAGS_NONE enum: WeldingType
     // m_radius m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 108 flags: FLAGS_NONE enum: 
     // m_pad m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 3 offset: 112 flags: FLAGS_NONE enum: 
-    public partial class hkpMeshShape : hkpShapeCollection, IEquatable<hkpMeshShape?>
+    internal partial class hkpMeshShape : hkpShapeCollection, IEquatable<hkpMeshShape?>
     {
         [field: HavokValueMember]
         public Vector4 m_scaling { set; get; }

@@ -13,7 +13,7 @@ namespace HKX3
     // m_vertexB m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     // m_vertexC m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_extrusion m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 
-    public partial class hkpTriangleShape : hkpConvexShape, IEquatable<hkpTriangleShape?>
+    internal partial class hkpTriangleShape : hkpConvexShape, IEquatable<hkpTriangleShape?>
     {
         [field: HavokValueMember]
         public ushort m_weldingInfo { set; get; }

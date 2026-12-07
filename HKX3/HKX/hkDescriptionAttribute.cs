@@ -6,7 +6,7 @@ namespace HKX3
     // hkDescriptionAttribute Signature: 0xe9f9578a size: 8 flags: FLAGS_NONE
 
     // m_string m_class:  Type.TYPE_CSTRING Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
-    public partial class hkDescriptionAttribute : IHavokObject, IEquatable<hkDescriptionAttribute?>
+    internal partial class hkDescriptionAttribute : IHavokObject, IEquatable<hkDescriptionAttribute?>
     {
         [field: HavokValueMember]
         public string? m_string { set; get; } = "";

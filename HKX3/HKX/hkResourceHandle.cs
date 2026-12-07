@@ -6,7 +6,7 @@ namespace HKX3
     // hkResourceHandle Signature: 0x4e94146 size: 16 flags: FLAGS_NONE
 
 
-    public partial class hkResourceHandle : hkResourceBase, IEquatable<hkResourceHandle?>
+    internal partial class hkResourceHandle : hkResourceBase, IEquatable<hkResourceHandle?>
     {
 
 

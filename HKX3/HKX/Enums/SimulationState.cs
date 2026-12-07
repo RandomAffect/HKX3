@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum SimulationState : byte
+    internal enum SimulationState : byte
     {
         SIMULATION_STATE_PLAY = 0,
         SIMULATION_STATE_PAUSE = 1,

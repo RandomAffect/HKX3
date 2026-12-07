@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum CallbackType : uint
+    internal enum CallbackType : uint
     {
         CALLBACK_MOTOR_TYPE_HAVOK_DEMO_SPRING_DAMPER = 0,
         CALLBACK_MOTOR_TYPE_USER_0 = 1,

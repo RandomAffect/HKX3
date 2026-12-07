@@ -6,7 +6,7 @@ namespace HKX3
     // hkpPulleyConstraintData Signature: 0x972058ed size: 144 flags: FLAGS_NONE
 
     // m_atoms m_class: hkpPulleyConstraintDataAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: ALIGN_16|FLAGS_NONE enum: 
-    public partial class hkpPulleyConstraintData : hkpConstraintData, IEquatable<hkpPulleyConstraintData?>
+    internal partial class hkpPulleyConstraintData : hkpConstraintData, IEquatable<hkpPulleyConstraintData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]

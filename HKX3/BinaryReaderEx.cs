@@ -9,7 +9,7 @@ using System.Text;
 
 namespace HKX3
 {
-    public class BinaryReaderEx
+    internal class BinaryReaderEx
     {
         private const string ShortReadMessage = "Remaining size of stream was smaller than requested number of bytes.";
         private readonly BinaryReader br;

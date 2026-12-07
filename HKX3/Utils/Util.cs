@@ -188,14 +188,18 @@ namespace HKX3
         /// \throws FormatException If required XML header metadata is missing.
         public static PackFile ReadXML(Stream stream) => ReadXML(stream, HKXHeader.SkyrimSE());
 
+        /// \brief Reads an HKX3 XML file using the Skyrim SE binary layout.
+        /// \throws FormatException If required XML header metadata is missing.
+        public static PackFile ReadXML(string filePath) => ReadXML(filePath, HKXHeader.SkyrimSE());
+
         /// \brief Reads XML object definitions and retains their order and XML header values in a packfile.
         /// \throws FormatException If required XML header metadata is missing.
-        public static PackFile ReadXML(Stream stream, HKXHeader header)
+        internal static PackFile ReadXML(Stream stream, HKXHeader header)
         {
             return new XMLDeserializer().DeserializePackFile(stream, header);
         }
 
-        public static PackFile ReadXML(string filePath, HKXHeader header)
+        internal static PackFile ReadXML(string filePath, HKXHeader header)
         {
             using FileStream stream = File.OpenRead(filePath);
             return new XMLDeserializer().DeserializePackFile(stream, header, inputPath: filePath);
@@ -257,7 +261,7 @@ namespace HKX3
         
         /// \brief Visits each object instance once in depth-first order.
         /// \throws HKXObjectDepthException If the next object would exceed the allowed depth or stack reserve.
-        public static void TraverseDepthFirst(IHavokObject? root, Action<IHavokObject> action)
+        internal static void TraverseDepthFirst(IHavokObject? root, Action<IHavokObject> action)
         {
             ArgumentNullException.ThrowIfNull(action);
 

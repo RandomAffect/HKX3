@@ -7,7 +7,7 @@ namespace HKX3
 
     // m_messages m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 0 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_maxMessages m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 8 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkbMessageLog : IHavokObject, IEquatable<hkbMessageLog?>
+    internal partial class hkbMessageLog : IHavokObject, IEquatable<hkbMessageLog?>
     {
         private object? m_messages { set; get; }
         [field: HavokValueMember]

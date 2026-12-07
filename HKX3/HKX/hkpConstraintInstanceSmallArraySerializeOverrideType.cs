@@ -8,7 +8,7 @@ namespace HKX3
     // m_data m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 0 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_size m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     // m_capacityAndFlags m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 0 offset: 10 flags: FLAGS_NONE enum: 
-    public partial class hkpConstraintInstanceSmallArraySerializeOverrideType : IHavokObject, IEquatable<hkpConstraintInstanceSmallArraySerializeOverrideType?>
+    internal partial class hkpConstraintInstanceSmallArraySerializeOverrideType : IHavokObject, IEquatable<hkpConstraintInstanceSmallArraySerializeOverrideType?>
     {
         private object? m_data { set; get; }
         [field: HavokValueMember]

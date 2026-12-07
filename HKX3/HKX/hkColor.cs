@@ -6,7 +6,7 @@ namespace HKX3
     // hkColor Signature: 0x106b96ce size: 1 flags: FLAGS_NONE
 
 
-    public partial class hkColor : IHavokObject, IEquatable<hkColor?>
+    internal partial class hkColor : IHavokObject, IEquatable<hkColor?>
     {
         [HavokValueMember]
         private readonly FixedArray<byte> unk0 = new(1);

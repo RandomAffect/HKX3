@@ -6,7 +6,7 @@ namespace HKX3
     // hkpShapeContainer Signature: 0xe0708a00 size: 8 flags: FLAGS_NONE
 
 
-    public partial class hkpShapeContainer : IHavokObject, IEquatable<hkpShapeContainer?>
+    internal partial class hkpShapeContainer : IHavokObject, IEquatable<hkpShapeContainer?>
     {
         [HavokValueMember]
         private readonly FixedArray<byte> unk0 = new(8);

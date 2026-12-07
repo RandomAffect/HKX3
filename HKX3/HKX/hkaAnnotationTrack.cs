@@ -9,7 +9,7 @@ namespace HKX3
 
     // m_trackName m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_annotations m_class: hkaAnnotationTrackAnnotation Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
-    public partial class hkaAnnotationTrack : IHavokObject, IEquatable<hkaAnnotationTrack?>
+    internal partial class hkaAnnotationTrack : IHavokObject, IEquatable<hkaAnnotationTrack?>
     {
         [field: HavokValueMember]
         public string? m_trackName { set; get; } = "";

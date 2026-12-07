@@ -6,7 +6,7 @@ using System.IO;
 namespace HKX3;
 
 /// \brief Reads and writes Skyrim SE spline transform animations.
-public static partial class SplineTransformCodec
+internal static partial class SplineTransformCodec
 {
     /// \brief Unpacks an animation into immutable records without changing its stored layout or data.
     /// \throws HKXUnsupportedFormatException If the format or an active encoding is unsupported.

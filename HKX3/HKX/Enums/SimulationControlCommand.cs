@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum SimulationControlCommand : byte
+    internal enum SimulationControlCommand : byte
     {
         COMMAND_PLAY = 0,
         COMMAND_PAUSE = 1,

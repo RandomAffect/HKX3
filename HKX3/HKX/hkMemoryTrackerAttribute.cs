@@ -6,7 +6,7 @@ namespace HKX3
     // hkMemoryTrackerAttribute Signature: 0x7bd5c66f size: 1 flags: FLAGS_NONE
 
 
-    public partial class hkMemoryTrackerAttribute : IHavokObject, IEquatable<hkMemoryTrackerAttribute?>
+    internal partial class hkMemoryTrackerAttribute : IHavokObject, IEquatable<hkMemoryTrackerAttribute?>
     {
         [HavokValueMember]
         private readonly FixedArray<byte> unk0 = new(1);

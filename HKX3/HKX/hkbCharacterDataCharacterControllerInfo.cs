@@ -9,7 +9,7 @@ namespace HKX3
     // m_capsuleRadius m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 
     // m_collisionFilterInfo m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     // m_characterControllerCinfo m_class: hkpCharacterControllerCinfo Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkbCharacterDataCharacterControllerInfo : IHavokObject, IEquatable<hkbCharacterDataCharacterControllerInfo?>
+    internal partial class hkbCharacterDataCharacterControllerInfo : IHavokObject, IEquatable<hkbCharacterDataCharacterControllerInfo?>
     {
         [field: HavokValueMember]
         public float m_capsuleHeight { set; get; }

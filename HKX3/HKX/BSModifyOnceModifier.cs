@@ -7,7 +7,7 @@ namespace HKX3
 
     // m_pOnActivateModifier m_class: hkbModifier Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 80 flags: ALIGN_16|FLAGS_NONE enum: 
     // m_pOnDeactivateModifier m_class: hkbModifier Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 96 flags: ALIGN_16|FLAGS_NONE enum: 
-    public partial class BSModifyOnceModifier : hkbModifier, IEquatable<BSModifyOnceModifier?>
+    internal partial class BSModifyOnceModifier : hkbModifier, IEquatable<BSModifyOnceModifier?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]

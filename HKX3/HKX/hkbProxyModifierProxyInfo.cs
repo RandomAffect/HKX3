@@ -20,7 +20,7 @@ namespace HKX3
     // m_penetrationRecoverySpeed m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 60 flags: FLAGS_NONE enum: 
     // m_maxCastIterations m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     // m_refreshManifoldInCheckSupport m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 68 flags: FLAGS_NONE enum: 
-    public partial class hkbProxyModifierProxyInfo : IHavokObject, IEquatable<hkbProxyModifierProxyInfo?>
+    internal partial class hkbProxyModifierProxyInfo : IHavokObject, IEquatable<hkbProxyModifierProxyInfo?>
     {
         [field: HavokValueMember]
         public float m_dynamicFriction { set; get; }

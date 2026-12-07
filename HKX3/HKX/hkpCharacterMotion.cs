@@ -6,7 +6,7 @@ namespace HKX3
     // hkpCharacterMotion Signature: 0xbafa2bb7 size: 320 flags: FLAGS_NONE
 
 
-    public partial class hkpCharacterMotion : hkpMotion, IEquatable<hkpCharacterMotion?>
+    internal partial class hkpCharacterMotion : hkpMotion, IEquatable<hkpCharacterMotion?>
     {
 
 

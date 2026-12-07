@@ -7,7 +7,7 @@ namespace HKX3
 
     // m_userData m_class:  Type.TYPE_ULONG Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_type m_class:  Type.TYPE_ENUM Type.TYPE_UINT32 arrSize: 0 offset: 24 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkpShape : hkReferencedObject, IEquatable<hkpShape?>
+    internal partial class hkpShape : hkReferencedObject, IEquatable<hkpShape?>
     {
         [field: HavokValueMember]
         public ulong m_userData { set; get; }

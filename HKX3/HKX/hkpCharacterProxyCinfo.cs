@@ -25,7 +25,7 @@ namespace HKX3
     // m_penetrationRecoverySpeed m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 124 flags: FLAGS_NONE enum: 
     // m_maxCastIterations m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 128 flags: FLAGS_NONE enum: 
     // m_refreshManifoldInCheckSupport m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 132 flags: FLAGS_NONE enum: 
-    public partial class hkpCharacterProxyCinfo : hkpCharacterControllerCinfo, IEquatable<hkpCharacterProxyCinfo?>
+    internal partial class hkpCharacterProxyCinfo : hkpCharacterControllerCinfo, IEquatable<hkpCharacterProxyCinfo?>
     {
         [field: HavokValueMember]
         public Vector4 m_position { set; get; }

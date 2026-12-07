@@ -6,7 +6,7 @@ namespace HKX3
     // hkSemanticsAttribute Signature: 0x837099c3 size: 1 flags: FLAGS_NONE
 
     // m_type m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 0 flags: FLAGS_NONE enum: Semantics
-    public partial class hkSemanticsAttribute : IHavokObject, IEquatable<hkSemanticsAttribute?>
+    internal partial class hkSemanticsAttribute : IHavokObject, IEquatable<hkSemanticsAttribute?>
     {
         [field: HavokValueMember]
         public sbyte m_type { set; get; }

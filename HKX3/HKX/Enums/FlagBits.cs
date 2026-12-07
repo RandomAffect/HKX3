@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum FlagBits : ushort
+    internal enum FlagBits : ushort
     {
         FLAG_NONE = 0,
         FLAG_IGNORE_FROM_WORLD_FROM_MODEL = 1,

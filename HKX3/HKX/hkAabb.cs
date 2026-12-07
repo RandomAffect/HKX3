@@ -8,7 +8,7 @@ namespace HKX3
 
     // m_min m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_max m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkAabb : IHavokObject, IEquatable<hkAabb?>
+    internal partial class hkAabb : IHavokObject, IEquatable<hkAabb?>
     {
         [field: HavokValueMember]
         public Vector4 m_min { set; get; }

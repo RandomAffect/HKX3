@@ -10,7 +10,7 @@ namespace HKX3
     // m_restitution m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 9 flags: FLAGS_NONE enum: 
     // m_maxImpulse m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 10 flags: FLAGS_NONE enum: 
     // m_flags m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 11 flags: FLAGS_NONE enum: 
-    public partial class hkContactPointMaterial : IHavokObject, IEquatable<hkContactPointMaterial?>
+    internal partial class hkContactPointMaterial : IHavokObject, IEquatable<hkContactPointMaterial?>
     {
         [field: HavokValueMember]
         public ulong m_userData { set; get; }

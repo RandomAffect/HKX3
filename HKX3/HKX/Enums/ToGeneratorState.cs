@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum ToGeneratorState : sbyte
+    internal enum ToGeneratorState : sbyte
     {
         STATE_INACTIVE = 0,
         STATE_READY_FOR_SET_LOCAL_TIME = 1,

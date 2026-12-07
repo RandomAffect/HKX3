@@ -4,7 +4,7 @@ using System.Collections.Immutable;
 
 namespace HKX3;
 
-public static partial class SplineTransformCodec
+internal static partial class SplineTransformCodec
 {
     /// \brief Samples each unpacked float track at every integer frame in the block.
     /// \details Results are track-major and include this block's side of each shared frame. An omitted float

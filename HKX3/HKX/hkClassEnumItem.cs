@@ -7,7 +7,7 @@ namespace HKX3
 
     // m_value m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_name m_class:  Type.TYPE_CSTRING Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
-    public partial class hkClassEnumItem : IHavokObject, IEquatable<hkClassEnumItem?>
+    internal partial class hkClassEnumItem : IHavokObject, IEquatable<hkClassEnumItem?>
     {
         [field: HavokValueMember]
         public int m_value { set; get; }

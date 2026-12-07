@@ -10,7 +10,7 @@ namespace HKX3
     // m_data m_class:  Type.TYPE_ARRAY Type.TYPE_UINT8 arrSize: 0 offset: 56 flags: FLAGS_NONE enum: 
     // m_endian m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 
     // m_skeleton m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 80 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkaQuantizedAnimation : hkaAnimation, IEquatable<hkaQuantizedAnimation?>
+    internal partial class hkaQuantizedAnimation : hkaAnimation, IEquatable<hkaQuantizedAnimation?>
     {
         [field: HavokValueMember]
         public IList<byte> m_data { set; get; } = Array.Empty<byte>();

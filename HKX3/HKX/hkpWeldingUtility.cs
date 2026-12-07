@@ -6,7 +6,7 @@ namespace HKX3
     // hkpWeldingUtility Signature: 0xb2b41feb size: 1 flags: FLAGS_NONE
 
 
-    public partial class hkpWeldingUtility : IHavokObject, IEquatable<hkpWeldingUtility?>
+    internal partial class hkpWeldingUtility : IHavokObject, IEquatable<hkpWeldingUtility?>
     {
         [HavokValueMember]
         private readonly FixedArray<byte> unk0 = new(1);

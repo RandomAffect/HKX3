@@ -6,7 +6,7 @@ namespace HKX3
     // hkbModifierWrapper Signature: 0x3697e044 size: 88 flags: FLAGS_NONE
 
     // m_modifier m_class: hkbModifier Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
-    public partial class hkbModifierWrapper : hkbModifier, IEquatable<hkbModifierWrapper?>
+    internal partial class hkbModifierWrapper : hkbModifier, IEquatable<hkbModifierWrapper?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]

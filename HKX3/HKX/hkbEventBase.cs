@@ -7,7 +7,7 @@ namespace HKX3
 
     // m_id m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_payload m_class: hkbEventPayload Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
-    public partial class hkbEventBase : IHavokObject, IEquatable<hkbEventBase?>
+    internal partial class hkbEventBase : IHavokObject, IEquatable<hkbEventBase?>
     {
         [field: HavokValueMember]
         public int m_id { set; get; }

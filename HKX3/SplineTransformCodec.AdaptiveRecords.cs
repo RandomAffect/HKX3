@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 
 namespace HKX3;
 
-public static partial class SplineTransformCodec
+internal static partial class SplineTransformCodec
 {
     private readonly record struct AdaptivePart(byte Flags, Vector4 Mean, SplineFitter.Curve? Curve);
 

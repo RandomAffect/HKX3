@@ -12,7 +12,7 @@ namespace HKX3
     // m_indices32 m_class:  Type.TYPE_ARRAY Type.TYPE_UINT32 arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
     // m_vertexBaseOffset m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 56 flags: FLAGS_NONE enum: 
     // m_length m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 60 flags: FLAGS_NONE enum: 
-    public partial class hkxIndexBuffer : hkReferencedObject, IEquatable<hkxIndexBuffer?>
+    internal partial class hkxIndexBuffer : hkReferencedObject, IEquatable<hkxIndexBuffer?>
     {
         [field: HavokValueMember]
         public sbyte m_indexType { set; get; }

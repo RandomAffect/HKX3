@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum RotationQuantization : byte
+    internal enum RotationQuantization : byte
     {
         POLAR32 = 0,
         THREECOMP40 = 1,

@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum WorldFromModelMode : sbyte
+    internal enum WorldFromModelMode : sbyte
     {
         WORLD_FROM_MODEL_MODE_USE_OLD = 0,
         WORLD_FROM_MODEL_MODE_USE_INPUT = 1,

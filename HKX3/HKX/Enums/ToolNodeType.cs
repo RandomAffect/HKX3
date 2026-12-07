@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum ToolNodeType : byte
+    internal enum ToolNodeType : byte
     {
         NODE_TYPE_UNKNOWN = 0,
         NODE_TYPE_STATE_MACHINE = 1,

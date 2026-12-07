@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum ScalarQuantization : byte
+    internal enum ScalarQuantization : byte
     {
         BITS8 = 0,
         BITS16 = 1,

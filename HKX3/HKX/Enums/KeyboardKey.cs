@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum KeyboardKey : byte
+    internal enum KeyboardKey : byte
     {
         KEY_F1 = 112,
         KEY_F2 = 113,

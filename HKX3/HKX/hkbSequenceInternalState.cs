@@ -13,7 +13,7 @@ namespace HKX3
     // m_nextSampleInts m_class:  Type.TYPE_ARRAY Type.TYPE_INT32 arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     // m_time m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_isEnabled m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 84 flags: FLAGS_NONE enum: 
-    public partial class hkbSequenceInternalState : hkReferencedObject, IEquatable<hkbSequenceInternalState?>
+    internal partial class hkbSequenceInternalState : hkReferencedObject, IEquatable<hkbSequenceInternalState?>
     {
         [field: HavokValueMember]
         public IList<int> m_nextSampleEvents { set; get; } = Array.Empty<int>();

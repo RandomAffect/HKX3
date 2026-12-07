@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum Semantics : sbyte
+    internal enum Semantics : sbyte
     {
         UNKNOWN = 0,
         DISTANCE = 1,

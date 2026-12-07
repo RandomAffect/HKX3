@@ -6,7 +6,7 @@ namespace HKX3
     // hkbEventProperty Signature: 0xdb38a15 size: 16 flags: FLAGS_NONE
 
 
-    public partial class hkbEventProperty : hkbEventBase, IEquatable<hkbEventProperty?>
+    internal partial class hkbEventProperty : hkbEventBase, IEquatable<hkbEventProperty?>
     {
 
 

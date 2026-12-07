@@ -9,7 +9,7 @@ namespace HKX3
     // m_rotation m_class:  Type.TYPE_QUATERNION Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     // m_strength m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_damping m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 84 flags: FLAGS_NONE enum: 
-    public partial class hkpAngularDashpotAction : hkpBinaryAction, IEquatable<hkpAngularDashpotAction?>
+    internal partial class hkpAngularDashpotAction : hkpBinaryAction, IEquatable<hkpAngularDashpotAction?>
     {
         [field: HavokValueMember]
         public Quaternion m_rotation { set; get; }

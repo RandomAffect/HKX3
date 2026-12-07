@@ -7,7 +7,7 @@ namespace HKX3
 
     // m_expression m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_compiledExpressionSet m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 24 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkbExpressionCondition : hkbCondition, IEquatable<hkbExpressionCondition?>
+    internal partial class hkbExpressionCondition : hkbCondition, IEquatable<hkbExpressionCondition?>
     {
         [field: HavokValueMember]
         public string? m_expression { set; get; } = "";

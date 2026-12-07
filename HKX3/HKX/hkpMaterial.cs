@@ -9,7 +9,7 @@ namespace HKX3
     // m_rollingFrictionMultiplier m_class:  Type.TYPE_HALF Type.TYPE_VOID arrSize: 0 offset: 2 flags: FLAGS_NONE enum: 
     // m_friction m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 
     // m_restitution m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
-    public partial class hkpMaterial : IHavokObject, IEquatable<hkpMaterial?>
+    internal partial class hkpMaterial : IHavokObject, IEquatable<hkpMaterial?>
     {
         [field: HavokValueMember]
         public sbyte m_responseType { set; get; }

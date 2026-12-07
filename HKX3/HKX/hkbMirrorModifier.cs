@@ -6,7 +6,7 @@ namespace HKX3
     // hkbMirrorModifier Signature: 0xa9a271ea size: 88 flags: FLAGS_NONE
 
     // m_isAdditive m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
-    public partial class hkbMirrorModifier : hkbModifier, IEquatable<hkbMirrorModifier?>
+    internal partial class hkbMirrorModifier : hkbModifier, IEquatable<hkbMirrorModifier?>
     {
         [field: HavokValueMember]
         public bool m_isAdditive { set; get; }

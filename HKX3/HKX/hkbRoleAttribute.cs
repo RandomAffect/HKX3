@@ -7,7 +7,7 @@ namespace HKX3
 
     // m_role m_class:  Type.TYPE_ENUM Type.TYPE_INT16 arrSize: 0 offset: 0 flags: FLAGS_NONE enum: Role
     // m_flags m_class:  Type.TYPE_FLAGS Type.TYPE_INT16 arrSize: 0 offset: 2 flags: FLAGS_NONE enum: RoleFlags
-    public partial class hkbRoleAttribute : IHavokObject, IEquatable<hkbRoleAttribute?>
+    internal partial class hkbRoleAttribute : IHavokObject, IEquatable<hkbRoleAttribute?>
     {
         [field: HavokValueMember]
         public short m_role { set; get; }

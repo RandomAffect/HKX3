@@ -8,7 +8,7 @@ namespace HKX3
     // hkxVertexDescription Signature: 0x2df6313d size: 16 flags: FLAGS_NONE
 
     // m_decls m_class: hkxVertexDescriptionElementDecl Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
-    public partial class hkxVertexDescription : IHavokObject, IEquatable<hkxVertexDescription?>
+    internal partial class hkxVertexDescription : IHavokObject, IEquatable<hkxVertexDescription?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]

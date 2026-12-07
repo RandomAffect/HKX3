@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum TokenType : sbyte
+    internal enum TokenType : sbyte
     {
         TOKEN_TYPE_NONE = 0,
         TOKEN_TYPE_OPERATOR = 1,

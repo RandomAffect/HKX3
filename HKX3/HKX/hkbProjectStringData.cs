@@ -15,7 +15,7 @@ namespace HKX3
     // m_characterPath m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 
     // m_fullPathToSource m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 104 flags: FLAGS_NONE enum: 
     // m_rootPath m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 112 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkbProjectStringData : hkReferencedObject, IEquatable<hkbProjectStringData?>
+    internal partial class hkbProjectStringData : hkReferencedObject, IEquatable<hkbProjectStringData?>
     {
         [field: HavokValueMember]
         public IList<string?> m_animationFilenames { set; get; } = Array.Empty<string?>();

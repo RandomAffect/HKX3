@@ -26,7 +26,7 @@ namespace HKX3
     // m_isTargetInsideLimitCone m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 198 flags: FLAGS_NONE enum: 
     // m_lookAtLastTargetWS m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 208 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_lookAtWeight m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 224 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkbLookAtModifier : hkbModifier, IEquatable<hkbLookAtModifier?>
+    internal partial class hkbLookAtModifier : hkbModifier, IEquatable<hkbLookAtModifier?>
     {
         [field: HavokValueMember]
         public Vector4 m_targetWS { set; get; }

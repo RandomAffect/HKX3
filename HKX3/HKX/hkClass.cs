@@ -15,7 +15,7 @@ namespace HKX3
     // m_attributes m_class: hkCustomAttributes Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 64 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_flags m_class:  Type.TYPE_FLAGS Type.TYPE_UINT32 arrSize: 0 offset: 72 flags: FLAGS_NONE enum: FlagValues
     // m_describedVersion m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 76 flags: FLAGS_NONE enum: 
-    public partial class hkClass : IHavokObject, IEquatable<hkClass?>
+    internal partial class hkClass : IHavokObject, IEquatable<hkClass?>
     {
         [field: HavokValueMember]
         public string? m_name { set; get; } = "";

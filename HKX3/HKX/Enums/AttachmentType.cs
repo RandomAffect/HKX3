@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum AttachmentType : sbyte
+    internal enum AttachmentType : sbyte
     {
         ATTACHMENT_TYPE_KEYFRAME_RIGID_BODY = 0,
         ATTACHMENT_TYPE_BALL_SOCKET_CONSTRAINT = 1,

@@ -25,7 +25,7 @@ namespace HKX3
     // m_hitSomething m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 150 flags: FLAGS_NONE enum: 
     // m_isPlantedMS m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 151 flags: FLAGS_NONE enum: 
     // m_isOriginalAnkleTransformMSSet m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 152 flags: FLAGS_NONE enum: 
-    public partial class hkbFootIkModifierLeg : IHavokObject, IEquatable<hkbFootIkModifierLeg?>
+    internal partial class hkbFootIkModifierLeg : IHavokObject, IEquatable<hkbFootIkModifierLeg?>
     {
         [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public Matrix4x4 m_originalAnkleTransformMS { set; get; }

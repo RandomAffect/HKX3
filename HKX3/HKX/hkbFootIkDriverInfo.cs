@@ -19,7 +19,7 @@ namespace HKX3
     // m_lockFeetWhenPlanted m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     // m_useCharacterUpVector m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 65 flags: FLAGS_NONE enum: 
     // m_isQuadrupedNarrow m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 66 flags: FLAGS_NONE enum: 
-    public partial class hkbFootIkDriverInfo : hkReferencedObject, IEquatable<hkbFootIkDriverInfo?>
+    internal partial class hkbFootIkDriverInfo : hkReferencedObject, IEquatable<hkbFootIkDriverInfo?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]

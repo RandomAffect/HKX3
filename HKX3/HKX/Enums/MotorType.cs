@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum MotorType : sbyte
+    internal enum MotorType : sbyte
     {
         TYPE_INVALID = 0,
         TYPE_POSITION = 1,

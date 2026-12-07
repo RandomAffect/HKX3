@@ -13,7 +13,7 @@ namespace HKX3
     // m_endGroup m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     // m_endGroup2 m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 33 flags: FLAGS_NONE enum: 
     // m_advanced m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 34 flags: FLAGS_NONE enum: 
-    public partial class hkUiAttribute : IHavokObject, IEquatable<hkUiAttribute?>
+    internal partial class hkUiAttribute : IHavokObject, IEquatable<hkUiAttribute?>
     {
         [field: HavokValueMember]
         public bool m_visible { set; get; }

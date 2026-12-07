@@ -8,7 +8,7 @@ namespace HKX3
     // hkbBoneWeightArray Signature: 0xcd902b77 size: 64 flags: FLAGS_NONE
 
     // m_boneWeights m_class:  Type.TYPE_ARRAY Type.TYPE_REAL arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
-    public partial class hkbBoneWeightArray : hkbBindable, IEquatable<hkbBoneWeightArray?>
+    internal partial class hkbBoneWeightArray : hkbBindable, IEquatable<hkbBoneWeightArray?>
     {
         [field: HavokValueMember]
         public IList<float> m_boneWeights { set; get; } = Array.Empty<float>();

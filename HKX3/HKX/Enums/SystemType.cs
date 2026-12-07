@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum SystemType : byte
+    internal enum SystemType : byte
     {
         DEBRIS = 0,
         DUST = 1,

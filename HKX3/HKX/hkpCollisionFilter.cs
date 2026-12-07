@@ -9,7 +9,7 @@ namespace HKX3
     // m_prepad m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 2 offset: 48 flags: FLAGS_NONE enum: 
     // m_type m_class:  Type.TYPE_ENUM Type.TYPE_UINT32 arrSize: 0 offset: 56 flags: FLAGS_NONE enum: hkpFilterType
     // m_postpad m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 3 offset: 60 flags: FLAGS_NONE enum: 
-    public partial class hkpCollisionFilter : hkReferencedObject, IEquatable<hkpCollisionFilter?>
+    internal partial class hkpCollisionFilter : hkReferencedObject, IEquatable<hkpCollisionFilter?>
     {
         [field: HavokValueMember]
         private FixedArray<uint> m_prepad { get; } = new(2);

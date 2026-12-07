@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum Hint : byte
+    internal enum Hint : byte
     {
         HINT_NONE = 0,
         HINT_IGNORE = 1,

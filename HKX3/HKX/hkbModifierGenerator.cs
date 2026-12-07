@@ -7,7 +7,7 @@ namespace HKX3
 
     // m_modifier m_class: hkbModifier Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 
     // m_generator m_class: hkbGenerator Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
-    public partial class hkbModifierGenerator : hkbGenerator, IEquatable<hkbModifierGenerator?>
+    internal partial class hkbModifierGenerator : hkbGenerator, IEquatable<hkbModifierGenerator?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Pointer)]
         [field: HavokValueMember]

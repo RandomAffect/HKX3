@@ -6,7 +6,7 @@ namespace HKX3
     // hkbCondition Signature: 0xda8c7d7d size: 16 flags: FLAGS_NONE
 
 
-    public partial class hkbCondition : hkReferencedObject, IEquatable<hkbCondition?>
+    internal partial class hkbCondition : hkReferencedObject, IEquatable<hkbCondition?>
     {
 
 

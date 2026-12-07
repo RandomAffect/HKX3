@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum BvTreeType : byte
+    internal enum BvTreeType : byte
     {
         BVTREE_MOPP = 0,
         BVTREE_TRISAMPLED_HEIGHTFIELD = 1,

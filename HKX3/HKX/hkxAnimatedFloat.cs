@@ -9,7 +9,7 @@ namespace HKX3
 
     // m_floats m_class:  Type.TYPE_ARRAY Type.TYPE_REAL arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_hint m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 32 flags: FLAGS_NONE enum: Hint
-    public partial class hkxAnimatedFloat : hkReferencedObject, IEquatable<hkxAnimatedFloat?>
+    internal partial class hkxAnimatedFloat : hkReferencedObject, IEquatable<hkxAnimatedFloat?>
     {
         [field: HavokValueMember]
         public IList<float> m_floats { set; get; } = Array.Empty<float>();

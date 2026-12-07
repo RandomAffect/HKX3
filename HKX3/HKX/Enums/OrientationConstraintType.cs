@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum OrientationConstraintType : sbyte
+    internal enum OrientationConstraintType : sbyte
     {
         CONSTRAIN_ORIENTATION_INVALID = 0,
         CONSTRAIN_ORIENTATION_NONE = 1,

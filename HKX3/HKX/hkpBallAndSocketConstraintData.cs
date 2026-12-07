@@ -6,7 +6,7 @@ namespace HKX3
     // hkpBallAndSocketConstraintData Signature: 0x5a6954d9 size: 112 flags: FLAGS_NONE
 
     // m_atoms m_class: hkpBallAndSocketConstraintDataAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: ALIGN_16|FLAGS_NONE enum: 
-    public partial class hkpBallAndSocketConstraintData : hkpConstraintData, IEquatable<hkpBallAndSocketConstraintData?>
+    internal partial class hkpBallAndSocketConstraintData : hkpConstraintData, IEquatable<hkpBallAndSocketConstraintData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]

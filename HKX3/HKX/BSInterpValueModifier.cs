@@ -10,7 +10,7 @@ namespace HKX3
     // m_result m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 
     // m_gain m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 92 flags: FLAGS_NONE enum: 
     // m_timeStep m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 96 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class BSInterpValueModifier : hkbModifier, IEquatable<BSInterpValueModifier?>
+    internal partial class BSInterpValueModifier : hkbModifier, IEquatable<BSInterpValueModifier?>
     {
         [field: HavokValueMember]
         public float m_source { set; get; }

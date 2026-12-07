@@ -14,7 +14,7 @@ namespace HKX3
     // m_castOffset m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 100 flags: FLAGS_NONE enum: 
     // m_timeStep m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 104 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_pSkeletonMemory m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 112 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class BSLimbIKModifier : hkbModifier, IEquatable<BSLimbIKModifier?>
+    internal partial class BSLimbIKModifier : hkbModifier, IEquatable<BSLimbIKModifier?>
     {
         [field: HavokValueMember]
         public float m_limitAngleDegrees { set; get; }

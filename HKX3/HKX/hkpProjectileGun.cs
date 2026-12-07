@@ -12,7 +12,7 @@ namespace HKX3
     // m_projectiles m_class:  Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 72 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_world m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 88 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_destructionWorld m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 96 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkpProjectileGun : hkpFirstPersonGun, IEquatable<hkpProjectileGun?>
+    internal partial class hkpProjectileGun : hkpFirstPersonGun, IEquatable<hkpProjectileGun?>
     {
         [field: HavokValueMember]
         public int m_maxProjectiles { set; get; }

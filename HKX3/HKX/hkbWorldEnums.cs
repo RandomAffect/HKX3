@@ -6,7 +6,7 @@ namespace HKX3
     // hkbWorldEnums Signature: 0x25640b46 size: 1 flags: FLAGS_NONE
 
 
-    public partial class hkbWorldEnums : IHavokObject, IEquatable<hkbWorldEnums?>
+    internal partial class hkbWorldEnums : IHavokObject, IEquatable<hkbWorldEnums?>
     {
         [HavokValueMember]
         private readonly FixedArray<byte> unk0 = new(1);

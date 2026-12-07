@@ -16,7 +16,7 @@ namespace HKX3
     // m_maxLinearVelocity m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 170 flags: FLAGS_NONE enum: 
     // m_maxAngularVelocity m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 171 flags: FLAGS_NONE enum: 
     // m_deactivationClass m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 172 flags: FLAGS_NONE enum: 
-    public partial class hkMotionState : IHavokObject, IEquatable<hkMotionState?>
+    internal partial class hkMotionState : IHavokObject, IEquatable<hkMotionState?>
     {
         [field: HavokValueMember]
         public Matrix4x4 m_transform { set; get; }

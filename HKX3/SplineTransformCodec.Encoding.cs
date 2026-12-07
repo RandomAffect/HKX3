@@ -8,7 +8,7 @@ using TrackSample = (int Frame, HKX3.TransformSample Value);
 
 namespace HKX3;
 
-public static partial class SplineTransformCodec
+internal static partial class SplineTransformCodec
 {
     /// \brief Applies changed channels on the original block grid, staging the repack before updating the animation.
     public static void EncodeInto(hkaSplineCompressedAnimation animation, SparseTransformClip samples)

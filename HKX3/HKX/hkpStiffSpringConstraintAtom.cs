@@ -6,7 +6,7 @@ namespace HKX3
     // hkpStiffSpringConstraintAtom Signature: 0x6c128096 size: 8 flags: FLAGS_NONE
 
     // m_length m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 
-    public partial class hkpStiffSpringConstraintAtom : hkpConstraintAtom, IEquatable<hkpStiffSpringConstraintAtom?>
+    internal partial class hkpStiffSpringConstraintAtom : hkpConstraintAtom, IEquatable<hkpStiffSpringConstraintAtom?>
     {
         [field: HavokValueMember]
         public float m_length { set; get; }

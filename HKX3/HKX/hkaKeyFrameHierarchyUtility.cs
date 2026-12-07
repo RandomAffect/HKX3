@@ -6,7 +6,7 @@ namespace HKX3
     // hkaKeyFrameHierarchyUtility Signature: 0x7bd5c66f size: 1 flags: FLAGS_NONE
 
 
-    public partial class hkaKeyFrameHierarchyUtility : IHavokObject, IEquatable<hkaKeyFrameHierarchyUtility?>
+    internal partial class hkaKeyFrameHierarchyUtility : IHavokObject, IEquatable<hkaKeyFrameHierarchyUtility?>
     {
         [HavokValueMember]
         private readonly FixedArray<byte> unk0 = new(1);

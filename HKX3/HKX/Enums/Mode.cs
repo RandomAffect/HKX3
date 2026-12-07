@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum Mode : sbyte
+    internal enum Mode : sbyte
     {
         MODE_MATCH = 0,
         MODE_PLAY = 1,

@@ -6,7 +6,7 @@ namespace HKX3
     // hkpFastMeshShape Signature: 0x3d3da311 size: 128 flags: FLAGS_NONE
 
 
-    public partial class hkpFastMeshShape : hkpMeshShape, IEquatable<hkpFastMeshShape?>
+    internal partial class hkpFastMeshShape : hkpMeshShape, IEquatable<hkpFastMeshShape?>
     {
 
 

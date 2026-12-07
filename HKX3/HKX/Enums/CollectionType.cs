@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum CollectionType : byte
+    internal enum CollectionType : byte
     {
         COLLECTION_LIST = 0,
         COLLECTION_EXTENDED_MESH = 1,

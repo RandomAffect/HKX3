@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum ShaderType : byte
+    internal enum ShaderType : byte
     {
         EFFECT_TYPE_INVALID = 0,
         EFFECT_TYPE_UNKNOWN = 1,

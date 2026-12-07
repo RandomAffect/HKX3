@@ -13,7 +13,7 @@ namespace HKX3
     // m_aabbCenter m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_useCachedAabb m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 
     // m_childShapes m_class: hkpConvexShape Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 104 flags: FLAGS_NONE enum: 
-    public partial class hkpConvexListShape : hkpConvexShape, IEquatable<hkpConvexListShape?>
+    internal partial class hkpConvexListShape : hkpConvexShape, IEquatable<hkpConvexListShape?>
     {
         [field: HavokValueMember]
         public float m_minDistanceToUseConvexHullForGetClosestPoints { set; get; }

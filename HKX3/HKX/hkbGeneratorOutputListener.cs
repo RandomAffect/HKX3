@@ -6,7 +6,7 @@ namespace HKX3
     // hkbGeneratorOutputListener Signature: 0xda8c7d7d size: 16 flags: FLAGS_NONE
 
 
-    public partial class hkbGeneratorOutputListener : hkReferencedObject, IEquatable<hkbGeneratorOutputListener?>
+    internal partial class hkbGeneratorOutputListener : hkReferencedObject, IEquatable<hkbGeneratorOutputListener?>
     {
 
 

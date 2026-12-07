@@ -7,7 +7,7 @@ using System.Numerics;
 
 namespace HKX3;
 
-public static partial class SplineTransformCodec
+internal static partial class SplineTransformCodec
 {
     private const int AdaptiveThreeComp48Center = 16_383;
     private const float GamesThreeComp40Scale = 2_894.895_2f;

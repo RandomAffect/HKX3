@@ -7,7 +7,7 @@ namespace HKX3
 
     // m_disableWelding m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
     // m_collectionType m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 41 flags: FLAGS_NONE enum: CollectionType
-    public partial class hkpShapeCollection : hkpShape, IEquatable<hkpShapeCollection?>
+    internal partial class hkpShapeCollection : hkpShape, IEquatable<hkpShapeCollection?>
     {
         [field: HavokValueMember]
         public bool m_disableWelding { set; get; }

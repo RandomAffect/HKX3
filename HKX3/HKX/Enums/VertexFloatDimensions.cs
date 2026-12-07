@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum VertexFloatDimensions : byte
+    internal enum VertexFloatDimensions : byte
     {
         FLOAT = 0,
         DISTANCE = 1,

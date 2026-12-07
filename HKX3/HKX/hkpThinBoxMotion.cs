@@ -6,7 +6,7 @@ namespace HKX3
     // hkpThinBoxMotion Signature: 0x64abf85c size: 320 flags: FLAGS_NONE
 
 
-    public partial class hkpThinBoxMotion : hkpBoxMotion, IEquatable<hkpThinBoxMotion?>
+    internal partial class hkpThinBoxMotion : hkpBoxMotion, IEquatable<hkpThinBoxMotion?>
     {
 
 

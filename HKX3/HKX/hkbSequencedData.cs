@@ -6,7 +6,7 @@ namespace HKX3
     // hkbSequencedData Signature: 0xda8c7d7d size: 16 flags: FLAGS_NONE
 
 
-    public partial class hkbSequencedData : hkReferencedObject, IEquatable<hkbSequencedData?>
+    internal partial class hkbSequencedData : hkReferencedObject, IEquatable<hkbSequencedData?>
     {
 
 

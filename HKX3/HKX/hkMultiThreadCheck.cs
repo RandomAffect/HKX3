@@ -9,7 +9,7 @@ namespace HKX3
     // m_stackTraceId m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 4 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_markCount m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 0 offset: 8 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_markBitStack m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 0 offset: 10 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkMultiThreadCheck : IHavokObject, IEquatable<hkMultiThreadCheck?>
+    internal partial class hkMultiThreadCheck : IHavokObject, IEquatable<hkMultiThreadCheck?>
     {
         [field: HavokValueMember]
         private uint m_threadId { set; get; }

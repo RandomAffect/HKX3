@@ -6,7 +6,7 @@ namespace HKX3
     // hkpPhantomCallbackShape Signature: 0xe7eca7eb size: 32 flags: FLAGS_NONE
 
 
-    public partial class hkpPhantomCallbackShape : hkpShape, IEquatable<hkpPhantomCallbackShape?>
+    internal partial class hkpPhantomCallbackShape : hkpShape, IEquatable<hkpPhantomCallbackShape?>
     {
 
 

@@ -23,7 +23,7 @@ namespace HKX3
     // m_endIntervalIndex m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 154 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_initSync m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 156 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_doSubtractiveBlend m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 157 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkbBlenderGenerator : hkbGenerator, IEquatable<hkbBlenderGenerator?>
+    internal partial class hkbBlenderGenerator : hkbGenerator, IEquatable<hkbBlenderGenerator?>
     {
         [field: HavokValueMember]
         public float m_referencePoseWeightThreshold { set; get; }

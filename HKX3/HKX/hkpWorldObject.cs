@@ -14,7 +14,7 @@ namespace HKX3
     // m_name m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 176 flags: FLAGS_NONE enum: 
     // m_properties m_class: hkpProperty Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 184 flags: FLAGS_NONE enum: 
     // m_treeData m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 200 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkpWorldObject : hkReferencedObject, IEquatable<hkpWorldObject?>
+    internal partial class hkpWorldObject : hkReferencedObject, IEquatable<hkpWorldObject?>
     {
         private object? m_world { set; get; }
         [field: HavokValueMember]

@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum VariableType : uint
+    internal enum VariableType : uint
     {
         VARIABLE_TYPE_INVALID = 4294967295,
         VARIABLE_TYPE_BOOL = 0,

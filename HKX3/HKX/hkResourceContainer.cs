@@ -6,7 +6,7 @@ namespace HKX3
     // hkResourceContainer Signature: 0x4e94146 size: 16 flags: FLAGS_NONE
 
 
-    public partial class hkResourceContainer : hkResourceBase, IEquatable<hkResourceContainer?>
+    internal partial class hkResourceContainer : hkResourceBase, IEquatable<hkResourceContainer?>
     {
 
 

@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum LinearVelocityMode : sbyte
+    internal enum LinearVelocityMode : sbyte
     {
         LINEAR_VELOCITY_MODE_WORLD = 0,
         LINEAR_VELOCITY_MODE_MODEL = 1,

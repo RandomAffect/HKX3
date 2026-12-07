@@ -8,7 +8,7 @@ namespace HKX3
     // hkbEventsFromRangeModifierInternalState Signature: 0xcc47b48d size: 32 flags: FLAGS_NONE
 
     // m_wasActiveInPreviousFrame m_class:  Type.TYPE_ARRAY Type.TYPE_BOOL arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkbEventsFromRangeModifierInternalState : hkReferencedObject, IEquatable<hkbEventsFromRangeModifierInternalState?>
+    internal partial class hkbEventsFromRangeModifierInternalState : hkReferencedObject, IEquatable<hkbEventsFromRangeModifierInternalState?>
     {
         [field: HavokValueMember]
         public IList<bool> m_wasActiveInPreviousFrame { set; get; } = Array.Empty<bool>();

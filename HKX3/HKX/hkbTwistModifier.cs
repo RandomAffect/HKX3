@@ -16,7 +16,7 @@ namespace HKX3
     // m_isAdditive m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 106 flags: FLAGS_NONE enum: 
     // m_boneChainIndices m_class:  Type.TYPE_ARRAY Type.TYPE_VOID arrSize: 0 offset: 112 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_parentBoneIndices m_class:  Type.TYPE_ARRAY Type.TYPE_VOID arrSize: 0 offset: 128 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkbTwistModifier : hkbModifier, IEquatable<hkbTwistModifier?>
+    internal partial class hkbTwistModifier : hkbModifier, IEquatable<hkbTwistModifier?>
     {
         [field: HavokValueMember]
         public Vector4 m_axisOfRotation { set; get; }

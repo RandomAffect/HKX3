@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum DataUsage : ushort
+    internal enum DataUsage : ushort
     {
         HKX_DU_NONE = 0,
         HKX_DU_POSITION = 1,

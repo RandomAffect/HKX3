@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum ExpressionEventMode : sbyte
+    internal enum ExpressionEventMode : sbyte
     {
         EVENT_MODE_SEND_ONCE = 0,
         EVENT_MODE_SEND_ON_TRUE = 1,

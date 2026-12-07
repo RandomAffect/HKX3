@@ -8,7 +8,7 @@ namespace HKX3
 
     // m_position m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_separatingNormal m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkContactPoint : IHavokObject, IEquatable<hkContactPoint?>
+    internal partial class hkContactPoint : IHavokObject, IEquatable<hkContactPoint?>
     {
         [field: HavokValueMember]
         public Vector4 m_position { set; get; }

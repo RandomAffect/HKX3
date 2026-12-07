@@ -20,7 +20,7 @@ namespace HKX3
     // m_rigName m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 168 flags: FLAGS_NONE enum: 
     // m_ragdollName m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 176 flags: FLAGS_NONE enum: 
     // m_behaviorFilename m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 184 flags: FLAGS_NONE enum: 
-    public partial class hkbCharacterStringData : hkReferencedObject, IEquatable<hkbCharacterStringData?>
+    internal partial class hkbCharacterStringData : hkReferencedObject, IEquatable<hkbCharacterStringData?>
     {
         [field: HavokValueMember]
         public IList<string?> m_deformableSkinNames { set; get; } = Array.Empty<string?>();

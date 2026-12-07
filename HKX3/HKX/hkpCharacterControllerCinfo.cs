@@ -6,7 +6,7 @@ namespace HKX3
     // hkpCharacterControllerCinfo Signature: 0xda8c7d7d size: 16 flags: FLAGS_NONE
 
 
-    public partial class hkpCharacterControllerCinfo : hkReferencedObject, IEquatable<hkpCharacterControllerCinfo?>
+    internal partial class hkpCharacterControllerCinfo : hkReferencedObject, IEquatable<hkpCharacterControllerCinfo?>
     {
 
 

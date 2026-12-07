@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum MeshShapeIndexStridingType : sbyte
+    internal enum MeshShapeIndexStridingType : sbyte
     {
         INDICES_INVALID = 0,
         INDICES_INT16 = 1,

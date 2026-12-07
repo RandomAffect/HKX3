@@ -10,7 +10,7 @@ namespace HKX3
     // m_relativeToEndOfClip m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 24 flags: FLAGS_NONE enum: 
     // m_acyclic m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 25 flags: FLAGS_NONE enum: 
     // m_isAnnotation m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 26 flags: FLAGS_NONE enum: 
-    public partial class hkbClipTrigger : IHavokObject, IEquatable<hkbClipTrigger?>
+    internal partial class hkbClipTrigger : IHavokObject, IEquatable<hkbClipTrigger?>
     {
         [field: HavokValueMember]
         public float m_localTime { set; get; }

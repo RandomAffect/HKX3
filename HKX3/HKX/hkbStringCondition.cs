@@ -6,7 +6,7 @@ namespace HKX3
     // hkbStringCondition Signature: 0x5ab50487 size: 24 flags: FLAGS_NONE
 
     // m_conditionString m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkbStringCondition : hkbCondition, IEquatable<hkbStringCondition?>
+    internal partial class hkbStringCondition : hkbCondition, IEquatable<hkbStringCondition?>
     {
         [field: HavokValueMember]
         public string? m_conditionString { set; get; } = "";

@@ -6,7 +6,7 @@ namespace HKX3
     // hkbSimulationStateInfo Signature: 0xa40822b4 size: 24 flags: FLAGS_NONE
 
     // m_simulationState m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: SimulationState
-    public partial class hkbSimulationStateInfo : hkReferencedObject, IEquatable<hkbSimulationStateInfo?>
+    internal partial class hkbSimulationStateInfo : hkReferencedObject, IEquatable<hkbSimulationStateInfo?>
     {
         [field: HavokValueMember]
         public byte m_simulationState { set; get; }

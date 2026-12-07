@@ -15,7 +15,7 @@ namespace HKX3
     // m_exportsOffset m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 36 flags: FLAGS_NONE enum: 
     // m_importsOffset m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
     // m_endOffset m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 44 flags: FLAGS_NONE enum: 
-    public partial class hkPackfileSectionHeader : IHavokObject, IEquatable<hkPackfileSectionHeader?>
+    internal partial class hkPackfileSectionHeader : IHavokObject, IEquatable<hkPackfileSectionHeader?>
     {
         [field: HavokValueMember]
         public string? m_sectionTag { set; get; } = "";

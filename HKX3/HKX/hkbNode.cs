@@ -10,7 +10,7 @@ namespace HKX3
     // m_id m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 64 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_cloneState m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 66 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_padNode m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 1 offset: 67 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkbNode : hkbBindable, IEquatable<hkbNode?>
+    internal partial class hkbNode : hkbBindable, IEquatable<hkbNode?>
     {
         [field: HavokValueMember]
         public ulong m_userData { set; get; }

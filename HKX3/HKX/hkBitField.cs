@@ -9,7 +9,7 @@ namespace HKX3
 
     // m_words m_class:  Type.TYPE_ARRAY Type.TYPE_UINT32 arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_numBits m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkBitField : IHavokObject, IEquatable<hkBitField?>
+    internal partial class hkBitField : IHavokObject, IEquatable<hkBitField?>
     {
         [field: HavokValueMember]
         public IList<uint> m_words { set; get; } = Array.Empty<uint>();

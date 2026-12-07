@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum TextureType : int
+    internal enum TextureType : int
     {
         TEX_UNKNOWN = 0,
         TEX_DIFFUSE = 1,

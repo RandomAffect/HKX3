@@ -8,7 +8,7 @@ namespace HKX3
     // hkaAnimationPreviewColorContainer Signature: 0x4bc4c3e0 size: 32 flags: FLAGS_NONE
 
     // m_previewColor m_class:  Type.TYPE_ARRAY Type.TYPE_UINT32 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkaAnimationPreviewColorContainer : hkReferencedObject, IEquatable<hkaAnimationPreviewColorContainer?>
+    internal partial class hkaAnimationPreviewColorContainer : hkReferencedObject, IEquatable<hkaAnimationPreviewColorContainer?>
     {
         [field: HavokValueMember]
         public IList<uint> m_previewColor { set; get; } = Array.Empty<uint>();

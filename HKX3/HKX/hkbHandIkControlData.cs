@@ -18,7 +18,7 @@ namespace HKX3
     // m_handleChangeSpeed m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 76 flags: FLAGS_NONE enum: 
     // m_handleChangeMode m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 80 flags: FLAGS_NONE enum: HandleChangeMode
     // m_fixUp m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 81 flags: FLAGS_NONE enum: 
-    public partial class hkbHandIkControlData : IHavokObject, IEquatable<hkbHandIkControlData?>
+    internal partial class hkbHandIkControlData : IHavokObject, IEquatable<hkbHandIkControlData?>
     {
         [field: HavokValueMember]
         public Vector4 m_targetPosition { set; get; }

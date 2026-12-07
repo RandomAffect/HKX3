@@ -10,7 +10,7 @@ namespace HKX3
     // m_keyframedRotation m_class:  Type.TYPE_QUATERNION Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_boneIndex m_class:  Type.TYPE_INT16 Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     // m_isValid m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 34 flags: FLAGS_NONE enum: 
-    public partial class hkbKeyframeBonesModifierKeyframeInfo : IHavokObject, IEquatable<hkbKeyframeBonesModifierKeyframeInfo?>
+    internal partial class hkbKeyframeBonesModifierKeyframeInfo : IHavokObject, IEquatable<hkbKeyframeBonesModifierKeyframeInfo?>
     {
         [field: HavokValueMember]
         public Vector4 m_keyframedPosition { set; get; }

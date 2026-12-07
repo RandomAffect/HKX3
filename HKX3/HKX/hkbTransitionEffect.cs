@@ -8,7 +8,7 @@ namespace HKX3
     // m_selfTransitionMode m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 72 flags: FLAGS_NONE enum: SelfTransitionMode
     // m_eventMode m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 73 flags: FLAGS_NONE enum: EventMode
     // m_defaultEventMode m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 74 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkbTransitionEffect : hkbGenerator, IEquatable<hkbTransitionEffect?>
+    internal partial class hkbTransitionEffect : hkbGenerator, IEquatable<hkbTransitionEffect?>
     {
         [field: HavokValueMember]
         public sbyte m_selfTransitionMode { set; get; }

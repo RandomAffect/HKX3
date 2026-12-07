@@ -4,13 +4,13 @@ using System.Collections.Immutable;
 namespace HKX3;
 
 /// \brief Detached snapshot of an animation's spline layout and block records.
-public sealed record SplineRecordSet(
+internal sealed record SplineRecordSet(
     SplineRecordLayout Layout,
     ImmutableArray<SplineBlockRecord> Blocks);
 
 /// \brief Stored layout and timing fields required to replay a spline payload.
 /// \details Block offsets address the payload. Float block offsets address their own blocks. Fields ending in Bits retain the original binary32 encoding.
-public sealed record SplineRecordLayout(
+internal sealed record SplineRecordLayout(
     AnimationType Format, int Endian,
     int TransformTrackCount, int FloatTrackCount,
     int FrameCount, int BlockCount, int MaxFramesPerBlock,
@@ -24,24 +24,24 @@ public sealed record SplineRecordLayout(
 
 /// \brief Transform records and preserved bytes for one block, in stored track order.
 /// \details FloatTail is null when there is no float block offset and empty when the offset points to the block end.
-public sealed record SplineBlockRecord(
+internal sealed record SplineBlockRecord(
     ImmutableArray<SplineTransformTrackRecord> TransformTracks,
     ImmutableArray<byte> FloatMasks,
     ImmutableArray<SplinePadding> Padding,
     ImmutableArray<byte>? FloatTail);
 
 /// \brief Preserved bytes beginning at a block-relative byte offset.
-public readonly record struct SplinePadding(int Offset, ImmutableArray<byte> Bytes);
+internal readonly record struct SplinePadding(int Offset, ImmutableArray<byte> Bytes);
 
 /// \brief Mask and channels for one transform track. Null channels represent omission.
-public sealed record SplineTransformTrackRecord(
+internal sealed record SplineTransformTrackRecord(
     SplineTrackEncoding Encoding,
     SplineScalarChannelRecord? Translation,
     SplineRotationRecord? Rotation,
     SplineScalarChannelRecord? Scale);
 
 /// \brief Authoritative selectors and flags packed into the four-byte transform mask.
-public readonly record struct SplineTrackEncoding(
+internal readonly record struct SplineTrackEncoding(
     ScalarQuantization TranslationQuantization,
     RotationQuantization RotationQuantization,
     ScalarQuantization ScaleQuantization,
@@ -51,7 +51,7 @@ public readonly record struct SplineTrackEncoding(
 
 /// \brief Scalar component flags, including the two uninterpreted bits.
 [Flags]
-public enum SplineScalarFlags : byte
+internal enum SplineScalarFlags : byte
 {
     NONE = 0,
     CONSTANT_X = 1 << 0,
@@ -66,7 +66,7 @@ public enum SplineScalarFlags : byte
 
 /// \brief Quaternion mask flags. Any spline flag selects a quaternion spline.
 [Flags]
-public enum SplineRotationFlags : byte
+internal enum SplineRotationFlags : byte
 {
     NONE = 0,
     CONSTANT_X = 1 << 0,
@@ -80,23 +80,23 @@ public enum SplineRotationFlags : byte
 }
 
 /// \brief Spline degree and complete sequence of block-local knots, including repetitions.
-public sealed record SplineKnotVector(byte Degree, ImmutableArray<byte> Knots);
+internal sealed record SplineKnotVector(byte Degree, ImmutableArray<byte> Knots);
 
 /// \brief Present scalar axes and the knot vector shared by any quantized axes.
-public sealed record SplineScalarChannelRecord(
+internal sealed record SplineScalarChannelRecord(
     SplineScalarAxisRecord? X, SplineScalarAxisRecord? Y, SplineScalarAxisRecord? Z,
     SplineKnotVector? KnotVector);
 
 /// \brief Stored representation of one present scalar axis.
-public abstract record SplineScalarAxisRecord;
+internal abstract record SplineScalarAxisRecord;
 
 /// \brief Constant scalar value represented by its original binary32 bits.
-public sealed record SplineConstantAxis(uint ValueBits) : SplineScalarAxisRecord;
+internal sealed record SplineConstantAxis(uint ValueBits) : SplineScalarAxisRecord;
 
 /// \brief A varying scalar axis with stored bounds and unsigned integer control codes.
-public sealed record SplineQuantizedAxis(
+internal sealed record SplineQuantizedAxis(
     uint MinBits, uint MaxBits, ImmutableArray<ushort> Codes) : SplineScalarAxisRecord;
 
 /// \brief Quaternion codes concatenated in stored byte order, with knots for a varying rotation.
-public sealed record SplineRotationRecord(
+internal sealed record SplineRotationRecord(
     SplineKnotVector? KnotVector, ImmutableArray<byte> Codes);

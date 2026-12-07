@@ -7,7 +7,7 @@ namespace HKX3
 
     // m_key m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_value m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 
-    public partial class hkxMaterialProperty : IHavokObject, IEquatable<hkxMaterialProperty?>
+    internal partial class hkxMaterialProperty : IHavokObject, IEquatable<hkxMaterialProperty?>
     {
         [field: HavokValueMember]
         public uint m_key { set; get; }

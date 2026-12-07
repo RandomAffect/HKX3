@@ -7,7 +7,7 @@ namespace HKX3
     // hkTraceStreamTitle Signature: 0x6a4ca82c size: 32 flags: FLAGS_NOT_SERIALIZABLE
 
     // m_value m_class:  Type.TYPE_CHAR Type.TYPE_VOID arrSize: 32 offset: 0 flags: FLAGS_NONE enum: 
-    public partial class hkTraceStreamTitle : IHavokObject, IEquatable<hkTraceStreamTitle?>
+    internal partial class hkTraceStreamTitle : IHavokObject, IEquatable<hkTraceStreamTitle?>
     {
         [field: HavokValueMember]
         public string? m_value { set; get; } = "";

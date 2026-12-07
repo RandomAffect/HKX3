@@ -6,7 +6,7 @@ namespace HKX3
     // hkpStiffSpringConstraintData Signature: 0xb98f66f4 size: 96 flags: FLAGS_NONE
 
     // m_atoms m_class: hkpStiffSpringConstraintDataAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: ALIGN_16|FLAGS_NONE enum: 
-    public partial class hkpStiffSpringConstraintData : hkpConstraintData, IEquatable<hkpStiffSpringConstraintData?>
+    internal partial class hkpStiffSpringConstraintData : hkpConstraintData, IEquatable<hkpStiffSpringConstraintData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]

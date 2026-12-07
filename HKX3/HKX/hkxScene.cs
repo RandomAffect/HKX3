@@ -21,7 +21,7 @@ namespace HKX3
     // m_externalTextures m_class: hkxTextureFile Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 144 flags: FLAGS_NONE enum: 
     // m_skinBindings m_class: hkxSkinBinding Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 160 flags: FLAGS_NONE enum: 
     // m_appliedTransform m_class:  Type.TYPE_MATRIX3 Type.TYPE_VOID arrSize: 0 offset: 176 flags: FLAGS_NONE enum: 
-    public partial class hkxScene : hkReferencedObject, IEquatable<hkxScene?>
+    internal partial class hkxScene : hkReferencedObject, IEquatable<hkxScene?>
     {
         [field: HavokValueMember]
         public string? m_modeller { set; get; } = "";

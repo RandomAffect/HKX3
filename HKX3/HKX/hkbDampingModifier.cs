@@ -19,7 +19,7 @@ namespace HKX3
     // m_vecPreviousError m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 160 flags: FLAGS_NONE enum: 
     // m_errorSum m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 176 flags: FLAGS_NONE enum: 
     // m_previousError m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 180 flags: FLAGS_NONE enum: 
-    public partial class hkbDampingModifier : hkbModifier, IEquatable<hkbDampingModifier?>
+    internal partial class hkbDampingModifier : hkbModifier, IEquatable<hkbDampingModifier?>
     {
         [field: HavokValueMember]
         public float m_kP { set; get; }

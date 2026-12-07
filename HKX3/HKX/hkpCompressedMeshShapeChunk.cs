@@ -16,7 +16,7 @@ namespace HKX3
     // m_materialInfo m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 80 flags: FLAGS_NONE enum: 
     // m_reference m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 0 offset: 84 flags: FLAGS_NONE enum: 
     // m_transformIndex m_class:  Type.TYPE_UINT16 Type.TYPE_VOID arrSize: 0 offset: 86 flags: FLAGS_NONE enum: 
-    public partial class hkpCompressedMeshShapeChunk : IHavokObject, IEquatable<hkpCompressedMeshShapeChunk?>
+    internal partial class hkpCompressedMeshShapeChunk : IHavokObject, IEquatable<hkpCompressedMeshShapeChunk?>
     {
         [field: HavokValueMember]
         public Vector4 m_offset { set; get; }

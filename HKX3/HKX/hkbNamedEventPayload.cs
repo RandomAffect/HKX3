@@ -6,7 +6,7 @@ namespace HKX3
     // hkbNamedEventPayload Signature: 0x65bdd3a0 size: 24 flags: FLAGS_NONE
 
     // m_name m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkbNamedEventPayload : hkbEventPayload, IEquatable<hkbNamedEventPayload?>
+    internal partial class hkbNamedEventPayload : hkbEventPayload, IEquatable<hkbNamedEventPayload?>
     {
         [field: HavokValueMember]
         public string? m_name { set; get; } = "";

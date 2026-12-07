@@ -6,7 +6,7 @@ namespace HKX3
     // hkLocalFrame Signature: 0xda8c7d7d size: 16 flags: FLAGS_NONE
 
 
-    public partial class hkLocalFrame : hkReferencedObject, IEquatable<hkLocalFrame?>
+    internal partial class hkLocalFrame : hkReferencedObject, IEquatable<hkLocalFrame?>
     {
 
 

@@ -8,7 +8,7 @@ namespace HKX3
 
     // m_overlapListeners m_class:  Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 208 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_phantomListeners m_class:  Type.TYPE_ARRAY Type.TYPE_POINTER arrSize: 0 offset: 224 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkpPhantom : hkpWorldObject, IEquatable<hkpPhantom?>
+    internal partial class hkpPhantom : hkpWorldObject, IEquatable<hkpPhantom?>
     {
         private IList<object> m_overlapListeners { set; get; } = Array.Empty<object>();
         private IList<object> m_phantomListeners { set; get; } = Array.Empty<object>();

@@ -6,7 +6,7 @@ namespace HKX3
     // hkpLinConstraintAtom Signature: 0x7b6b0210 size: 4 flags: FLAGS_NONE
 
     // m_axisIndex m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 0 offset: 2 flags: FLAGS_NONE enum: 
-    public partial class hkpLinConstraintAtom : hkpConstraintAtom, IEquatable<hkpLinConstraintAtom?>
+    internal partial class hkpLinConstraintAtom : hkpConstraintAtom, IEquatable<hkpLinConstraintAtom?>
     {
         [field: HavokValueMember]
         public byte m_axisIndex { set; get; }

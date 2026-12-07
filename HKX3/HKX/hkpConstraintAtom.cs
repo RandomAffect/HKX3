@@ -6,7 +6,7 @@ namespace HKX3
     // hkpConstraintAtom Signature: 0x59d67ef6 size: 2 flags: FLAGS_NONE
 
     // m_type m_class:  Type.TYPE_ENUM Type.TYPE_UINT16 arrSize: 0 offset: 0 flags: FLAGS_NONE enum: AtomType
-    public partial class hkpConstraintAtom : IHavokObject, IEquatable<hkpConstraintAtom?>
+    internal partial class hkpConstraintAtom : IHavokObject, IEquatable<hkpConstraintAtom?>
     {
         [field: HavokValueMember]
         public ushort m_type { set; get; }

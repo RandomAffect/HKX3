@@ -16,7 +16,7 @@ namespace HKX3
     // m_getFaceNormals m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 112 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_planeEquations m_class:  Type.TYPE_ARRAY Type.TYPE_VECTOR4 arrSize: 0 offset: 120 flags: FLAGS_NONE enum: 
     // m_connectivity m_class: hkpConvexVerticesConnectivity Type.TYPE_POINTER Type.TYPE_STRUCT arrSize: 0 offset: 136 flags: FLAGS_NONE enum: 
-    public partial class hkpConvexVerticesShape : hkpConvexShape, IEquatable<hkpConvexVerticesShape?>
+    internal partial class hkpConvexVerticesShape : hkpConvexShape, IEquatable<hkpConvexVerticesShape?>
     {
         [field: HavokValueMember]
         public Vector4 m_aabbHalfExtents { set; get; }

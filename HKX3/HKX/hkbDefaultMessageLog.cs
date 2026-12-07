@@ -6,7 +6,7 @@ namespace HKX3
     // hkbDefaultMessageLog Signature: 0x7bd5c66f size: 1 flags: FLAGS_NONE
 
 
-    public partial class hkbDefaultMessageLog : IHavokObject, IEquatable<hkbDefaultMessageLog?>
+    internal partial class hkbDefaultMessageLog : IHavokObject, IEquatable<hkbDefaultMessageLog?>
     {
         [HavokValueMember]
         private readonly FixedArray<byte> unk0 = new(1);

@@ -34,7 +34,7 @@ namespace HKX3
     // m_atEnd m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 260 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_ignoreStartTime m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 261 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_pingPongBackward m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 262 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkbClipGenerator : hkbGenerator, IEquatable<hkbClipGenerator?>
+    internal partial class hkbClipGenerator : hkbGenerator, IEquatable<hkbClipGenerator?>
     {
         [field: HavokValueMember]
         public string? m_animationName { set; get; } = "";

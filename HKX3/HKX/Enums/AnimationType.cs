@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum AnimationType : int
+    internal enum AnimationType : int
     {
         HK_UNKNOWN_ANIMATION = 0,
         HK_INTERLEAVED_ANIMATION = 1,

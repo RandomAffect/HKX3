@@ -15,7 +15,7 @@ namespace HKX3
     // m_world m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 56 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_attachmentManager m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 64 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_animationCache m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 72 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkbContext : IHavokObject, IEquatable<hkbContext?>
+    internal partial class hkbContext : IHavokObject, IEquatable<hkbContext?>
     {
         private object? m_character { set; get; }
         private object? m_behavior { set; get; }

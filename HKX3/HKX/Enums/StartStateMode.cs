@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum StartStateMode : sbyte
+    internal enum StartStateMode : sbyte
     {
         START_STATE_MODE_DEFAULT = 0,
         START_STATE_MODE_SYNC = 1,

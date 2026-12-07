@@ -6,7 +6,7 @@ namespace HKX3
     // hkbEventPayload Signature: 0xda8c7d7d size: 16 flags: FLAGS_NONE
 
 
-    public partial class hkbEventPayload : hkReferencedObject, IEquatable<hkbEventPayload?>
+    internal partial class hkbEventPayload : hkReferencedObject, IEquatable<hkbEventPayload?>
     {
 
 

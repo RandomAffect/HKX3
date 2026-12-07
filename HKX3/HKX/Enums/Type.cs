@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum Type : byte
+    internal enum Type : byte
     {
         TYPE_VOID = 0,
         TYPE_BOOL = 1,

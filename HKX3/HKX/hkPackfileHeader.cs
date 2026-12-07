@@ -18,7 +18,7 @@ namespace HKX3
     // m_contentsVersion m_class:  Type.TYPE_CHAR Type.TYPE_VOID arrSize: 16 offset: 40 flags: FLAGS_NONE enum: 
     // m_flags m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 56 flags: FLAGS_NONE enum: 
     // m_pad m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 1 offset: 60 flags: FLAGS_NONE enum: 
-    public partial class hkPackfileHeader : IHavokObject, IEquatable<hkPackfileHeader?>
+    internal partial class hkPackfileHeader : IHavokObject, IEquatable<hkPackfileHeader?>
     {
         [field: HavokValueMember]
         public FixedArray<int> m_magic { get; } = new(2);

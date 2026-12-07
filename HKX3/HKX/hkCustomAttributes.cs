@@ -6,7 +6,7 @@ namespace HKX3
     // hkCustomAttributes Signature: 0xbff19005 size: 16 flags: FLAGS_NONE
 
     // m_attributes m_class: hkCustomAttributesAttribute Type.TYPE_SIMPLEARRAY Type.TYPE_STRUCT arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
-    public partial class hkCustomAttributes : IHavokObject, IEquatable<hkCustomAttributes?>
+    internal partial class hkCustomAttributes : IHavokObject, IEquatable<hkCustomAttributes?>
     {
         private object? m_attributes { set; get; }
 

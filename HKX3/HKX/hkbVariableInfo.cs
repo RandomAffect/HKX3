@@ -7,7 +7,7 @@ namespace HKX3
 
     // m_role m_class: hkbRoleAttribute Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_type m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 4 flags: FLAGS_NONE enum: VariableType
-    public partial class hkbVariableInfo : IHavokObject, IEquatable<hkbVariableInfo?>
+    internal partial class hkbVariableInfo : IHavokObject, IEquatable<hkbVariableInfo?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]

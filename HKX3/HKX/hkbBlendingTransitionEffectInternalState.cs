@@ -13,7 +13,7 @@ namespace HKX3
     // m_timeInTransition m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 36 flags: FLAGS_NONE enum: 
     // m_applySelfTransition m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 40 flags: FLAGS_NONE enum: 
     // m_initializeCharacterPose m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 41 flags: FLAGS_NONE enum: 
-    public partial class hkbBlendingTransitionEffectInternalState : hkReferencedObject, IEquatable<hkbBlendingTransitionEffectInternalState?>
+    internal partial class hkbBlendingTransitionEffectInternalState : hkReferencedObject, IEquatable<hkbBlendingTransitionEffectInternalState?>
     {
         [field: HavokValueMember(HavokValueProjection.Matrix3)]
         public IList<Matrix4x4> m_characterPoseAtBeginningOfTransition { set; get; } = Array.Empty<Matrix4x4>();

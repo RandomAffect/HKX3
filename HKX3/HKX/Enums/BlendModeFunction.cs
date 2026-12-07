@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum BlendModeFunction : sbyte
+    internal enum BlendModeFunction : sbyte
     {
         BMF_NONE = 0,
         BMF_PERCENT = 1,

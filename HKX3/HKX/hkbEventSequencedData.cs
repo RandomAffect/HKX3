@@ -8,7 +8,7 @@ namespace HKX3
     // hkbEventSequencedData Signature: 0x76798eb8 size: 32 flags: FLAGS_NONE
 
     // m_events m_class: hkbEventSequencedDataSequencedEvent Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkbEventSequencedData : hkbSequencedData, IEquatable<hkbEventSequencedData?>
+    internal partial class hkbEventSequencedData : hkbSequencedData, IEquatable<hkbEventSequencedData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]

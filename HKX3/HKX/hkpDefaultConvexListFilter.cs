@@ -6,7 +6,7 @@ namespace HKX3
     // hkpDefaultConvexListFilter Signature: 0xb69c1c02 size: 16 flags: FLAGS_NONE
 
 
-    public partial class hkpDefaultConvexListFilter : hkpConvexListFilter, IEquatable<hkpDefaultConvexListFilter?>
+    internal partial class hkpDefaultConvexListFilter : hkpConvexListFilter, IEquatable<hkpDefaultConvexListFilter?>
     {
 
 

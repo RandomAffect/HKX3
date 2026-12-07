@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum AtomType : ushort
+    internal enum AtomType : ushort
     {
         TYPE_INVALID = 0,
         TYPE_BRIDGE = 1,

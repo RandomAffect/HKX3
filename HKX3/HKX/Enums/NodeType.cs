@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum NodeType : byte
+    internal enum NodeType : byte
     {
         NODE_TYPE_UNKNOWN = 0,
         NODE_TYPE_NODE = 1,

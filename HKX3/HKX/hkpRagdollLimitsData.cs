@@ -6,7 +6,7 @@ namespace HKX3
     // hkpRagdollLimitsData Signature: 0xcbdb44aa size: 208 flags: FLAGS_NONE
 
     // m_atoms m_class: hkpRagdollLimitsDataAtoms Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 32 flags: ALIGN_16|FLAGS_NONE enum: 
-    public partial class hkpRagdollLimitsData : hkpConstraintData, IEquatable<hkpRagdollLimitsData?>
+    internal partial class hkpRagdollLimitsData : hkpConstraintData, IEquatable<hkpRagdollLimitsData?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]

@@ -11,7 +11,7 @@ namespace HKX3
     // m_strength m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 96 flags: FLAGS_NONE enum: 
     // m_damping m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 100 flags: FLAGS_NONE enum: 
     // m_impulse m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 112 flags: FLAGS_NONE enum: 
-    public partial class hkpDashpotAction : hkpBinaryAction, IEquatable<hkpDashpotAction?>
+    internal partial class hkpDashpotAction : hkpBinaryAction, IEquatable<hkpDashpotAction?>
     {
         [field: HavokValueMember]
         public FixedArray<Vector4> m_point { get; } = new(2);

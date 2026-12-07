@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum RoleFlags : short
+    internal enum RoleFlags : short
     {
         FLAG_NONE = 0,
         FLAG_RAGDOLL = 1,

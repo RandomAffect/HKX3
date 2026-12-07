@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum Operator : sbyte
+    internal enum Operator : sbyte
     {
         OP_NOP = 0,
         OP_RAND01 = 1,

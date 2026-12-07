@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum BroadPhaseBorderBehaviour : sbyte
+    internal enum BroadPhaseBorderBehaviour : sbyte
     {
         BROADPHASE_BORDER_ASSERT = 0,
         BROADPHASE_BORDER_FIX_ENTITY = 1,

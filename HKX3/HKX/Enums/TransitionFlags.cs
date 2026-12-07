@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum TransitionFlags : short
+    internal enum TransitionFlags : short
     {
         FLAG_USE_TRIGGER_INTERVAL = 1,
         FLAG_USE_INITIATE_INTERVAL = 2,

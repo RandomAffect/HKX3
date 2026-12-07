@@ -13,7 +13,7 @@ using System.Xml.Linq;
 
 namespace HKX3
 {
-    public class XMLDeserializer
+    internal class XMLDeserializer
     {
         /// \brief The XML document is available after a document has been loaded.
         public XDocument? _xdoc;

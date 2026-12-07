@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace HKX3;
 
 /// \brief Selects the upstream arithmetic and quaternion tie rules used during compression.
-public enum SplineCompressionFlavor
+internal enum SplineCompressionFlavor
 {
     /// \brief Uses the Havok 2010.2 CompressAnim arithmetic reconstruction with selected wider intermediates.
     CompressAnim,
@@ -13,7 +13,7 @@ public enum SplineCompressionFlavor
 
 /// \brief Compression parameters for a dense transform track.
 /// \details Tolerances apply before packing. The rotation tolerance uses four-component quaternion distance.
-public sealed record SplineTrackCompressionOptions
+internal sealed record SplineTrackCompressionOptions
 {
     public float TranslationTolerance { get; init; } = 0.001f;
     public float RotationTolerance { get; init; } = 0.001f;
@@ -27,14 +27,14 @@ public sealed record SplineTrackCompressionOptions
 }
 
 /// \brief Compression parameters for the optional float track, stored as binary32 or a 16-bit spline.
-public sealed record SplineFloatCompressionOptions
+internal sealed record SplineFloatCompressionOptions
 {
     public float Tolerance { get; init; } = 0.001f;
     public int Degree { get; init; } = 3;
 }
 
 /// \brief Options for adaptive compression of a dense interleaved clip.
-public sealed record SplineCompressionOptions
+internal sealed record SplineCompressionOptions
 {
     public SplineCompressionFlavor Flavor { get; init; } = SplineCompressionFlavor.CompressAnim;
 

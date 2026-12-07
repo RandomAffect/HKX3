@@ -6,7 +6,7 @@ namespace HKX3
     // hkpConvexShape Signature: 0xf8f74f85 size: 40 flags: FLAGS_NONE
 
     // m_radius m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
-    public partial class hkpConvexShape : hkpSphereRepShape, IEquatable<hkpConvexShape?>
+    internal partial class hkpConvexShape : hkpSphereRepShape, IEquatable<hkpConvexShape?>
     {
         [field: HavokValueMember]
         public float m_radius { set; get; }

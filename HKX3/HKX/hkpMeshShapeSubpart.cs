@@ -20,7 +20,7 @@ namespace HKX3
     // m_materialStriding m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 64 flags: FLAGS_NONE enum: 
     // m_numMaterials m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 68 flags: FLAGS_NONE enum: 
     // m_triangleOffset m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 72 flags: FLAGS_NONE enum: 
-    public partial class hkpMeshShapeSubpart : IHavokObject, IEquatable<hkpMeshShapeSubpart?>
+    internal partial class hkpMeshShapeSubpart : IHavokObject, IEquatable<hkpMeshShapeSubpart?>
     {
         private object? m_vertexBase { set; get; }
         [field: HavokValueMember]

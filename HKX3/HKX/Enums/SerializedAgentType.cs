@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum SerializedAgentType : sbyte
+    internal enum SerializedAgentType : sbyte
     {
         INVALID_AGENT_TYPE = 0,
         BOX_BOX_AGENT3 = 1,

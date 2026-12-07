@@ -9,7 +9,7 @@ namespace HKX3
 
     // m_rays m_class: hkpMultiRayShapeRay Type.TYPE_ARRAY Type.TYPE_STRUCT arrSize: 0 offset: 32 flags: FLAGS_NONE enum: 
     // m_rayPenetrationDistance m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
-    public partial class hkpMultiRayShape : hkpShape, IEquatable<hkpMultiRayShape?>
+    internal partial class hkpMultiRayShape : hkpShape, IEquatable<hkpMultiRayShape?>
     {
         [field: HKXBinaryMember(HKXBinaryMemberKind.Inline)]
         [field: HavokValueMember]

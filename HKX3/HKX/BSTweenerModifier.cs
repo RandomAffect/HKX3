@@ -15,7 +15,7 @@ namespace HKX3
     // m_duration m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 128 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_startTransform m_class:  Type.TYPE_QSTRANSFORM Type.TYPE_VOID arrSize: 0 offset: 144 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_time m_class:  Type.TYPE_REAL Type.TYPE_VOID arrSize: 0 offset: 192 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class BSTweenerModifier : hkbModifier, IEquatable<BSTweenerModifier?>
+    internal partial class BSTweenerModifier : hkbModifier, IEquatable<BSTweenerModifier?>
     {
         [field: HavokValueMember]
         public bool m_tweenPosition { set; get; }

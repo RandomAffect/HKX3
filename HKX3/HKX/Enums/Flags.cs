@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum Flags : uint
+    internal enum Flags : uint
     {
         // there is flag = 0
         // FLAG_NONE = 0,

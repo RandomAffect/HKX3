@@ -20,7 +20,7 @@ namespace HKX3
     // m_enforceEndPosition m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 82 flags: FLAGS_NONE enum: 
     // m_enforceEndRotation m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 83 flags: FLAGS_NONE enum: 
     // m_localFrameName m_class:  Type.TYPE_STRINGPTR Type.TYPE_VOID arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 
-    public partial class hkbHandIkModifierHand : IHavokObject, IEquatable<hkbHandIkModifierHand?>
+    internal partial class hkbHandIkModifierHand : IHavokObject, IEquatable<hkbHandIkModifierHand?>
     {
         [field: HavokValueMember]
         public Vector4 m_elbowAxisLS { set; get; }

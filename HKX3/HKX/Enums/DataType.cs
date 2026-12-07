@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum DataType : ushort
+    internal enum DataType : ushort
     {
         HKX_DT_NONE = 0,
         HKX_DT_UINT8 = 1,

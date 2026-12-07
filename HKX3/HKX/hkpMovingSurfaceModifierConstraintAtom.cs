@@ -7,7 +7,7 @@ namespace HKX3
     // hkpMovingSurfaceModifierConstraintAtom Signature: 0x79ab517d size: 64 flags: FLAGS_NONE
 
     // m_velocity m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 48 flags: FLAGS_NONE enum: 
-    public partial class hkpMovingSurfaceModifierConstraintAtom : hkpModifierConstraintAtom, IEquatable<hkpMovingSurfaceModifierConstraintAtom?>
+    internal partial class hkpMovingSurfaceModifierConstraintAtom : hkpModifierConstraintAtom, IEquatable<hkpMovingSurfaceModifierConstraintAtom?>
     {
         [field: HavokValueMember]
         public Vector4 m_velocity { set; get; }

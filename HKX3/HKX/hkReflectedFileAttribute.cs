@@ -6,7 +6,7 @@ namespace HKX3
     // hkReflectedFileAttribute Signature: 0xedb6b8f7 size: 8 flags: FLAGS_NONE
 
     // m_value m_class:  Type.TYPE_CSTRING Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
-    public partial class hkReflectedFileAttribute : IHavokObject, IEquatable<hkReflectedFileAttribute?>
+    internal partial class hkReflectedFileAttribute : IHavokObject, IEquatable<hkReflectedFileAttribute?>
     {
         [field: HavokValueMember]
         public string? m_value { set; get; } = "";

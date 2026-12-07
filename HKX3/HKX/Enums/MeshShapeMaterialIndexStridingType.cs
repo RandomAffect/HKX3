@@ -1,6 +1,6 @@
 namespace HKX3
 {
-    public enum MeshShapeMaterialIndexStridingType : sbyte
+    internal enum MeshShapeMaterialIndexStridingType : sbyte
     {
         MATERIAL_INDICES_INVALID = 0,
         MATERIAL_INDICES_INT8 = 1,

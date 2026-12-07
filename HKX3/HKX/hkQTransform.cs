@@ -8,7 +8,7 @@ namespace HKX3
 
     // m_rotation m_class:  Type.TYPE_QUATERNION Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_translation m_class:  Type.TYPE_VECTOR4 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkQTransform : IHavokObject, IEquatable<hkQTransform?>
+    internal partial class hkQTransform : IHavokObject, IEquatable<hkQTransform?>
     {
         [field: HavokValueMember]
         public Quaternion m_rotation { set; get; }

@@ -6,7 +6,7 @@ namespace HKX3
     // hkpBreakableBody Signature: 0xda8c7d7d size: 16 flags: FLAGS_NONE
 
 
-    public partial class hkpBreakableBody : hkReferencedObject, IEquatable<hkpBreakableBody?>
+    internal partial class hkpBreakableBody : hkReferencedObject, IEquatable<hkpBreakableBody?>
     {
 
 

@@ -8,7 +8,7 @@ namespace HKX3
     // m_characterId m_class:  Type.TYPE_UINT64 Type.TYPE_VOID arrSize: 0 offset: 16 flags: FLAGS_NONE enum: 
     // m_event m_class:  Type.TYPE_ENUM Type.TYPE_UINT8 arrSize: 0 offset: 24 flags: FLAGS_NONE enum: Event
     // m_padding m_class:  Type.TYPE_INT32 Type.TYPE_VOID arrSize: 0 offset: 28 flags: FLAGS_NONE enum: 
-    public partial class hkbCharacterInfo : hkReferencedObject, IEquatable<hkbCharacterInfo?>
+    internal partial class hkbCharacterInfo : hkReferencedObject, IEquatable<hkbCharacterInfo?>
     {
         [field: HavokValueMember]
         public ulong m_characterId { set; get; }

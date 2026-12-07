@@ -8,7 +8,7 @@ namespace HKX3
     // m_key m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 0 flags: FLAGS_NONE enum: 
     // m_alignmentPadding m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 4 flags: FLAGS_NONE enum: 
     // m_value m_class: hkpPropertyValue Type.TYPE_STRUCT Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
-    public partial class hkpProperty : IHavokObject, IEquatable<hkpProperty?>
+    internal partial class hkpProperty : IHavokObject, IEquatable<hkpProperty?>
     {
         [field: HavokValueMember]
         public uint m_key { set; get; }

@@ -6,7 +6,7 @@ namespace HKX3
     // hkLinkAttribute Signature: 0x255d8164 size: 1 flags: FLAGS_NONE
 
     // m_type m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 0 flags: FLAGS_NONE enum: Link
-    public partial class hkLinkAttribute : IHavokObject, IEquatable<hkLinkAttribute?>
+    internal partial class hkLinkAttribute : IHavokObject, IEquatable<hkLinkAttribute?>
     {
         [field: HavokValueMember]
         public sbyte m_type { set; get; }

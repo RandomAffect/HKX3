@@ -11,7 +11,7 @@ namespace HKX3
     // m_eventMode m_class:  Type.TYPE_ENUM Type.TYPE_INT8 arrSize: 0 offset: 16 flags: FLAGS_NONE enum: ExpressionEventMode
     // m_raisedEvent m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 17 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_wasTrueInPreviousFrame m_class:  Type.TYPE_BOOL Type.TYPE_VOID arrSize: 0 offset: 18 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkbExpressionData : IHavokObject, IEquatable<hkbExpressionData?>
+    internal partial class hkbExpressionData : IHavokObject, IEquatable<hkbExpressionData?>
     {
         [field: HavokValueMember]
         public string? m_expression { set; get; } = "";

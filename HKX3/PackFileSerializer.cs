@@ -8,7 +8,7 @@ using System.Threading;
 
 namespace HKX3
 {
-    public class PackFileSerializer
+    internal class PackFileSerializer
     {
         /// \brief The original definitions in emitted order and their offsets relative to __data__.
         internal readonly record struct WrittenDefinitions(IReadOnlyList<IHavokObject> Order,

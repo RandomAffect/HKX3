@@ -11,7 +11,7 @@ namespace HKX3
     // m_pad1 m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 8 flags: FLAGS_NONE enum: 
     // m_pad2 m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 12 flags: FLAGS_NONE enum: 
     // m_data m_class:  Type.TYPE_UINT8 Type.TYPE_VOID arrSize: 496 offset: 16 flags: FLAGS_NONE enum: 
-    public partial class hkpAgent1nSector : IHavokObject, IEquatable<hkpAgent1nSector?>
+    internal partial class hkpAgent1nSector : IHavokObject, IEquatable<hkpAgent1nSector?>
     {
         [field: HavokValueMember]
         public uint m_bytesAllocated { set; get; }

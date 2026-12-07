@@ -18,7 +18,7 @@ namespace HKX3
     // m_userData m_class:  Type.TYPE_ULONG Type.TYPE_VOID arrSize: 0 offset: 88 flags: FLAGS_NONE enum: 
     // m_internal m_class:  Type.TYPE_POINTER Type.TYPE_VOID arrSize: 0 offset: 96 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
     // m_uid m_class:  Type.TYPE_UINT32 Type.TYPE_VOID arrSize: 0 offset: 104 flags: SERIALIZE_IGNORED|FLAGS_NONE enum: 
-    public partial class hkpConstraintInstance : hkReferencedObject, IEquatable<hkpConstraintInstance?>
+    internal partial class hkpConstraintInstance : hkReferencedObject, IEquatable<hkpConstraintInstance?>
     {
         private const int EntityCount = 2;
 
