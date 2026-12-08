@@ -83,7 +83,7 @@ dotnet run --project HKX3.Tools/hkx-id-sidecar -- "skeleton.hkx"
 dotnet run --project HKX3.Tools/hkx-to-xml -- --sidecar "skeleton.hkx"
 ```
 
-`hkx-id-sidecar` opens the HKX read-only and appends `.ids.json` to the full input path, so `skeleton.hkx` produces `skeleton.hkx.ids.json` beside it. On success, it replaces any existing sidecar with newly generated object IDs and prints the sidecar's absolute path.
+`hkx-id-sidecar` opens the HKX read-only and appends `.ids.json` to the full input path, so `skeleton.hkx` produces `skeleton.hkx.ids.json` beside it. On success, it replaces any existing sidecar with newly generated UUIDs for every standalone and inline object and prints the sidecar's absolute path.
 
 When rebuilding edited XML, use the converter to write the matching HKX and sidecar together.
 
@@ -92,7 +92,9 @@ dotnet run --project HKX3.Tools/xml-to-hkx -- --sidecar "skeleton-edited.xml"
 dotnet run --project HKX3.Tools/hkx-to-xml -- --sidecar "skeleton-edited.hkx"
 ```
 
-Use a copy of the XML for this sequence because the second command replaces `skeleton-edited.xml`. With `-s` or `--sidecar`, the first command writes `skeleton-edited.hkx.ids.json` beside the binary and preserves each standalone definition's XML UUID. The second checks the fingerprint-rule version, the whole-file SHA-256, and the offset and SHA-256 of every standalone definition before restoring IDs. Version 2 sidecars cover standalone definitions, so `hkx-to-xml` generates fresh inline UUIDs even with a matching sidecar. A stale sidecar stops the conversion. Run `hkx-id-sidecar` to replace it and start a new tracing history. Without `--sidecar`, `hkx-to-xml` assigns fresh UUIDs to all objects. Keep the sidecar beside its HKX, use one writer at a time for each pair, and wait for it to finish before using the pair.
+Use a copy of the XML for this sequence because the second command replaces `skeleton-edited.xml`. With `-s` or `--sidecar`, the first command writes a version 3 sidecar beside the binary and preserves every standalone and inline XML UUID. The second checks the sidecar version, the whole-file SHA-256, and every object locator and fingerprint before restoring IDs. Without `--sidecar`, `hkx-to-xml` assigns fresh UUIDs to all objects. Keep the sidecar beside its HKX, use one writer at a time for each pair, and wait for it to finish before using the pair.
+
+A stale sidecar stops conversion. Run `hkx-id-sidecar` to replace it and start a new tracing history. To retain the standalone UUIDs from a matching version 2 sidecar, export XML with `hkx-to-xml --sidecar` using a version 2-capable build, fill in missing inline UUIDs with `Util.NormalizeXMLObjectIds`, and rebuild the HKX and sidecar with this build using `xml-to-hkx --sidecar`.
 
 Every standalone XML definition, including the root and disconnected definitions, requires a valid `urn:uuid:` in its `name` attribute. The same syntax applies when an inline object supplies a name. IDs must be unique across standalone and inline objects in a packfile. If objects reuse IDs, `xml-to-hkx` reports all collisions so you can correct the XML before retrying. [XML object ID requirements](docs/hkx3-requirements.md#xml-object-ids-and-sidecars)
 
@@ -159,7 +161,7 @@ Set `HKX3_TEST_CORPUS` to a local fixture directory containing Skyrim SE packfil
 HKX3_TEST_CORPUS=/absolute/path/to/data dotnet test HKX3.sln --filter 'TestCategory=Corpus'
 ```
 
-The corpus tests scan the configured directory and its subdirectories for `.hkx` case-insensitively, skipping symlinks and other reparse points beneath the root. They read fixture HKX streams directly and keep round-trip outputs in memory. The HKX → XML → HKX test compares the sidecar generated from the original HKX bytes with the rebuilt sidecar. The XML → HKX → XML test uses the intermediate version 2 sidecar to preserve standalone IDs and omits the regenerated inline `<hkobject>` `name` attributes from its XML comparison. The XML → XML test compares the entire XML byte for byte, including inline IDs. Known legacy binary tagfiles are excluded from the corpus tests. A self-contained header test verifies their rejection and checks the diagnostic. Byte mismatch diagnostics report the first differing offset or a length mismatch. `ReportLargestBinaryReadDepth` prints the deepest chain of first visits during ordinary binary reads, including the fixture path, object class, and `__data__` offset.
+The corpus tests scan the configured directory and its subdirectories for `.hkx` case-insensitively, skipping symlinks and other reparse points beneath the root. They read fixture HKX streams directly and keep round-trip outputs in memory. The HKX → XML → HKX test compares the sidecar generated from the original HKX bytes with the rebuilt sidecar. The XML → HKX → XML test uses the intermediate version 3 sidecar to preserve every UUID. Both XML round-trip tests compare the entire XML byte for byte, including inline UUIDs. Known legacy binary tagfiles are excluded from the corpus tests. A self-contained header test verifies their rejection and checks the diagnostic. Byte mismatch diagnostics report the first differing offset or a length mismatch. `ReportLargestBinaryReadDepth` prints the deepest chain of first visits during ordinary binary reads, including the fixture path, object class, and `__data__` offset.
 
 With VSTest, add `--logger 'console;verbosity=detailed'` to display the depth report from a passing corpus run.
 

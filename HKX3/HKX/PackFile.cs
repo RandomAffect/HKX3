@@ -80,7 +80,7 @@ public class PackFile
             if (_objectIds.TryGetValue(value, out string? existing))
                 return existing;
 
-            string id = ReserveObjectId();
+            string id = ReserveObjectId(_assignedIds);
             _objectIds.Add(value, id);
             return id;
         }
@@ -110,7 +110,7 @@ public class PackFile
             var copies = _inlineCopyIds.GetOrCreateValue(value);
             if (!copies.TryGetValue(occurrence, out string? id))
             {
-                id = ReserveObjectId();
+                id = ReserveObjectId(_assignedIds);
                 copies.Add(occurrence, id);
             }
 
@@ -118,14 +118,14 @@ public class PackFile
         }
     }
 
-    /// \brief Reserves a fresh UUID while the caller holds the assignment lock.
-    private string ReserveObjectId()
+    /// \brief Reserves a fresh UUID in a set to which the caller has exclusive access.
+    internal static string ReserveObjectId(HashSet<Guid> assignedIds)
     {
         Guid uuid;
         do
         {
             uuid = Guid.NewGuid();
-        } while (!_assignedIds.Add(uuid));
+        } while (!assignedIds.Add(uuid));
 
         return $"{ObjectIdPrefix}{uuid:D}";
     }

@@ -52,9 +52,6 @@ namespace HKX3
         /// \brief Captures a raw payload byte at a stream-relative offset when ordinary serialization replaces it.
         internal Action<long, PackFileByteKind, byte>? PreserveByte { get; set; }
 
-        /// \brief Accepts noncanonical payload values while reading their original bytes for fingerprints.
-        internal bool AcceptNoncanonicalPayload { get; init; }
-
         /// \brief Reports the stream-relative start of each payload string read as ASCII.
         internal Action<long>? ReadStringField { get; set; }
 
@@ -192,7 +189,7 @@ namespace HKX3
             if (PreservedPackFileByte.IsRepresentable(PackFileByteKind.Boolean, b))
                 return b == PreservedPackFileByte.CanonicalTrue;
 
-            if (ValidationIssue is null && PreserveByte is null && !AcceptNoncanonicalPayload)
+        if (ValidationIssue is null && PreserveByte is null)
                 throw new InvalidDataException($"ReadBoolean encountered non-boolean value: 0x{b:X2}");
 
             long offset = Position - 1;
@@ -451,7 +448,7 @@ namespace HKX3
             var bytes = new List<byte>();
             var report = ValidationIssue;
             var preserve = PreserveByte;
-            bool substitute = preserve is not null || AcceptNoncanonicalPayload;
+        bool substitute = preserve is not null;
             bool processBytes = report is not null || substitute;
 
             var b = ReadByte();
@@ -476,7 +473,7 @@ namespace HKX3
             var bytes = ReadBytes(length);
             var report = ValidationIssue;
             var preserve = PreserveByte;
-            bool substitute = preserve is not null || AcceptNoncanonicalPayload;
+        bool substitute = preserve is not null;
             if (report is not null || substitute)
             {
                 long fieldOffset = Position - length;

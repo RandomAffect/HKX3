@@ -4,7 +4,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using System.Xml;
-using System.Xml.Linq;
 
 namespace HKX3.Tests
 {
@@ -124,24 +123,10 @@ namespace HKX3.Tests
                 var fromHKX = Util.ReadHKX(intermediateHKX, intermediateSidecar);
                 CheckHierarchy(expected, fromHKX, "XML to HKX", failures);
                 Util.WriteXML(fromHKX, resultXML);
-                using var originalWithSidecarIds = WithoutInlineObjectIds(originalXML);
-                using var resultWithSidecarIds = WithoutInlineObjectIds(resultXML);
-                CheckStreams(originalWithSidecarIds, "input.xml", resultWithSidecarIds, "result.xml", failures);
+                CheckStreams(originalXML, "input.xml", resultXML, "result.xml", failures);
                 resultXML.Position = 0;
                 CheckHierarchy(expected, Util.ReadXML(resultXML), "XML to HKX to XML", failures);
             });
-        }
-
-        /// \brief Retains XML payloads and all IDs carried through the binary step by the version 2 sidecar.
-        private static MemoryStream WithoutInlineObjectIds(Stream input)
-        {
-            input.Position = 0;
-            var document = XDocument.Load(input, LoadOptions.PreserveWhitespace);
-            foreach (var element in document.Descendants("hkobject").Where(element => element.Parent?.Name == "hkparam"))
-                element.Attribute("name")?.Remove();
-            var output = new MemoryStream();
-            document.Save(output, SaveOptions.DisableFormatting);
-            return output;
         }
 
         [TestMethod]

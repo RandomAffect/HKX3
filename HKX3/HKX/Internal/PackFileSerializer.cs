@@ -10,10 +10,6 @@ namespace HKX3
 {
     internal class PackFileSerializer
     {
-        /// \brief The original definitions in emitted order and their offsets relative to __data__.
-        internal readonly record struct WrittenDefinitions(IReadOnlyList<IHavokObject> Order,
-            IReadOnlyDictionary<IHavokObject, uint> Offsets);
-
         private sealed class WriteState
         {
             public List<IHavokObject>? DiscoveredTargets;
@@ -122,14 +118,7 @@ namespace HKX3
         /// \throws InvalidOperationException If another packfile write is in progress on this serializer.
         public void Serialize(PackFile packFile, BinaryWriterEx bw)
         {
-            SerializeWithOffsets(packFile, bw);
-        }
-
-        /// \brief Writes a packfile and returns the definition order and offsets for its matching sidecar.
-        internal WrittenDefinitions SerializeWithOffsets(PackFile packFile, BinaryWriterEx bw)
-        {
-            var (order, offsets) = Serialize(packFile.Root, bw, packFile.Header, packFile);
-            return new WrittenDefinitions(order!, offsets);
+            Serialize(packFile.Root, bw, packFile.Header, packFile);
         }
 
         /// \brief Writes the packfile and returns the source UUID of every object at its emitted location.
@@ -137,7 +126,7 @@ namespace HKX3
         internal IReadOnlyDictionary<PackFileObjectLocation, string> SerializeWithObjectIds(PackFile packFile, BinaryWriterEx bw)
         {
             var objects = new Dictionary<PackFileObjectLocation, IHavokObject>();
-            var (_, offsets) = Serialize(packFile.Root, bw, packFile.Header, packFile, objects);
+            var offsets = Serialize(packFile.Root, bw, packFile.Header, packFile, objects);
             var ids = new Dictionary<PackFileObjectLocation, string>(objects.Count);
             foreach (var (location, obj) in objects)
                 if (location.InlinePath.Length == 0)
@@ -165,7 +154,7 @@ namespace HKX3
         internal ImmutableArray<byte> GetSplineData(hkaSplineCompressedAnimation animation) =>
             _splineRepack is { } repack && ReferenceEquals(repack.Animation, animation) ? repack.Payload : animation.m_data;
 
-        private (IReadOnlyList<IHavokObject>? Order, IReadOnlyDictionary<IHavokObject, uint> Offsets) Serialize(
+        private IReadOnlyDictionary<IHavokObject, uint> Serialize(
             IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header,
             PackFile? packFile, Dictionary<PackFileObjectLocation, IHavokObject>? objectLocations = null)
         {
@@ -176,7 +165,7 @@ namespace HKX3
             {
                 var order = packFile?.SortedObjects;
                 WritePackFile(rootObject, bw, header, order, packFile?.Layout, state);
-                return (order, state.ObjectOffsets);
+                return state.ObjectOffsets;
             }
             finally
             {

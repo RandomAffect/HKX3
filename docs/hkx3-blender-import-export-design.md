@@ -27,7 +27,7 @@ The public model API needs to expose the source SHA-256, the serialized root UUI
 
 ## Decisions before implementation
 
-- HKX3 XML preserves UUIDs for inline records, including skeleton bones. Version 2 binary sidecars preserve standalone UUIDs only. Approve how the typed API will expose inline UUIDs and how binary output will preserve them before implementing the Blender mapping. The direct-root skeleton case also needs a mapping that avoids assigning the root UUID to both the collection and an armature. [HKX3 object IDs and sidecars](hkx3-requirements.md#xml-object-ids-and-sidecars) · [Skeleton bone storage](../HKX3/HKX/Internal/Models/hkaSkeleton.cs)
+- HKX3 XML and version 3 binary sidecars preserve UUIDs for inline records, including skeleton bones. Decide how the typed API will expose those UUIDs and publish matching binary and sidecar outputs before implementing the Blender mapping. The direct-root skeleton case also needs a mapping that avoids assigning the root UUID to both the collection and an armature. [HKX3 object IDs and sidecars](hkx3-requirements.md#xml-object-ids-and-sidecars) · [Skeleton bone storage](../HKX3/HKX/Internal/Models/hkaSkeleton.cs)
 - Decide how binary import handles a missing sidecar. HKX3 currently assigns fresh IDs in memory in that case. The extension needs persisted IDs to guarantee repeatable correspondence. Existing stale sidecars fail validation. [HKX3 object IDs and sidecars](hkx3-requirements.md#xml-object-ids-and-sidecars)
 
 ## Acceptance checks

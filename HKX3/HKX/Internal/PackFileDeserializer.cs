@@ -67,16 +67,21 @@ namespace HKX3
             }
         }
 
+        private sealed class FingerprintCapture(Func<PackFileObjectLocation, string> getId)
+        {
+            public readonly Func<PackFileObjectLocation, string> GetId = getId;
+            public readonly Dictionary<PackFileObjectLocation, (IHavokObject Object, string Id, string Fingerprint)> Objects = new();
+        }
+
         private ReadSections? _sections;
         private ReadSections Sections => _sections ??
             throw new InvalidOperationException("Read the HKX packfile sections before reading their contents.");
         private int _readInProgress;
-        private bool _readingEmittedDefinitions;
-        private Dictionary<uint, string>? _objectFingerprints;
+        private FingerprintCapture? _fingerprints;
         private Dictionary<PackFileObjectLocation, IHavokObject>? _objectLocations;
         private uint _definitionOffset;
         private string _inlinePath = "";
-        private IncrementalHash? _objectFingerprint;
+        private (IncrementalHash? Hash, uint BodyStart) _objectFingerprint;
         private HashSet<int>? _transformOffsets;
         private LayoutCapture? _layoutCapture;
         private int _objectDepth;
@@ -102,26 +107,78 @@ namespace HKX3
             String,
             NullPointer,
             LocalPointer,
-            GlobalPointer
+            GlobalPointer,
+            InlineArray,
+            InlineReference
         }
 
         /// \brief Frames the serialized byte ranges and pointer destinations observed in reader traversal order.
         private void AppendFingerprintPart(FingerprintPart part, ReadOnlySpan<byte> data = default)
         {
-            if (_objectFingerprint is null)
+            if (_objectFingerprint.Hash is not { } hash)
                 return;
 
             Span<byte> header = stackalloc byte[5];
             header[0] = (byte)part;
             BinaryPrimitives.WriteInt32LittleEndian(header[1..], data.Length);
-            _objectFingerprint.AppendData(header);
-            _objectFingerprint.AppendData(data);
+            hash.AppendData(header);
+            hash.AppendData(data);
         }
 
         private void AppendFingerprintBytes(FingerprintPart part, uint start, long end)
         {
-            if (_objectFingerprint is not null)
+            if (_objectFingerprint.Hash is not null)
                 AppendFingerprintPart(part, Sections.Data.SectionData.AsSpan((int)start, checked((int)(end - start))));
+        }
+
+        /// \brief Reads and fingerprints an object using its own payload and references to its immediate children.
+        /// \param splitParentBody Whether the child occupies bytes in the parent's contiguous body.
+        private void ReadObjectBody(BinaryReaderEx br, IHavokObject obj, PackFileObjectLocation location, bool splitParentBody = false)
+        {
+            _objectLocations?.Add(location, obj);
+            if (_fingerprints is not { } capture)
+            {
+                obj.Read(this, br);
+                return;
+            }
+
+            string id = capture.GetId(location);
+            if (location.InlinePath.Length != 0)
+            {
+                if (splitParentBody)
+                    AppendFingerprintBytes(FingerprintPart.Body, _objectFingerprint.BodyStart, location.Offset);
+
+                if (!PackFile.TryParseObjectId(id, out var uuid))
+                    throw new InvalidDataException($"Invalid HKX object UUID '{id}'.");
+                Span<byte> reference = stackalloc byte[16];
+                uuid.TryWriteBytes(reference, bigEndian: true, out _);
+                AppendFingerprintPart(FingerprintPart.InlineReference, reference);
+            }
+
+            var previousFingerprint = _objectFingerprint;
+            using var fingerprint = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            _objectFingerprint = (fingerprint, location.Offset);
+            try
+            {
+                AppendFingerprintPart(FingerprintPart.ClassName, Encoding.ASCII.GetBytes(obj.GetType().Name));
+                Span<byte> signature = stackalloc byte[sizeof(uint)];
+                BinaryPrimitives.WriteUInt32LittleEndian(signature, obj.Signature);
+                AppendFingerprintPart(FingerprintPart.Signature, signature);
+
+                obj.Read(this, br);
+                AppendFingerprintBytes(FingerprintPart.Body, _objectFingerprint.BodyStart, br.Position);
+                Span<byte> digest = stackalloc byte[SHA256.HashSizeInBytes];
+                fingerprint.GetHashAndReset(digest);
+                capture.Objects.Add(location, (obj, id, Convert.ToHexStringLower(digest)));
+            }
+            finally
+            {
+                _objectFingerprint = previousFingerprint;
+            }
+
+            // The parent resumes after the child's bytes. Its digest already includes the child's UUID.
+            if (splitParentBody)
+                _objectFingerprint.BodyStart = checked((uint)br.Position);
         }
 
         private IHavokObject ConstructVirtualClass(BinaryReaderEx br, uint offset,
@@ -134,11 +191,7 @@ namespace HKX3
             }
 
             var className = GetVirtualClassName(offset);
-            using var fingerprint = _objectFingerprints is null ? null : IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            var value = ReadVirtualClass(br, offset, className, fingerprint, out var digest, pointer);
-            if (digest is not null)
-                _objectFingerprints!.Add(offset, digest);
-            return value;
+            return ReadVirtualClass(br, offset, className, pointer);
         }
 
         private HKXClassName GetVirtualClassName(uint offset)
@@ -173,9 +226,9 @@ namespace HKX3
                     $"expects '{reference.ExpectedType.Name}' but refers to '{actualType.Name}' at 0x{offset:X}");
         }
 
-        /// \brief Reads the same model record for graph construction or a standalone fingerprint.
+        /// \brief Constructs a standalone object, registering it before reading fields that can link back to it.
         private IHavokObject ReadVirtualClass(BinaryReaderEx br, uint offset, HKXClassName className,
-            IncrementalHash? fingerprint, out string? digest, (uint Slot, System.Type ExpectedType)? pointer = null)
+            (uint Slot, System.Type ExpectedType)? pointer)
         {
             var dataSection = Sections.Data;
             var hkClassName = className.ClassName;
@@ -192,13 +245,10 @@ namespace HKX3
 
             ret.Signature = className.Signature;
             // Register the instance before reading fields so cyclic references resolve to it.
-            if (!_readingEmittedDefinitions)
-                Sections.Objects.Add(offset, ret);
-            var previousFingerprint = _objectFingerprint;
+            Sections.Objects.Add(offset, ret);
             uint previousDefinitionOffset = _definitionOffset;
             string previousInlinePath = _inlinePath;
             br.StepIn(offset);
-            _objectFingerprint = fingerprint;
             var previousValidationObject = _validationObject;
             if (validate)
                 _validationObject = (hkClassName, offset);
@@ -208,34 +258,12 @@ namespace HKX3
                 if (depth > (DeepestObject?.Level ?? 0))
                     DeepestObject = (depth, hkClassName, offset);
 
-                if (fingerprint is not null)
-                {
-                    AppendFingerprintPart(FingerprintPart.ClassName, Encoding.ASCII.GetBytes(hkClassName));
-                    Span<byte> signature = stackalloc byte[4];
-                    BinaryPrimitives.WriteUInt32LittleEndian(signature, className.Signature);
-                    AppendFingerprintPart(FingerprintPart.Signature, signature);
-                }
-
-                if (_objectLocations is { } locations)
-                {
-                    _definitionOffset = offset;
-                    _inlinePath = "";
-                    locations.Add(new PackFileObjectLocation(offset, "", offset), ret);
-                }
-
-                ret.Read(this, br);
+                _definitionOffset = offset;
+                _inlinePath = "";
+                ReadObjectBody(br, ret, new PackFileObjectLocation(offset, "", offset));
                 _layoutCapture?.PreserveTrailingPadding(br, 16);
-                if ((validate || _readingEmittedDefinitions) && br.Position > br.Length)
+                if (validate && br.Position > br.Length)
                     throw new InvalidDataException($"Object '{hkClassName}' at {dataSection.SectionTag}+0x{offset:X} extends past the data section.");
-
-                digest = null;
-                if (fingerprint is not null)
-                {
-                    AppendFingerprintBytes(FingerprintPart.Body, offset, br.Position);
-                    Span<byte> hash = stackalloc byte[SHA256.HashSizeInBytes];
-                    fingerprint.GetHashAndReset(hash);
-                    digest = Convert.ToHexStringLower(hash);
-                }
             }
             catch (EndOfStreamException error) when (validate)
             {
@@ -250,7 +278,6 @@ namespace HKX3
                 _objectDepth = depth - 1;
                 if (validate)
                     _validationObject = previousValidationObject;
-                _objectFingerprint = previousFingerprint;
                 _definitionOffset = previousDefinitionOffset;
                 _inlinePath = previousInlinePath;
                 br.StepOut();
@@ -341,10 +368,7 @@ namespace HKX3
                 throw new InvalidDataException($"Invalid HKX root location in section {header.ContentsSectionIndex} at offset 0x{contentsOffset:X}.");
             rootOffset = (uint)contentsOffset;
 
-            var reader = new BinaryReaderEx(header.Endian == 0, header.PointerSize == 8, dataSection.SectionData)
-            {
-                AcceptNoncanonicalPayload = _readingEmittedDefinitions
-            };
+            var reader = new BinaryReaderEx(header.Endian == 0, header.PointerSize == 8, dataSection.SectionData);
             _layoutCapture?.Attach(reader, dataSection);
             if (source.ValidationIssue is { } report)
             {
@@ -374,38 +398,6 @@ namespace HKX3
                     throw new InvalidDataException($"Unrepresented global HKX fixup for __data__+0x{fixup.Src:X} at file offset 0x{fixup.FileOffset:X}.");
         }
 
-        /// \brief Reads the fingerprints of a freshly emitted binary in the serializer's definition order.
-        /// \details The callback receives the definition's ordinal, section-relative offset, and digest.
-        /// The offset index is checked against the binary's virtual fixups. Each decoded record is temporary.
-        internal static void ReadEmittedFingerprints(BinaryReaderEx source, PackFileSerializer.WrittenDefinitions written,
-            Action<int, uint, string> receive)
-        {
-            var deserializer = new PackFileDeserializer { _readingEmittedDefinitions = true };
-            deserializer.ReadPackFileSections(source);
-            var reader = deserializer.CreateDataReader(source, out uint rootOffset);
-            deserializer.GetVirtualClassName(rootOffset);
-
-            var (order, offsets) = written;
-            if (order.Count != offsets.Count || offsets.Count != deserializer.Sections.Data._virtualMap.Count)
-                throw new InvalidDataException("The written HKX definition count does not match its object offsets.");
-
-            using var fingerprint = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            uint previousOffset = 0;
-            for (int index = 0; index < order.Count; index++)
-            {
-                uint offset = offsets[order[index]];
-                if (index != 0 && offset <= previousOffset)
-                    throw new InvalidDataException($"The written HKX definition at __data__ offset 0x{offset:X} is out of order.");
-
-                var className = deserializer.GetVirtualClassName(offset);
-                deserializer.ReadVirtualClass(reader, offset, className, fingerprint, out string? digest);
-                receive(index, offset, digest!);
-                previousOffset = offset;
-            }
-
-            deserializer.ValidateRepresentedFixups();
-        }
-
         /// \brief Reads the packfile and verifies that its original binary can be reproduced.
         /// \throws InvalidDataException If an object reference points to an incompatible Havok class.
         /// \throws HKXUnsupportedFormatException If unmodeled content would change on serialization.
@@ -413,7 +405,7 @@ namespace HKX3
         /// \throws InvalidOperationException If another packfile read is in progress on this reader.
         public PackFile Deserialize(BinaryReaderEx br)
         {
-            return Deserialize(br, captureObjectFingerprints: false, out _);
+            return Deserialize(br, null, null);
         }
 
         /// \brief Reads the emitted packfile and restores the UUIDs supplied by its writer.
@@ -422,7 +414,7 @@ namespace HKX3
         internal PackFile DeserializeWithObjectIds(BinaryReaderEx br, IReadOnlyDictionary<PackFileObjectLocation, string> sourceIds)
         {
             var locations = new Dictionary<PackFileObjectLocation, IHavokObject>();
-            var pack = Deserialize(br, captureObjectFingerprints: false, out _, locations);
+            var pack = Deserialize(br, locations, null);
             if (locations.Count != sourceIds.Count)
                 throw new InvalidDataException($"The emitted HKX has {locations.Count} object locations, but its UUID map has {sourceIds.Count}.");
 
@@ -437,17 +429,25 @@ namespace HKX3
             return pack;
         }
 
-        /// \brief Reads a packfile and optionally returns the ordered definitions and fingerprints for its sidecar.
-        internal PackFile Deserialize(BinaryReaderEx br, bool captureObjectFingerprints,
-            out (uint Offset, IHavokObject Object, string Fingerprint)[]? definitions,
-            Dictionary<PackFileObjectLocation, IHavokObject>? objectLocations = null)
+        /// \brief Reads every object and its version 3 fingerprint using provisional UUIDs for inline references.
+        /// \details The caller validates the full set of fingerprints before installing any UUID in the packfile.
+        internal PackFile DeserializeWithFingerprints(BinaryReaderEx br, Func<PackFileObjectLocation, string> getId,
+            out IReadOnlyDictionary<PackFileObjectLocation, (IHavokObject Object, string Id, string Fingerprint)> objects)
+        {
+            var fingerprints = new FingerprintCapture(getId);
+            var pack = Deserialize(br, null, fingerprints);
+            objects = fingerprints.Objects;
+            return pack;
+        }
+
+        private PackFile Deserialize(BinaryReaderEx br, Dictionary<PackFileObjectLocation, IHavokObject>? objectLocations,
+            FingerprintCapture? fingerprints)
         {
             BeginRead();
             var previousSections = _sections;
             try
             {
-                var fingerprints = captureObjectFingerprints ? new Dictionary<uint, string>() : null;
-                _objectFingerprints = fingerprints;
+                _fingerprints = fingerprints;
                 _objectLocations = objectLocations;
                 var capture = new LayoutCapture();
                 _layoutCapture = capture;
@@ -458,8 +458,6 @@ namespace HKX3
                     capture.PreservedBytes, capture.StringFieldOffsets, capture.EmptyArrayFixups);
                 var pack = new PackFile(Header, root, sections.Objects, importedDisconnected, layout);
                 VerifyOriginalBytes(br.Stream, pack);
-                definitions = fingerprints is null ? null : sections.Objects.OrderBy(entry => entry.Key)
-                    .Select(entry => (entry.Key, entry.Value, fingerprints[entry.Key])).ToArray();
                 return pack;
             }
             finally
@@ -467,7 +465,7 @@ namespace HKX3
                 // Preserve explicitly staged sections if the full read failed before replacing them.
                 if (!ReferenceEquals(_sections, previousSections))
                     _sections = null;
-                _objectFingerprints = null;
+                _fingerprints = null;
                 _objectLocations = null;
                 _layoutCapture = null;
                 Volatile.Write(ref _readInProgress, 0);
@@ -688,7 +686,7 @@ namespace HKX3
             if (local is not null && global is not null)
                 throw PointerError(offset, "has both local and global fixups");
 
-            if (_objectFingerprint is not null)
+            if (_objectFingerprint.Hash is not null)
             {
                 if (global is not null)
                 {
@@ -751,30 +749,38 @@ namespace HKX3
             return local;
         }
 
-        private List<T> ReadArrayBase<T>(Func<BinaryReaderEx, T> readElement, BinaryReaderEx br) =>
+        private List<T> ReadArrayBase<T>(Func<BinaryReaderEx, T> readElement, BinaryReaderEx br, bool inlineObjects = false) =>
             ReadArrayPayload(br, (reader, count) =>
             {
                 var result = new List<T>();
                 for (uint i = 0; i < count; i++)
                     result.Add(readElement(reader));
                 return result;
-            }, static () => new List<T>());
+            }, static () => new List<T>(), inlineObjects: inlineObjects);
 
         /// \brief Resolves the array storage and records its alignment and fixup after reading the payload.
         /// \param rawByteCountLimit For one-byte elements, bounds the count by both available data and the backing array's limit.
+        /// \param inlineObjects Hashes an inline object array as its element count and ordered UUID references.
         private TResult ReadArrayPayload<TResult>(BinaryReaderEx br, Func<BinaryReaderEx, uint, TResult> readPayload,
-            Func<TResult> createEmpty, int? rawByteCountLimit = null)
+            Func<TResult> createEmpty, int? rawByteCountLimit = null, bool inlineObjects = false)
         {
             var fixup = ReadLocalPointer(br, out var offset);
             var size = br.ReadUInt32();
             br.AssertUInt32(size | 0x8000_0000); // Capacity and flags
+            if (inlineObjects && fixup is not null && _objectFingerprint.Hash is not null)
+            {
+                Span<byte> count = stackalloc byte[sizeof(uint)];
+                BinaryPrimitives.WriteUInt32LittleEndian(count, size);
+                AppendFingerprintPart(FingerprintPart.InlineArray, count);
+            }
             if (size == 0)
             {
                 if (fixup is not null)
                 {
                     _layoutCapture?.EmptyArrayFixups.TryAdd(fixup.Src, fixup.Dst);
                     Sections.RepresentedLocalFixups.Add(fixup.Src);
-                    AppendFingerprintPart(FingerprintPart.Array);
+                    if (!inlineObjects)
+                        AppendFingerprintPart(FingerprintPart.Array);
                 }
                 return createEmpty();
             }
@@ -792,7 +798,8 @@ namespace HKX3
                 _layoutCapture?.PreserveTrailingPadding(br, 16);
                 if (br.ValidationIssue is not null && br.Position > br.Length)
                     throw PointerError(offset, "has array data extending past the data section");
-                AppendFingerprintBytes(FingerprintPart.Array, fixup.Dst, br.Position);
+                if (!inlineObjects)
+                    AppendFingerprintBytes(FingerprintPart.Array, fixup.Dst, br.Position);
                 Sections.RepresentedLocalFixups.Add(fixup.Src);
                 return result;
             }
@@ -813,9 +820,10 @@ namespace HKX3
         }
 
         /// \brief Reads an inline scalar, recording its codec's starting position when capturing locations.
-        internal void ReadInlineObject(BinaryReaderEx br, IHavokObject value, string fieldName, int? index = null)
+        internal void ReadInlineObject(BinaryReaderEx br, IHavokObject value, string fieldName, int? index = null,
+            bool occupiesParentBody = true)
         {
-            if (_objectLocations is not { } locations)
+            if (_objectLocations is null && _fingerprints is null)
             {
                 value.Read(this, br);
                 return;
@@ -823,11 +831,11 @@ namespace HKX3
 
             string parent = _inlinePath;
             string path = PackFileObjectLocation.AppendInlinePath(parent, fieldName, index);
-            locations.Add(new PackFileObjectLocation(_definitionOffset, path, checked((uint)br.Position)), value);
             _inlinePath = path;
             try
             {
-                value.Read(this, br);
+                var location = new PackFileObjectLocation(_definitionOffset, path, checked((uint)br.Position));
+                ReadObjectBody(br, value, location, splitParentBody: occupiesParentBody);
             }
             finally
             {
@@ -841,9 +849,9 @@ namespace HKX3
             return ReadArrayBase(_br =>
             {
                 var cls = new T();
-                ReadInlineObject(_br, cls, fieldName, index++);
+                ReadInlineObject(_br, cls, fieldName, index++, occupiesParentBody: false);
                 return cls;
-            }, br);
+            }, br, inlineObjects: true);
         }
 
         /// \brief Returns a null object reference when the pointer has no fixup.
@@ -861,17 +869,7 @@ namespace HKX3
             if (global.Dst >= dataSection.SectionData.Length || !dataSection._virtualMap.ContainsKey(global.Dst))
                 throw PointerError(offset, $"does not reference an object definition at 0x{global.Dst:X}");
 
-            T? target = default;
-            if (_readingEmittedDefinitions)
-            {
-                // The fixup was hashed by ReadPointerSlot. Validate its target type without linking scratch records.
-                var className = GetVirtualClassName(global.Dst);
-                RequireCompatibleType(GetHavokClassType(br, global.Dst, className.ClassName), global.Dst, (offset, typeof(T)));
-            }
-            else
-            {
-                target = (T)ConstructVirtualClass(br, global.Dst, (offset, typeof(T)));
-            }
+            var target = (T)ConstructVirtualClass(br, global.Dst, (offset, typeof(T)));
             Sections.RepresentedGlobalFixups.Add(global.Src);
             return target;
         }

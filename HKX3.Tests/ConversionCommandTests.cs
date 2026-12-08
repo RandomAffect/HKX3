@@ -170,7 +170,11 @@ public class ConversionCommandTests
         var root = new hkSimpleLocalFrame { m_name = "parent", m_transform = Matrix4x4.Identity };
         var child = new hkSimpleLocalFrame { m_name = "child", m_transform = Matrix4x4.Identity, m_parentFrame = root };
         root.m_children = new[] { child, child };
-        byte[] binary = PackFileFixture.WriteHKX(root, HKXHeader.SkyrimSE());
+        var container = new hkRootLevelContainer
+        {
+            m_namedVariants = [new hkRootLevelContainerNamedVariant { m_variant = root, m_className = nameof(hkSimpleLocalFrame) }],
+        };
+        byte[] binary = PackFileFixture.WriteHKX(container, HKXHeader.SkyrimSE());
         File.WriteAllBytes(hkx, binary);
         File.WriteAllText(xml, "existing XML");
         if (replaceInvalidSidecar)
@@ -191,18 +195,21 @@ public class ConversionCommandTests
             document.RootElement.GetProperty("hkxSha256").GetString());
         string[] ids = document.RootElement.GetProperty("objects").EnumerateArray()
             .Select(entry => entry.GetProperty("id").GetString()!).ToArray();
-        Assert.AreEqual(2, ids.Length);
-        Assert.AreNotEqual(ids[0], ids[1]);
+        Assert.AreEqual(4, ids.Length);
+        Assert.AreEqual(ids.Length, ids.Distinct().Count());
         Assert.IsTrue(ids.All(id => Uri.TryCreate(id, UriKind.Absolute, out _)));
 
         var exported = await Run("hkx-to-xml", directory, "--sidecar", hkx);
         Assert.AreEqual(0, exported.Code, exported.Error);
         XElement packfile = XDocument.Load(xml).Root!;
-        XElement[] objects = packfile.Element("hksection")!.Elements("hkobject").ToArray();
+        XElement[] objects = packfile.Element("hksection")!.Descendants("hkobject").ToArray();
         CollectionAssert.AreEquivalent(ids, objects.Select(obj => obj.Attribute("name")!.Value).ToArray());
-        string topLevelId = packfile.Attribute("toplevelobject")!.Value;
-        string childId = ids.Single(id => id != topLevelId);
-        XElement rootObject = objects.Single(obj => obj.Attribute("name")!.Value == topLevelId);
+        var topLevel = objects.Single(obj => (string?)obj.Attribute("class") == nameof(hkRootLevelContainer));
+        Assert.AreEqual(topLevel.Attribute("name")!.Value, packfile.Attribute("toplevelobject")!.Value);
+        var frames = objects.Where(obj => (string?)obj.Attribute("class") == nameof(hkSimpleLocalFrame))
+            .ToDictionary(obj => obj.Elements("hkparam").Single(param => (string?)param.Attribute("name") == "name").Value);
+        string childId = frames["child"].Attribute("name")!.Value;
+        XElement rootObject = frames["parent"];
         Assert.AreEqual($"{childId} {childId}", rootObject.Elements("hkparam")
             .Single(param => (string?)param.Attribute("name") == "children").Value);
 

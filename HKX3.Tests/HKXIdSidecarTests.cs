@@ -49,7 +49,7 @@ namespace HKX3.Tests
                     Util.WriteHKXIdSidecar(hkx, alias);
                     byte[] sidecar = File.ReadAllBytes(alias);
                     Util.UpdateHKXIdSidecar(hkx, alias);
-                    Assert.AreEqual(2, ReadEntries(alias).Length);
+                    Assert.AreEqual(3, ReadEntries(alias).Length);
                     CollectionAssert.AreEqual(sidecar, File.ReadAllBytes(alias));
                     CollectionAssert.AreEqual(original, File.ReadAllBytes(hkx));
                 }
@@ -157,6 +157,9 @@ namespace HKX3.Tests
         [DataRow("missing entry")]
         [DataRow("extra entry")]
         [DataRow("offset")]
+        [DataRow("inline path")]
+        [DataRow("missing locator field")]
+        [DataRow("duplicate locator")]
         [DataRow("digest")]
         [DataRow("duplicate ID")]
         public void OrdinaryReadRejectsInvalidSidecarForTheSameBinary(string failure)
@@ -170,6 +173,8 @@ namespace HKX3.Tests
                 CollectionAssert.AreEqual(valid, ReadEntries(sidecar), "The same snapshot must retain its IDs.");
                 var document = JsonNode.Parse(File.ReadAllText(sidecar))!.AsObject();
                 var objects = document["objects"]!.AsArray();
+                var inline = objects.Select(entry => entry!.AsObject())
+                    .Single(entry => entry["inlinePath"]!.GetValue<string>() == "m_namedVariants[0]");
                 string detail;
                 switch (failure)
                 {
@@ -178,31 +183,51 @@ namespace HKX3.Tests
                         detail = "version";
                         break;
                     case "old version":
-                        document["version"] = 1;
+                        document["version"] = 2;
+                        objects.Remove(inline);
+                        foreach (var entry in objects)
+                        {
+                            entry!.AsObject().Remove("definitionOffset");
+                            entry.AsObject().Remove("inlinePath");
+                        }
                         detail = "version";
                         break;
                     case "missing entry":
-                        objects.RemoveAt(1);
-                        detail = "definition";
+                        objects.Remove(inline);
+                        detail = "No object entry";
                         break;
                     case "extra entry":
-                        var extra = objects[1]!.DeepClone();
+                        var extra = inline.DeepClone();
                         extra["id"] = $"urn:uuid:{Guid.NewGuid():D}";
-                        extra["offset"] = 1;
+                        extra["inlinePath"] = "m_namedVariants[1]";
                         objects.Add(extra);
-                        detail = "definition";
+                        detail = "object entries";
                         break;
                     case "offset":
-                        objects[1]!["offset"] = 1;
+                        inline["offset"] = 1;
                         detail = "offset";
+                        break;
+                    case "inline path":
+                        inline["inlinePath"] = "m_namedVariants[1]";
+                        detail = "m_namedVariants[0]";
+                        break;
+                    case "missing locator field":
+                        inline.Remove("definitionOffset");
+                        detail = "definitionOffset";
+                        break;
+                    case "duplicate locator":
+                        inline["offset"] = valid[0].Offset;
+                        inline["definitionOffset"] = valid[0].DefinitionOffset;
+                        inline["inlinePath"] = valid[0].InlinePath;
+                        detail = "appears more than once";
                         break;
                     case "digest":
-                        objects[1]!["fingerprint"] = new string('0', 64);
-                        detail = "offset";
+                        inline["fingerprint"] = new string('0', 64);
+                        detail = "SHA-256";
                         break;
                     default:
-                        objects[1]!["id"] = "urn:uuid:" + valid[0].Id[9..].ToUpperInvariant();
-                        detail = "duplicate";
+                        inline["id"] = "urn:uuid:" + valid[0].Id[9..].ToUpperInvariant();
+                        detail = "duplicate UUID";
                         break;
                 }
                 string supplied = document.ToJsonString();
@@ -213,15 +238,15 @@ namespace HKX3.Tests
                 AssertStaleDiagnostic(error, hkx, sidecar);
                 StringAssert.Contains(error.Message, detail, StringComparison.OrdinalIgnoreCase);
                 if (failure is "missing version" or "old version")
-                    StringAssert.Contains(error.Message, "2");
+                    StringAssert.Contains(error.Message, "Required version is 3");
                 if (failure == "old version")
-                    StringAssert.Contains(error.Message, "1");
+                    StringAssert.Contains(error.Message, "Stored fingerprint-rule version is 2");
                 Assert.AreEqual(supplied, File.ReadAllText(sidecar));
             });
         }
 
         [TestMethod]
-        public void XmlAssignsInlineIdsAndSidecarVersionTwoTracksOnlyStandaloneDefinitions()
+        public void SidecarPreservesInlineIdsAlongsideDisconnectedDefinitions()
         {
             WithBinaryFile((hkx, sidecar) =>
             {
@@ -250,9 +275,105 @@ namespace HKX3.Tests
                     allIds.AddRange(ids);
                 }
                 Assert.AreEqual(allIds.Count, allIds.Distinct().Count());
-                CollectionAssert.AreEquivalent(Definitions(third).Select(ObjectId).ToArray(),
+                CollectionAssert.AreEquivalent(third.Descendants("hkobject").Select(ObjectId).ToArray(),
                     ReadEntries(sidecar).Select(entry => entry.Id).ToArray());
             });
+        }
+
+        [TestMethod]
+        public void InlineArrayDigestTracksOrderedIdsAndKeepsChildPayloadsIndependent()
+        {
+            const string firstId = "urn:uuid:fe80abda-9651-4ea8-aeeb-f03066302d1c";
+            const string firstPath = "m_annotationTracks[0]/m_annotations[0]";
+            const string secondPath = "m_annotationTracks[0]/m_annotations[1]";
+            const string trackPath = "m_annotationTracks[0]";
+            var first = new hkaAnnotationTrackAnnotation { m_text = "event" };
+            var second = new hkaAnnotationTrackAnnotation { m_text = "event" };
+            var track = new hkaAnnotationTrack { m_annotations = [first, second] };
+            var pack = PackFileFixture.Create(new hkaAnimation { m_annotationTracks = [track] }, HKXHeader.SkyrimSE());
+            pack.SetObjectId(first, firstId);
+
+            var before = CapturePair(pack);
+            var initial = before.Entries.ToDictionary(entry => entry.InlinePath);
+            Assert.AreEqual(4, initial.Count);
+            Assert.AreEqual(firstId, initial[firstPath].Id);
+            Assert.AreNotEqual(initial[firstPath].Id, initial[secondPath].Id);
+            Assert.AreEqual(initial[firstPath].Fingerprint, initial[secondPath].Fingerprint);
+
+            first.m_text = "a longer event payload";
+            var resized = CapturePair(pack).Entries.ToDictionary(entry => entry.InlinePath);
+            Assert.AreNotEqual(initial[firstPath].Fingerprint, resized[firstPath].Fingerprint);
+            foreach (var path in new[] { string.Empty, trackPath, secondPath })
+                Assert.AreEqual(initial[path].Fingerprint, resized[path].Fingerprint, path);
+
+            first.m_text = "event";
+            track.m_annotations = [second, first];
+            var reordered = CapturePair(pack);
+            var moved = reordered.Entries.ToDictionary(entry => entry.InlinePath);
+            CollectionAssert.AreEqual(before.Binary, reordered.Binary);
+            Assert.AreEqual(initial[secondPath].Id, moved[firstPath].Id);
+            Assert.AreEqual(firstId, moved[secondPath].Id);
+            Assert.AreEqual(initial[firstPath].Fingerprint, moved[secondPath].Fingerprint);
+            Assert.AreNotEqual(initial[trackPath].Fingerprint, moved[trackPath].Fingerprint);
+            Assert.AreEqual(initial[string.Empty].Fingerprint, moved[string.Empty].Fingerprint);
+
+            track.m_annotations[1] = new hkaAnnotationTrackAnnotation { m_text = "event" };
+            var replaced = CapturePair(pack);
+            var replacement = replaced.Entries.ToDictionary(entry => entry.InlinePath);
+            CollectionAssert.AreEqual(reordered.Binary, replaced.Binary);
+            Assert.AreNotEqual(firstId, replacement[secondPath].Id);
+            Assert.AreEqual(initial[firstPath].Fingerprint, replacement[secondPath].Fingerprint);
+            Assert.AreNotEqual(moved[trackPath].Fingerprint, replacement[trackPath].Fingerprint);
+            Assert.AreEqual(initial[string.Empty].Fingerprint, replacement[string.Empty].Fingerprint);
+
+            var sidecar = JsonNode.Parse(before.Sidecar)!;
+            var inline = sidecar["objects"]!.AsArray().Single(entry => entry!["id"]!.GetValue<string>() == firstId)!;
+            string uppercase = "urn:uuid:" + firstId[9..].ToUpperInvariant();
+            inline["id"] = uppercase;
+            var restored = ReadEditedSidecar();
+            CollectionAssert.Contains(WriteXML(restored).Descendants("hkobject").Select(ObjectId).ToArray(), uppercase);
+
+            inline["id"] = "urn:uuid:496ffd95-6957-4530-8b02-7b1046adaace";
+            var error = Assert.ThrowsExactly<InvalidDataException>(() => ReadEditedSidecar());
+            StringAssert.Contains(error.Message, "SHA-256");
+
+            PackFile ReadEditedSidecar()
+            {
+                using var hkx = new MemoryStream(before.Binary);
+                using var editedSidecar = new MemoryStream(Encoding.UTF8.GetBytes(sidecar.ToJsonString()));
+                return Util.ReadHKX(hkx, editedSidecar);
+            }
+        }
+
+        [TestMethod]
+        [DataRow("m_syncPoints[0]", 0)]
+        [DataRow("m_event", 8)]
+        public void InlineRecordAndOwnerBytesAffectOnlyTheirOwnDigests(string childPath, int childOffset)
+        {
+            var syncInfo = new hkbGeneratorSyncInfo();
+            var trigger = new hkbClipTrigger();
+            IHavokObject root = childOffset == 0 ? syncInfo : trigger;
+            var pack = PackFileFixture.Create(root, HKXHeader.SkyrimSE());
+            var before = CapturePair(pack).Entries;
+            var owner = before.Single(entry => entry.InlinePath.Length == 0);
+            var child = before.Single(entry => entry.InlinePath == childPath);
+            Assert.AreEqual(owner.Offset + childOffset, child.Offset);
+            Assert.AreEqual(owner.Offset, child.DefinitionOffset);
+            if (childOffset == 0)
+                CollectionAssert.AreEqual(new[] { owner, child }, before.Where(entry => entry.Offset == owner.Offset).ToArray());
+
+            syncInfo.m_syncPoints[0].m_id = 19;
+            trigger.m_event.m_id = 19;
+            var after = CapturePair(pack).Entries.ToDictionary(entry => entry.InlinePath);
+            Assert.AreNotEqual(child.Fingerprint, after[childPath].Fingerprint);
+            foreach (var entry in before.Where(entry => entry.InlinePath != childPath))
+                Assert.AreEqual(entry, after[entry.InlinePath]);
+
+            syncInfo.m_baseFrequency = 2;
+            trigger.m_localTime = 2;
+            var changedOwner = CapturePair(pack).Entries.ToDictionary(entry => entry.InlinePath);
+            Assert.AreNotEqual(after[string.Empty].Fingerprint, changedOwner[string.Empty].Fingerprint);
+            Assert.AreEqual(after[childPath], changedOwner[childPath]);
         }
 
         [TestMethod]
@@ -333,12 +454,16 @@ namespace HKX3.Tests
         {
             WithBinaryFile((hkx, sidecar) =>
             {
-                byte[] bytes = PackFileFixture.WriteHKX(
-                    new hkaBone { m_name = "bone name", m_lockTranslation = true }, HKXHeader.SkyrimSE());
+                var root = new hkaSkeleton { m_bones = [new hkaBone { m_name = "bone name", m_lockTranslation = true }] };
+                var pack = PackFileFixture.Create(root, HKXHeader.SkyrimSE());
+                using var binary = new MemoryStream();
+                var locations = new PackFileSerializer().SerializeWithObjectIds(pack, new BinaryWriterEx(binary));
+                int boneOffset = checked((int)locations.Keys.Single(location => location.InlinePath == "m_bones[0]").Offset);
+                byte[] bytes = binary.ToArray();
                 int nameStart = bytes.AsSpan().IndexOf("bone name\0"u8);
                 Assert.IsGreaterThanOrEqualTo(0, nameStart);
                 bytes[nameStart] = 0xE9;
-                bytes[DataStart(bytes) + sizeof(ulong)] = 0xFE;
+                bytes[DataStart(bytes) + boneOffset + sizeof(ulong)] = 0xFE;
 
                 AssertPairedSidecarMatchesSnapshot(bytes, hkx, sidecar);
             });
@@ -434,7 +559,7 @@ namespace HKX3.Tests
             CollectionAssert.AreEqual(File.ReadAllBytes(sidecarPath), sidecar.ToArray());
             sidecar.Position = 0;
             using var json = JsonDocument.Parse(sidecar);
-            Assert.AreEqual(2, json.RootElement.GetProperty("version").GetInt32());
+            Assert.AreEqual(3, json.RootElement.GetProperty("version").GetInt32());
             Assert.AreEqual(Convert.ToHexStringLower(SHA256.HashData(binary)),
                 json.RootElement.GetProperty("hkxSha256").GetString());
             hkx.Position = 0;
@@ -573,7 +698,16 @@ namespace HKX3.Tests
             }
         }
 
-        private sealed record Entry(int Offset, string Fingerprint, string Id);
+        private sealed record Entry(int Offset, int DefinitionOffset, string InlinePath, string Fingerprint, string Id);
+
+        private static (byte[] Binary, byte[] Sidecar, Entry[] Entries) CapturePair(PackFile pack)
+        {
+            using var binary = new MemoryStream();
+            using var sidecar = new MemoryStream();
+            Util.WriteHKX(pack, binary, sidecar);
+            sidecar.Position = 0;
+            return (binary.ToArray(), sidecar.ToArray(), ReadEntries(sidecar));
+        }
 
         private static Entry[] ReadEntries(string sidecar)
         {
@@ -585,8 +719,9 @@ namespace HKX3.Tests
         {
             using var json = JsonDocument.Parse(stream);
             return json.RootElement.GetProperty("objects").EnumerateArray().Select(
-                entry => new Entry(entry.GetProperty("offset").GetInt32(), entry.GetProperty("fingerprint").GetString()!,
-                    entry.GetProperty("id").GetString()!)).OrderBy(entry => entry.Offset).ToArray();
+                entry => new Entry(entry.GetProperty("offset").GetInt32(), entry.GetProperty("definitionOffset").GetInt32(),
+                    entry.GetProperty("inlinePath").GetString()!, entry.GetProperty("fingerprint").GetString()!,
+                    entry.GetProperty("id").GetString()!)).ToArray();
         }
     }
 }

@@ -93,7 +93,7 @@ namespace HKX3
         public static PackFile UpdateHKXIdSidecar(string hkxPath, string? sidecarPath = null) =>
             WriteHKXIdSidecar(hkxPath, sidecarPath, keepExistingIds: true);
 
-        /// \brief Generates new standalone object IDs from the HKX and atomically replaces the sidecar.
+        /// \brief Generates new standalone and inline object IDs from the HKX and atomically replaces the sidecar.
         /// \throws ArgumentException If the sidecar path refers to the source HKX.
         public static void WriteHKXIdSidecar(string hkxPath, string sidecarPath) =>
             WriteHKXIdSidecar(hkxPath, sidecarPath, keepExistingIds: false);
@@ -157,7 +157,7 @@ namespace HKX3
             new PackFileSerializer().Serialize(packFile, new BinaryWriterEx(stream));
         }
 
-        /// \brief Writes ordered HKX and its matching sidecar, retaining the packfile's assigned standalone IDs.
+        /// \brief Writes ordered HKX and its matching sidecar, retaining the packfile's assigned standalone and inline IDs.
         /// \throws ArgumentException If the streams are the same object or are file streams for the same file.
         public static void WriteHKX(PackFile packFile, Stream stream, Stream sidecar)
         {
@@ -177,7 +177,8 @@ namespace HKX3
         /// \param hkxStage An empty, readable, writable, seekable HKX staging stream at position zero.
         /// \param sidecarStage An empty, writable sidecar staging stream.
         /// Either stage may hold partial output on failure.
-        /// \throws ArgumentException If the streams are the same object, refer to the same file, or the HKX stage fails validation.
+        /// \throws ArgumentException If the streams are the same object, refer to the same file, or the HKX stage has unsuitable stream capabilities.
+        /// \throws InvalidDataException If the emitted HKX does not match the object UUID map.
         public static void WriteStagedHKX(PackFile packFile, Stream hkxStage, Stream sidecarStage)
         {
             if (NativeFileIdentity.Aliases(hkxStage, sidecarStage))
@@ -185,8 +186,8 @@ namespace HKX3
             if (!hkxStage.CanRead || !hkxStage.CanWrite || !hkxStage.CanSeek || hkxStage.Length != 0 || hkxStage.Position != 0)
                 throw new ArgumentException("The HKX stage must be empty, readable, writable, and seekable at position zero.", nameof(hkxStage));
 
-            var written = new PackFileSerializer().SerializeWithOffsets(packFile, new BinaryWriterEx(hkxStage));
-            HKXIdSidecar.WriteEmittedSnapshot(hkxStage, packFile, written, sidecarStage);
+            var writtenIds = new PackFileSerializer().SerializeWithObjectIds(packFile, new BinaryWriterEx(hkxStage));
+            HKXIdSidecar.WriteEmittedSnapshot(hkxStage, writtenIds, sidecarStage);
         }
 
         /// \brief Reads HKX3 XML using the Skyrim SE binary layout.

@@ -10,7 +10,7 @@ namespace HKX3;
 
 internal static class HKXIdSidecar
 {
-    private const int FingerprintRuleVersion = 2;
+    private const int FingerprintRuleVersion = 3;
     private static readonly JsonSerializerOptions s_json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -18,18 +18,17 @@ internal static class HKXIdSidecar
     };
 
     private sealed record Entry([property: JsonRequired] uint Offset,
-        [property: JsonRequired] string Fingerprint)
-    {
-        [JsonRequired]
-        public string Id { get; set; } = "";
-    }
+        [property: JsonRequired] uint DefinitionOffset,
+        [property: JsonRequired] string InlinePath,
+        [property: JsonRequired] string Id,
+        [property: JsonRequired] string Fingerprint);
 
-    private sealed record Document(JsonElement Version,
+    private sealed record Document(int Version,
         [property: JsonPropertyName("hkxSha256")] string? HKXSha256, Entry[]? Objects);
 
-    /// \brief Keeps binary definitions available until the current sidecar operation finishes.
+    /// \brief Holds a decoded packfile and the object UUIDs and fingerprints of its binary snapshot.
     internal sealed record Snapshot(PackFile Pack, string Hash,
-        IReadOnlyList<(uint Offset, IHavokObject Object, string Fingerprint)> Definitions);
+        IReadOnlyDictionary<PackFileObjectLocation, (IHavokObject Object, string Id, string Fingerprint)> Objects);
 
     /// \brief Hashes and parses a private snapshot, validating the supplied sidecar before restoring IDs.
     internal static Snapshot ReadSnapshot(Stream input, Stream? sidecar,
@@ -38,7 +37,7 @@ internal static class HKXIdSidecar
         using var snapshot = new MemoryStream();
         input.CopyTo(snapshot);
         string hash = HashSnapshot(snapshot);
-        return sidecar is null ? ParseSnapshot(snapshot, hash) : ReadValidatedSnapshot(snapshot, hash, sidecar, hkxPath, sidecarPath);
+        return sidecar is null ? CreateSnapshot(snapshot, hash) : ReadValidatedSnapshot(snapshot, hash, sidecar, hkxPath, sidecarPath);
     }
 
     /// \brief Hashes an owned snapshot in full and rewinds it for parsing.
@@ -51,32 +50,38 @@ internal static class HKXIdSidecar
         return Convert.ToHexStringLower(digest);
     }
 
-    private static Snapshot ParseSnapshot(Stream snapshot, string hash)
+    /// \brief Allocates provisional UUIDs for fingerprinting a snapshot without a previous sidecar.
+    private static Snapshot CreateSnapshot(Stream snapshot, string hash)
     {
-        var pack = new PackFileDeserializer().Deserialize(new BinaryReaderEx(snapshot), captureObjectFingerprints: true, out var definitions);
-        return new Snapshot(pack, hash, definitions!);
+        var assignedIds = new HashSet<Guid>();
+        var pack = new PackFileDeserializer().DeserializeWithFingerprints(new BinaryReaderEx(snapshot),
+            _ => PackFile.ReserveObjectId(assignedIds), out var objects);
+        RestoreIds(pack, objects);
+        return new Snapshot(pack, hash, objects);
     }
 
     /// \brief Restores IDs only after the complete sidecar matches the current fingerprint rules and snapshot.
     private static Snapshot ReadValidatedSnapshot(Stream snapshot, string hash, Stream input, string? hkxPath, string? sidecarPath)
     {
-        Document? document;
+        Document document;
         try
         {
-            document = JsonSerializer.Deserialize<Document>(input, s_json);
+            using var json = JsonDocument.Parse(input);
+            var root = json.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                throw Stale("The sidecar JSON must contain an object.");
+            if (!root.TryGetProperty("version", out var storedVersion))
+                throw Stale($"The fingerprint-rule version is missing. Required version is {FingerprintRuleVersion}.");
+            if (storedVersion.ValueKind != JsonValueKind.Number || !storedVersion.TryGetInt32(out int version) || version != FingerprintRuleVersion)
+                throw Stale($"Stored fingerprint-rule version is {storedVersion.GetRawText()}. Required version is {FingerprintRuleVersion}.");
+
+            document = root.Deserialize<Document>(s_json)!;
         }
         catch (JsonException ex)
         {
             throw Stale($"Invalid sidecar JSON. {ex.Message}", ex);
         }
 
-        if (document is null)
-            throw Stale("The sidecar JSON must contain an object.");
-        var storedVersion = document.Version;
-        if (storedVersion.ValueKind == JsonValueKind.Undefined)
-            throw Stale($"The fingerprint-rule version is missing. Required version is {FingerprintRuleVersion}.");
-        if (storedVersion.ValueKind != JsonValueKind.Number || !storedVersion.TryGetInt32(out int version) || version != FingerprintRuleVersion)
-            throw Stale($"Stored fingerprint-rule version is {storedVersion.GetRawText()}. Required version is {FingerprintRuleVersion}.");
         if (!IsDigest(document.HKXSha256))
             throw Stale("The whole-file HKX SHA-256 is missing or invalid.");
         if (!string.Equals(document.HKXSha256, hash, StringComparison.OrdinalIgnoreCase))
@@ -84,35 +89,35 @@ internal static class HKXIdSidecar
 
         if (document.Objects is null)
             throw Stale("The object entries are missing.");
-        var parsed = ParseSnapshot(snapshot, hash);
-        var definitions = parsed.Definitions;
-        if (document.Objects.Length != definitions.Count)
-            throw Stale($"The sidecar has {document.Objects.Length} object entries, but the binary snapshot has {definitions.Count} definitions.");
-        var offsets = new Dictionary<uint, Entry>();
+        var entries = new Dictionary<PackFileObjectLocation, Entry>(document.Objects.Length);
         var ids = new HashSet<Guid>();
         foreach (var entry in document.Objects)
         {
             if (entry is null)
                 throw Stale("An object entry is null.");
+            if (entry.InlinePath is null)
+                throw Stale($"The object entry at __data__ offset 0x{entry.Offset:X} has an invalid inline path.");
+            var location = new PackFileObjectLocation(entry.DefinitionOffset, entry.InlinePath, entry.Offset);
             if (!IsDigest(entry.Fingerprint) || !PackFile.TryParseObjectId(entry.Id, out Guid uuid))
-                throw Stale($"The object entry at __data__ offset 0x{entry.Offset:X} has an invalid SHA-256 or UUID.");
-            if (!offsets.TryAdd(entry.Offset, entry))
-                throw Stale($"The __data__ offset 0x{entry.Offset:X} appears more than once.");
+                throw Stale($"The object entry at {DescribeLocation(location)} has an invalid SHA-256 or UUID.");
+            if (!entries.TryAdd(location, entry))
+                throw Stale($"The object locator at {DescribeLocation(location)} appears more than once.");
             if (!ids.Add(uuid))
                 throw Stale($"Duplicate UUID '{entry.Id}' in the object entries.");
         }
 
-        foreach (var (offset, _, fingerprint) in definitions)
-        {
-            if (!offsets.TryGetValue(offset, out var entry))
-                throw Stale($"No object entry matches the definition at __data__ offset 0x{offset:X}.");
-            if (!string.Equals(entry.Fingerprint, fingerprint, StringComparison.OrdinalIgnoreCase))
-                throw Stale($"The object SHA-256 does not match the definition at __data__ offset 0x{offset:X}.");
-        }
+        var pack = new PackFileDeserializer().DeserializeWithFingerprints(new BinaryReaderEx(snapshot), GetId, out var objects);
+        if (entries.Count != objects.Count)
+            throw Stale($"The sidecar has {entries.Count} object entries, but the binary snapshot has {objects.Count} objects.");
+        foreach (var (location, value) in objects)
+            if (!string.Equals(entries[location].Fingerprint, value.Fingerprint, StringComparison.OrdinalIgnoreCase))
+                throw Stale($"The object SHA-256 does not match the record at {DescribeLocation(location)}.");
 
-        foreach (var (offset, value, _) in definitions)
-            parsed.Pack.SetObjectId(value, offsets[offset].Id);
-        return parsed;
+        RestoreIds(pack, objects);
+        return new Snapshot(pack, hash, objects);
+
+        string GetId(PackFileObjectLocation location) => entries.TryGetValue(location, out var entry)
+            ? entry.Id : throw Stale($"No object entry matches the record at {DescribeLocation(location)}.");
 
         InvalidDataException Stale(string detail, Exception? cause = null)
         {
@@ -126,25 +131,39 @@ internal static class HKXIdSidecar
     private static bool IsDigest(string? value) => value is { Length: 64 }
         && value.All(Uri.IsHexDigit);
 
-    internal static void Write(Snapshot snapshot, Stream output)
+    private static string DescribeLocation(PackFileObjectLocation location) =>
+        $"__data__ offset 0x{location.Offset:X} (definition offset 0x{location.DefinitionOffset:X}, inline path '{location.InlinePath}')";
+
+    /// \brief Installs provisional UUIDs after all checks on the decoded snapshot have completed.
+    private static void RestoreIds(PackFile pack,
+        IReadOnlyDictionary<PackFileObjectLocation, (IHavokObject Object, string Id, string Fingerprint)> objects)
     {
-        var entries = snapshot.Definitions.Select(entry =>
-            new Entry(entry.Offset, entry.Fingerprint) { Id = snapshot.Pack.GetObjectId(entry.Object) }).ToArray();
-        Write(output, snapshot.Hash, entries);
+        foreach (var (obj, id, _) in objects.Values)
+            pack.SetObjectId(obj, id);
     }
+
+    internal static void Write(Snapshot snapshot, Stream output) => Write(output, snapshot.Hash, snapshot.Objects);
 
     /// \brief Fingerprints the exact emitted snapshot and uses the original objects to supply the UUIDs.
-    internal static void WriteEmittedSnapshot(Stream binary, PackFile pack, PackFileSerializer.WrittenDefinitions written, Stream output)
+    internal static void WriteEmittedSnapshot(Stream binary,
+        IReadOnlyDictionary<PackFileObjectLocation, string> writtenIds, Stream output)
     {
         string hash = HashSnapshot(binary);
-        var entries = new Entry[written.Order.Count];
-        PackFileDeserializer.ReadEmittedFingerprints(new BinaryReaderEx(binary), written,
-            (index, offset, digest) => entries[index] = new Entry(offset, digest));
-        for (int index = 0; index < entries.Length; index++)
-            entries[index].Id = pack.GetObjectId(written.Order[index]);
-        Write(output, hash, entries);
+        new PackFileDeserializer().DeserializeWithFingerprints(new BinaryReaderEx(binary), GetId, out var objects);
+        if (writtenIds.Count != objects.Count)
+            throw new InvalidDataException($"The emitted HKX has {objects.Count} objects, but its UUID map has {writtenIds.Count} entries.");
+        Write(output, hash, objects);
+
+        string GetId(PackFileObjectLocation location) => writtenIds.TryGetValue(location, out var id)
+            ? id : throw new InvalidDataException($"The emitted HKX object at {DescribeLocation(location)} has no source UUID.");
     }
 
-    private static void Write(Stream output, string hash, Entry[] entries) =>
-        JsonSerializer.Serialize(output, new Document(JsonSerializer.SerializeToElement(FingerprintRuleVersion), hash, entries), s_json);
+    private static void Write(Stream output, string hash,
+        IReadOnlyDictionary<PackFileObjectLocation, (IHavokObject Object, string Id, string Fingerprint)> objects)
+    {
+        var entries = objects.Select(entry => new Entry(entry.Key.Offset, entry.Key.DefinitionOffset, entry.Key.InlinePath,
+            entry.Value.Id, entry.Value.Fingerprint)).OrderBy(entry => entry.Offset).ThenBy(entry => entry.DefinitionOffset)
+            .ThenBy(entry => entry.InlinePath, StringComparer.Ordinal).ToArray();
+        JsonSerializer.Serialize(output, new Document(FingerprintRuleVersion, hash, entries), s_json);
+    }
 }
