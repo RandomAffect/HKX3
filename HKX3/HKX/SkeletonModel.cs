@@ -12,12 +12,14 @@ public sealed class SkeletonModel
     private readonly WeakReference<SkeletonModel> _owner;
     private PackFile _checkpoint;
     private ArmatureData _armatureData;
+    private RagdollData? _ragdollData;
 
-    private SkeletonModel(PackFile source)
+    private SkeletonModel(PackFile source, SkeletonAssetBinding binding)
     {
         _checkpoint = source;
         _owner = new WeakReference<SkeletonModel>(this);
-        _armatureData = new ArmatureData(_owner, source);
+        _ragdollData = BuildRagdoll(binding);
+        _armatureData = new ArmatureData(_owner, binding, _ragdollData);
         Armature = new Armature(_owner);
     }
 
@@ -30,6 +32,15 @@ public sealed class SkeletonModel
         {
             lock (_gate)
                 return _armatureData;
+        }
+    }
+
+    internal RagdollData? RagdollData
+    {
+        get
+        {
+            lock (_gate)
+                return _ragdollData;
         }
     }
 
@@ -59,10 +70,11 @@ public sealed class SkeletonModel
         }
 
         // Initialize XML IDs before accepting the checkpoint so an attempted write cannot change it.
-        foreach (var definition in SkeletonAssetProfile.Validate(pack))
+        var definitions = SkeletonAssetProfile.Validate(pack, out var binding);
+        foreach (var definition in definitions)
             pack.GetObjectId(definition);
 
-        return new SkeletonModel(pack);
+        return new SkeletonModel(pack, binding);
     }
 
     /// \brief Saves a validated HKX snapshot and advances the checkpoint after atomic publication.
@@ -115,7 +127,13 @@ public sealed class SkeletonModel
     public void Restore()
     {
         lock (_gate)
-            _armatureData = new ArmatureData(_owner, _checkpoint, _armatureData);
+        {
+            var binding = SkeletonAssetProfile.Bind(_checkpoint);
+            var ragdoll = BuildRagdoll(binding);
+            var armature = new ArmatureData(_owner, binding, ragdoll, _armatureData);
+            _ragdollData = ragdoll;
+            _armatureData = armature;
+        }
     }
 
     /// \brief Compatibility alias for Restore.
@@ -133,6 +151,12 @@ public sealed class SkeletonModel
             return _armatureData.GetBoneRecord(handle);
     }
 
+    internal SkeletonMap.OffsetRecord GetMap(bool fromAnimation)
+    {
+        lock (_gate)
+            return _armatureData.GetMap(fromAnimation);
+    }
+
     internal BoneAppendResult AppendBone(BoneDefinition bone)
     {
         lock (_gate)
@@ -148,9 +172,13 @@ public sealed class SkeletonModel
     private PackFile PrepareCandidate()
     {
         var candidate = _armatureData.PrepareCandidate(_checkpoint);
-        SkeletonAssetProfile.Validate(candidate);
+        SkeletonAssetProfile.Validate(candidate, out _);
         return candidate;
     }
+
+    private RagdollData? BuildRagdoll(SkeletonAssetBinding binding) => binding.Ragdoll is { } source
+        ? new RagdollData(_owner, source, binding.RagdollSkeleton!, _ragdollData)
+        : null;
 
     private void AdvanceCheckpoint(PackFile candidate)
     {

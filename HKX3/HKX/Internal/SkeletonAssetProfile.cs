@@ -1,17 +1,26 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 namespace HKX3;
+
+/// \brief The native records for the animation and ragdoll roles in one packfile.
+internal readonly record struct SkeletonAssetBinding(hkaSkeleton Animation, hkaRagdollInstance? Ragdoll,
+    hkaSkeleton? RagdollSkeleton, hkaSkeletonMapper? ForwardMap, hkaSkeletonMapper? ReverseMap);
 
 /// \brief Validates the Skyrim SE skeleton asset boundary shared by open and save.
 internal static class SkeletonAssetProfile
 {
-    /// \brief Validates the animation skeleton and returns the ordered definitions retained by the checkpoint.
-    internal static IReadOnlyList<IHavokObject> Validate(PackFile pack)
+    /// \brief Validates the skeleton asset and returns the ordered definitions retained by the checkpoint.
+    internal static IReadOnlyList<IHavokObject> Validate(PackFile pack, out SkeletonAssetBinding binding)
     {
         pack.Header.RequireSkyrimSELayout();
-        ValidateHierarchy(FindAnimationSkeleton(pack.Root));
+        binding = Bind(pack);
+        ValidateHierarchy(binding.Animation);
+        if (binding.Ragdoll is { } rig)
+            RagdollData.Validate(rig);
+        SkeletonMapperBinding.ValidateEndpoints((binding.ForwardMap, binding.ReverseMap));
 
         var definitions = pack.SortedObjects;
         foreach (var definition in definitions)
@@ -23,11 +32,35 @@ internal static class SkeletonAssetProfile
         return definitions;
     }
 
-    /// \brief Resolves the standalone animation skeleton or the unique reference in animation containers.
-    internal static hkaSkeleton FindAnimationSkeleton(IHavokObject root)
+    /// \brief Resolves roles from the document root and preserves disconnected definitions privately.
+    internal static SkeletonAssetBinding Bind(PackFile pack)
+    {
+        var definitions = pack.GetRootDefinitions();
+        hkaRagdollInstance? rig = null;
+        foreach (var candidate in definitions.OfType<hkaRagdollInstance>())
+        {
+            if (rig is not null)
+                throw new InvalidDataException("The skeleton asset contains more than one ragdoll instance.");
+            rig = candidate;
+        }
+
+        var ragdoll = rig?.m_skeleton;
+        if (rig is not null && ragdoll is null)
+            throw new InvalidDataException("The ragdoll instance has no skeleton.");
+
+        var animation = FindAnimationSkeleton(pack.Root, ragdoll);
+        var (forward, reverse) = SkeletonMapperBinding.Resolve(definitions.OfType<hkaSkeletonMapper>(), animation, ragdoll);
+        return new SkeletonAssetBinding(animation, rig, ragdoll, forward, reverse);
+    }
+
+    private static hkaSkeleton FindAnimationSkeleton(IHavokObject root, hkaSkeleton? ragdoll)
     {
         if (root is hkaSkeleton standalone)
+        {
+            if (ReferenceEquals(standalone, ragdoll))
+                throw new InvalidDataException("The ragdoll instance references the standalone animation skeleton.");
             return standalone;
+        }
 
         hkaSkeleton? result = null;
         foreach (var container in GetAnimationContainers(root))
@@ -36,6 +69,8 @@ internal static class SkeletonAssetProfile
             {
                 var skeleton = container.m_skeletons[index]
                     ?? throw new InvalidDataException($"The animation container's skeletons[{index}] is null.");
+                if (ReferenceEquals(skeleton, ragdoll))
+                    continue;
                 if (result is not null && !ReferenceEquals(result, skeleton))
                     throw new InvalidDataException("The asset has more than one animation skeleton.");
                 result = skeleton;
@@ -72,7 +107,8 @@ internal static class SkeletonAssetProfile
         }
     }
 
-    private static void ValidateHierarchy(hkaSkeleton skeleton)
+    /// \brief Validates bone, pose, and parent entries for either skeleton role.
+    internal static void ValidateHierarchy(hkaSkeleton skeleton)
     {
         int count = skeleton.m_bones.Count;
         var parents = skeleton.m_parentIndices;

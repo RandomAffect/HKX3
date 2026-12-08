@@ -22,6 +22,9 @@ public sealed class Armature
     /// \brief The ordered reference float values in their authored channel units.
     public IReadOnlyList<float> ReferenceFloats => GetModel().ArmatureData.ReferenceFloats;
 
+    /// \brief The associated ragdoll, if present.
+    public Ragdoll? Ragdoll => GetModel().RagdollData?.Handle;
+
     /// \brief The stored animation-to-ragdoll map, if present.
     public SkeletonMap? AnimationToRagdoll => GetModel().ArmatureData.AnimationToRagdoll;
 
@@ -30,7 +33,7 @@ public sealed class Armature
 
     /// \brief Appends one bone after validating its name, parent, and reference pose.
     /// \details Use SkeletonModel.Commit and Restore to recover from an error in a sequence of edits.
-    /// \throws NotSupportedException If the armature has an associated ragdoll or mapper.
+    /// \throws NotSupportedException If a ragdoll has no reverse mapper or the new mapped index cannot be stored.
     public BoneAppendResult AppendBone(BoneDefinition bone) => GetModel().AppendBone(bone);
 
     /// \brief Replaces one bone's parent-local reference pose.

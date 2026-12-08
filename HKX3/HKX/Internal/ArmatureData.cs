@@ -13,19 +13,19 @@ internal sealed class ArmatureData
 
     private readonly WeakReference<SkeletonModel> _owner;
     private readonly bool _hasRagdoll;
-    private readonly bool _hasAssociatedMap;
     private readonly SkeletonMap.OffsetRecord? _forwardMap;
-    private readonly SkeletonMap.OffsetRecord? _reverseMap;
+    private SkeletonMap.OffsetRecord? _reverseMap;
     private BoneRecord[] _bones;
     private readonly HashSet<int> _pendingPoseEdits = [];
     private readonly Dictionary<long, int> _boneIndices;
     private long _lastIdentity;
 
-    internal ArmatureData(WeakReference<SkeletonModel> owner, PackFile pack, ArmatureData? previous = null)
+    internal ArmatureData(WeakReference<SkeletonModel> owner, SkeletonAssetBinding binding, RagdollData? ragdoll,
+        ArmatureData? previous = null)
     {
         _owner = owner;
         _lastIdentity = previous?._lastIdentity ?? 0;
-        var skeleton = ArmaturePackFile.Find(pack);
+        var skeleton = binding.Animation;
         Name = skeleton.m_name;
         FloatSlots = Array.AsReadOnly(skeleton.m_floatSlots.ToArray());
         ReferenceFloats = Array.AsReadOnly(skeleton.m_referenceFloats.ToArray());
@@ -55,26 +55,18 @@ internal sealed class ArmatureData
         }
         _boneIndices = IndexBones(_bones);
 
-        var definitions = pack.GetRootDefinitions();
-        var rig = FindUnique(definitions.OfType<hkaRagdollInstance>(), "ragdoll instance");
-        var mappers = definitions.OfType<hkaSkeletonMapper>().ToArray();
-        _hasRagdoll = rig is not null;
-        _hasAssociatedMap = mappers.Any(map => ReferenceEquals(map.m_mapping.m_skeletonA, skeleton)
-            || ReferenceEquals(map.m_mapping.m_skeletonB, skeleton));
-
-        if (rig?.m_skeleton is { } ragdoll && !ReferenceEquals(skeleton, ragdoll))
+        _hasRagdoll = ragdoll is not null;
+        if (ragdoll is not null)
         {
-            var forward = FindMap(mappers, skeleton, ragdoll, "animation-to-ragdoll mapper");
-            if (forward is not null)
+            if (binding.ForwardMap is { } forward)
             {
-                _forwardMap = new SkeletonMap.OffsetRecord(forward.m_mapping);
+                _forwardMap = new SkeletonMap.OffsetRecord(forward.m_mapping, true, handles, ragdoll.Bones);
                 AnimationToRagdoll = previous?.AnimationToRagdoll ?? new SkeletonMap(owner, fromAnimation: true);
             }
 
-            var reverse = FindMap(mappers, ragdoll, skeleton, "ragdoll-to-animation mapper");
-            if (reverse is not null)
+            if (binding.ReverseMap is { } reverse)
             {
-                _reverseMap = new SkeletonMap.OffsetRecord(reverse.m_mapping);
+                _reverseMap = new SkeletonMap.OffsetRecord(reverse.m_mapping, false, handles, ragdoll.Bones);
                 RagdollToAnimation = previous?.RagdollToAnimation ?? new SkeletonMap(owner, fromAnimation: false);
             }
         }
@@ -96,8 +88,8 @@ internal sealed class ArmatureData
     internal BoneAppendResult AppendBone(BoneDefinition bone)
     {
         ArgumentNullException.ThrowIfNull(bone);
-        if (_hasRagdoll || _hasAssociatedMap)
-            throw new NotSupportedException("Appending to an armature with a ragdoll or an associated skeleton map requires ragdoll binding.");
+        if (_hasRagdoll && _reverseMap is null)
+            throw new NotSupportedException("Appending a bone to this rig requires a ragdoll-to-animation mapper.");
         if (bone.Name is null || bone.Name.Any(character => character > 0x7f
                 || !PreservedPackFileByte.IsRepresentable(PackFileByteKind.String, (byte)character)))
             throw new ArgumentException("The bone name must be representable in binary HKX and HKX XML.", nameof(bone));
@@ -106,17 +98,22 @@ internal sealed class ArmatureData
         if (parentIndex > short.MaxValue)
             throw new ArgumentException($"The parent index {parentIndex} is outside the HKX Int16 range.", nameof(bone));
 
+        int index = _bones.Length;
+        if (_reverseMap is not null && index > short.MaxValue)
+            throw new NotSupportedException($"The new unmapped bone index {index} is outside the HKX Int16 range.");
+
         var pose = ArmaturePackFile.ValidatePose(bone.ParentFromBone, nameof(bone));
         var handle = new Bone(_owner, checked(_lastIdentity + 1));
-        int index = _bones.Length;
         var staged = new BoneRecord[checked(index + 1)];
         Array.Copy(_bones, staged, index);
         staged[index] = new BoneRecord(handle, bone.Name, bone.LockTranslation, bone.Parent, pose);
+        var reverse = _reverseMap?.WithAppendedUnmappedBone(handle);
 
         var result = new BoneAppendResult(handle, "Skyrim skeleton NIF", "Affected skinned meshes",
             "Affected animation clips", "Applicable character and behavior assets");
         _boneIndices.Add(handle.Identity, index);
         _bones = staged;
+        _reverseMap = reverse;
         _lastIdentity = handle.Identity;
         return result;
     }
@@ -125,7 +122,7 @@ internal sealed class ArmatureData
     {
         if (!Enum.IsDefined(propagation))
             throw new ArgumentOutOfRangeException(nameof(propagation));
-        if (propagation != ReferencePosePropagation.LocalOnly || _hasAssociatedMap)
+        if (propagation != ReferencePosePropagation.LocalOnly || _forwardMap is not null || _reverseMap is not null)
             throw new NotSupportedException("A reference-pose edit that uses a skeleton map requires ragdoll pose propagation.");
         int index = ResolveBone(edit.Bone, nameof(edit));
         var pose = ArmaturePackFile.ValidatePose(edit.ParentFromBone, nameof(edit));
@@ -138,7 +135,7 @@ internal sealed class ArmatureData
 
     internal PackFile PrepareCandidate(PackFile pack)
     {
-        int committedCount = ArmaturePackFile.Find(pack).m_bones.Count;
+        int committedCount = SkeletonAssetProfile.Bind(pack).Animation.m_bones.Count;
         if (_bones.Length == committedCount && _pendingPoseEdits.Count == 0)
             return pack;
 
@@ -178,19 +175,4 @@ internal sealed class ArmatureData
         return result;
     }
 
-    private static hkaSkeletonMapper? FindMap(hkaSkeletonMapper[] mappers, hkaSkeleton from, hkaSkeleton to, string role) =>
-        FindUnique(mappers.Where(map => ReferenceEquals(map.m_mapping.m_skeletonA, from)
-            && ReferenceEquals(map.m_mapping.m_skeletonB, to)), role);
-
-    private static T? FindUnique<T>(IEnumerable<T> candidates, string role) where T : class
-    {
-        T? result = null;
-        foreach (T candidate in candidates)
-        {
-            if (result is not null && !ReferenceEquals(result, candidate))
-                throw new InvalidDataException($"The skeleton asset contains more than one {role}.");
-            result = candidate;
-        }
-        return result;
-    }
 }

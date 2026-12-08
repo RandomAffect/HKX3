@@ -109,7 +109,7 @@ public class ArmatureTests
     });
 
     [TestMethod]
-    public void ImportsBothMapDirectionsAndRejectsEditsRequiringRagdollBinding() => WithScratchDirectory(directory =>
+    public void ImportsBothMapDirectionsAndPreservesUneditedBinary() => WithScratchDirectory(directory =>
     {
         var fixture = Util.ReadXML(FixturePath);
         var animation = (hkaSkeleton)fixture.Root;
@@ -165,7 +165,6 @@ public class ArmatureTests
         Assert.AreEqual(1, ragdollToAnimation.UnmappedBoneCount);
         Assert.IsTrue(ragdollToAnimation.KeepUnmappedLocal);
         var bones = armature.Bones;
-        Assert.ThrowsExactly<NotSupportedException>(() => AppendOne(armature, bones[1], "Helper"));
         Assert.ThrowsExactly<NotSupportedException>(() => SetPose(armature, bones[1], Identity));
         CollectionAssert.AreEqual(bones.ToArray(), armature.Bones.ToArray());
 

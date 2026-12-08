@@ -1,12 +1,31 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 
 namespace HKX3;
 
-/// \brief The authored source-to-destination offsets at the two ends of a mapping chain.
+/// \brief The authored source-from-destination offsets at the two ends of a mapping chain.
 public readonly record struct SkeletonMapChainOffsets(BoneTransform Start, BoneTransform End);
+
+/// \brief One endpoint of a skeleton map, identified by its animation or ragdoll bone handle.
+public readonly record struct SkeletonMapBone
+{
+    internal SkeletonMapBone(Bone bone) => AnimationBone = bone;
+    internal SkeletonMapBone(RagdollBone bone) => RagdollBone = bone;
+
+    /// \brief The animation bone when this endpoint belongs to the armature.
+    public Bone? AnimationBone { get; }
+
+    /// \brief The ragdoll bone when this endpoint belongs to the ragdoll.
+    public RagdollBone? RagdollBone { get; }
+}
+
+/// \brief A source bone, destination bone, and authored source-from-destination offset in API units.
+public readonly record struct SkeletonMapSimpleMapping(SkeletonMapBone Source, SkeletonMapBone Destination, BoneTransform Offset);
+
+/// \brief The source and destination chain endpoints and their authored offsets in API units.
+public readonly record struct SkeletonMapChainMapping(SkeletonMapBone SourceStart, SkeletonMapBone SourceEnd,
+    SkeletonMapBone DestinationStart, SkeletonMapBone DestinationEnd, SkeletonMapChainOffsets Offsets);
 
 /// \brief A weak handle to the stored offsets and settings for one directional skeleton map.
 public sealed class SkeletonMap
@@ -20,6 +39,9 @@ public sealed class SkeletonMap
         _fromAnimation = fromAnimation;
     }
 
+    /// \brief Whether source bones belong to the armature. Otherwise source bones belong to the ragdoll.
+    public bool FromAnimation => GetRecord().FromAnimation;
+
     /// \brief The authored Havok mapping type value.
     public int MappingType => GetRecord().MappingType;
 
@@ -27,31 +49,95 @@ public sealed class SkeletonMap
     public bool KeepUnmappedLocal => GetRecord().KeepUnmappedLocal;
 
     /// \brief The number of destination bones listed as unmapped.
-    public int UnmappedBoneCount => GetRecord().UnmappedBoneCount;
+    public int UnmappedBoneCount => GetRecord().UnmappedBones.Count;
+
+    /// \brief A read-only snapshot of unmapped destination bones in the mapper's authored list order.
+    public IReadOnlyList<SkeletonMapBone> UnmappedBones => GetRecord().UnmappedBones;
 
     /// \brief The authored extracted-motion offset in API units.
     public BoneTransform ExtractedMotionMapping => ArmaturePackFile.DecodePose(GetRecord().ExtractedMotionMapping);
 
     /// \brief A read-only snapshot of the single-bone offsets in source order and API units.
     public IReadOnlyList<BoneTransform> SimpleOffsets =>
-        Array.AsReadOnly(Array.ConvertAll(GetRecord().SimpleOffsets, ArmaturePackFile.DecodePose));
+        Array.AsReadOnly(Array.ConvertAll(GetRecord().SimpleMappings, mapping => ArmaturePackFile.DecodePose(mapping.Offset)));
 
     /// \brief A read-only snapshot of chain endpoint offsets in source order and API units.
-    public IReadOnlyList<SkeletonMapChainOffsets> ChainOffsets => Array.AsReadOnly(Array.ConvertAll(GetRecord().ChainOffsets,
-        chain => new SkeletonMapChainOffsets(ArmaturePackFile.DecodePose(chain.Start), ArmaturePackFile.DecodePose(chain.End))));
+    public IReadOnlyList<SkeletonMapChainOffsets> ChainOffsets =>
+        Array.AsReadOnly(Array.ConvertAll(GetRecord().ChainMappings, DecodeChainOffsets));
+
+    /// \brief A read-only snapshot of single-bone mappings in the mapper's authored order.
+    public IReadOnlyList<SkeletonMapSimpleMapping> SimpleMappings => Array.AsReadOnly(
+        Array.ConvertAll(GetRecord().SimpleMappings, mapping =>
+            new SkeletonMapSimpleMapping(mapping.Source, mapping.Destination, ArmaturePackFile.DecodePose(mapping.Offset))));
+
+    /// \brief A read-only snapshot of chain mappings in the mapper's authored order.
+    public IReadOnlyList<SkeletonMapChainMapping> ChainMappings => Array.AsReadOnly(
+        Array.ConvertAll(GetRecord().ChainMappings, mapping => new SkeletonMapChainMapping(mapping.SourceStart,
+            mapping.SourceEnd, mapping.DestinationStart, mapping.DestinationEnd, DecodeChainOffsets(mapping))));
+
+    private static SkeletonMapChainOffsets DecodeChainOffsets(ChainRecord mapping) => new(
+        ArmaturePackFile.DecodePose(mapping.StartOffset), ArmaturePackFile.DecodePose(mapping.EndOffset));
 
     private OffsetRecord GetRecord() => _owner.TryGetTarget(out var model)
-        ? model.ArmatureData.GetMap(_fromAnimation)
+        ? model.GetMap(_fromAnimation)
         : throw new InvalidOperationException("The skeleton map's model is no longer available.");
 
-    internal sealed class OffsetRecord(hkaSkeletonMapperData source)
+    internal readonly record struct SimpleRecord(SkeletonMapBone Source, SkeletonMapBone Destination, Matrix4x4 Offset);
+
+    internal readonly record struct ChainRecord(SkeletonMapBone SourceStart, SkeletonMapBone SourceEnd,
+        SkeletonMapBone DestinationStart, SkeletonMapBone DestinationEnd, Matrix4x4 StartOffset, Matrix4x4 EndOffset);
+
+    /// \brief Stores the validated mapper bindings with weak endpoints and authored offset values.
+    internal sealed record OffsetRecord
     {
-        internal int MappingType { get; } = source.m_mappingType;
-        internal bool KeepUnmappedLocal { get; } = source.m_keepUnmappedLocal;
-        internal int UnmappedBoneCount { get; } = source.m_unmappedBones.Count;
-        internal Matrix4x4 ExtractedMotionMapping { get; } = source.m_extractedMotionMapping;
-        internal Matrix4x4[] SimpleOffsets { get; } = source.m_simpleMappings.Select(entry => entry.m_aFromBTransform).ToArray();
-        internal (Matrix4x4 Start, Matrix4x4 End)[] ChainOffsets { get; } = source.m_chainMappings
-            .Select(entry => (entry.m_startAFromBTransform, entry.m_endAFromBTransform)).ToArray();
+        internal OffsetRecord(hkaSkeletonMapperData source, bool fromAnimation, IReadOnlyList<Bone> animationBones,
+            IReadOnlyList<RagdollBone> ragdollBones)
+        {
+            FromAnimation = fromAnimation;
+            MappingType = source.m_mappingType;
+            KeepUnmappedLocal = source.m_keepUnmappedLocal;
+            ExtractedMotionMapping = source.m_extractedMotionMapping;
+
+            SimpleMappings = new SimpleRecord[source.m_simpleMappings.Count];
+            for (int index = 0; index < SimpleMappings.Length; index++)
+            {
+                var mapping = source.m_simpleMappings[index];
+                SimpleMappings[index] = new SimpleRecord(Bind(mapping.m_boneA, fromAnimation),
+                    Bind(mapping.m_boneB, !fromAnimation), mapping.m_aFromBTransform);
+            }
+
+            ChainMappings = new ChainRecord[source.m_chainMappings.Count];
+            for (int index = 0; index < ChainMappings.Length; index++)
+            {
+                var mapping = source.m_chainMappings[index];
+                ChainMappings[index] = new ChainRecord(Bind(mapping.m_startBoneA, fromAnimation),
+                    Bind(mapping.m_endBoneA, fromAnimation), Bind(mapping.m_startBoneB, !fromAnimation),
+                    Bind(mapping.m_endBoneB, !fromAnimation), mapping.m_startAFromBTransform, mapping.m_endAFromBTransform);
+            }
+
+            var unmappedBones = new SkeletonMapBone[source.m_unmappedBones.Count];
+            for (int index = 0; index < unmappedBones.Length; index++)
+                unmappedBones[index] = Bind(source.m_unmappedBones[index], !fromAnimation);
+            UnmappedBones = Array.AsReadOnly(unmappedBones);
+
+            SkeletonMapBone Bind(int index, bool animation) =>
+                animation ? new SkeletonMapBone(animationBones[index]) : new SkeletonMapBone(ragdollBones[index]);
+        }
+
+        internal bool FromAnimation { get; }
+        internal int MappingType { get; }
+        internal bool KeepUnmappedLocal { get; }
+        internal Matrix4x4 ExtractedMotionMapping { get; }
+        internal SimpleRecord[] SimpleMappings { get; }
+        internal ChainRecord[] ChainMappings { get; }
+        internal IReadOnlyList<SkeletonMapBone> UnmappedBones { get; private init; }
+
+        /// \brief Stages an appended animation bone in the reverse mapper's destination list.
+        internal OffsetRecord WithAppendedUnmappedBone(Bone bone)
+        {
+            if (FromAnimation)
+                throw new InvalidOperationException("An animation bone is a destination only in the ragdoll-to-animation mapper.");
+            return this with { UnmappedBones = Array.AsReadOnly<SkeletonMapBone>([.. UnmappedBones, new SkeletonMapBone(bone)]) };
+        }
     }
 }
