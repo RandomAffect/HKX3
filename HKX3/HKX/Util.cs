@@ -114,10 +114,12 @@ namespace HKX3
             return snapshot.Pack;
         }
 
-        private static void WriteFileAtomically(string filePath, Action<Stream> write)
+        /// \brief Publishes a complete file after writing and flushing its private sibling stage.
+        internal static void WriteFileAtomically(string filePath, Action<Stream> write)
         {
             string tempPath = Path.Combine(Path.GetDirectoryName(filePath)!, Path.GetRandomFileName());
-            var output = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write);
+            var output = new FileStream(tempPath, FileMode.CreateNew, FileAccess.ReadWrite);
+            bool published = false;
             try
             {
                 using (output)
@@ -126,14 +128,17 @@ namespace HKX3
                     output.Flush(flushToDisk: true);
                 }
                 File.Move(tempPath, filePath, overwrite: true);
+                published = true;
             }
             finally
             {
-                File.Delete(tempPath);
+                if (!published)
+                    File.Delete(tempPath);
             }
         }
 
-        private static FileStream? OpenOptionalSidecar(string path)
+        /// \brief Opens a sidecar if present and propagates other file access errors.
+        internal static FileStream? OpenOptionalSidecar(string path)
         {
             try
             {

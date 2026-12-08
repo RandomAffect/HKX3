@@ -1,0 +1,90 @@
+digraph DataFlow {
+  graph [rankdir=TB, bgcolor="#ffffff", pad=0.25, nodesep=0.32, ranksep=0.42,
+         fontname="DejaVu Sans", fontsize=19, fontcolor="#18324a",
+         label="Skeleton file I/O and checkpoints", labelloc=t, labeljust=l, newrank=true,
+         splines=line]
+  node [shape=box, style="rounded,filled", fillcolor="#edf5fc", color="#7b9bb5",
+        fontname="DejaVu Sans", fontsize=11, fontcolor="#18324a", margin="0.15,0.10"]
+  edge [color="#52738e", arrowsize=0.65, fontname="DejaVu Sans", fontsize=10]
+
+  subgraph cluster_load {
+    label="ReadSkeleton"
+    labelloc=t
+    labeljust=l
+    color="#b0c9de"
+    style=rounded
+    input [label="Source file\nAuthority for serialized content", fillcolor="#dcecf8"]
+    decode [label="Detect by content and decode\nSkyrim SE binary HKX or supported HKX XML"]
+    load_center [shape=point, width=0, label="", style=invis]
+    validate [label="Validate skeleton-only graph\nRagdoll optional"]
+    opened [label="Caller-owned SkeletonModel\nManipulation graph and initial HKX checkpoint",
+            fillcolor="#e7f6ed", color="#75a88d"]
+    {rank=same; input; decode; load_center; validate; opened}
+    input -> decode -> validate -> opened
+    decode -> load_center -> validate [style=invis, weight=8]
+  }
+
+  mapping [shape=plain, label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="7" COLOR="#a8bbca">
+      <TR>
+        <TD BGCOLOR="#183d5b" ALIGN="LEFT"><FONT COLOR="#ffffff"><B>Public API objects and values</B></FONT></TD>
+        <TD BGCOLOR="#183d5b"><FONT COLOR="#ffffff"><B>Direction</B></FONT></TD>
+        <TD BGCOLOR="#183d5b" ALIGN="LEFT"><FONT COLOR="#ffffff"><B>HKX objects and data elements</B></FONT></TD>
+      </TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#edf6f1"><B>SkeletonModel</B><BR ALIGN="LEFT"/>Armature and optional ragdoll</TD>
+          <TD>← Read<BR/>Sync →</TD>
+          <TD ALIGN="LEFT">hkRootLevelContainer: namedVariants<BR ALIGN="LEFT"/>hkaAnimationContainer: skeletons</TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#edf6f1"><B>Armature and Bone</B><BR ALIGN="LEFT"/>Order, parent, name, pose, translation lock</TD>
+          <TD>← Read<BR/>Sync →</TD>
+          <TD ALIGN="LEFT">hkaSkeleton: bones, parentIndices, referencePose<BR ALIGN="LEFT"/>hkaBone: name, lockTranslation</TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#edf6f1"><B>SkeletonMap</B><BR ALIGN="LEFT"/>Directional endpoints, offsets, and unmapped policy</TD>
+          <TD>← Read<BR/>Sync →</TD>
+          <TD ALIGN="LEFT">hkaSkeletonMapperData: skeletonA/B, simpleMappings,<BR ALIGN="LEFT"/>chainMappings, unmappedBones, keepUnmappedLocal,<BR ALIGN="LEFT"/>extractedMotionMapping, mappingType</TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#edf6f1"><B>Ragdoll and RagdollBone</B><BR ALIGN="LEFT"/>Hierarchy, reference pose, body and joint membership</TD>
+          <TD>← Read<BR/>Sync →</TD>
+          <TD ALIGN="LEFT">Ragdoll hkaSkeleton: bones, parentIndices, referencePose<BR ALIGN="LEFT"/>hkaRagdollInstance: skeleton, boneToRigidBodyMap,<BR ALIGN="LEFT"/>rigidBodies, constraints</TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#edf6f1"><B>NamedCollider, RagdollCollider, and RigidBody</B><BR ALIGN="LEFT"/>Name, body placement, shape link, physical properties</TD>
+          <TD>← Read<BR/>Sync →</TD>
+          <TD ALIGN="LEFT">hkpRigidBody: name, collidable.shape, motion, material<BR ALIGN="LEFT"/>Linked Resource Data: body and shape names, transforms</TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#edf6f1"><B>Shape</B><BR ALIGN="LEFT"/>Geometry and any child links</TD>
+          <TD>← Read<BR/>Sync →</TD>
+          <TD ALIGN="LEFT">Concrete hkpShape records, e.g. capsule radius and endpoints<BR ALIGN="LEFT"/>Compound wrappers: child pointers and local transforms</TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#edf6f1"><B>JointConstraint, Constraint, and ConstraintMotor</B><BR ALIGN="LEFT"/>Ordered endpoints, independent definitions, motor links</TD>
+          <TD>← Read<BR/>Sync →</TD>
+          <TD ALIGN="LEFT">hkpConstraintInstance: entities, data<BR ALIGN="LEFT"/>hkpConstraintData: frames, limits, and motor atom links<BR ALIGN="LEFT"/>hkpConstraintMotor: concrete motor parameters</TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#edf6f1"><B>PhysicsData membership</B><BR ALIGN="LEFT"/>Shared body handles and named colliders</TD>
+          <TD>← Read<BR/>Sync →</TD>
+          <TD ALIGN="LEFT">hkpPhysicsData: systems<BR ALIGN="LEFT"/>hkpPhysicsSystem: ordered rigidBodies and constraints</TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#f4f6f8"><B>Private file fields and layout metadata</B><BR ALIGN="LEFT"/>Retained by the adapter</TD>
+          <TD>File only</TD>
+          <TD ALIGN="LEFT">hkpPhysicsData: worldCinfo<BR ALIGN="LEFT"/>hkpPhysicsSystem: actions, phantoms, and other private fields</TD></TR>
+    </TABLE>
+  >]
+
+  subgraph cluster_updates {
+    label="Commit, WriteSkeleton, and Reset"
+    labelloc=t
+    labeljust=l
+    color="#b0c9de"
+    style=rounded
+    edits [label="Current manipulation revision\nPending edits", fillcolor="#e7f6ed", color="#75a88d"]
+    candidate [label="Synchronize and validate\nCandidate HKX graph"]
+    save_center [shape=point, width=0, label="", style=invis]
+    temporary [label="WriteSkeleton stages a temporary file\n.hkx = binary · .xml = XML\nCase-insensitive extension"]
+    publish [label="Atomically replace destination", fillcolor="#dcecf8"]
+    checkpoint [label="Advance private HKX checkpoint\nIn memory", fillcolor="#edf5fc"]
+    restored [label="Restore manipulation records\nInvalidate handles to discarded records",
+              fillcolor="#e7f6ed", color="#75a88d"]
+    {rank=same; edits; candidate; save_center; temporary; publish}
+    {rank=same; checkpoint; restored}
+    edits -> candidate
+    candidate -> temporary
+    candidate -> save_center -> temporary [style=invis, weight=8]
+    temporary -> publish
+    candidate -> checkpoint [label=" Commit"]
+    publish -> checkpoint [label=" after success"]
+    checkpoint -> restored [label=" Reset"]
+  }
+
+  load_center -> mapping -> save_center [style=invis, weight=12]
+}

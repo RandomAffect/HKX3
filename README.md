@@ -181,6 +181,7 @@ The test runner versions below were verified with SDK 10.0.113 and target `net10
 - [HKX3 refactor review](docs/hkx3-refactor-review.md)
 - [HKX3 product requirements](docs/hkx3-requirements.md)
 - [HKX3 XML encoding design](docs/hkx3-xml-encoding-design.md)
+- [Armature and ragdoll design](docs/hkx3-armature-ragdoll-design.md)
 - [Feature - Animation Clips](docs/Feature%20-%20Animation%20Clips.md)
 - [Feature - Skyrim SE Spline Transform Codec](docs/Feature%20-%20Skyrim%20SE%20Spline%20Transform%20Codec.md)
 - [Havok spline compression source analysis](docs/havok-spline-compression-source-analysis.md)

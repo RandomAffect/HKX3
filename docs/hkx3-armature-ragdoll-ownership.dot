@@ -1,0 +1,54 @@
+digraph Ownership {
+  graph [rankdir=TB, bgcolor="#ffffff", pad=0.25, nodesep=0.30, ranksep=0.52,
+         fontname="DejaVu Sans", fontsize=19, fontcolor="#18324a",
+         label="Armature and ragdoll ownership", labelloc=t, labeljust=l]
+  node [shape=box, style="rounded,filled", fillcolor="#edf5fc", color="#7b9bb5",
+        fontname="DejaVu Sans", fontsize=11, fontcolor="#18324a", margin="0.15,0.10"]
+  edge [color="#315a7b", arrowsize=0.65, fontname="DejaVu Sans", fontsize=10]
+
+  caller [label="Caller", fillcolor="#183d5b", color="#183d5b", fontcolor="#ffffff"]
+  model [label="SkeletonModel\nStrong public root", fillcolor="#dcecf8"]
+  checkpoint [label="Private HKX checkpoint\nCommitted values and fidelity records",
+        fillcolor="#f4f6f8", color="#9ba8b2"]
+  client [label="Public model references\nTyped weak handles below the root",
+          fillcolor="#e7f6ed", color="#5a9d7a"]
+  armature [label="Armature", fillcolor="#dcecf8"]
+  ragdoll [label="Ragdoll (optional)", fillcolor="#dcecf8"]
+  bone [label="Animation bones"]
+  maps [label="Directional skeleton maps\nown their offset records"]
+  ragbone [label="Ragdoll bones"]
+  ragbody [label="Ragdoll rigid bodies"]
+  ragjoint [label="Ragdoll joint instances"]
+  physics [label="PhysicsData", fillcolor="#dcecf8"]
+  named [label="Named collider bodies"]
+  companion [label="Companion system\nand system joint instances"]
+  shape [label="Shape definitions"]
+  constraint [label="Constraint definitions"]
+  motor [label="Motor definitions"]
+  views [label="PhysicsData public views\nNamedColliders · RagdollColliders · JointConstraints",
+         fillcolor="#e7f6ed", color="#5a9d7a"]
+
+  caller -> model
+  model -> {armature ragdoll checkpoint}
+  armature -> {bone maps}
+  ragdoll -> {ragbone ragbody ragjoint physics}
+  physics -> {named companion shape constraint motor}
+
+  client -> armature [label=" weak", style=dashed, color="#39815e", fontcolor="#246446", constraint=false]
+  views -> physics [label=" weak", style=dashed, color="#39815e", fontcolor="#246446", constraint=false]
+  ragbone -> ragbody [style=dashed, color="#39815e", constraint=false]
+  ragbody -> shape [style=dashed, color="#39815e", constraint=false]
+  ragjoint -> constraint [style=dashed, color="#39815e", constraint=false]
+  constraint -> motor [style=dashed, color="#39815e", constraint=false]
+  {rank=same; client; armature; ragdoll; checkpoint}
+  {rank=same; physics; views}
+
+  legend [shape=plain, label=<
+    <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5">
+      <TR><TD ALIGN="LEFT"><FONT COLOR="#315a7b"><B>Solid arrow</B></FONT>  Sole strong owner</TD>
+          <TD ALIGN="LEFT"><FONT COLOR="#246446"><B>Dashed arrow</B></FONT>  Weak link or view</TD></TR>
+      <TR><TD COLSPAN="2" ALIGN="LEFT">Other weak links include bone parents, mapper endpoints, companion body membership, shape children, and ordered joint endpoints.</TD></TR>
+    </TABLE>
+  >]
+  constraint -> legend [style=invis]
+}

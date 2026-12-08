@@ -13,6 +13,8 @@ namespace HKX3
         private const int ContentsVersionSize = 16;
         internal const int SectionHeaderExtensionSize = 16;
         private const string SkyrimSEContentsVersion = "hk_2010.2.0-r1";
+        private static ReadOnlySpan<byte> PackfileSignature => [0x57, 0xE0, 0xE0, 0x57, 0x10, 0xC0, 0xC0, 0x10];
+        private static ReadOnlySpan<byte> LegacyTagfileSignature => [0x1E, 0x0D, 0xB0, 0xCA, 0xCE, 0xFA, 0x11, 0xD0];
 
         public byte BaseClass { get; private init; }
         public int ContentsClassNameSectionIndex { get; internal set; }
@@ -150,6 +152,28 @@ namespace HKX3
             _sectionHeaderExtension = extension;
         }
 
+        /// \brief Checks for a Havok binary signature and restores the seekable stream's position.
+        /// \details Recognizes unsupported tagfiles so the binary reader can diagnose them.
+        internal static bool HasHavokBinarySignature(Stream stream)
+        {
+            long start = stream.Position;
+            try
+            {
+                Span<byte> signature = stackalloc byte[SignatureSize];
+                int count = stream.ReadAtLeast(signature, SignatureSize, throwOnEndOfStream: false);
+                ReadOnlySpan<byte> available = signature[..count];
+                return available.SequenceEqual(PackfileSignature) || available.SequenceEqual(LegacyTagfileSignature)
+                    || IsTag0Signature(available);
+            }
+            finally
+            {
+                stream.Position = start;
+            }
+        }
+
+        private static bool IsTag0Signature(ReadOnlySpan<byte> signature) =>
+            signature.StartsWith("TAG0"u8) || signature.Length == SignatureSize && signature[4..].SequenceEqual("TAG0"u8);
+
         /// \brief Classifies the signature before consuming the rest of the prefix.
         /// \details Signature rejection and a short base header leave the cursor at its entry position.
         private static void ReadPrefix(BinaryReaderEx br, long start, Span<byte> prefix)
@@ -159,12 +183,11 @@ namespace HKX3
 
             try
             {
-                if ((count == SignatureSize && signature[4..].SequenceEqual("TAG0"u8))
-                    || (count >= 4 && signature[..4].SequenceEqual("TAG0"u8)))
+                if (IsTag0Signature(signature[..count]))
                     throw new HKXUnsupportedFormatException("Unsupported Havok TAG0 tagfile. Expected a Skyrim SE HKX packfile.");
-                if (count == SignatureSize && signature.SequenceEqual<byte>([0x1E, 0x0D, 0xB0, 0xCA, 0xCE, 0xFA, 0x11, 0xD0]))
+                if (count == SignatureSize && signature.SequenceEqual(LegacyTagfileSignature))
                     throw new HKXUnsupportedFormatException("Unsupported legacy Havok binary tagfile. Expected a Skyrim SE HKX packfile.");
-                if (count == SignatureSize && !signature.SequenceEqual<byte>([0x57, 0xE0, 0xE0, 0x57, 0x10, 0xC0, 0xC0, 0x10]))
+                if (count == SignatureSize && !signature.SequenceEqual(PackfileSignature))
                     throw new HKXUnsupportedFormatException("Unsupported binary format. Expected a Skyrim SE HKX packfile.");
 
                 long length = br.Length;
