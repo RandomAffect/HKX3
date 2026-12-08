@@ -4,15 +4,15 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HKX3", "HKX3\HKX3.csproj", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HKX3Tests", "HKX3Tests\HKX3Tests.csproj", "{2F3EBBBD-FF3B-4D71-A073-FB6B186FB632}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "hkx-to-xml", "hkx-to-xml\hkx-to-xml.csproj", "{F42E1EFE-F6AF-49EF-85B8-E67D06901680}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "hkx-to-xml", "HKX3.Tools\hkx-to-xml\hkx-to-xml.csproj", "{F42E1EFE-F6AF-49EF-85B8-E67D06901680}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "xml-to-hkx", "xml-to-hkx\xml-to-hkx.csproj", "{3BE161DF-87CF-49B2-AF08-FA8F4398EF09}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "xml-to-hkx", "HKX3.Tools\xml-to-hkx\xml-to-hkx.csproj", "{3BE161DF-87CF-49B2-AF08-FA8F4398EF09}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "sanitize-hkx", "sanitize-hkx\sanitize-hkx.csproj", "{B1087418-CBDD-43FC-A2BA-DC01954FBD77}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "sanitize-hkx", "HKX3.Tools\sanitize-hkx\sanitize-hkx.csproj", "{B1087418-CBDD-43FC-A2BA-DC01954FBD77}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "check-hkx", "check-hkx\check-hkx.csproj", "{94327EA1-84B1-4140-A90F-83B696213BA0}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "check-hkx", "HKX3.Tools\check-hkx\check-hkx.csproj", "{94327EA1-84B1-4140-A90F-83B696213BA0}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "hkx-id-sidecar", "hkx-id-sidecar\hkx-id-sidecar.csproj", "{146725AE-BA14-4F79-A525-295DBDF814A3}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "hkx-id-sidecar", "HKX3.Tools\hkx-id-sidecar\hkx-id-sidecar.csproj", "{146725AE-BA14-4F79-A525-295DBDF814A3}"
 EndProject
 Global
 		GlobalSection(SolutionConfigurationPlatforms) = preSolution

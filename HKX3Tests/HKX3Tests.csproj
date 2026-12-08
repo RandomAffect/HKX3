@@ -18,11 +18,11 @@
   <ItemGroup>
     <None Update="Fixtures/*.xml" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\HKX3\HKX3.csproj" />
-    <ProjectReference Include="..\hkx-to-xml\hkx-to-xml.csproj" />
-    <ProjectReference Include="..\xml-to-hkx\xml-to-hkx.csproj" />
-    <ProjectReference Include="..\check-hkx\check-hkx.csproj" />
-    <ProjectReference Include="..\sanitize-hkx\sanitize-hkx.csproj" />
-    <ProjectReference Include="..\hkx-id-sidecar\hkx-id-sidecar.csproj" />
+    <ProjectReference Include="..\HKX3.Tools\hkx-to-xml\hkx-to-xml.csproj" />
+    <ProjectReference Include="..\HKX3.Tools\xml-to-hkx\xml-to-hkx.csproj" />
+    <ProjectReference Include="..\HKX3.Tools\check-hkx\check-hkx.csproj" />
+    <ProjectReference Include="..\HKX3.Tools\sanitize-hkx\sanitize-hkx.csproj" />
+    <ProjectReference Include="..\HKX3.Tools\hkx-id-sidecar\hkx-id-sidecar.csproj" />
   </ItemGroup>
 
 </Project>

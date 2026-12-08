@@ -46,7 +46,7 @@ The reader supports Skyrim SE packfiles with class version 8, contents version `
 
 ### Projects and tools
 
-`HKX3.sln` replaces the .NET 7 HKX2Library solution. It builds the `HKX3` library, the five tools below, and the MSTest suite. The library has no external runtime package dependencies. Public API sources live in `HKX3/HKX/`. The `Internal/` subdirectory contains file codecs and other implementation code, with raw Havok classes under `Internal/Models/`. [Public API sources](HKX3/HKX/) · [Havok model classes](HKX3/HKX/Internal/Models/)
+`HKX3.sln` replaces the .NET 7 HKX2Library solution. It builds the `HKX3` library, the five command-line projects in `HKX3.Tools/`, and the MSTest suite. The library has no external runtime package dependencies. Public API sources live in `HKX3/HKX/`. The `Internal/` subdirectory contains file codecs and other implementation code, with raw Havok classes under `Internal/Models/`. [Public API sources](HKX3/HKX/) · [Havok model classes](HKX3/HKX/Internal/Models/)
 
 ## Build and use the command-line tools
 
@@ -54,13 +54,13 @@ Use .NET SDK 10.0.113 or a newer .NET 10.0 SDK supported by [`global.json`](glob
 
 ```sh
 dotnet build HKX3.sln
-dotnet run --project hkx-to-xml -- "skeleton.hkx"
-dotnet run --project xml-to-hkx -- "skeleton-edited.xml"
+dotnet run --project HKX3.Tools/hkx-to-xml -- "skeleton.hkx"
+dotnet run --project HKX3.Tools/xml-to-hkx -- "skeleton-edited.xml"
 ```
 
 The first conversion writes `skeleton.xml`. Copy or edit it as `skeleton-edited.xml` to build `skeleton-edited.hkx` separately from the original. Each converter changes the input extension and writes beside the input. If an output path refers to an input file on the native filesystem, the converter rejects it with exit status 2. A successful conversion replaces any existing destination and prints its absolute path. The XML importer expects HKX3 XML with an `<hkx3packfile>` root and uses the Skyrim SE binary layout.
 
-Each tool takes one input path, with any option before the path. Pass `-h` or `--help` for usage. For a filename that begins with a dash, pass a second `--` to end the tool's own options, for example `dotnet run --project hkx-to-xml -- -- "-skeleton.hkx"`.
+Each tool takes one input path, with any option before the path. Pass `-h` or `--help` for usage. For a filename that begins with a dash, pass a second `--` to end the tool's own options, for example `dotnet run --project HKX3.Tools/hkx-to-xml -- -- "-skeleton.hkx"`.
 
 `hkx-to-xml` exports spline animations as lossless structured records. An export fails if any spline cannot be represented exactly. `xml-to-hkx` requires structured spline records and rejects legacy packed spline XML. Re-export the original HKX to update a packed XML file. Both converters support `--sidecar`. [Structured spline XML](docs/Feature%20-%20Skyrim%20SE%20Spline%20Transform%20Codec.md#structured-spline-xml)
 
@@ -69,8 +69,8 @@ Each tool takes one input path, with any option before the path. Pass `-h` or `-
 Create an object-ID sidecar for an existing Skyrim SE HKX, then use it during XML export.
 
 ```sh
-dotnet run --project hkx-id-sidecar -- "skeleton.hkx"
-dotnet run --project hkx-to-xml -- --sidecar "skeleton.hkx"
+dotnet run --project HKX3.Tools/hkx-id-sidecar -- "skeleton.hkx"
+dotnet run --project HKX3.Tools/hkx-to-xml -- --sidecar "skeleton.hkx"
 ```
 
 `hkx-id-sidecar` opens the HKX read-only and appends `.ids.json` to the full input path, so `skeleton.hkx` produces `skeleton.hkx.ids.json` beside it. On success, it replaces any existing sidecar with newly generated object IDs and prints the sidecar's absolute path.
@@ -78,8 +78,8 @@ dotnet run --project hkx-to-xml -- --sidecar "skeleton.hkx"
 When rebuilding edited XML, use the converter to write the matching HKX and sidecar together.
 
 ```sh
-dotnet run --project xml-to-hkx -- --sidecar "skeleton-edited.xml"
-dotnet run --project hkx-to-xml -- --sidecar "skeleton-edited.hkx"
+dotnet run --project HKX3.Tools/xml-to-hkx -- --sidecar "skeleton-edited.xml"
+dotnet run --project HKX3.Tools/hkx-to-xml -- --sidecar "skeleton-edited.hkx"
 ```
 
 Use a copy of the XML for this sequence because the second command replaces `skeleton-edited.xml`. With `-s` or `--sidecar`, the first command writes `skeleton-edited.hkx.ids.json` beside the binary and preserves each definition's XML UUID. The second checks the fingerprint-rule version, the whole-file SHA-256, and the offset and SHA-256 of every standalone definition before restoring IDs. A stale sidecar stops the conversion. Run `hkx-id-sidecar` to replace it and start a new tracing history. Without `--sidecar`, `hkx-to-xml` assigns fresh UUIDs. Keep the sidecar beside its HKX, use one writer at a time for each pair, and wait for it to finish before using the pair.
@@ -89,9 +89,9 @@ Every standalone XML definition, including the root and disconnected definitions
 ### Check and repair a packfile
 
 ```sh
-dotnet run --project check-hkx -- --diagnostic "skeleton.hkx"
-dotnet run --project sanitize-hkx -- "skeleton-copy.hkx"
-dotnet run --project sanitize-hkx -- --auto-correct "skeleton-copy.hkx"
+dotnet run --project HKX3.Tools/check-hkx -- --diagnostic "skeleton.hkx"
+dotnet run --project HKX3.Tools/sanitize-hkx -- "skeleton-copy.hkx"
+dotnet run --project HKX3.Tools/sanitize-hkx -- --auto-correct "skeleton-copy.hkx"
 ```
 
 `check-hkx` opens the input read-only. It counts NaNs, infinities, transform problems, unrepresentable string bytes, and structural findings such as unsorted global fixups. It decodes `hkHalf` from the upper 16 bits of a single-precision value and checks whether transform rotations are orthonormal within an absolute tolerance of `0.001`. Use `-d` or `--diagnostic` for individual findings with byte offsets and object information when available. A reader error stops the scan and is reported on standard error.
