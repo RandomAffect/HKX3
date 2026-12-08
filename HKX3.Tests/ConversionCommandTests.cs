@@ -721,6 +721,104 @@ public class ConversionCommandTests
     });
 
     [TestMethod]
+    public Task DumpCommandPrintsSkeletonFromBinary() => WithScratchDirectory(async directory =>
+    {
+        const string fileName = "-test rig.hkx";
+        string hkx = Path.Combine(directory, fileName);
+        string fixture = Path.Combine(AppContext.BaseDirectory, "Fixtures", "skeleton.xml");
+        using (var stream = File.Create(hkx))
+            Util.WriteHKX(Util.ReadXML(fixture), stream);
+        byte[] original = File.ReadAllBytes(hkx);
+
+        var result = await Run("hkx-dump", directory, "--", fileName);
+
+        Assert.AreEqual(0, result.Code, result.Error);
+        Assert.AreEqual(string.Empty, result.Error);
+        StringAssert.Contains(result.Output, "Armature \"Test rig\"");
+        StringAssert.Contains(result.Output, "[1] \"Joint\"");
+        StringAssert.Contains(result.Output, "Parent [0] \"Base\"");
+        StringAssert.Contains(result.Output, "Lock translation yes");
+        StringAssert.Contains(result.Output, "Reference local transform");
+        StringAssert.Contains(result.Output, "translation (m)");
+        StringAssert.Contains(result.Output, "Float slots (2)");
+        StringAssert.Contains(result.Output, "[0] \"Weight\"");
+        StringAssert.Contains(result.Output, "Reference floats (2)");
+        StringAssert.Contains(result.Output, "[1] -0.5");
+        StringAssert.Contains(result.Output, "Ragdoll (none)");
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(hkx));
+        CollectionAssert.AreEqual(new[] { hkx }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
+    public Task DumpCommandPreservesReferencesToSharedPhysics() => WithScratchDirectory(async directory =>
+    {
+        var fixture = RagdollTests.CreateRig();
+        var firstBody = fixture.Rig.m_rigidBodies[0]!;
+        var sphere = new hkpSphereShape { m_radius = 69.99125f };
+        firstBody.m_collidable.m_shape = sphere;
+        fixture.Rig.m_rigidBodies[1]!.m_collidable.m_shape = sphere;
+        fixture.Rig.m_rigidBodies = [.. fixture.Rig.m_rigidBodies, firstBody];
+        fixture.Rig.m_constraints = [.. fixture.Rig.m_constraints, fixture.Rig.m_constraints[0]];
+        string hkx = Path.Combine(directory, "ragdoll.hkx");
+        File.WriteAllBytes(hkx, PackFileFixture.WriteHKX(fixture.Root, HKXHeader.SkyrimSE()));
+
+        var result = await Run("hkx-dump", directory, hkx);
+
+        Assert.AreEqual(0, result.Code, result.Error);
+        Assert.AreEqual(string.Empty, result.Error);
+        StringAssert.Contains(result.Output, "Animation to ragdoll map");
+        StringAssert.Contains(result.Output, "[2] \"Chain Start\" to [3] \"Chain End\" -> [2] \"Fork\" to [3] \"Fork End\"");
+        StringAssert.Contains(result.Output, "Ragdoll rigid body slots (4)");
+        StringAssert.Contains(result.Output, "[3] -> [0]");
+        StringAssert.Contains(result.Output, "Ragdoll colliders (3)");
+        StringAssert.Contains(result.Output, "Geometry  radius (m) 1");
+        StringAssert.Contains(result.Output, "Joints (2)");
+        StringAssert.Contains(result.Output, "Ragdoll constraint slots (3)");
+        StringAssert.Contains(result.Output, "[2] -> [0]");
+    });
+
+    [TestMethod]
+    public Task DumpCommandReportsHelpAndUsage() => WithScratchDirectory(async directory =>
+    {
+        const string usage = "Usage: hkx-dump [--] FILE";
+        foreach (string option in new[] { "-h", "--help" })
+        {
+            var help = await Run("hkx-dump", directory, option);
+            Assert.AreEqual(0, help.Code, help.Error);
+            StringAssert.Contains(help.Output, usage);
+            Assert.AreEqual(string.Empty, help.Error);
+        }
+
+        foreach (string[] args in new[] { Array.Empty<string>(), new[] { "--unknown" }, new[] { "--" }, new[] { "a.hkx", "b.hkx" } })
+        {
+            var rejected = await Run("hkx-dump", directory, args);
+            Assert.AreEqual(2, rejected.Code, rejected.Error);
+            Assert.AreEqual(string.Empty, rejected.Output);
+            StringAssert.Contains(rejected.Error, usage);
+        }
+
+        Assert.AreEqual(0, Directory.GetFileSystemEntries(directory).Length);
+    });
+
+    [TestMethod]
+    public Task DumpCommandRejectsBinaryWithoutSkeleton() => WithScratchDirectory(async directory =>
+    {
+        const string fileName = "empty.hkx";
+        string hkx = Path.Combine(directory, fileName);
+        byte[] original = PackFileFixture.WriteHKX(new hkRootLevelContainer(), HKXHeader.SkyrimSE());
+        File.WriteAllBytes(hkx, original);
+
+        var result = await Run("hkx-dump", directory, fileName);
+
+        Assert.AreEqual(1, result.Code, result.Error);
+        Assert.AreEqual(string.Empty, result.Output);
+        StringAssert.Contains(result.Error, fileName);
+        StringAssert.Contains(result.Error, "no animation skeleton");
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(hkx));
+        CollectionAssert.AreEqual(new[] { hkx }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
     [DataRow("hkx-to-xml", "missing.hkx", 1)]
     [DataRow("xml-to-hkx", "missing.xml", 1)]
     [DataRow("check-hkx", "missing.hkx", 3)]

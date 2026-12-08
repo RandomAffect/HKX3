@@ -388,7 +388,7 @@ public partial class RagdollTests
         return SkeletonModel.ReadSkeleton(path);
     }
 
-    private static RigFixture CreateRig()
+    internal static RigFixture CreateRig()
     {
         var animation = CreateSkeleton("Animation", "Base", "Joint", "Chain Start", "Chain End", "Aux");
         var ragdoll = CreateSkeleton("Ragdoll", "Root", "Joint", "Fork", "Fork End", "Spare");
@@ -490,6 +490,6 @@ public partial class RagdollTests
         }
     }
 
-    private sealed record RigFixture(hkRootLevelContainer Root, hkaRagdollInstance Rig,
+    internal sealed record RigFixture(hkRootLevelContainer Root, hkaRagdollInstance Rig,
         hkaSkeletonMapper Forward, hkaSkeletonMapper Reverse);
 }

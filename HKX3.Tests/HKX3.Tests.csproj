@@ -23,6 +23,7 @@
     <ProjectReference Include="..\HKX3.Tools\check-hkx\check-hkx.csproj" />
     <ProjectReference Include="..\HKX3.Tools\sanitize-hkx\sanitize-hkx.csproj" />
     <ProjectReference Include="..\HKX3.Tools\hkx-id-sidecar\hkx-id-sidecar.csproj" />
+    <ProjectReference Include="..\HKX3.Tools\hkx-dump\hkx-dump.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,6 +1,6 @@
 # HKX3
 
-HKX3 reads, writes, checks, and repairs Skyrim Special Edition Havok packfiles, including behaviors, skeletons, and animations. It converts binary HKX to editable HKX3 XML and rebuilds HKX from that XML. The repository includes a .NET 10 library and five command-line tools.
+HKX3 reads, writes, checks, and repairs Skyrim Special Edition Havok packfiles, including behaviors, skeletons, and animations. It converts binary HKX to editable HKX3 XML and rebuilds HKX from that XML. The repository includes a .NET 10 library and six command-line tools.
 
 ## Changes since HKX2Library
 
@@ -46,7 +46,7 @@ The reader supports Skyrim SE packfiles with class version 8, contents version `
 
 ### Projects and tools
 
-`HKX3.sln` replaces the .NET 7 HKX2Library solution. It builds the `HKX3` library, the five command-line projects in `HKX3.Tools/`, and the MSTest suite. The library has no external runtime package dependencies. Public API sources live in `HKX3/HKX/`. The `Internal/` subdirectory contains file codecs and other implementation code, with raw Havok classes under `Internal/Models/`. [Public API sources](HKX3/HKX/) · [Havok model classes](HKX3/HKX/Internal/Models/)
+`HKX3.sln` replaces the .NET 7 HKX2Library solution. It builds the `HKX3` library, the six command-line projects in `HKX3.Tools/`, and the MSTest suite. The library has no external runtime package dependencies. Public API sources live in `HKX3/HKX/`. The `Internal/` subdirectory contains file codecs and other implementation code, with raw Havok classes under `Internal/Models/`. [Public API sources](HKX3/HKX/) · [Havok model classes](HKX3/HKX/Internal/Models/)
 
 ## Build and use the command-line tools
 
@@ -63,6 +63,16 @@ The first conversion writes `skeleton.xml`. Copy or edit it as `skeleton-edited.
 Each tool takes one input path, with any option before the path. Pass `-h` or `--help` for usage. For a filename that begins with a dash, pass a second `--` to end the tool's own options, for example `dotnet run --project HKX3.Tools/hkx-to-xml -- -- "-skeleton.hkx"`.
 
 `hkx-to-xml` exports spline animations as lossless structured records. An export fails if any spline cannot be represented exactly. `xml-to-hkx` requires structured spline records and rejects legacy packed spline XML. Re-export the original HKX to update a packed XML file. Both converters support `--sidecar`. [Structured spline XML](docs/Feature%20-%20Skyrim%20SE%20Spline%20Transform%20Codec.md#structured-spline-xml)
+
+### Inspect a skeleton
+
+```sh
+dotnet run --project HKX3.Tools/hkx-dump -- "skeleton.hkx"
+```
+
+`hkx-dump` opens a Skyrim SE skeleton read-only and writes a human-readable report to standard output. The skeleton API detects binary HKX and HKX3 XML by content and loads an adjacent `.ids.json` file for binary input when present. [Skeleton API](HKX3/HKX/SkeletonModel.cs)
+
+The report shows armature bones and reference poses, float slots and reference values, and any available skeleton maps, ragdoll bones, rigid bodies, collision shapes, and joints. It uses zero-based indices, metres for distances, XYZW quaternions for rotations, and degrees for angular limits. It marks shape, constraint, and motor details that the public API cannot inspect. An inspection error can leave a partial report on standard output.
 
 ### Preserve XML object IDs through HKX
 
@@ -100,7 +110,7 @@ dotnet run --project HKX3.Tools/sanitize-hkx -- --auto-correct "skeleton-copy.hk
 
 Recursive object traversal is limited to 10,000 levels, with the root at level 1. HKX3 can stop sooner if the current thread has insufficient stack space. The library raises `HKXObjectDepthException` with the attempted depth and object location. The command-line tools report that error on standard error and return `1`.
 
-| Exit status | Converters, `hkx-id-sidecar`, and `sanitize-hkx` | `check-hkx` |
+| Exit status | Converters, `hkx-dump`, `hkx-id-sidecar`, and `sanitize-hkx` | `check-hkx` |
 | --- | --- | --- |
 | `0` | Success or help | Clean scan or help |
 | `1` | Processing or file error | Findings or processing error |

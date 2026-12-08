@@ -232,7 +232,7 @@ internal static class ConversionCommand
         }
     }
 
-    private static string? ReadInputPath(string[] args, string command, string usage)
+    internal static string? ReadInputPath(string[] args, string command, string usage)
     {
         string? input = args switch
         {
