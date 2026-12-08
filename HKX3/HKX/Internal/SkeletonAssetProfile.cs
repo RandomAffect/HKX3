@@ -23,7 +23,8 @@ internal static class SkeletonAssetProfile
         return definitions;
     }
 
-    private static hkaSkeleton FindAnimationSkeleton(IHavokObject root)
+    /// \brief Resolves the standalone animation skeleton or the unique reference in animation containers.
+    internal static hkaSkeleton FindAnimationSkeleton(IHavokObject root)
     {
         if (root is hkaSkeleton standalone)
             return standalone;

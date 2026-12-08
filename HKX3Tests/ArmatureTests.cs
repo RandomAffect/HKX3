@@ -1,0 +1,373 @@
+using System.Buffers.Binary;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Xml.Linq;
+using HKX3.Tests.Support;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace HKX3.Tests;
+
+[TestClass]
+public class ArmatureTests
+{
+    private const float GameUnitsPerMetre = 69.99125f;
+    private static string FixturePath => Path.Combine(AppContext.BaseDirectory, "Fixtures", "skeleton.xml");
+    private static BoneTransform Identity => new(Vector3.Zero, Quaternion.Identity, Vector3.One);
+
+    [TestMethod]
+    [DataRow(".hkx")]
+    [DataRow(".xml")]
+    public void AppendPreservesSourceRecordsAndSerializesMetres(string extension) => WithScratchDirectory(directory =>
+    {
+        var fixture = Util.ReadXML(FixturePath);
+        var skeleton = (hkaSkeleton)fixture.Root;
+        var pose = skeleton.m_referencePose[1];
+        pose.M14 = 5f;
+        pose.M34 = BitConverter.Int32BitsToSingle(int.MinValue);
+        skeleton.m_referencePose[1] = pose;
+        var frame = new hkSimpleLocalFrame { m_name = "Socket", m_transform = Matrix4x4.Identity };
+        skeleton.m_localFrames = [new() { m_localFrame = frame, m_boneIndex = 1 }];
+        var root = new hkRootLevelContainer
+        {
+            m_namedVariants =
+            [
+                Variant("Merged Animation Container", new hkaAnimationContainer { m_skeletons = [skeleton] }),
+                Variant("Resource Data", new hkMemoryResourceContainer
+                {
+                    m_resourceHandles =
+                    [
+                        new() { m_name = "Rig", m_variant = skeleton },
+                        new() { m_name = "Socket", m_variant = frame }
+                    ]
+                })
+            ]
+        };
+        string source = Path.Combine(directory, "source.hkx");
+        byte[] sourceBytes = PackFileFixture.WriteHKX(root, fixture.Header);
+        File.WriteAllBytes(source, sourceBytes);
+
+        var model = SkeletonModel.ReadSkeleton(source);
+        var armature = model.Armature;
+        var originalBones = armature.Bones;
+        Assert.AreEqual("Test rig", armature.Name);
+        CollectionAssert.AreEqual(new string?[] { "Weight", null }, armature.FloatSlots.ToArray());
+        CollectionAssert.AreEqual(new[] { 0.25f, -0.5f }, armature.ReferenceFloats.ToArray());
+        CollectionAssert.AreEqual(new[] { "Base", "Joint" }, originalBones.Select(bone => bone.Name).ToArray());
+        Assert.IsNull(originalBones[0].Parent);
+        Assert.AreEqual(originalBones[0], originalBones[1].Parent);
+        Assert.IsTrue(originalBones[1].LockTranslation);
+        Assert.AreEqual(3f / GameUnitsPerMetre, originalBones[1].GetReferenceLocalTransform().TranslationMetres.Z, 1e-6f);
+
+        var firstPose = BoneTransform.FromAxisAngleDegrees(new Vector3(1f, -2f, 0.5f), Vector3.UnitZ, 90f,
+            new Vector3(2f, 3f, 4f));
+        var helperResult = armature.AppendBone(new("Helper", originalBones[1], firstPose, false));
+        var helper = helperResult.Bone;
+        var tip = armature.AppendBone(new("Tip", helper, Identity, true)).Bone;
+
+        Assert.AreEqual(2, originalBones.Count);
+        CollectionAssert.AreEqual(originalBones.Append(helper).Append(tip).ToArray(), armature.Bones.ToArray());
+        CollectionAssert.AreEqual(new[] { helper }, helperResult.AffectedBones.ToArray());
+        Assert.AreSame(originalBones[1], helper.Parent);
+        Assert.AreSame(helper, tip.Parent);
+
+        string destination = Path.Combine(directory, "edited" + extension);
+        SkeletonModel.WriteSkeleton(destination, model);
+        CollectionAssert.AreEqual(sourceBytes, File.ReadAllBytes(source));
+        if (extension == ".xml")
+        {
+            var referencePose = XDocument.Load(destination).Descendants("hkparam")
+                .Single(element => (string?)element.Attribute("name") == "referencePose");
+            Assert.AreEqual("0 0 5 -0 0 0 0 0", (string?)referencePose.Attribute("wcomponents"));
+        }
+        var pack = extension == ".hkx" ? Util.ReadHKX(destination) : Util.ReadXML(destination);
+        var actualRoot = (hkRootLevelContainer)pack.Root;
+        var animation = (hkaAnimationContainer)actualRoot.m_namedVariants[0].m_variant!;
+        var resources = (hkMemoryResourceContainer)actualRoot.m_namedVariants[1].m_variant!;
+        var animationSkeleton = animation.m_skeletons.Single()!;
+        var socket = animationSkeleton.m_localFrames.Single();
+        Assert.IsNotNull(socket.m_localFrame);
+        Assert.AreSame(animationSkeleton, resources.m_resourceHandles[0]?.m_variant);
+        Assert.AreSame(expected: socket.m_localFrame, actual: resources.m_resourceHandles[1]?.m_variant);
+        Assert.AreEqual(1, socket.m_boneIndex);
+        CollectionAssert.AreEqual(new short[] { -1, 0, 1, 2 }, animationSkeleton.m_parentIndices.ToArray());
+        CollectionAssert.AreEqual(new[] { "Base", "Joint", "Helper", "Tip" }, animationSkeleton.m_bones.Select(bone => bone.m_name).ToArray());
+        CollectionAssert.AreEqual(new[] { false, true, false, true }, animationSkeleton.m_bones.Select(bone => bone.m_lockTranslation).ToArray());
+        Assert.AreEqual(4, animationSkeleton.m_referencePose.Count);
+        Assert.AreEqual(skeleton.m_referencePose[0], animationSkeleton.m_referencePose[0]);
+        Assert.AreEqual(pose, animationSkeleton.m_referencePose[1]);
+        Assert.AreEqual(int.MinValue, BitConverter.SingleToInt32Bits(animationSkeleton.m_referencePose[1].M34));
+        var serialized = animationSkeleton.m_referencePose[2];
+        Assert.AreEqual(GameUnitsPerMetre, serialized.M11, 1e-5f);
+        Assert.AreEqual(-2f * GameUnitsPerMetre, serialized.M12, 1e-5f);
+        Assert.AreEqual(0.5f * GameUnitsPerMetre, serialized.M13, 1e-5f);
+        Assert.AreEqual(0f, serialized.M14);
+        Assert.AreEqual(MathF.Sqrt(0.5f), serialized.M23, 1e-6f);
+        Assert.AreEqual(MathF.Sqrt(0.5f), serialized.M24, 1e-6f);
+        Assert.AreEqual(new Vector4(2f, 3f, 4f, 0f), new Vector4(serialized.M31, serialized.M32, serialized.M33, serialized.M34));
+        CollectionAssert.AreEqual(skeleton.m_referenceFloats.ToArray(), animationSkeleton.m_referenceFloats.ToArray());
+        CollectionAssert.AreEqual(skeleton.m_floatSlots.ToArray(), animationSkeleton.m_floatSlots.ToArray());
+    });
+
+    [TestMethod]
+    public void ImportsBothMapDirectionsAndRejectsEditsRequiringRagdollBinding() => WithScratchDirectory(directory =>
+    {
+        var fixture = Util.ReadXML(FixturePath);
+        var animation = (hkaSkeleton)fixture.Root;
+        var ragdoll = new hkaSkeleton
+        {
+            m_name = "Physics rig", m_bones = [new() { m_name = "Physics root" }],
+            m_parentIndices = [-1], m_referencePose = [animation.m_referencePose[0]]
+        };
+        var forward = new hkaSkeletonMapperData { m_skeletonA = animation, m_skeletonB = ragdoll };
+        var reverse = new hkaSkeletonMapperData
+        {
+            m_skeletonA = ragdoll, m_skeletonB = animation, m_unmappedBones = [0], m_keepUnmappedLocal = true
+        };
+        var forwardOffset = animation.m_referencePose[0];
+        forwardOffset.M11 = GameUnitsPerMetre;
+        var reverseOffset = animation.m_referencePose[0];
+        reverseOffset.M11 = -2f * GameUnitsPerMetre;
+        forward.m_extractedMotionMapping = forwardOffset;
+        reverse.m_extractedMotionMapping = reverseOffset;
+        forward.m_simpleMappings = [new() { m_boneA = 1, m_boneB = 0, m_aFromBTransform = forwardOffset }];
+        reverse.m_simpleMappings = [new() { m_boneA = 0, m_boneB = 1, m_aFromBTransform = reverseOffset }];
+        var root = new hkRootLevelContainer
+        {
+            m_namedVariants =
+            [
+                Variant("Merged Animation Container", new hkaAnimationContainer { m_skeletons = [animation] }),
+                Variant("Resource Data", new hkMemoryResourceContainer
+                {
+                    m_resourceHandles =
+                    [
+                        new() { m_name = "Ragdoll", m_variant = new hkaRagdollInstance { m_skeleton = ragdoll, m_boneToRigidBodyMap = [-1] } },
+                        new() { m_name = "Mapper", m_variant = new hkaSkeletonMapper { m_mapping = reverse } },
+                        new() { m_name = "Mapper", m_variant = new hkaSkeletonMapper { m_mapping = forward } }
+                    ]
+                })
+            ]
+        };
+        byte[] original = PackFileFixture.WriteHKX(root, fixture.Header);
+        string path = Path.Combine(directory, "mapped.hkx");
+        File.WriteAllBytes(path, original);
+
+        var model = SkeletonModel.ReadSkeleton(path);
+        var armature = model.Armature;
+        var animationToRagdoll = armature.AnimationToRagdoll;
+        var ragdollToAnimation = armature.RagdollToAnimation;
+        Assert.IsNotNull(animationToRagdoll);
+        Assert.IsNotNull(ragdollToAnimation);
+        Assert.AreNotEqual(animationToRagdoll, ragdollToAnimation);
+        Assert.AreEqual(1f, animationToRagdoll.SimpleOffsets.Single().TranslationMetres.X, 1e-6f);
+        Assert.AreEqual(-2f, ragdollToAnimation.SimpleOffsets.Single().TranslationMetres.X, 1e-6f);
+        Assert.AreEqual(-2f, ragdollToAnimation.ExtractedMotionMapping.TranslationMetres.X, 1e-6f);
+        Assert.AreEqual(0, animationToRagdoll.UnmappedBoneCount);
+        Assert.AreEqual(1, ragdollToAnimation.UnmappedBoneCount);
+        Assert.IsTrue(ragdollToAnimation.KeepUnmappedLocal);
+        var bones = armature.Bones;
+        Assert.ThrowsExactly<NotSupportedException>(() => AppendOne(armature, bones[1], "Helper"));
+        Assert.ThrowsExactly<NotSupportedException>(() => SetPose(armature, bones[1], Identity));
+        CollectionAssert.AreEqual(bones.ToArray(), armature.Bones.ToArray());
+
+        SkeletonModel.WriteSkeleton(path, model);
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(path));
+    });
+
+    [TestMethod]
+    public void LocalPoseEditLeavesAnUnmappedRagdollUntouched() => WithScratchDirectory(directory =>
+    {
+        var fixture = Util.ReadXML(FixturePath);
+        var animation = (hkaSkeleton)fixture.Root;
+        var ragdoll = new hkaSkeleton
+        {
+            m_name = "Physics rig", m_bones = [new() { m_name = "Physics root" }],
+            m_parentIndices = [-1], m_referencePose = [animation.m_referencePose[0]]
+        };
+        var root = new hkRootLevelContainer
+        {
+            m_namedVariants =
+            [
+                Variant("Animation", new hkaAnimationContainer { m_skeletons = [animation] }),
+                Variant("Ragdoll", new hkaRagdollInstance { m_skeleton = ragdoll, m_boneToRigidBodyMap = [-1] })
+            ]
+        };
+        string input = Path.Combine(directory, "source.hkx");
+        File.WriteAllBytes(input, PackFileFixture.WriteHKX(root, fixture.Header));
+        var model = SkeletonModel.ReadSkeleton(input);
+        var armature = model.Armature;
+        var joint = armature.Bones[1];
+        SetPose(armature, joint, Identity with { TranslationMetres = Vector3.UnitZ });
+        Assert.ThrowsExactly<NotSupportedException>(() => AppendOne(armature, joint, "Helper"));
+
+        string destination = Path.Combine(directory, "edited.hkx");
+        SkeletonModel.WriteSkeleton(destination, model);
+        var written = (hkRootLevelContainer)Util.ReadHKX(destination).Root;
+        var writtenAnimation = (hkaAnimationContainer)written.m_namedVariants[0].m_variant!;
+        var writtenRagdoll = (hkaRagdollInstance)written.m_namedVariants[1].m_variant!;
+        Assert.AreEqual(GameUnitsPerMetre, writtenAnimation.m_skeletons.Single()!.m_referencePose[1].M13, 1e-5f);
+        CollectionAssert.AreEqual(ragdoll.m_referencePose.ToArray(), writtenRagdoll.m_skeleton!.m_referencePose.ToArray());
+    });
+
+    [TestMethod]
+    public void CommitAndSuccessfulWriteAdvanceRestorePointAndKeepSurvivingHandles() => WithScratchDirectory(directory =>
+    {
+        var model = SkeletonModel.ReadSkeleton(FixturePath);
+        var armature = model.Armature;
+        var joint = armature.Bones[1];
+        var originalPose = joint.GetReferenceLocalTransform();
+        const float editedMetres = 7.41f;
+        var firstPose = Identity with { TranslationMetres = new Vector3(editedMetres, 0f, 0f) };
+        // The HKX float stores 518.6351318359375 game units, which decodes one float below 7.41f metres.
+        var restoredPose = Identity with { TranslationMetres = new Vector3(MathF.BitDecrement(editedMetres), 0f, 0f) };
+        SetPose(armature, joint, firstPose);
+        model.Reset();
+        Assert.AreEqual(originalPose, joint.GetReferenceLocalTransform());
+
+        var committed = AppendOne(armature, joint, "Committed");
+        var edit = armature.SetReferencePose(new(joint, firstPose), ReferencePosePropagation.LocalOnly);
+        CollectionAssert.AreEqual(new[] { joint }, edit.AffectedBones.ToArray());
+        model.Commit();
+
+        var secondPose = Identity with { TranslationMetres = Vector3.UnitY };
+        SetPose(armature, joint, secondPose);
+        var discarded = AppendOne(armature, committed, "Discarded");
+        model.Restore();
+        Assert.AreEqual(restoredPose, joint.GetReferenceLocalTransform());
+        Assert.AreSame(joint, armature.Bones[1]);
+        Assert.AreSame(committed, armature.Bones[2]);
+        Assert.ThrowsExactly<InvalidOperationException>(() => discarded.GetReferenceLocalTransform());
+
+        var written = AppendOne(armature, committed, "Written");
+        Assert.AreNotEqual(discarded, written);
+        SetPose(armature, joint, secondPose);
+        string destination = Path.Combine(directory, "written.xml");
+        SkeletonModel.WriteSkeleton(destination, model);
+        SetPose(armature, joint, Identity);
+        model.Restore();
+        Assert.AreEqual(secondPose, joint.GetReferenceLocalTransform());
+        Assert.AreEqual(written, armature.Bones[3]);
+        var reopened = SkeletonModel.ReadSkeleton(destination);
+        Assert.AreEqual(secondPose, reopened.Armature.Bones[1].GetReferenceLocalTransform());
+        Assert.AreEqual("Written", reopened.Armature.Bones[3].Name);
+        GC.KeepAlive(reopened);
+        GC.KeepAlive(model);
+    });
+
+    [TestMethod]
+    public void RestoreDiscardsEarlierChangesAfterAnInvalidOperation()
+    {
+        var model = SkeletonModel.ReadSkeleton(FixturePath);
+        var foreignModel = SkeletonModel.ReadSkeleton(FixturePath);
+        var armature = model.Armature;
+        var original = armature.Bones;
+        var joint = original[1];
+        var originalPose = joint.GetReferenceLocalTransform();
+        model.Commit();
+
+        var pending = armature.AppendBone(new("Pending", null, Identity, false)).Bone;
+        var child = AppendOne(armature, pending, "Child");
+        var editedPose = Identity with { TranslationMetres = Vector3.UnitY };
+        SetPose(armature, joint, editedPose);
+        Assert.ThrowsExactly<ArgumentException>(() => AppendOne(armature, foreignModel.Armature.Bones[1], "Foreign"));
+        Assert.Throws<ArgumentException>(() => SetPose(armature, joint, Identity with { Rotation = default }));
+        CollectionAssert.AreEqual(original.Append(pending).Append(child).ToArray(), armature.Bones.ToArray());
+        Assert.IsNull(pending.Parent);
+        Assert.AreSame(pending, child.Parent);
+        Assert.AreEqual(editedPose, joint.GetReferenceLocalTransform());
+
+        model.Restore();
+        Assert.AreSame(joint, armature.Bones[1]);
+        Assert.AreEqual(originalPose, joint.GetReferenceLocalTransform());
+        Assert.ThrowsExactly<InvalidOperationException>(() => AppendOne(armature, pending, "After restore"));
+        Assert.ThrowsExactly<InvalidOperationException>(() => SetPose(armature, child, Identity));
+        CollectionAssert.AreEqual(original.ToArray(), armature.Bones.ToArray());
+        GC.KeepAlive(foreignModel);
+        GC.KeepAlive(model);
+    }
+
+    [TestMethod]
+    public void FailedLayoutRestorationKeepsDestinationAndCheckpoint() => WithScratchDirectory(directory =>
+    {
+        var fixture = Util.ReadXML(FixturePath);
+        byte[] bytes = PackFileFixture.WriteHKX(fixture.Root, fixture.Header);
+        const int dataSectionHeader = 0x40 + 2 * 0x30;
+        const int bonesArrayOffset = 40;
+        const int secondBoneLockOffset = 16 + 8;
+        int dataStart = ReadInt32(dataSectionHeader + 0x14);
+        int localStart = dataStart + ReadInt32(dataSectionHeader + 0x18);
+        int localEnd = dataStart + ReadInt32(dataSectionHeader + 0x1C);
+        int bonesFixup = Enumerable.Range(0, (localEnd - localStart) / 8)
+            .Select(index => localStart + index * 8).Single(offset => ReadInt32(offset) == bonesArrayOffset);
+        int lockByte = dataStart + ReadInt32(bonesFixup + 4) + secondBoneLockOffset;
+        Assert.AreEqual((byte)1, bytes[lockByte]);
+        bytes[lockByte] = 0xFE;
+
+        string path = Path.Combine(directory, "original.hkx");
+        File.WriteAllBytes(path, bytes);
+        var model = SkeletonModel.ReadSkeleton(path);
+        var armature = model.Armature;
+        var parent = armature.Bones[1];
+        model.Commit();
+        var pending = AppendOne(armature, parent, "Pending");
+        var error = Assert.ThrowsExactly<InvalidDataException>(() => SkeletonModel.WriteSkeleton(path, model));
+        StringAssert.Contains(error.Message, "preserved bytes");
+        CollectionAssert.AreEqual(bytes, File.ReadAllBytes(path));
+        Assert.AreEqual(pending, armature.Bones[2]);
+        CollectionAssert.AreEqual(new[] { path }, Directory.GetFileSystemEntries(directory));
+
+        model.Restore();
+        Assert.AreEqual(2, armature.Bones.Count);
+        Assert.AreSame(parent, armature.Bones[1]);
+        Assert.ThrowsExactly<InvalidOperationException>(() => pending.GetReferenceLocalTransform());
+        SkeletonModel.WriteSkeleton(path, model);
+        CollectionAssert.AreEqual(bytes, File.ReadAllBytes(path));
+
+        int ReadInt32(int offset) => BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(offset));
+    });
+
+    [TestMethod]
+    public void RetainedHandlesAndEditResultsDoNotOwnTheModel()
+    {
+        var (root, armature, bones, append, edit) = GetWeakModelAndHandles();
+        GC.Collect();
+        Assert.IsFalse(root.TryGetTarget(out _));
+        Assert.ThrowsExactly<InvalidOperationException>(() => _ = armature.Bones);
+        Assert.ThrowsExactly<InvalidOperationException>(() => bones[1].GetReferenceLocalTransform());
+        Assert.ThrowsExactly<InvalidOperationException>(() => append.Bone.GetReferenceLocalTransform());
+        Assert.ThrowsExactly<InvalidOperationException>(() => edit.AffectedBones[0].GetReferenceLocalTransform());
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static (WeakReference<SkeletonModel>, Armature, IReadOnlyList<Bone>, BoneAppendResult, SkeletonEditResult)
+        GetWeakModelAndHandles()
+    {
+        var model = SkeletonModel.ReadSkeleton(FixturePath);
+        var armature = model.Armature;
+        var bones = armature.Bones;
+        var append = armature.AppendBone(new("Helper", bones[1], Identity, false));
+        var edit = armature.SetReferencePose(new(bones[1], Identity), ReferencePosePropagation.LocalOnly);
+        return (new(model), armature, bones, append, edit);
+    }
+
+    private static Bone AppendOne(Armature armature, Bone parent, string name) =>
+        armature.AppendBone(new(name, parent, Identity, false)).Bone;
+
+    private static void SetPose(Armature armature, Bone bone, BoneTransform pose) =>
+        armature.SetReferencePose(new(bone, pose), ReferencePosePropagation.LocalOnly);
+
+    private static hkRootLevelContainerNamedVariant Variant(string name, hkReferencedObject value) =>
+        new() { m_name = name, m_className = value.GetType().Name, m_variant = value };
+
+    private static void WithScratchDirectory(Action<string> test)
+    {
+        string directory = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N"))).FullName;
+        try
+        {
+            test(directory);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+}

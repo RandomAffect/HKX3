@@ -89,7 +89,7 @@ public class PackFile
         get
         {
             var reachable = new HashSet<IHavokObject>(ReferenceEqualityComparer.Instance);
-            var traversalOrder = CollectStandaloneObjects(reachable);
+            var traversalOrder = CollectStandaloneObjects(reachable, _importedDisconnected);
 
             var sorted = new List<IHavokObject>(reachable.Count);
             foreach (var original in _originalOrder)
@@ -101,12 +101,16 @@ public class PackFile
         }
     }
 
-    private List<IHavokObject> CollectStandaloneObjects(HashSet<IHavokObject> standalone)
+    /// \brief Returns the standalone definitions reachable from the document root.
+    internal IReadOnlyList<IHavokObject> GetRootDefinitions() =>
+        CollectStandaloneObjects(new HashSet<IHavokObject>(ReferenceEqualityComparer.Instance), []).AsReadOnly();
+
+    private List<IHavokObject> CollectStandaloneObjects(HashSet<IHavokObject> standalone, IEnumerable<IHavokObject> additionalRoots)
     {
         var order = new List<IHavokObject>();
         var scanned = new HashSet<IHavokObject>(ReferenceEqualityComparer.Instance);
         Visit(Root, true, 1);
-        foreach (var definition in _importedDisconnected)
+        foreach (var definition in additionalRoots)
             Visit(definition, true, 1);
         return order;
 

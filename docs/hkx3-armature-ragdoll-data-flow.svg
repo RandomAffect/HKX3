@@ -18,7 +18,7 @@
 <g id="clust3" class="cluster">
 <title>cluster_updates</title>
 <path fill="#ffffff" stroke="#b0c9de" d="M138,-8C138,-8 1077,-8 1077,-8 1083,-8 1089,-14 1089,-20 1089,-20 1089,-181.55 1089,-181.55 1089,-187.55 1083,-193.55 1077,-193.55 1077,-193.55 138,-193.55 138,-193.55 132,-193.55 126,-187.55 126,-181.55 126,-181.55 126,-20 126,-20 126,-14 132,-8 138,-8"/>
-<text xml:space="preserve" text-anchor="middle" x="297.5" y="-171.5" font-family="DejaVu Sans" font-size="19.00" fill="#18324a">Commit, WriteSkeleton, and Reset</text>
+<text xml:space="preserve" text-anchor="middle" x="306.88" y="-171.5" font-family="DejaVu Sans" font-size="19.00" fill="#18324a">Commit, WriteSkeleton, and Restore</text>
 </g>
 <!-- input -->
 <g id="node1" class="node">
@@ -216,16 +216,16 @@
 <!-- checkpoint -->
 <g id="node12" class="node">
 <title>checkpoint</title>
-<path fill="#edf5fc" stroke="#7b9bb5" d="M693.8,-57.4C693.8,-57.4 516.2,-57.4 516.2,-57.4 510.2,-57.4 504.2,-51.4 504.2,-45.4 504.2,-45.4 504.2,-28 504.2,-28 504.2,-22 510.2,-16 516.2,-16 516.2,-16 693.8,-16 693.8,-16 699.8,-16 705.8,-22 705.8,-28 705.8,-28 705.8,-45.4 705.8,-45.4 705.8,-51.4 699.8,-57.4 693.8,-57.4"/>
-<text xml:space="preserve" text-anchor="middle" x="605" y="-39.75" font-family="DejaVu Sans" font-size="11.00" fill="#18324a">Advance private HKX checkpoint</text>
-<text xml:space="preserve" text-anchor="middle" x="605" y="-26.25" font-family="DejaVu Sans" font-size="11.00" fill="#18324a">In memory</text>
+<path fill="#edf5fc" stroke="#7b9bb5" d="M657.17,-57.4C657.17,-57.4 520.83,-57.4 520.83,-57.4 514.83,-57.4 508.82,-51.4 508.82,-45.4 508.82,-45.4 508.82,-28 508.82,-28 508.82,-22 514.83,-16 520.83,-16 520.83,-16 657.17,-16 657.17,-16 663.17,-16 669.17,-22 669.17,-28 669.17,-28 669.17,-45.4 669.17,-45.4 669.17,-51.4 663.17,-57.4 657.17,-57.4"/>
+<text xml:space="preserve" text-anchor="middle" x="589" y="-39.75" font-family="DejaVu Sans" font-size="11.00" fill="#18324a">Private HKX object graph</text>
+<text xml:space="preserve" text-anchor="middle" x="589" y="-26.25" font-family="DejaVu Sans" font-size="11.00" fill="#18324a">Last accepted revision</text>
 </g>
 <!-- candidate&#45;&gt;checkpoint -->
 <g id="edge11" class="edge">
 <title>candidate&#45;&gt;checkpoint</title>
-<path fill="none" stroke="#52738e" d="M481.31,-106.43C505.24,-93.13 536.7,-75.65 561.91,-61.64"/>
-<polygon fill="#52738e" stroke="#52738e" points="562.94,-63.67 567.51,-58.53 560.73,-59.7 562.94,-63.67"/>
-<text xml:space="preserve" text-anchor="middle" x="560.33" y="-75.65" font-family="DejaVu Sans" font-size="10.00"> Commit</text>
+<path fill="none" stroke="#52738e" d="M477.68,-106.43C499.13,-93.19 527.29,-75.8 549.92,-61.82"/>
+<polygon fill="#52738e" stroke="#52738e" points="550.83,-63.94 555.17,-58.59 548.44,-60.07 550.83,-63.94"/>
+<text xml:space="preserve" text-anchor="middle" x="550.9" y="-75.65" font-family="DejaVu Sans" font-size="10.00"> Commit</text>
 </g>
 <!-- save_center&#45;&gt;temporary -->
 <!-- publish -->
@@ -243,23 +243,23 @@
 <!-- publish&#45;&gt;checkpoint -->
 <g id="edge12" class="edge">
 <title>publish&#45;&gt;checkpoint</title>
-<path fill="none" stroke="#52738e" d="M911.98,-109.14C851,-94.95 764.62,-74.85 699.02,-59.58"/>
-<polygon fill="#52738e" stroke="#52738e" points="699.85,-57.44 693,-58.18 698.82,-61.87 699.85,-57.44"/>
-<text xml:space="preserve" text-anchor="middle" x="840.83" y="-75.65" font-family="DejaVu Sans" font-size="10.00"> after success</text>
+<path fill="none" stroke="#52738e" d="M908.84,-109.14C842.11,-94.24 746.21,-72.82 676.84,-57.32"/>
+<polygon fill="#52738e" stroke="#52738e" points="677.68,-55.18 670.84,-55.98 676.69,-59.62 677.68,-55.18"/>
+<text xml:space="preserve" text-anchor="middle" x="833.31" y="-75.65" font-family="DejaVu Sans" font-size="10.00"> after success</text>
 </g>
 <!-- restored -->
 <g id="node13" class="node">
 <title>restored</title>
-<path fill="#e7f6ed" stroke="#75a88d" d="M986.55,-57.4C986.55,-57.4 771.45,-57.4 771.45,-57.4 765.45,-57.4 759.45,-51.4 759.45,-45.4 759.45,-45.4 759.45,-28 759.45,-28 759.45,-22 765.45,-16 771.45,-16 771.45,-16 986.55,-16 986.55,-16 992.55,-16 998.55,-22 998.55,-28 998.55,-28 998.55,-45.4 998.55,-45.4 998.55,-51.4 992.55,-57.4 986.55,-57.4"/>
-<text xml:space="preserve" text-anchor="middle" x="879" y="-39.75" font-family="DejaVu Sans" font-size="11.00" fill="#18324a">Restore manipulation records</text>
-<text xml:space="preserve" text-anchor="middle" x="879" y="-26.25" font-family="DejaVu Sans" font-size="11.00" fill="#18324a">Invalidate handles to discarded records</text>
+<path fill="#e7f6ed" stroke="#75a88d" d="M959.55,-57.4C959.55,-57.4 744.45,-57.4 744.45,-57.4 738.45,-57.4 732.45,-51.4 732.45,-45.4 732.45,-45.4 732.45,-28 732.45,-28 732.45,-22 738.45,-16 744.45,-16 744.45,-16 959.55,-16 959.55,-16 965.55,-16 971.55,-22 971.55,-28 971.55,-28 971.55,-45.4 971.55,-45.4 971.55,-51.4 965.55,-57.4 959.55,-57.4"/>
+<text xml:space="preserve" text-anchor="middle" x="852" y="-39.75" font-family="DejaVu Sans" font-size="11.00" fill="#18324a">Rebuild manipulation records from HKX</text>
+<text xml:space="preserve" text-anchor="middle" x="852" y="-26.25" font-family="DejaVu Sans" font-size="11.00" fill="#18324a">Invalidate handles to discarded records</text>
 </g>
 <!-- checkpoint&#45;&gt;restored -->
 <g id="edge13" class="edge">
 <title>checkpoint&#45;&gt;restored</title>
-<path fill="none" stroke="#52738e" d="M706.25,-36.7C720.92,-36.7 736.18,-36.7 751.28,-36.7"/>
-<polygon fill="#52738e" stroke="#52738e" points="751.15,-38.98 757.65,-36.7 751.15,-34.43 751.15,-38.98"/>
-<text xml:space="preserve" text-anchor="middle" x="732.62" y="-42.95" font-family="DejaVu Sans" font-size="10.00"> Reset</text>
+<path fill="none" stroke="#52738e" d="M669.34,-36.7C686.65,-36.7 705.37,-36.7 723.99,-36.7"/>
+<polygon fill="#52738e" stroke="#52738e" points="723.95,-38.98 730.45,-36.7 723.95,-34.43 723.95,-38.98"/>
+<text xml:space="preserve" text-anchor="middle" x="700.81" y="-42.95" font-family="DejaVu Sans" font-size="10.00"> Restore</text>
 </g>
 </g>
 </svg>

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Xml;
 
@@ -8,13 +9,28 @@ namespace HKX3;
 public sealed class SkeletonModel
 {
     private readonly object _gate = new();
-    private PackFile _working;
+    private readonly WeakReference<SkeletonModel> _owner;
     private PackFile _checkpoint;
+    private ArmatureData _armatureData;
 
     private SkeletonModel(PackFile source)
     {
-        _working = source;
         _checkpoint = source;
+        _owner = new WeakReference<SkeletonModel>(this);
+        _armatureData = new ArmatureData(_owner, source);
+        Armature = new Armature(_owner);
+    }
+
+    /// \brief A weak handle to the owned animation skeleton.
+    public Armature Armature { get; }
+
+    internal ArmatureData ArmatureData
+    {
+        get
+        {
+            lock (_gate)
+                return _armatureData;
+        }
     }
 
     /// \brief Opens a Skyrim SE skeleton from HKX binary or HKX XML, detected by content.
@@ -49,7 +65,7 @@ public sealed class SkeletonModel
         return new SkeletonModel(pack);
     }
 
-    /// \brief Saves a validated snapshot and advances the reset point after atomic publication.
+    /// \brief Saves a validated HKX snapshot and advances the checkpoint after atomic publication.
     /// \param pathname Destination with a case-insensitive .hkx or .xml extension.
     /// \param model The open skeleton to save.
     /// \throws ArgumentException If the destination extension is unsupported.
@@ -83,28 +99,62 @@ public sealed class SkeletonModel
                     HKXIdSidecar.ReadSnapshot(output, sidecar, destination, sidecarPath);
                 }
             });
-            model._checkpoint = candidate;
+            model.AdvanceCheckpoint(candidate);
         }
     }
 
-    /// \brief Validates the working snapshot and makes it the in-memory reset point.
+    /// \brief Applies the current manipulation records to the in-memory HKX object graph.
     public void Commit()
     {
         lock (_gate)
-            _checkpoint = PrepareCandidate();
+            AdvanceCheckpoint(PrepareCandidate());
     }
 
-    /// \brief Restores the last accepted checkpoint in memory.
-    public void Reset()
+    /// \brief Rebuilds the manipulation hierarchy from the in-memory HKX checkpoint.
+    /// \details Surviving records keep their handles. Handles to discarded records become invalid.
+    public void Restore()
     {
         lock (_gate)
-            _working = _checkpoint;
+            _armatureData = new ArmatureData(_owner, _checkpoint, _armatureData);
+    }
+
+    /// \brief Compatibility alias for Restore.
+    public void Reset() => Restore();
+
+    internal IReadOnlyList<Bone> GetBones()
+    {
+        lock (_gate)
+            return _armatureData.GetBones();
+    }
+
+    internal ArmatureData.BoneRecord GetBoneRecord(Bone handle)
+    {
+        lock (_gate)
+            return _armatureData.GetBoneRecord(handle);
+    }
+
+    internal BoneAppendResult AppendBone(BoneDefinition bone)
+    {
+        lock (_gate)
+            return _armatureData.AppendBone(bone);
+    }
+
+    internal SkeletonEditResult SetReferencePose(AnimationReferencePoseEdit edit, ReferencePosePropagation propagation)
+    {
+        lock (_gate)
+            return _armatureData.SetReferencePose(edit, propagation);
     }
 
     private PackFile PrepareCandidate()
     {
-        // With no editable armature, the working snapshot can share the unmodified file graph.
-        SkeletonAssetProfile.Validate(_working);
-        return _working;
+        var candidate = _armatureData.PrepareCandidate(_checkpoint);
+        SkeletonAssetProfile.Validate(candidate);
+        return candidate;
+    }
+
+    private void AdvanceCheckpoint(PackFile candidate)
+    {
+        _checkpoint = candidate;
+        _armatureData.ClearPendingPoseEdits();
     }
 }
