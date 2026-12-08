@@ -28,8 +28,8 @@ namespace HKX3
             base.Read(des, br);
             m_iStateVar = br.ReadInt32();
             br.Position += 4;
-            m_stateData = des.ReadClassArray<BSIStateManagerModifierBSiStateData>(br);
-            m_myStateListener.Read(des, br);
+            m_stateData = des.ReadClassArray<BSIStateManagerModifierBSiStateData>(br, nameof(m_stateData));
+            des.ReadInlineObject(br, m_myStateListener, nameof(m_myStateListener));
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -38,7 +38,7 @@ namespace HKX3
             bw.WriteInt32(m_iStateVar);
             bw.Position += 4;
             s.WriteClassArray(bw, m_stateData, nameof(m_stateData));
-            m_myStateListener.Write(s, bw);
+            s.WriteInlineObject(bw, m_myStateListener, nameof(m_myStateListener));
         }
 
         internal override void ReadXML(XMLDeserializer xd, XElement xe)

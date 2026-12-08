@@ -71,7 +71,7 @@ namespace HKX3
             m_wantRuntime = br.ReadBoolean();
             m_destructionRemapInfo = br.ReadByte();
             br.Position += 5;
-            m_listeners.Read(des, br);
+            des.ReadInlineObject(br, m_listeners, nameof(m_listeners));
             m_name = des.ReadStringPointer(br);
             m_userData = br.ReadUInt64();
             des.ReadEmptyPointer(br);
@@ -90,7 +90,7 @@ namespace HKX3
             bw.WriteBoolean(m_wantRuntime);
             bw.WriteByte(m_destructionRemapInfo);
             bw.Position += 5;
-            m_listeners.Write(s, bw);
+            s.WriteInlineObject(bw, m_listeners, nameof(m_listeners));
             s.WriteStringPointer(bw, m_name);
             bw.WriteUInt64(m_userData);
             s.WriteVoidPointer(bw);

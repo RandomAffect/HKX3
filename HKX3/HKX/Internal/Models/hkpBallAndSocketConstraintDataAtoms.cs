@@ -30,16 +30,16 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_pivots.Read(des, br);
-            m_setupStabilization.Read(des, br);
-            m_ballSocket.Read(des, br);
+            des.ReadInlineObject(br, m_pivots, nameof(m_pivots));
+            des.ReadInlineObject(br, m_setupStabilization, nameof(m_setupStabilization));
+            des.ReadInlineObject(br, m_ballSocket, nameof(m_ballSocket));
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            m_pivots.Write(s, bw);
-            m_setupStabilization.Write(s, bw);
-            m_ballSocket.Write(s, bw);
+            s.WriteInlineObject(bw, m_pivots, nameof(m_pivots));
+            s.WriteInlineObject(bw, m_setupStabilization, nameof(m_setupStabilization));
+            s.WriteInlineObject(bw, m_ballSocket, nameof(m_ballSocket));
         }
 
         internal virtual void ReadXML(XMLDeserializer xd, XElement xe)

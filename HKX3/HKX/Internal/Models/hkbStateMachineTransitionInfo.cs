@@ -52,8 +52,8 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_triggerInterval.Read(des, br);
-            m_initiateInterval.Read(des, br);
+            des.ReadInlineObject(br, m_triggerInterval, nameof(m_triggerInterval));
+            des.ReadInlineObject(br, m_initiateInterval, nameof(m_initiateInterval));
             m_transition = des.ReadClassPointer<hkbTransitionEffect>(br);
             m_condition = des.ReadClassPointer<hkbCondition>(br);
             m_eventId = br.ReadInt32();
@@ -67,8 +67,8 @@ namespace HKX3
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            m_triggerInterval.Write(s, bw);
-            m_initiateInterval.Write(s, bw);
+            s.WriteInlineObject(bw, m_triggerInterval, nameof(m_triggerInterval));
+            s.WriteInlineObject(bw, m_initiateInterval, nameof(m_initiateInterval));
             s.WriteClassPointer(bw, m_transition);
             s.WriteClassPointer(bw, m_condition);
             bw.WriteInt32(m_eventId);

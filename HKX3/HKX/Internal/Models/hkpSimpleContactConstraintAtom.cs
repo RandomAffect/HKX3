@@ -47,7 +47,7 @@ namespace HKX3
             br.Position += 1;
             m_maxNumContactPoints = br.ReadUInt16();
             br.Position += 2;
-            m_info.Read(des, br);
+            des.ReadInlineObject(br, m_info, nameof(m_info));
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
@@ -62,7 +62,7 @@ namespace HKX3
             bw.Position += 1;
             bw.WriteUInt16(m_maxNumContactPoints);
             bw.Position += 2;
-            m_info.Write(s, bw);
+            s.WriteInlineObject(bw, m_info, nameof(m_info));
         }
 
         internal override void ReadXML(XMLDeserializer xd, XElement xe)

@@ -27,8 +27,8 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_links = des.ReadClassArray<hkpPoweredChainMapperLinkInfo>(br);
-            m_targets = des.ReadClassArray<hkpPoweredChainMapperTarget>(br);
+            m_links = des.ReadClassArray<hkpPoweredChainMapperLinkInfo>(br, nameof(m_links));
+            m_targets = des.ReadClassArray<hkpPoweredChainMapperTarget>(br, nameof(m_targets));
             m_chains = des.ReadClassPointerArray<hkpConstraintChainInstance>(br);
         }
 

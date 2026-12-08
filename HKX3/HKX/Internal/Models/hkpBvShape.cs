@@ -22,14 +22,14 @@ namespace HKX3
         {
             base.Read(des, br);
             m_boundingVolumeShape = des.ReadClassPointer<hkpShape>(br);
-            m_childShape.Read(des, br);
+            des.ReadInlineObject(br, m_childShape, nameof(m_childShape));
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             s.WriteClassPointer(bw, m_boundingVolumeShape);
-            m_childShape.Write(s, bw);
+            s.WriteInlineObject(bw, m_childShape, nameof(m_childShape));
         }
 
         internal override void ReadXML(XMLDeserializer xd, XElement xe)

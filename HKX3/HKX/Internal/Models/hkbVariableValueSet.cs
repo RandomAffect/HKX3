@@ -27,7 +27,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_wordVariableValues = des.ReadClassArray<hkbVariableValue>(br);
+            m_wordVariableValues = des.ReadClassArray<hkbVariableValue>(br, nameof(m_wordVariableValues));
             m_quadVariableValues = des.ReadVector4Array(br);
             m_variantVariableValues = des.ReadClassPointerArray<hkReferencedObject>(br);
         }

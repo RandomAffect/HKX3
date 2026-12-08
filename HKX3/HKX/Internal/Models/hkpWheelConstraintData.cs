@@ -25,7 +25,7 @@ namespace HKX3
         {
             base.Read(des, br);
             br.Position += 8;
-            m_atoms.Read(des, br);
+            des.ReadInlineObject(br, m_atoms, nameof(m_atoms));
             m_initialAxleInB = br.ReadVector4();
             m_initialSteeringAxisInB = br.ReadVector4();
         }
@@ -34,7 +34,7 @@ namespace HKX3
         {
             base.Write(s, bw);
             bw.Position += 8;
-            m_atoms.Write(s, bw);
+            s.WriteInlineObject(bw, m_atoms, nameof(m_atoms));
             bw.WriteVector4(m_initialAxleInB);
             bw.WriteVector4(m_initialSteeringAxisInB);
         }

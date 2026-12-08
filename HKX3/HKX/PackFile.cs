@@ -86,9 +86,24 @@ public class PackFile
         }
     }
 
+    /// \brief Assigns inline UUIDs in standalone definition order and ordinal containment path order.
+    /// \details XML and binary writers supply this same order so deferred binary array writes
+    /// do not change which UUID a shared managed instance receives at each inline placement.
+    internal IEnumerable<(T Target, string Id)> GetInlineObjectIds<T>(
+        IEnumerable<(T Target, IHavokObject Object)> inlineObjects, Predicate<IHavokObject> isStandalone)
+    {
+        var occurrences = new Dictionary<IHavokObject, int>(ReferenceEqualityComparer.Instance);
+        foreach (var (target, obj) in inlineObjects)
+        {
+            int occurrence = occurrences.GetValueOrDefault(obj);
+            occurrences[obj] = occurrence + 1;
+            string id = occurrence == 0 && !isStandalone(obj) ? GetObjectId(obj) : GetInlineCopyId(obj, occurrence);
+            yield return (target, id);
+        }
+    }
+
     /// \brief Assigns a separate ID to an additional inline occurrence of a shared instance.
-    /// \param occurrence Zero-based index among this instance's inline occurrences in serialization order.
-    internal string GetInlineCopyId(IHavokObject value, int occurrence)
+    private string GetInlineCopyId(IHavokObject value, int occurrence)
     {
         lock (_assignedIds)
         {

@@ -36,8 +36,8 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_eventToCheckFor.Read(des, br);
-            m_eventToSend.Read(des, br);
+            des.ReadInlineObject(br, m_eventToCheckFor, nameof(m_eventToCheckFor));
+            des.ReadInlineObject(br, m_eventToSend, nameof(m_eventToSend));
             m_numberOfEventsBeforeSend = br.ReadSByte();
             m_minimumNumberOfEventsBeforeSend = br.ReadSByte();
             m_randomizeNumberOfEvents = br.ReadBoolean();
@@ -50,8 +50,8 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_eventToCheckFor.Write(s, bw);
-            m_eventToSend.Write(s, bw);
+            s.WriteInlineObject(bw, m_eventToCheckFor, nameof(m_eventToCheckFor));
+            s.WriteInlineObject(bw, m_eventToSend, nameof(m_eventToSend));
             bw.WriteSByte(m_numberOfEventsBeforeSend);
             bw.WriteSByte(m_minimumNumberOfEventsBeforeSend);
             bw.WriteBoolean(m_randomizeNumberOfEvents);

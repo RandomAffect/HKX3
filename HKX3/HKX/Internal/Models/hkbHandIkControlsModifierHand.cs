@@ -28,7 +28,7 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_controlData.Read(des, br);
+            des.ReadInlineObject(br, m_controlData, nameof(m_controlData));
             m_handIndex = br.ReadInt32();
             m_enable = br.ReadBoolean();
             br.Position += 11;
@@ -36,7 +36,7 @@ namespace HKX3
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            m_controlData.Write(s, bw);
+            s.WriteInlineObject(bw, m_controlData, nameof(m_controlData));
             bw.WriteInt32(m_handIndex);
             bw.WriteBoolean(m_enable);
             bw.Position += 11;

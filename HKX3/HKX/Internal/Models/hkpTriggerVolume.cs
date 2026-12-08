@@ -32,7 +32,7 @@ namespace HKX3
             base.Read(des, br);
             br.Position += 24;
             m_overlappingBodies = des.ReadClassPointerArray<hkpRigidBody>(br);
-            m_eventQueue = des.ReadClassArray<hkpTriggerVolumeEventInfo>(br);
+            m_eventQueue = des.ReadClassArray<hkpTriggerVolumeEventInfo>(br, nameof(m_eventQueue));
             m_triggerBody = des.ReadClassPointer<hkpRigidBody>(br);
             m_sequenceNumber = br.ReadUInt32();
             br.Position += 4;

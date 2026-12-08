@@ -39,11 +39,11 @@ namespace HKX3
             base.Read(des, br);
             des.ReadEmptyPointer(br);
             m_userData = br.ReadUInt64();
-            m_collidable.Read(des, br);
-            m_multiThreadCheck.Read(des, br);
+            des.ReadInlineObject(br, m_collidable, nameof(m_collidable));
+            des.ReadInlineObject(br, m_multiThreadCheck, nameof(m_multiThreadCheck));
             br.Position += 4;
             m_name = des.ReadStringPointer(br);
-            m_properties = des.ReadClassArray<hkpProperty>(br);
+            m_properties = des.ReadClassArray<hkpProperty>(br, nameof(m_properties));
             des.ReadEmptyPointer(br);
         }
 
@@ -52,8 +52,8 @@ namespace HKX3
             base.Write(s, bw);
             s.WriteVoidPointer(bw);
             bw.WriteUInt64(m_userData);
-            m_collidable.Write(s, bw);
-            m_multiThreadCheck.Write(s, bw);
+            s.WriteInlineObject(bw, m_collidable, nameof(m_collidable));
+            s.WriteInlineObject(bw, m_multiThreadCheck, nameof(m_multiThreadCheck));
             bw.Position += 4;
             s.WriteStringPointer(bw, m_name);
             s.WriteClassArray(bw, m_properties, nameof(m_properties));

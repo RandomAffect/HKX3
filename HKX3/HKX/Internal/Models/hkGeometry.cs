@@ -29,7 +29,7 @@ namespace HKX3
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_vertices = des.ReadVector4Array(br);
-            m_triangles = des.ReadClassArray<hkGeometryTriangle>(br);
+            m_triangles = des.ReadClassArray<hkGeometryTriangle>(br, nameof(m_triangles));
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)

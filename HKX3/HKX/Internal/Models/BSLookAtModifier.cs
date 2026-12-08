@@ -77,8 +77,8 @@ namespace HKX3
             base.Read(des, br);
             m_lookAtTarget = br.ReadBoolean();
             br.Position += 7;
-            m_bones = des.ReadClassArray<BSLookAtModifierBoneData>(br);
-            m_eyeBones = des.ReadClassArray<BSLookAtModifierBoneData>(br);
+            m_bones = des.ReadClassArray<BSLookAtModifierBoneData>(br, nameof(m_bones));
+            m_eyeBones = des.ReadClassArray<BSLookAtModifierBoneData>(br, nameof(m_eyeBones));
             m_limitAngleDegrees = br.ReadSingle();
             m_limitAngleThresholdDegrees = br.ReadSingle();
             m_continueLookOutsideOfLimit = br.ReadBoolean();
@@ -90,7 +90,7 @@ namespace HKX3
             m_targetLocation = br.ReadVector4();
             m_targetOutsideLimits = br.ReadBoolean();
             br.Position += 7;
-            m_targetOutOfLimitEvent.Read(des, br);
+            des.ReadInlineObject(br, m_targetOutOfLimitEvent, nameof(m_targetOutOfLimitEvent));
             m_lookAtCamera = br.ReadBoolean();
             br.Position += 3;
             m_lookAtCameraX = br.ReadSingle();
@@ -121,7 +121,7 @@ namespace HKX3
             bw.WriteVector4(m_targetLocation);
             bw.WriteBoolean(m_targetOutsideLimits);
             bw.Position += 7;
-            m_targetOutOfLimitEvent.Write(s, bw);
+            s.WriteInlineObject(bw, m_targetOutOfLimitEvent, nameof(m_targetOutOfLimitEvent));
             bw.WriteBoolean(m_lookAtCamera);
             bw.Position += 3;
             bw.WriteSingle(m_lookAtCameraX);

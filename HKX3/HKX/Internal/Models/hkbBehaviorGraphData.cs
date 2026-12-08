@@ -47,11 +47,11 @@ namespace HKX3
         {
             base.Read(des, br);
             m_attributeDefaults = des.ReadSingleArray(br);
-            m_variableInfos = des.ReadClassArray<hkbVariableInfo>(br);
-            m_characterPropertyInfos = des.ReadClassArray<hkbVariableInfo>(br);
-            m_eventInfos = des.ReadClassArray<hkbEventInfo>(br);
-            m_wordMinVariableValues = des.ReadClassArray<hkbVariableValue>(br);
-            m_wordMaxVariableValues = des.ReadClassArray<hkbVariableValue>(br);
+            m_variableInfos = des.ReadClassArray<hkbVariableInfo>(br, nameof(m_variableInfos));
+            m_characterPropertyInfos = des.ReadClassArray<hkbVariableInfo>(br, nameof(m_characterPropertyInfos));
+            m_eventInfos = des.ReadClassArray<hkbEventInfo>(br, nameof(m_eventInfos));
+            m_wordMinVariableValues = des.ReadClassArray<hkbVariableValue>(br, nameof(m_wordMinVariableValues));
+            m_wordMaxVariableValues = des.ReadClassArray<hkbVariableValue>(br, nameof(m_wordMaxVariableValues));
             m_variableInitialValues = des.ReadClassPointer<hkbVariableValueSet>(br);
             m_stringData = des.ReadClassPointer<hkbBehaviorGraphStringData>(br);
         }

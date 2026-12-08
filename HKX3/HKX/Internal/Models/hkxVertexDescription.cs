@@ -24,7 +24,7 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_decls = des.ReadClassArray<hkxVertexDescriptionElementDecl>(br);
+            m_decls = des.ReadClassArray<hkxVertexDescriptionElementDecl>(br, nameof(m_decls));
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)

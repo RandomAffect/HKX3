@@ -36,8 +36,8 @@ namespace HKX3
             m_ownerOffset = br.ReadSByte();
             m_forceCollideOntoPpu = br.ReadByte();
             m_shapeSizeOnSpu = br.ReadUInt16();
-            m_broadPhaseHandle.Read(des, br);
-            m_boundingVolumeData.Read(des, br);
+            des.ReadInlineObject(br, m_broadPhaseHandle, nameof(m_broadPhaseHandle));
+            des.ReadInlineObject(br, m_boundingVolumeData, nameof(m_boundingVolumeData));
             m_allowedPenetrationDepth = br.ReadSingle();
             br.Position += 4;
         }
@@ -48,8 +48,8 @@ namespace HKX3
             bw.WriteSByte(m_ownerOffset);
             bw.WriteByte(m_forceCollideOntoPpu);
             bw.WriteUInt16(m_shapeSizeOnSpu);
-            m_broadPhaseHandle.Write(s, bw);
-            m_boundingVolumeData.Write(s, bw);
+            s.WriteInlineObject(bw, m_broadPhaseHandle, nameof(m_broadPhaseHandle));
+            s.WriteInlineObject(bw, m_boundingVolumeData, nameof(m_boundingVolumeData));
             bw.WriteSingle(m_allowedPenetrationDepth);
             bw.Position += 4;
         }

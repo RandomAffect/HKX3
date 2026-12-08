@@ -25,7 +25,7 @@ namespace HKX3
 
         internal void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_namedVariants = des.ReadClassArray<hkRootLevelContainerNamedVariant>(br);
+            m_namedVariants = des.ReadClassArray<hkRootLevelContainerNamedVariant>(br, nameof(m_namedVariants));
         }
 
         internal void Write(PackFileSerializer s, BinaryWriterEx bw)

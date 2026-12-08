@@ -57,7 +57,7 @@ namespace HKX3
             m_numberOfTransformTracks = br.ReadInt32();
             m_numberOfFloatTracks = br.ReadInt32();
             m_extractedMotion = des.ReadClassPointer<hkaAnimatedReferenceFrame>(br);
-            m_annotationTracks = des.ReadClassArray<hkaAnnotationTrack>(br);
+            m_annotationTracks = des.ReadClassArray<hkaAnnotationTrack>(br, nameof(m_annotationTracks));
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)

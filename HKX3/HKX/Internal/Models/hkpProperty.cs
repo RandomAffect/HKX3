@@ -30,14 +30,14 @@ namespace HKX3
         {
             m_key = br.ReadUInt32();
             m_alignmentPadding = br.ReadUInt32();
-            m_value.Read(des, br);
+            des.ReadInlineObject(br, m_value, nameof(m_value));
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteUInt32(m_key);
             bw.WriteUInt32(m_alignmentPadding);
-            m_value.Write(s, bw);
+            s.WriteInlineObject(bw, m_value, nameof(m_value));
         }
 
         internal virtual void ReadXML(XMLDeserializer xd, XElement xe)

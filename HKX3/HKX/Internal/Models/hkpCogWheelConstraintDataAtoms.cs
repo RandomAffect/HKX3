@@ -26,14 +26,14 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_transforms.Read(des, br);
-            m_cogWheels.Read(des, br);
+            des.ReadInlineObject(br, m_transforms, nameof(m_transforms));
+            des.ReadInlineObject(br, m_cogWheels, nameof(m_cogWheels));
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            m_transforms.Write(s, bw);
-            m_cogWheels.Write(s, bw);
+            s.WriteInlineObject(bw, m_transforms, nameof(m_transforms));
+            s.WriteInlineObject(bw, m_cogWheels, nameof(m_cogWheels));
         }
 
         internal virtual void ReadXML(XMLDeserializer xd, XElement xe)

@@ -22,12 +22,12 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_bridgeAtom.Read(des, br);
+            des.ReadInlineObject(br, m_bridgeAtom, nameof(m_bridgeAtom));
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            m_bridgeAtom.Write(s, bw);
+            s.WriteInlineObject(bw, m_bridgeAtom, nameof(m_bridgeAtom));
         }
 
         internal virtual void ReadXML(XMLDeserializer xd, XElement xe)

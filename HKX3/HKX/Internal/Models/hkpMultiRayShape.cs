@@ -22,7 +22,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_rays = des.ReadClassArray<hkpMultiRayShapeRay>(br);
+            m_rays = des.ReadClassArray<hkpMultiRayShapeRay>(br, nameof(m_rays));
             m_rayPenetrationDistance = br.ReadSingle();
             br.Position += 4;
         }

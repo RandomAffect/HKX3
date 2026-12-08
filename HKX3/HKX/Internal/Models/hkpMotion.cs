@@ -57,7 +57,7 @@ namespace HKX3
             m_deactivationIntegrateCounter = br.ReadByte();
             des.ReadUInt16CStyleArray(br, m_deactivationNumInactiveFrames.Storage);
             br.Position += 10;
-            m_motionState.Read(des, br);
+            des.ReadInlineObject(br, m_motionState, nameof(m_motionState));
             m_inertiaAndMassInv = br.ReadVector4();
             m_linearVelocity = br.ReadVector4();
             m_angularVelocity = br.ReadVector4();
@@ -76,7 +76,7 @@ namespace HKX3
             bw.WriteByte(m_deactivationIntegrateCounter);
             s.WriteUInt16CStyleArray(bw, m_deactivationNumInactiveFrames.Storage);
             bw.Position += 10;
-            m_motionState.Write(s, bw);
+            s.WriteInlineObject(bw, m_motionState, nameof(m_motionState));
             bw.WriteVector4(m_inertiaAndMassInv);
             bw.WriteVector4(m_linearVelocity);
             bw.WriteVector4(m_angularVelocity);

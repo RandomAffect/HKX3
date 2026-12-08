@@ -19,6 +19,9 @@ namespace HKX3
             public List<IHavokObject>? DiscoveredTargets;
             public readonly List<GlobalFixup> GlobalFixups = new();
             public readonly Dictionary<IHavokObject, uint> ObjectOffsets = new(ReferenceEqualityComparer.Instance);
+            public Dictionary<PackFileObjectLocation, IHavokObject>? ObjectLocations;
+            public uint DefinitionOffset;
+            public string InlinePath = "";
             public readonly List<LocalFixup> LocalFixups = new();
             public Dictionary<uint, uint>? EmptyArrayFixups;
             public readonly Stack<Queue<Action>> LocalWriteQueues = new([new Queue<Action>()]);
@@ -129,6 +132,26 @@ namespace HKX3
             return new WrittenDefinitions(order!, offsets);
         }
 
+        /// \brief Writes the packfile and returns the source UUID of every object at its emitted location.
+        /// \details The map applies to this binary snapshot and includes every distinct inline placement.
+        internal IReadOnlyDictionary<PackFileObjectLocation, string> SerializeWithObjectIds(PackFile packFile, BinaryWriterEx bw)
+        {
+            var objects = new Dictionary<PackFileObjectLocation, IHavokObject>();
+            var (_, offsets) = Serialize(packFile.Root, bw, packFile.Header, packFile, objects);
+            var ids = new Dictionary<PackFileObjectLocation, string>(objects.Count);
+            foreach (var (location, obj) in objects)
+                if (location.InlinePath.Length == 0)
+                    ids.Add(location, packFile.GetObjectId(obj));
+
+            var inlineObjects = objects.Where(entry => entry.Key.InlinePath.Length != 0)
+                .OrderBy(entry => entry.Key.DefinitionOffset).ThenBy(entry => entry.Key.InlinePath, StringComparer.Ordinal)
+                .Select(entry => (entry.Key, entry.Value));
+            foreach (var (location, id) in packFile.GetInlineObjectIds(inlineObjects, offsets.ContainsKey))
+                ids.Add(location, id);
+
+            return ids;
+        }
+
         /// \brief Checks that the staged spline payload can be serialized with the existing packfile layout.
         /// \details The repack retains the lengths of all other arrays. Their new offset values cannot affect the physical layout.
         internal static void ValidateSplineRepack(PackFile pack, hkaSplineCompressedAnimation animation,
@@ -144,9 +167,9 @@ namespace HKX3
 
         private (IReadOnlyList<IHavokObject>? Order, IReadOnlyDictionary<IHavokObject, uint> Offsets) Serialize(
             IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header,
-            PackFile? packFile)
+            PackFile? packFile, Dictionary<PackFileObjectLocation, IHavokObject>? objectLocations = null)
         {
-            var state = new WriteState();
+            var state = new WriteState { ObjectLocations = objectLocations };
             if (Interlocked.CompareExchange(ref _state, state, null) is not null)
                 throw new InvalidOperationException("A packfile write is already in progress on this serializer.");
             try
@@ -285,6 +308,8 @@ namespace HKX3
                     foreach (uint sourceOffset in pointerOffsets)
                         state.GlobalFixups.Add(new GlobalFixup { Src = sourceOffset, DstSectionIndex = 2, Dst = objectOffset });
 
+                state.DefinitionOffset = objectOffset;
+                state.ObjectLocations?.Add(new PackFileObjectLocation(objectOffset, "", objectOffset), obj);
                 obj.Write(this, databw);
                 databw.Pad(16);
 
@@ -392,6 +417,33 @@ namespace HKX3
             if (pad) queue.Enqueue(() => { bw.Pad(16); });
         }
 
+        /// \brief Writes an inline scalar, recording its codec's starting position when capturing locations.
+        internal void WriteInlineObject(BinaryWriterEx bw, IHavokObject value, string fieldName) =>
+            WriteInlineObject(bw, value, fieldName, null, _state?.InlinePath ?? "");
+
+        private void WriteInlineObject(BinaryWriterEx bw, IHavokObject value, string fieldName, int? index, string parent)
+        {
+            var state = _state;
+            if (state?.ObjectLocations is not { } locations)
+            {
+                value.Write(this, bw);
+                return;
+            }
+
+            string previous = state.InlinePath;
+            string path = PackFileObjectLocation.AppendInlinePath(parent, fieldName, index);
+            locations.Add(new PackFileObjectLocation(state.DefinitionOffset, path, checked((uint)bw.Position)), value);
+            state.InlinePath = path;
+            try
+            {
+                value.Write(this, bw);
+            }
+            finally
+            {
+                state.InlinePath = previous;
+            }
+        }
+
         /// \brief Writes an array of inline objects.
         /// \throws InvalidDataException If an array element is null.
         public void WriteClassArray<T>(BinaryWriterEx bw, IList<T> d) where T : IHavokObject?
@@ -402,13 +454,15 @@ namespace HKX3
         /// \brief Writes an inline array with its model member name available for diagnostics.
         internal void WriteClassArray<T>(BinaryWriterEx bw, IList<T> values, string fieldName) where T : IHavokObject?
         {
+            // The payload can be written after the owning inline record's codec has returned.
+            string parent = _state?.InlinePath ?? "";
             var index = 0;
             WriteArrayBase(bw, values, item =>
             {
                 if (item is null)
                     throw new InvalidDataException($"Inline object array '{fieldName}' contains a null element at index {index}.");
 
-                item.Write(this, bw);
+                WriteInlineObject(bw, item, fieldName, index, parent);
                 index++;
             }, true);
         }
@@ -788,7 +842,7 @@ namespace HKX3
                 if (item is null)
                     throw new InvalidDataException($"Inline object array '{fieldName}' contains a null element at index {index}.");
 
-                item.Write(this, bw);
+                WriteInlineObject(bw, item, fieldName, index, _state?.InlinePath ?? "");
             }
         }
 

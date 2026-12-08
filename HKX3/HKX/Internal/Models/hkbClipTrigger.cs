@@ -36,7 +36,7 @@ namespace HKX3
         {
             m_localTime = br.ReadSingle();
             br.Position += 4;
-            m_event.Read(des, br);
+            des.ReadInlineObject(br, m_event, nameof(m_event));
             m_relativeToEndOfClip = br.ReadBoolean();
             m_acyclic = br.ReadBoolean();
             m_isAnnotation = br.ReadBoolean();
@@ -47,7 +47,7 @@ namespace HKX3
         {
             bw.WriteSingle(m_localTime);
             bw.Position += 4;
-            m_event.Write(s, bw);
+            s.WriteInlineObject(bw, m_event, nameof(m_event));
             bw.WriteBoolean(m_relativeToEndOfClip);
             bw.WriteBoolean(m_acyclic);
             bw.WriteBoolean(m_isAnnotation);

@@ -25,7 +25,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_info.Read(des, br);
+            des.ReadInlineObject(br, m_info, nameof(m_info));
             m_data = des.ReadByteArray(br);
             m_buildType = br.ReadSByte();
             br.Position += 15;
@@ -34,7 +34,7 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_info.Write(s, bw);
+            s.WriteInlineObject(bw, m_info, nameof(m_info));
             s.WriteByteArray(bw, m_data);
             bw.WriteSByte(m_buildType);
             bw.Position += 15;

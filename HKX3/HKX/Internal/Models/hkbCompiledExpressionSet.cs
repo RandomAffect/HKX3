@@ -25,7 +25,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_rpn = des.ReadClassArray<hkbCompiledExpressionSetToken>(br);
+            m_rpn = des.ReadClassArray<hkbCompiledExpressionSetToken>(br, nameof(m_rpn));
             m_expressionToRpnIndex = des.ReadInt32Array(br);
             m_numExpressions = br.ReadSByte();
             br.Position += 7;

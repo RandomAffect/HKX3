@@ -35,7 +35,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_closeToGroundEvent.Read(des, br);
+            des.ReadInlineObject(br, m_closeToGroundEvent, nameof(m_closeToGroundEvent));
             m_closeToGroundHeight = br.ReadSingle();
             m_raycastDistanceDown = br.ReadSingle();
             m_collisionFilterInfo = br.ReadUInt32();
@@ -48,7 +48,7 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_closeToGroundEvent.Write(s, bw);
+            s.WriteInlineObject(bw, m_closeToGroundEvent, nameof(m_closeToGroundEvent));
             bw.WriteSingle(m_closeToGroundHeight);
             bw.WriteSingle(m_raycastDistanceDown);
             bw.WriteUInt32(m_collisionFilterInfo);

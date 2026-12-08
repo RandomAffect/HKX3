@@ -26,14 +26,14 @@ namespace HKX3
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_role = new hkbRoleAttribute();
-            m_role.Read(des, br);
+            des.ReadInlineObject(br, m_role, nameof(m_role));
             m_type = br.ReadSByte();
             br.Position += 1;
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            m_role.Write(s, bw);
+            s.WriteInlineObject(bw, m_role, nameof(m_role));
             s.WriteSByte(bw, m_type);
             bw.Position += 1;
         }

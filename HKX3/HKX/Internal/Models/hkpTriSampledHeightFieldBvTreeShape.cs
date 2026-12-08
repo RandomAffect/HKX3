@@ -27,7 +27,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_childContainer.Read(des, br);
+            des.ReadInlineObject(br, m_childContainer, nameof(m_childContainer));
             m_childSize = br.ReadInt32();
             m_wantAabbRejectionTest = br.ReadBoolean();
             des.ReadByteCStyleArray(br, m_padding.Storage);
@@ -37,7 +37,7 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_childContainer.Write(s, bw);
+            s.WriteInlineObject(bw, m_childContainer, nameof(m_childContainer));
             bw.WriteInt32(m_childSize);
             bw.WriteBoolean(m_wantAabbRejectionTest);
             s.WriteByteCStyleArray(bw, m_padding.Storage);

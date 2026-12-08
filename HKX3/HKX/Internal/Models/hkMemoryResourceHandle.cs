@@ -28,7 +28,7 @@ namespace HKX3
             base.Read(des, br);
             m_variant = des.ReadClassPointer<hkReferencedObject>(br);
             m_name = des.ReadStringPointer(br);
-            m_references = des.ReadClassArray<hkMemoryResourceHandleExternalLink>(br);
+            m_references = des.ReadClassArray<hkMemoryResourceHandleExternalLink>(br, nameof(m_references));
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)

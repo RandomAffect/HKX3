@@ -34,19 +34,19 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_rotations.Read(des, br);
-            m_twistLimit.Read(des, br);
-            m_coneLimit.Read(des, br);
-            m_planesLimit.Read(des, br);
+            des.ReadInlineObject(br, m_rotations, nameof(m_rotations));
+            des.ReadInlineObject(br, m_twistLimit, nameof(m_twistLimit));
+            des.ReadInlineObject(br, m_coneLimit, nameof(m_coneLimit));
+            des.ReadInlineObject(br, m_planesLimit, nameof(m_planesLimit));
             br.Position += 4;
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            m_rotations.Write(s, bw);
-            m_twistLimit.Write(s, bw);
-            m_coneLimit.Write(s, bw);
-            m_planesLimit.Write(s, bw);
+            s.WriteInlineObject(bw, m_rotations, nameof(m_rotations));
+            s.WriteInlineObject(bw, m_twistLimit, nameof(m_twistLimit));
+            s.WriteInlineObject(bw, m_coneLimit, nameof(m_coneLimit));
+            s.WriteInlineObject(bw, m_planesLimit, nameof(m_planesLimit));
             bw.Position += 4;
         }
 

@@ -51,7 +51,7 @@ namespace HKX3
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_transform = des.ReadTransform(br);
-            m_sweptTransform.Read(des, br);
+            des.ReadInlineObject(br, m_sweptTransform, nameof(m_sweptTransform));
             m_deltaAngle = br.ReadVector4();
             m_objectRadius = br.ReadSingle();
             m_linearDamping = br.ReadHalf();
@@ -66,7 +66,7 @@ namespace HKX3
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             s.WriteTransform(bw, m_transform);
-            m_sweptTransform.Write(s, bw);
+            s.WriteInlineObject(bw, m_sweptTransform, nameof(m_sweptTransform));
             bw.WriteVector4(m_deltaAngle);
             bw.WriteSingle(m_objectRadius);
             bw.WriteHalf(m_linearDamping);

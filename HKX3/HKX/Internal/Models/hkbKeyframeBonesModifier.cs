@@ -23,7 +23,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_keyframeInfo = des.ReadClassArray<hkbKeyframeBonesModifierKeyframeInfo>(br);
+            m_keyframeInfo = des.ReadClassArray<hkbKeyframeBonesModifierKeyframeInfo>(br, nameof(m_keyframeInfo));
             m_keyframedBonesList = des.ReadClassPointer<hkbBoneIndexArray>(br);
         }
 

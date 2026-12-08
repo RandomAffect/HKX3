@@ -35,7 +35,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_childInfo = des.ReadClassArray<hkpListShapeChildInfo>(br);
+            m_childInfo = des.ReadClassArray<hkpListShapeChildInfo>(br, nameof(m_childInfo));
             m_flags = br.ReadUInt16();
             m_numDisabledChildren = br.ReadUInt16();
             br.Position += 12;

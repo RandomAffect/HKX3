@@ -3,6 +3,7 @@
 ## Packfile object identity
 
 - The binary HKX and HKX3 XML readers must retain exactly one in-memory instance per serialized object in a supported packfile. Each inline occurrence has its own instance, even when its contents are identical to another occurrence. Multiple pointers to the same standalone definition resolve to the same instance.
+- The binary HKX reader and writer must agree on a unique locator for each serialized object in the same snapshot. Use the object's record offset and its enclosing standalone definition's offset, both relative to `__data__`, together with its inline path of member names and array indices. Standalone definitions have an empty path. The locator distinguishes objects that share a byte offset and lets an exact reread of the emitted snapshot associate decoded objects with their original UUIDs.
 
 ## XML object IDs and sidecars
 

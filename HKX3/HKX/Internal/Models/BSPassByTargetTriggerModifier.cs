@@ -34,7 +34,7 @@ namespace HKX3
             m_radius = br.ReadSingle();
             br.Position += 12;
             m_movementDirection = br.ReadVector4();
-            m_triggerEvent.Read(des, br);
+            des.ReadInlineObject(br, m_triggerEvent, nameof(m_triggerEvent));
             m_targetPassed = br.ReadBoolean();
             br.Position += 15;
         }
@@ -46,7 +46,7 @@ namespace HKX3
             bw.WriteSingle(m_radius);
             bw.Position += 12;
             bw.WriteVector4(m_movementDirection);
-            m_triggerEvent.Write(s, bw);
+            s.WriteInlineObject(bw, m_triggerEvent, nameof(m_triggerEvent));
             bw.WriteBoolean(m_targetPassed);
             bw.Position += 15;
         }

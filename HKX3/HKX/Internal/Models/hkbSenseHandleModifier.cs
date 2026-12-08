@@ -77,9 +77,9 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_handle.Read(des, br);
+            des.ReadInlineObject(br, m_handle, nameof(m_handle));
             m_sensorLocalOffset = br.ReadVector4();
-            m_ranges = des.ReadClassArray<hkbSenseHandleModifierRange>(br);
+            m_ranges = des.ReadClassArray<hkbSenseHandleModifierRange>(br, nameof(m_ranges));
             m_handleOut = des.ReadClassPointer<hkbHandle>(br);
             m_handleIn = des.ReadClassPointer<hkbHandle>(br);
             m_localFrameName = des.ReadStringPointer(br);
@@ -101,7 +101,7 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_handle.Write(s, bw);
+            s.WriteInlineObject(bw, m_handle, nameof(m_handle));
             bw.WriteVector4(m_sensorLocalOffset);
             s.WriteClassArray(bw, m_ranges, nameof(m_ranges));
             s.WriteClassPointer(bw, m_handleOut);

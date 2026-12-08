@@ -37,7 +37,7 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_info.Read(des, br);
+            des.ReadInlineObject(br, m_info, nameof(m_info));
             m_data = des.ReadVector4Array(br);
             m_commands = des.ReadInt32Array(br);
             des.ReadEmptyArray(br);
@@ -46,7 +46,7 @@ namespace HKX3
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            m_info.Write(s, bw);
+            s.WriteInlineObject(bw, m_info, nameof(m_info));
             s.WriteVector4Array(bw, m_data);
             s.WriteInt32Array(bw, m_commands);
             s.WriteVoidArray(bw);

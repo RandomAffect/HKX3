@@ -18,14 +18,14 @@ namespace HKX3
         {
             base.Read(des, br);
             br.Position += 8;
-            m_atoms.Read(des, br);
+            des.ReadInlineObject(br, m_atoms, nameof(m_atoms));
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
             bw.Position += 8;
-            m_atoms.Write(s, bw);
+            s.WriteInlineObject(bw, m_atoms, nameof(m_atoms));
         }
 
         internal override void ReadXML(XMLDeserializer xd, XElement xe)

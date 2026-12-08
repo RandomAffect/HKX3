@@ -19,7 +19,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_attributeGroups = des.ReadClassArray<hkxAttributeGroup>(br);
+            m_attributeGroups = des.ReadClassArray<hkxAttributeGroup>(br, nameof(m_attributeGroups));
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)

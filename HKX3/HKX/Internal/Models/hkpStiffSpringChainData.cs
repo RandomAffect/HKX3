@@ -32,8 +32,8 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_atoms.Read(des, br);
-            m_infos = des.ReadClassArray<hkpStiffSpringChainDataConstraintInfo>(br);
+            des.ReadInlineObject(br, m_atoms, nameof(m_atoms));
+            m_infos = des.ReadClassArray<hkpStiffSpringChainDataConstraintInfo>(br, nameof(m_infos));
             m_tau = br.ReadSingle();
             m_damping = br.ReadSingle();
             m_cfm = br.ReadSingle();
@@ -43,7 +43,7 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_atoms.Write(s, bw);
+            s.WriteInlineObject(bw, m_atoms, nameof(m_atoms));
             s.WriteClassArray(bw, m_infos, nameof(m_infos));
             bw.WriteSingle(m_tau);
             bw.WriteSingle(m_damping);

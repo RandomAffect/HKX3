@@ -28,7 +28,7 @@ namespace HKX3
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_name = des.ReadStringPointer(br);
-            m_attributes = des.ReadClassArray<hkxAttribute>(br);
+            m_attributes = des.ReadClassArray<hkxAttribute>(br, nameof(m_attributes));
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)

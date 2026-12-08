@@ -52,7 +52,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_legs = des.ReadClassArray<hkbFootIkDriverInfoLeg>(br);
+            m_legs = des.ReadClassArray<hkbFootIkDriverInfoLeg>(br, nameof(m_legs));
             m_raycastDistanceUp = br.ReadSingle();
             m_raycastDistanceDown = br.ReadSingle();
             m_originalGroundHeightMS = br.ReadSingle();

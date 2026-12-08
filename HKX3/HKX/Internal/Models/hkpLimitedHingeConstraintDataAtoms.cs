@@ -46,25 +46,25 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_transforms.Read(des, br);
-            m_setupStabilization.Read(des, br);
-            m_angMotor.Read(des, br);
-            m_angFriction.Read(des, br);
-            m_angLimit.Read(des, br);
-            m_2dAng.Read(des, br);
-            m_ballSocket.Read(des, br);
+            des.ReadInlineObject(br, m_transforms, nameof(m_transforms));
+            des.ReadInlineObject(br, m_setupStabilization, nameof(m_setupStabilization));
+            des.ReadInlineObject(br, m_angMotor, nameof(m_angMotor));
+            des.ReadInlineObject(br, m_angFriction, nameof(m_angFriction));
+            des.ReadInlineObject(br, m_angLimit, nameof(m_angLimit));
+            des.ReadInlineObject(br, m_2dAng, nameof(m_2dAng));
+            des.ReadInlineObject(br, m_ballSocket, nameof(m_ballSocket));
             br.Position += 8;
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            m_transforms.Write(s, bw);
-            m_setupStabilization.Write(s, bw);
-            m_angMotor.Write(s, bw);
-            m_angFriction.Write(s, bw);
-            m_angLimit.Write(s, bw);
-            m_2dAng.Write(s, bw);
-            m_ballSocket.Write(s, bw);
+            s.WriteInlineObject(bw, m_transforms, nameof(m_transforms));
+            s.WriteInlineObject(bw, m_setupStabilization, nameof(m_setupStabilization));
+            s.WriteInlineObject(bw, m_angMotor, nameof(m_angMotor));
+            s.WriteInlineObject(bw, m_angFriction, nameof(m_angFriction));
+            s.WriteInlineObject(bw, m_angLimit, nameof(m_angLimit));
+            s.WriteInlineObject(bw, m_2dAng, nameof(m_2dAng));
+            s.WriteInlineObject(bw, m_ballSocket, nameof(m_ballSocket));
             bw.Position += 8;
         }
 

@@ -51,8 +51,8 @@ namespace HKX3
         {
             m_skeletonA = des.ReadClassPointer<hkaSkeleton>(br);
             m_skeletonB = des.ReadClassPointer<hkaSkeleton>(br);
-            m_simpleMappings = des.ReadClassArray<hkaSkeletonMapperDataSimpleMapping>(br);
-            m_chainMappings = des.ReadClassArray<hkaSkeletonMapperDataChainMapping>(br);
+            m_simpleMappings = des.ReadClassArray<hkaSkeletonMapperDataSimpleMapping>(br, nameof(m_simpleMappings));
+            m_chainMappings = des.ReadClassArray<hkaSkeletonMapperDataChainMapping>(br, nameof(m_chainMappings));
             m_unmappedBones = des.ReadInt16Array(br);
             m_extractedMotionMapping = des.ReadQSTransform(br);
             m_keepUnmappedLocal = br.ReadBoolean();

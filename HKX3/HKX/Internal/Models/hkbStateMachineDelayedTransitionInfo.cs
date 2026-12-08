@@ -31,7 +31,7 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_delayedTransition.Read(des, br);
+            des.ReadInlineObject(br, m_delayedTransition, nameof(m_delayedTransition));
             m_timeDelayed = br.ReadSingle();
             m_isDelayedTransitionReturnToPreviousState = br.ReadBoolean();
             m_wasInAbutRangeLastFrame = br.ReadBoolean();
@@ -40,7 +40,7 @@ namespace HKX3
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            m_delayedTransition.Write(s, bw);
+            s.WriteInlineObject(bw, m_delayedTransition, nameof(m_delayedTransition));
             bw.WriteSingle(m_timeDelayed);
             bw.WriteBoolean(m_isDelayedTransitionReturnToPreviousState);
             bw.WriteBoolean(m_wasInAbutRangeLastFrame);

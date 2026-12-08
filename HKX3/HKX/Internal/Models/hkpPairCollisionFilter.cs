@@ -21,14 +21,14 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_disabledPairs.Read(des, br);
+            des.ReadInlineObject(br, m_disabledPairs, nameof(m_disabledPairs));
             m_childFilter = des.ReadClassPointer<hkpCollisionFilter>(br);
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_disabledPairs.Write(s, bw);
+            s.WriteInlineObject(bw, m_disabledPairs, nameof(m_disabledPairs));
             s.WriteClassPointer(bw, m_childFilter);
         }
 

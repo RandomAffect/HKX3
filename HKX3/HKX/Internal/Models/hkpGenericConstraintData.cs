@@ -21,15 +21,15 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_atoms.Read(des, br);
-            m_scheme.Read(des, br);
+            des.ReadInlineObject(br, m_atoms, nameof(m_atoms));
+            des.ReadInlineObject(br, m_scheme, nameof(m_scheme));
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_atoms.Write(s, bw);
-            m_scheme.Write(s, bw);
+            s.WriteInlineObject(bw, m_atoms, nameof(m_atoms));
+            s.WriteInlineObject(bw, m_scheme, nameof(m_scheme));
         }
 
         internal override void ReadXML(XMLDeserializer xd, XElement xe)

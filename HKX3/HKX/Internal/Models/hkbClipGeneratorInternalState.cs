@@ -48,7 +48,7 @@ namespace HKX3
         {
             base.Read(des, br);
             m_extractedMotion = des.ReadQSTransform(br);
-            m_echos = des.ReadClassArray<hkbClipGeneratorEcho>(br);
+            m_echos = des.ReadClassArray<hkbClipGeneratorEcho>(br, nameof(m_echos));
             m_localTime = br.ReadSingle();
             m_time = br.ReadSingle();
             m_previousUserControlledTimeFraction = br.ReadSingle();

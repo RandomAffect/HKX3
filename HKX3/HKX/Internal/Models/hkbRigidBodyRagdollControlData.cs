@@ -25,14 +25,14 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_keyFrameHierarchyControlData.Read(des, br);
+            des.ReadInlineObject(br, m_keyFrameHierarchyControlData, nameof(m_keyFrameHierarchyControlData));
             m_durationToBlend = br.ReadSingle();
             br.Position += 12;
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            m_keyFrameHierarchyControlData.Write(s, bw);
+            s.WriteInlineObject(bw, m_keyFrameHierarchyControlData, nameof(m_keyFrameHierarchyControlData));
             bw.WriteSingle(m_durationToBlend);
             bw.Position += 12;
         }

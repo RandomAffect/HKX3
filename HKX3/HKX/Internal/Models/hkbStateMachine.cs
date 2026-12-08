@@ -108,7 +108,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_eventToSendWhenStateOrTransitionChanges.Read(des, br);
+            des.ReadInlineObject(br, m_eventToSendWhenStateOrTransitionChanges, nameof(m_eventToSendWhenStateOrTransitionChanges));
             m_startStateChooser = des.ReadClassPointer<hkbStateChooser>(br);
             m_startStateId = br.ReadInt32();
             m_returnToPreviousStateEventId = br.ReadInt32();
@@ -139,7 +139,7 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_eventToSendWhenStateOrTransitionChanges.Write(s, bw);
+            s.WriteInlineObject(bw, m_eventToSendWhenStateOrTransitionChanges, nameof(m_eventToSendWhenStateOrTransitionChanges));
             s.WriteClassPointer(bw, m_startStateChooser);
             bw.WriteInt32(m_startStateId);
             bw.WriteInt32(m_returnToPreviousStateEventId);

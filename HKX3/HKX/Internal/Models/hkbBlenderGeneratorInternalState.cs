@@ -40,7 +40,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_childrenInternalStates = des.ReadClassArray<hkbBlenderGeneratorChildInternalState>(br);
+            m_childrenInternalStates = des.ReadClassArray<hkbBlenderGeneratorChildInternalState>(br, nameof(m_childrenInternalStates));
             m_sortedChildren = des.ReadInt16Array(br);
             m_endIntervalWeight = br.ReadSingle();
             m_numActiveChildren = br.ReadInt32();

@@ -19,7 +19,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_hands = des.ReadClassArray<hkbHandIkControlsModifierHand>(br);
+            m_hands = des.ReadClassArray<hkbHandIkControlsModifierHand>(br, nameof(m_hands));
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)

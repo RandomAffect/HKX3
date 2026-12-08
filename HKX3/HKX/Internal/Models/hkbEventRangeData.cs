@@ -30,7 +30,7 @@ namespace HKX3
         {
             m_upperBound = br.ReadSingle();
             br.Position += 4;
-            m_event.Read(des, br);
+            des.ReadInlineObject(br, m_event, nameof(m_event));
             m_eventMode = br.ReadSByte();
             br.Position += 7;
         }
@@ -39,7 +39,7 @@ namespace HKX3
         {
             bw.WriteSingle(m_upperBound);
             bw.Position += 4;
-            m_event.Write(s, bw);
+            s.WriteInlineObject(bw, m_event, nameof(m_event));
             bw.WriteSByte(m_eventMode);
             bw.Position += 7;
         }

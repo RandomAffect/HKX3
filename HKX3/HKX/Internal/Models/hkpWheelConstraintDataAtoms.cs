@@ -46,25 +46,25 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_suspensionBase.Read(des, br);
-            m_lin0Limit.Read(des, br);
-            m_lin0Soft.Read(des, br);
-            m_lin1.Read(des, br);
-            m_lin2.Read(des, br);
-            m_steeringBase.Read(des, br);
-            m_2dAng.Read(des, br);
+            des.ReadInlineObject(br, m_suspensionBase, nameof(m_suspensionBase));
+            des.ReadInlineObject(br, m_lin0Limit, nameof(m_lin0Limit));
+            des.ReadInlineObject(br, m_lin0Soft, nameof(m_lin0Soft));
+            des.ReadInlineObject(br, m_lin1, nameof(m_lin1));
+            des.ReadInlineObject(br, m_lin2, nameof(m_lin2));
+            des.ReadInlineObject(br, m_steeringBase, nameof(m_steeringBase));
+            des.ReadInlineObject(br, m_2dAng, nameof(m_2dAng));
             br.Position += 12;
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            m_suspensionBase.Write(s, bw);
-            m_lin0Limit.Write(s, bw);
-            m_lin0Soft.Write(s, bw);
-            m_lin1.Write(s, bw);
-            m_lin2.Write(s, bw);
-            m_steeringBase.Write(s, bw);
-            m_2dAng.Write(s, bw);
+            s.WriteInlineObject(bw, m_suspensionBase, nameof(m_suspensionBase));
+            s.WriteInlineObject(bw, m_lin0Limit, nameof(m_lin0Limit));
+            s.WriteInlineObject(bw, m_lin0Soft, nameof(m_lin0Soft));
+            s.WriteInlineObject(bw, m_lin1, nameof(m_lin1));
+            s.WriteInlineObject(bw, m_lin2, nameof(m_lin2));
+            s.WriteInlineObject(bw, m_steeringBase, nameof(m_steeringBase));
+            s.WriteInlineObject(bw, m_2dAng, nameof(m_2dAng));
             bw.Position += 12;
         }
 

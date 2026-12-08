@@ -50,10 +50,10 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_activeTransitions = des.ReadClassArray<hkbStateMachineActiveTransitionInfo>(br);
+            m_activeTransitions = des.ReadClassArray<hkbStateMachineActiveTransitionInfo>(br, nameof(m_activeTransitions));
             m_transitionFlags = des.ReadByteArray(br);
             m_wildcardTransitionFlags = des.ReadByteArray(br);
-            m_delayedTransitions = des.ReadClassArray<hkbStateMachineDelayedTransitionInfo>(br);
+            m_delayedTransitions = des.ReadClassArray<hkbStateMachineDelayedTransitionInfo>(br, nameof(m_delayedTransitions));
             m_timeInState = br.ReadSingle();
             m_lastLocalTime = br.ReadSingle();
             m_currentStateId = br.ReadInt32();

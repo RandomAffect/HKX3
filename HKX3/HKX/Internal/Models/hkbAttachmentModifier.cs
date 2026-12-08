@@ -54,10 +54,10 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_sendToAttacherOnAttach.Read(des, br);
-            m_sendToAttacheeOnAttach.Read(des, br);
-            m_sendToAttacherOnDetach.Read(des, br);
-            m_sendToAttacheeOnDetach.Read(des, br);
+            des.ReadInlineObject(br, m_sendToAttacherOnAttach, nameof(m_sendToAttacherOnAttach));
+            des.ReadInlineObject(br, m_sendToAttacheeOnAttach, nameof(m_sendToAttacheeOnAttach));
+            des.ReadInlineObject(br, m_sendToAttacherOnDetach, nameof(m_sendToAttacherOnDetach));
+            des.ReadInlineObject(br, m_sendToAttacheeOnDetach, nameof(m_sendToAttacheeOnDetach));
             m_attachmentSetup = des.ReadClassPointer<hkbAttachmentSetup>(br);
             m_attacherHandle = des.ReadClassPointer<hkbHandle>(br);
             m_attacheeHandle = des.ReadClassPointer<hkbHandle>(br);
@@ -73,10 +73,10 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_sendToAttacherOnAttach.Write(s, bw);
-            m_sendToAttacheeOnAttach.Write(s, bw);
-            m_sendToAttacherOnDetach.Write(s, bw);
-            m_sendToAttacheeOnDetach.Write(s, bw);
+            s.WriteInlineObject(bw, m_sendToAttacherOnAttach, nameof(m_sendToAttacherOnAttach));
+            s.WriteInlineObject(bw, m_sendToAttacheeOnAttach, nameof(m_sendToAttacheeOnAttach));
+            s.WriteInlineObject(bw, m_sendToAttacherOnDetach, nameof(m_sendToAttacherOnDetach));
+            s.WriteInlineObject(bw, m_sendToAttacheeOnDetach, nameof(m_sendToAttacheeOnDetach));
             s.WriteClassPointer(bw, m_attachmentSetup);
             s.WriteClassPointer(bw, m_attacherHandle);
             s.WriteClassPointer(bw, m_attacheeHandle);

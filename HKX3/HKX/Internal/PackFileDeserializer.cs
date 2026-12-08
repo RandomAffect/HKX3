@@ -73,6 +73,9 @@ namespace HKX3
         private int _readInProgress;
         private bool _readingEmittedDefinitions;
         private Dictionary<uint, string>? _objectFingerprints;
+        private Dictionary<PackFileObjectLocation, IHavokObject>? _objectLocations;
+        private uint _definitionOffset;
+        private string _inlinePath = "";
         private IncrementalHash? _objectFingerprint;
         private HashSet<int>? _transformOffsets;
         private LayoutCapture? _layoutCapture;
@@ -192,6 +195,8 @@ namespace HKX3
             if (!_readingEmittedDefinitions)
                 Sections.Objects.Add(offset, ret);
             var previousFingerprint = _objectFingerprint;
+            uint previousDefinitionOffset = _definitionOffset;
+            string previousInlinePath = _inlinePath;
             br.StepIn(offset);
             _objectFingerprint = fingerprint;
             var previousValidationObject = _validationObject;
@@ -209,6 +214,13 @@ namespace HKX3
                     Span<byte> signature = stackalloc byte[4];
                     BinaryPrimitives.WriteUInt32LittleEndian(signature, className.Signature);
                     AppendFingerprintPart(FingerprintPart.Signature, signature);
+                }
+
+                if (_objectLocations is { } locations)
+                {
+                    _definitionOffset = offset;
+                    _inlinePath = "";
+                    locations.Add(new PackFileObjectLocation(offset, "", offset), ret);
                 }
 
                 ret.Read(this, br);
@@ -239,6 +251,8 @@ namespace HKX3
                 if (validate)
                     _validationObject = previousValidationObject;
                 _objectFingerprint = previousFingerprint;
+                _definitionOffset = previousDefinitionOffset;
+                _inlinePath = previousInlinePath;
                 br.StepOut();
             }
 
@@ -402,9 +416,31 @@ namespace HKX3
             return Deserialize(br, captureObjectFingerprints: false, out _);
         }
 
+        /// \brief Reads the emitted packfile and restores the UUIDs supplied by its writer.
+        /// \param sourceIds Location and UUID map from the writer of this exact snapshot.
+        /// \throws InvalidDataException If a decoded object has no matching source location or the UUIDs conflict.
+        internal PackFile DeserializeWithObjectIds(BinaryReaderEx br, IReadOnlyDictionary<PackFileObjectLocation, string> sourceIds)
+        {
+            var locations = new Dictionary<PackFileObjectLocation, IHavokObject>();
+            var pack = Deserialize(br, captureObjectFingerprints: false, out _, locations);
+            if (locations.Count != sourceIds.Count)
+                throw new InvalidDataException($"The emitted HKX has {locations.Count} object locations, but its UUID map has {sourceIds.Count}.");
+
+            foreach (var (location, obj) in locations)
+            {
+                if (!sourceIds.TryGetValue(location, out var id))
+                    throw new InvalidDataException($"The emitted HKX object at __data__+0x{location.Offset:X} " +
+                        $"in definition __data__+0x{location.DefinitionOffset:X}, path '{location.InlinePath}', has no source UUID.");
+                pack.SetObjectId(obj, id);
+            }
+
+            return pack;
+        }
+
         /// \brief Reads a packfile and optionally returns the ordered definitions and fingerprints for its sidecar.
         internal PackFile Deserialize(BinaryReaderEx br, bool captureObjectFingerprints,
-            out (uint Offset, IHavokObject Object, string Fingerprint)[]? definitions)
+            out (uint Offset, IHavokObject Object, string Fingerprint)[]? definitions,
+            Dictionary<PackFileObjectLocation, IHavokObject>? objectLocations = null)
         {
             BeginRead();
             var previousSections = _sections;
@@ -412,6 +448,7 @@ namespace HKX3
             {
                 var fingerprints = captureObjectFingerprints ? new Dictionary<uint, string>() : null;
                 _objectFingerprints = fingerprints;
+                _objectLocations = objectLocations;
                 var capture = new LayoutCapture();
                 _layoutCapture = capture;
                 var root = ReadPackFileDefinitions(br, retainDisconnectedDefinitions: true, out var importedDisconnected);
@@ -431,6 +468,7 @@ namespace HKX3
                 if (!ReferenceEquals(_sections, previousSections))
                     _sections = null;
                 _objectFingerprints = null;
+                _objectLocations = null;
                 _layoutCapture = null;
                 Volatile.Write(ref _readInProgress, 0);
             }
@@ -774,12 +812,36 @@ namespace HKX3
             return result;
         }
 
-        public List<T> ReadClassArray<T>(BinaryReaderEx br) where T : IHavokObject, new()
+        /// \brief Reads an inline scalar, recording its codec's starting position when capturing locations.
+        internal void ReadInlineObject(BinaryReaderEx br, IHavokObject value, string fieldName, int? index = null)
         {
+            if (_objectLocations is not { } locations)
+            {
+                value.Read(this, br);
+                return;
+            }
+
+            string parent = _inlinePath;
+            string path = PackFileObjectLocation.AppendInlinePath(parent, fieldName, index);
+            locations.Add(new PackFileObjectLocation(_definitionOffset, path, checked((uint)br.Position)), value);
+            _inlinePath = path;
+            try
+            {
+                value.Read(this, br);
+            }
+            finally
+            {
+                _inlinePath = parent;
+            }
+        }
+
+        internal List<T> ReadClassArray<T>(BinaryReaderEx br, string fieldName) where T : IHavokObject, new()
+        {
+            int index = 0;
             return ReadArrayBase(_br =>
             {
                 var cls = new T();
-                cls.Read(this, _br);
+                ReadInlineObject(_br, cls, fieldName, index++);
                 return cls;
             }, br);
         }
@@ -1211,16 +1273,16 @@ namespace HKX3
         public T[] ReadStructCStyleArray<T>(BinaryReaderEx br, short length) where T : IHavokObject, new()
         {
             var result = new T[length];
-            ReadStructCStyleArray(br, result);
+            ReadStructCStyleArray(br, result, typeof(T).Name);
             return result;
         }
 
-        internal void ReadStructCStyleArray<T>(BinaryReaderEx br, T[] destination) where T : IHavokObject, new()
+        internal void ReadStructCStyleArray<T>(BinaryReaderEx br, T[] destination, string fieldName) where T : IHavokObject, new()
         {
             for (int index = 0; index < destination.Length; index++)
             {
                 var value = new T();
-                value.Read(this, br);
+                ReadInlineObject(br, value, fieldName, index);
                 destination[index] = value;
             }
         }

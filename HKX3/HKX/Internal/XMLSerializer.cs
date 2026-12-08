@@ -15,11 +15,12 @@ namespace HKX3
     {
         internal const string PackfileElement = "hkx3packfile";
 
-        private sealed class WriteOperation(PackFile pack)
+        private sealed class WriteOperation
         {
-            internal readonly PackFile Pack = pack;
             internal readonly Dictionary<IHavokObject, string> StandaloneIds = new(ReferenceEqualityComparer.Instance);
-            internal readonly Dictionary<IHavokObject, int> InlineOccurrences = new(ReferenceEqualityComparer.Instance);
+            internal readonly List<(XElement Element, IHavokObject Object, int DefinitionOrder, string Path)> InlineObjects = new();
+            internal int DefinitionOrder;
+            internal string InlinePath = "";
         }
 
         private WriteOperation? _operation;
@@ -34,7 +35,7 @@ namespace HKX3
         /// \throws InvalidOperationException If this serializer is already writing XML.
         public void Serialize(PackFile packFile, Stream stream)
         {
-            var operation = new WriteOperation(packFile);
+            var operation = new WriteOperation();
             if (Interlocked.CompareExchange(ref _operation, operation, null) is not null)
                 throw new InvalidOperationException("An XML write is already in progress on this serializer.");
             try
@@ -56,7 +57,13 @@ namespace HKX3
                         new XAttribute("signature", FormatSignature(value.Signature)));
                     value.WriteXML(this, node);
                     dataSection.Add(node);
+                    operation.DefinitionOrder++;
                 }
+
+                var inlineObjects = operation.InlineObjects.OrderBy(entry => entry.DefinitionOrder)
+                    .ThenBy(entry => entry.Path, StringComparer.Ordinal).Select(entry => (entry.Element, entry.Object));
+                foreach (var (element, id) in packFile.GetInlineObjectIds(inlineObjects, operation.StandaloneIds.ContainsKey))
+                    element.SetAttributeValue("name", id);
 
                 var document = new XDocument(
                     new XDeclaration("1.0", "ascii", null),
@@ -122,9 +129,9 @@ namespace HKX3
             if (value is null)
                 throw new InvalidDataException($"Inline object field '{paramName}' is null.");
 
-            var hkobject = CreateInlineObject(value);
+            var hkobject = new XElement("hkobject");
             WriteObject(xe, paramName, hkobject);
-            value.WriteXML(this, hkobject);
+            WriteInlineObject(hkobject, value, paramName);
         }
 
         /// \brief Writes an array of inline objects.
@@ -146,28 +153,33 @@ namespace HKX3
                 if (item is null)
                     throw new InvalidDataException($"Inline object array '{paramName}' contains a null element at index {index}.");
 
-                var hkobject = CreateInlineObject(item);
+                var hkobject = new XElement("hkobject");
                 hkparam.Add(hkobject);
-                item.WriteXML(this, hkobject);
+                WriteInlineObject(hkobject, item, paramName, index);
                 index++;
             }
         }
 
-        /// \brief Gives each emitted inline record its own identity during a packfile write.
-        private XElement CreateInlineObject(IHavokObject value)
+        /// \brief Records the inline placement for UUID assignment after the XML tree is built.
+        private void WriteInlineObject(XElement element, IHavokObject value, string fieldName, int? index = null)
         {
-            var element = new XElement("hkobject");
-            if (_operation is { } operation)
+            if (_operation is not { } operation)
             {
-                int occurrence = operation.InlineOccurrences.GetValueOrDefault(value);
-                operation.InlineOccurrences[value] = occurrence + 1;
-                string id = occurrence == 0 && !operation.StandaloneIds.ContainsKey(value)
-                    ? operation.Pack.GetObjectId(value)
-                    : operation.Pack.GetInlineCopyId(value, occurrence);
-                element.SetAttributeValue("name", id);
+                value.WriteXML(this, element);
+                return;
             }
 
-            return element;
+            string parent = operation.InlinePath;
+            operation.InlinePath = PackFileObjectLocation.AppendInlinePath(parent, fieldName, index);
+            operation.InlineObjects.Add((element, value, operation.DefinitionOrder, operation.InlinePath));
+            try
+            {
+                value.WriteXML(this, element);
+            }
+            finally
+            {
+                operation.InlinePath = parent;
+            }
         }
 
         internal const string SerializeIgnoredFlag = "SERIALIZE_IGNORED";

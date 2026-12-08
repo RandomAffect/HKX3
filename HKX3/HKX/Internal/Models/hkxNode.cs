@@ -44,7 +44,7 @@ namespace HKX3
             m_object = des.ReadClassPointer<hkReferencedObject>(br);
             m_keyFrames = des.ReadMatrix4Array(br);
             m_children = des.ReadClassPointerArray<hkxNode>(br);
-            m_annotations = des.ReadClassArray<hkxNodeAnnotationData>(br);
+            m_annotations = des.ReadClassArray<hkxNodeAnnotationData>(br, nameof(m_annotations));
             m_userProperties = des.ReadStringPointer(br);
             m_selected = br.ReadBoolean();
             br.Position += 7;

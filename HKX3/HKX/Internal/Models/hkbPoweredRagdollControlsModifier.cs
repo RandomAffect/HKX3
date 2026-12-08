@@ -29,9 +29,9 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_controlData.Read(des, br);
+            des.ReadInlineObject(br, m_controlData, nameof(m_controlData));
             m_bones = des.ReadClassPointer<hkbBoneIndexArray>(br);
-            m_worldFromModelModeData.Read(des, br);
+            des.ReadInlineObject(br, m_worldFromModelModeData, nameof(m_worldFromModelModeData));
             m_boneWeights = des.ReadClassPointer<hkbBoneWeightArray>(br);
             br.Position += 8;
         }
@@ -39,9 +39,9 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_controlData.Write(s, bw);
+            s.WriteInlineObject(bw, m_controlData, nameof(m_controlData));
             s.WriteClassPointer(bw, m_bones);
-            m_worldFromModelModeData.Write(s, bw);
+            s.WriteInlineObject(bw, m_worldFromModelModeData, nameof(m_worldFromModelModeData));
             s.WriteClassPointer(bw, m_boneWeights);
             bw.Position += 8;
         }

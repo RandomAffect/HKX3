@@ -22,7 +22,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_samples = des.ReadClassArray<hkbBoolVariableSequencedDataSample>(br);
+            m_samples = des.ReadClassArray<hkbBoolVariableSequencedDataSample>(br, nameof(m_samples));
             m_variableIndex = br.ReadInt32();
             br.Position += 4;
         }

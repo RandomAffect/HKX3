@@ -37,7 +37,7 @@ namespace HKX3
             m_mesh = des.ReadClassPointer<hkxMesh>(br);
             m_originalSkeletonName = des.ReadStringPointer(br);
             m_skeleton = des.ReadClassPointer<hkaSkeleton>(br);
-            m_mappings = des.ReadClassArray<hkaMeshBindingMapping>(br);
+            m_mappings = des.ReadClassArray<hkaMeshBindingMapping>(br, nameof(m_mappings));
             m_boneFromSkinMeshTransforms = des.ReadTransformArray(br);
         }
 

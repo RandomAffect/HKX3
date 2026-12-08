@@ -25,7 +25,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_bindings = des.ReadClassArray<hkbVariableBindingSetBinding>(br);
+            m_bindings = des.ReadClassArray<hkbVariableBindingSetBinding>(br, nameof(m_bindings));
             m_indexOfBindingToEnable = br.ReadInt32();
             m_hasOutputBinding = br.ReadBoolean();
             br.Position += 3;

@@ -22,7 +22,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_hands = des.ReadClassArray<hkbHandIkDriverInfoHand>(br);
+            m_hands = des.ReadClassArray<hkbHandIkDriverInfoHand>(br, nameof(m_hands));
             m_fadeInOutCurve = br.ReadSByte();
             br.Position += 7;
         }

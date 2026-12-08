@@ -62,7 +62,7 @@ namespace HKX3
             m_handleChangeSpeed = br.ReadSingle();
             m_handleChangeMode = br.ReadSByte();
             br.Position += 3;
-            m_oldHandle.Read(des, br);
+            des.ReadInlineObject(br, m_oldHandle, nameof(m_oldHandle));
             m_oldHandlePosition = br.ReadVector4();
             m_oldHandleRotation = des.ReadQuaternion(br);
             m_timeSinceLastModify = br.ReadSingle();
@@ -83,7 +83,7 @@ namespace HKX3
             bw.WriteSingle(m_handleChangeSpeed);
             bw.WriteSByte(m_handleChangeMode);
             bw.Position += 3;
-            m_oldHandle.Write(s, bw);
+            s.WriteInlineObject(bw, m_oldHandle, nameof(m_oldHandle));
             bw.WriteVector4(m_oldHandlePosition);
             s.WriteQuaternion(bw, m_oldHandleRotation);
             bw.WriteSingle(m_timeSinceLastModify);

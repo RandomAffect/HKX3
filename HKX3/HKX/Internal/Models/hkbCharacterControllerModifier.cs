@@ -48,7 +48,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_controlData.Read(des, br);
+            des.ReadInlineObject(br, m_controlData, nameof(m_controlData));
             m_initialVelocity = br.ReadVector4();
             m_initialVelocityCoordinates = br.ReadSByte();
             m_motionMode = br.ReadSByte();
@@ -66,7 +66,7 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_controlData.Write(s, bw);
+            s.WriteInlineObject(bw, m_controlData, nameof(m_controlData));
             bw.WriteVector4(m_initialVelocity);
             bw.WriteSByte(m_initialVelocityCoordinates);
             bw.WriteSByte(m_motionMode);

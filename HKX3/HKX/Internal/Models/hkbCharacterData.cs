@@ -65,12 +65,12 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_characterControllerInfo.Read(des, br);
+            des.ReadInlineObject(br, m_characterControllerInfo, nameof(m_characterControllerInfo));
             br.Position += 8;
             m_modelUpMS = br.ReadVector4();
             m_modelForwardMS = br.ReadVector4();
             m_modelRightMS = br.ReadVector4();
-            m_characterPropertyInfos = des.ReadClassArray<hkbVariableInfo>(br);
+            m_characterPropertyInfos = des.ReadClassArray<hkbVariableInfo>(br, nameof(m_characterPropertyInfos));
             m_numBonesPerLod = des.ReadInt32Array(br);
             m_characterPropertyValues = des.ReadClassPointer<hkbVariableValueSet>(br);
             m_footIkDriverInfo = des.ReadClassPointer<hkbFootIkDriverInfo>(br);
@@ -85,7 +85,7 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_characterControllerInfo.Write(s, bw);
+            s.WriteInlineObject(bw, m_characterControllerInfo, nameof(m_characterControllerInfo));
             bw.Position += 8;
             bw.WriteVector4(m_modelUpMS);
             bw.WriteVector4(m_modelForwardMS);

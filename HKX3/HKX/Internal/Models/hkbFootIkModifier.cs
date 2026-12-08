@@ -85,8 +85,8 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_gains.Read(des, br);
-            m_legs = des.ReadClassArray<hkbFootIkModifierLeg>(br);
+            des.ReadInlineObject(br, m_gains, nameof(m_gains));
+            m_legs = des.ReadClassArray<hkbFootIkModifierLeg>(br, nameof(m_legs));
             m_raycastDistanceUp = br.ReadSingle();
             m_raycastDistanceDown = br.ReadSingle();
             m_originalGroundHeightMS = br.ReadSingle();
@@ -102,7 +102,7 @@ namespace HKX3
             m_lockFeetWhenPlanted = br.ReadBoolean();
             m_useCharacterUpVector = br.ReadBoolean();
             m_alignMode = br.ReadSByte();
-            m_internalLegData = des.ReadClassArray<hkbFootIkModifierInternalLegData>(br);
+            m_internalLegData = des.ReadClassArray<hkbFootIkModifierInternalLegData>(br, nameof(m_internalLegData));
             m_prevIsFootIkEnabled = br.ReadSingle();
             m_isSetUp = br.ReadBoolean();
             m_isGroundPositionValid = br.ReadBoolean();
@@ -114,7 +114,7 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_gains.Write(s, bw);
+            s.WriteInlineObject(bw, m_gains, nameof(m_gains));
             s.WriteClassArray(bw, m_legs, nameof(m_legs));
             bw.WriteSingle(m_raycastDistanceUp);
             bw.WriteSingle(m_raycastDistanceDown);

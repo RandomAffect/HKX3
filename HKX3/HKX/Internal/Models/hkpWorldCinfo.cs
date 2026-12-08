@@ -195,7 +195,7 @@ namespace HKX3
             m_broadPhaseBorderBehaviour = br.ReadSByte();
             m_mtPostponeAndSortBroadPhaseBorderCallbacks = br.ReadBoolean();
             br.Position += 6;
-            m_broadPhaseWorldAabb.Read(des, br);
+            des.ReadInlineObject(br, m_broadPhaseWorldAabb, nameof(m_broadPhaseWorldAabb));
             m_useKdTree = br.ReadBoolean();
             m_useMultipleTree = br.ReadBoolean();
             m_treeUpdateType = br.ReadSByte();
@@ -266,7 +266,7 @@ namespace HKX3
             bw.WriteSByte(m_broadPhaseBorderBehaviour);
             bw.WriteBoolean(m_mtPostponeAndSortBroadPhaseBorderCallbacks);
             bw.Position += 6;
-            m_broadPhaseWorldAabb.Write(s, bw);
+            s.WriteInlineObject(bw, m_broadPhaseWorldAabb, nameof(m_broadPhaseWorldAabb));
             bw.WriteBoolean(m_useKdTree);
             bw.WriteBoolean(m_useMultipleTree);
             bw.WriteSByte(m_treeUpdateType);

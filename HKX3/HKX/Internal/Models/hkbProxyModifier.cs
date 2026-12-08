@@ -107,7 +107,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_proxyInfo.Read(des, br);
+            des.ReadInlineObject(br, m_proxyInfo, nameof(m_proxyInfo));
             m_linearVelocity = br.ReadVector4();
             m_horizontalGain = br.ReadSingle();
             m_verticalGain = br.ReadSingle();
@@ -141,7 +141,7 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_proxyInfo.Write(s, bw);
+            s.WriteInlineObject(bw, m_proxyInfo, nameof(m_proxyInfo));
             bw.WriteVector4(m_linearVelocity);
             bw.WriteSingle(m_horizontalGain);
             bw.WriteSingle(m_verticalGain);

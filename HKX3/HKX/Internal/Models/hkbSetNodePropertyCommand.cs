@@ -32,7 +32,7 @@ namespace HKX3
             m_characterId = br.ReadUInt64();
             m_nodeName = des.ReadStringPointer(br);
             m_propertyName = des.ReadStringPointer(br);
-            m_propertyValue.Read(des, br);
+            des.ReadInlineObject(br, m_propertyValue, nameof(m_propertyValue));
             m_padding = br.ReadInt32();
         }
 
@@ -42,7 +42,7 @@ namespace HKX3
             bw.WriteUInt64(m_characterId);
             s.WriteStringPointer(bw, m_nodeName);
             s.WriteStringPointer(bw, m_propertyName);
-            m_propertyValue.Write(s, bw);
+            s.WriteInlineObject(bw, m_propertyValue, nameof(m_propertyValue));
             bw.WriteInt32(m_padding);
         }
 

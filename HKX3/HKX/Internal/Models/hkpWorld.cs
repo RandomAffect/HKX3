@@ -331,7 +331,7 @@ namespace HKX3
             br.Position += 6;
             des.ReadEmptyPointer(br);
             m_pendingOperationQueueCount = br.ReadInt32();
-            m_multiThreadCheck.Read(des, br);
+            des.ReadInlineObject(br, m_multiThreadCheck, nameof(m_multiThreadCheck));
             m_processActionsInSingleThread = br.ReadBoolean();
             m_allowIntegrationOfIslandsWithoutConstraintsInASeparateJob = br.ReadBoolean();
             br.Position += 2;
@@ -408,7 +408,7 @@ namespace HKX3
             bw.Position += 6;
             s.WriteVoidPointer(bw);
             bw.WriteInt32(m_pendingOperationQueueCount);
-            m_multiThreadCheck.Write(s, bw);
+            s.WriteInlineObject(bw, m_multiThreadCheck, nameof(m_multiThreadCheck));
             bw.WriteBoolean(m_processActionsInSingleThread);
             bw.WriteBoolean(m_allowIntegrationOfIslandsWithoutConstraintsInASeparateJob);
             bw.Position += 2;

@@ -19,7 +19,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_items = des.ReadClassArray<hkxEnumItem>(br);
+            m_items = des.ReadClassArray<hkxEnumItem>(br, nameof(m_items));
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)

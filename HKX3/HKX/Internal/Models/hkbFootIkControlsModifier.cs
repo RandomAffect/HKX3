@@ -30,8 +30,8 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_controlData.Read(des, br);
-            m_legs = des.ReadClassArray<hkbFootIkControlsModifierLeg>(br);
+            des.ReadInlineObject(br, m_controlData, nameof(m_controlData));
+            m_legs = des.ReadClassArray<hkbFootIkControlsModifierLeg>(br, nameof(m_legs));
             m_errorOutTranslation = br.ReadVector4();
             m_alignWithGroundRotation = des.ReadQuaternion(br);
         }
@@ -39,7 +39,7 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_controlData.Write(s, bw);
+            s.WriteInlineObject(bw, m_controlData, nameof(m_controlData));
             s.WriteClassArray(bw, m_legs, nameof(m_legs));
             bw.WriteVector4(m_errorOutTranslation);
             s.WriteQuaternion(bw, m_alignWithGroundRotation);

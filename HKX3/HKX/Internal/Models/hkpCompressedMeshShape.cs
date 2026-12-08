@@ -102,19 +102,19 @@ namespace HKX3
             m_materials8 = des.ReadByteArray(br);
             m_transforms = des.ReadQSTransformArray(br);
             m_bigVertices = des.ReadVector4Array(br);
-            m_bigTriangles = des.ReadClassArray<hkpCompressedMeshShapeBigTriangle>(br);
-            m_chunks = des.ReadClassArray<hkpCompressedMeshShapeChunk>(br);
-            m_convexPieces = des.ReadClassArray<hkpCompressedMeshShapeConvexPiece>(br);
+            m_bigTriangles = des.ReadClassArray<hkpCompressedMeshShapeBigTriangle>(br, nameof(m_bigTriangles));
+            m_chunks = des.ReadClassArray<hkpCompressedMeshShapeChunk>(br, nameof(m_chunks));
+            m_convexPieces = des.ReadClassArray<hkpCompressedMeshShapeConvexPiece>(br, nameof(m_convexPieces));
             m_error = br.ReadSingle();
             br.Position += 4;
-            m_bounds.Read(des, br);
+            des.ReadInlineObject(br, m_bounds, nameof(m_bounds));
             m_defaultCollisionFilterInfo = br.ReadUInt32();
             br.Position += 4;
             des.ReadEmptyPointer(br);
             m_materialStriding = br.ReadUInt16();
             m_numMaterials = br.ReadUInt16();
             br.Position += 4;
-            m_namedMaterials = des.ReadClassArray<hkpNamedMeshMaterial>(br);
+            m_namedMaterials = des.ReadClassArray<hkpNamedMeshMaterial>(br, nameof(m_namedMaterials));
             br.Position += 8;
             m_scaling = br.ReadVector4();
         }
@@ -140,7 +140,7 @@ namespace HKX3
             s.WriteClassArray(bw, m_convexPieces, nameof(m_convexPieces));
             bw.WriteSingle(m_error);
             bw.Position += 4;
-            m_bounds.Write(s, bw);
+            s.WriteInlineObject(bw, m_bounds, nameof(m_bounds));
             bw.WriteUInt32(m_defaultCollisionFilterInfo);
             bw.Position += 4;
             s.WriteVoidPointer(bw);

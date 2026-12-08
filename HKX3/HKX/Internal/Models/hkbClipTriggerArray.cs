@@ -19,7 +19,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_triggers = des.ReadClassArray<hkbClipTrigger>(br);
+            m_triggers = des.ReadClassArray<hkbClipTrigger>(br, nameof(m_triggers));
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)

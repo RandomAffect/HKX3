@@ -30,7 +30,7 @@ namespace HKX3
             m_targetPosition = br.ReadVector4();
             m_distance = br.ReadSingle();
             m_distanceTrigger = br.ReadSingle();
-            m_triggerEvent.Read(des, br);
+            des.ReadInlineObject(br, m_triggerEvent, nameof(m_triggerEvent));
             br.Position += 8;
         }
 
@@ -40,7 +40,7 @@ namespace HKX3
             bw.WriteVector4(m_targetPosition);
             bw.WriteSingle(m_distance);
             bw.WriteSingle(m_distanceTrigger);
-            m_triggerEvent.Write(s, bw);
+            s.WriteInlineObject(bw, m_triggerEvent, nameof(m_triggerEvent));
             bw.Position += 8;
         }
 

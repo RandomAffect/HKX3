@@ -85,7 +85,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_material.Read(des, br);
+            des.ReadInlineObject(br, m_material, nameof(m_material));
             br.Position += 4;
             des.ReadEmptyPointer(br);
             m_damageMultiplier = br.ReadSingle();
@@ -94,7 +94,7 @@ namespace HKX3
             m_solverData = br.ReadUInt32();
             m_storageIndex = br.ReadUInt16();
             m_contactPointCallbackDelay = br.ReadUInt16();
-            m_constraintsMaster.Read(des, br);
+            des.ReadInlineObject(br, m_constraintsMaster, nameof(m_constraintsMaster));
             des.ReadEmptyArray(br);
             m_constraintRuntime = des.ReadByteArray(br);
             des.ReadEmptyPointer(br);
@@ -103,10 +103,10 @@ namespace HKX3
             m_responseModifierFlags = br.ReadByte();
             br.Position += 1;
             m_uid = br.ReadUInt32();
-            m_spuCollisionCallback.Read(des, br);
-            m_motion.Read(des, br);
-            m_contactListeners.Read(des, br);
-            m_actions.Read(des, br);
+            des.ReadInlineObject(br, m_spuCollisionCallback, nameof(m_spuCollisionCallback));
+            des.ReadInlineObject(br, m_motion, nameof(m_motion));
+            des.ReadInlineObject(br, m_contactListeners, nameof(m_contactListeners));
+            des.ReadInlineObject(br, m_actions, nameof(m_actions));
             m_localFrame = des.ReadClassPointer<hkLocalFrame>(br);
             m_extendedListeners = des.ReadClassPointer<hkpEntityExtendedListeners>(br);
             m_npData = br.ReadUInt32();
@@ -116,7 +116,7 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_material.Write(s, bw);
+            s.WriteInlineObject(bw, m_material, nameof(m_material));
             bw.Position += 4;
             s.WriteVoidPointer(bw);
             bw.WriteSingle(m_damageMultiplier);
@@ -125,7 +125,7 @@ namespace HKX3
             bw.WriteUInt32(m_solverData);
             bw.WriteUInt16(m_storageIndex);
             bw.WriteUInt16(m_contactPointCallbackDelay);
-            m_constraintsMaster.Write(s, bw);
+            s.WriteInlineObject(bw, m_constraintsMaster, nameof(m_constraintsMaster));
             s.WriteVoidArray(bw);
             s.WriteByteArray(bw, m_constraintRuntime);
             s.WriteVoidPointer(bw);
@@ -134,10 +134,10 @@ namespace HKX3
             bw.WriteByte(m_responseModifierFlags);
             bw.Position += 1;
             bw.WriteUInt32(m_uid);
-            m_spuCollisionCallback.Write(s, bw);
-            m_motion.Write(s, bw);
-            m_contactListeners.Write(s, bw);
-            m_actions.Write(s, bw);
+            s.WriteInlineObject(bw, m_spuCollisionCallback, nameof(m_spuCollisionCallback));
+            s.WriteInlineObject(bw, m_motion, nameof(m_motion));
+            s.WriteInlineObject(bw, m_contactListeners, nameof(m_contactListeners));
+            s.WriteInlineObject(bw, m_actions, nameof(m_actions));
             s.WriteClassPointer(bw, m_localFrame);
             s.WriteClassPointer(bw, m_extendedListeners);
             bw.WriteUInt32(m_npData);

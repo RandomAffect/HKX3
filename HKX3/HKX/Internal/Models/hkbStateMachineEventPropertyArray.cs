@@ -19,7 +19,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_events = des.ReadClassArray<hkbEventProperty>(br);
+            m_events = des.ReadClassArray<hkbEventProperty>(br, nameof(m_events));
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)

@@ -50,7 +50,7 @@ namespace HKX3
             br.Position += 8;
             m_aabbHalfExtents = br.ReadVector4();
             m_aabbCenter = br.ReadVector4();
-            m_rotatedVertices = des.ReadClassArray<hkpConvexVerticesShapeFourVectors>(br);
+            m_rotatedVertices = des.ReadClassArray<hkpConvexVerticesShapeFourVectors>(br, nameof(m_rotatedVertices));
             m_numVertices = br.ReadInt32();
             br.Position += 4;
             foreach (var _ in s_ignoredPointersAfterNumVertices)

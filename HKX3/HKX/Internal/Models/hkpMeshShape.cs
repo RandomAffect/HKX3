@@ -41,7 +41,7 @@ namespace HKX3
             m_scaling = br.ReadVector4();
             m_numBitsForSubpartIndex = br.ReadInt32();
             br.Position += 4;
-            m_subparts = des.ReadClassArray<hkpMeshShapeSubpart>(br);
+            m_subparts = des.ReadClassArray<hkpMeshShapeSubpart>(br, nameof(m_subparts));
             m_weldingInfo = des.ReadUInt16Array(br);
             m_weldingType = br.ReadByte();
             br.Position += 3;

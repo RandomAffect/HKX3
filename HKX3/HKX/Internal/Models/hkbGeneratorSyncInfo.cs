@@ -46,7 +46,7 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            des.ReadStructCStyleArray<hkbGeneratorSyncInfoSyncPoint>(br, m_syncPoints.Storage);
+            des.ReadStructCStyleArray<hkbGeneratorSyncInfoSyncPoint>(br, m_syncPoints.Storage, nameof(m_syncPoints));
             br.Position += 8;
             m_baseFrequency = br.ReadSingle();
             m_localTime = br.ReadSingle();

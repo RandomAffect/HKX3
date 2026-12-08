@@ -36,7 +36,7 @@ namespace HKX3
             m_quadValue = br.ReadVector4();
             m_characterId = br.ReadUInt64();
             m_variableId = br.ReadInt32();
-            m_value.Read(des, br);
+            des.ReadInlineObject(br, m_value, nameof(m_value));
             m_type = br.ReadByte();
             m_global = br.ReadBoolean();
             br.Position += 14;
@@ -48,7 +48,7 @@ namespace HKX3
             bw.WriteVector4(m_quadValue);
             bw.WriteUInt64(m_characterId);
             bw.WriteInt32(m_variableId);
-            m_value.Write(s, bw);
+            s.WriteInlineObject(bw, m_value, nameof(m_value));
             bw.WriteByte(m_type);
             bw.WriteBoolean(m_global);
             bw.Position += 14;

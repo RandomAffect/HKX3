@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Text;
 using System.Xml.Linq;
 using HKX3.Tests.Support;
@@ -170,6 +171,108 @@ public class InlineObjectSerializationTests
         AssertUniqueObjectIds(edited);
         Assert.AreEqual(originalIds[1], ObjectId(edited[0]));
         Assert.AreEqual(originalIds[0], ObjectId(edited[1]));
+    }
+
+    [TestMethod]
+    public void BinaryObjectIdsFollowEachSerializedOccurrenceThroughDeferredArrays()
+    {
+        var payload = new hkbStringEventPayload { m_data = "shared" };
+        var eventProperty = new hkbEventProperty { m_id = 7, m_payload = payload };
+        var trigger = new hkbClipTrigger { m_event = eventProperty };
+        var root = new hkbClipTriggerArray { m_triggers = [trigger, trigger] };
+        var syncInfo = new hkbGeneratorSyncInfo();
+        var annotation = new hkaAnnotationTrackAnnotation { m_time = 1, m_text = "annotation" };
+        var track = new hkaAnnotationTrack { m_annotations = [annotation, annotation] };
+        var animation = new hkaAnimation { m_annotationTracks = [track, track] };
+        var pack = new PackFile(HKXHeader.SkyrimSE(), root, new(), [eventProperty, syncInfo, animation]);
+
+        using var ordinary = new MemoryStream();
+        Util.WriteHKX(pack, ordinary);
+        using var binary = new MemoryStream();
+        var ids = new PackFileSerializer().SerializeWithObjectIds(pack, new BinaryWriterEx(binary));
+        byte[] bytes = binary.ToArray();
+        CollectionAssert.AreEqual(ordinary.ToArray(), bytes);
+
+        var definitions = BinaryWriterOracle.ReadDefinitionsByOffset(binary)
+            .ToDictionary(definition => definition.ClassName, definition => definition.Offset);
+        var expected = definitions.Values.Select(offset => new PackFileObjectLocation(offset, string.Empty, offset)).ToList();
+        uint rootOffset = definitions[nameof(hkbClipTriggerArray)];
+        uint triggerArray = FindLocalDestination(bytes, rootOffset + 16);
+        for (uint index = 0; index < 2; index++)
+        {
+            uint triggerOffset = triggerArray + index * 32;
+            expected.Add(new(rootOffset, $"m_triggers[{index}]", triggerOffset));
+            expected.Add(new(rootOffset, $"m_triggers[{index}]/m_event", triggerOffset + 8));
+        }
+
+        uint syncOffset = definitions[nameof(hkbGeneratorSyncInfo)];
+        for (uint index = 0; index < 8; index++)
+            expected.Add(new(syncOffset, $"m_syncPoints[{index}]", syncOffset + index * 8));
+
+        uint animationOffset = definitions[nameof(hkaAnimation)];
+        uint trackArray = FindLocalDestination(bytes, animationOffset + 40);
+        for (uint index = 0; index < 2; index++)
+        {
+            uint trackOffset = trackArray + index * 24;
+            string path = $"m_annotationTracks[{index}]";
+            expected.Add(new(animationOffset, path, trackOffset));
+            uint annotationArray = FindLocalDestination(bytes, trackOffset + 8);
+            for (uint slot = 0; slot < 2; slot++)
+                expected.Add(new(animationOffset, $"{path}/m_annotations[{slot}]", annotationArray + slot * 16));
+        }
+
+        CollectionAssert.AreEquivalent(expected, ids.Keys.ToArray());
+        Assert.AreEqual(ids.Count, ids.Values.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+
+        binary.Position = 0;
+        var restored = new PackFileDeserializer().DeserializeWithObjectIds(new BinaryReaderEx(binary), ids);
+        var triggers = ((hkbClipTriggerArray)restored.Root).m_triggers;
+        Assert.AreNotSame(triggers[0], triggers[1]);
+        Assert.AreNotSame(triggers[0].m_event, triggers[1].m_event);
+        Assert.AreNotSame(triggers[0].m_event, restored.SortedObjects.OfType<hkbEventProperty>().Single());
+        Assert.AreSame(triggers[0].m_event.m_payload, triggers[1].m_event.m_payload);
+        CollectionAssert.AreEqual(WriteXML(pack).Descendants("hkobject").Select(ObjectId).ToArray(),
+            WriteXML(restored).Descendants("hkobject").Select(ObjectId).ToArray());
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ReadWithBinaryObjectIdsRejectsMismatchedLocationsAndCanBeRetried(bool replaceLocation)
+    {
+        var root = new hkbClipTrigger();
+        var pack = PackFileFixture.Create(root, HKXHeader.SkyrimSE());
+        using var binary = new MemoryStream();
+        var ids = new PackFileSerializer().SerializeWithObjectIds(pack, new BinaryWriterEx(binary));
+        var incomplete = ids.ToDictionary();
+        var child = new PackFileObjectLocation(0, "m_event", 8);
+        Assert.IsTrue(incomplete.Remove(child, out string? id));
+        if (replaceLocation)
+            incomplete.Add(child with { InlinePath = "m_wrongField" }, id!);
+
+        var deserializer = new PackFileDeserializer();
+        binary.Position = 0;
+        Assert.ThrowsExactly<InvalidDataException>(
+            () => deserializer.DeserializeWithObjectIds(new BinaryReaderEx(binary), incomplete));
+
+        binary.Position = 0;
+        var restored = deserializer.DeserializeWithObjectIds(new BinaryReaderEx(binary), ids);
+        Assert.AreEqual(id, restored.GetObjectId(((hkbClipTrigger)restored.Root).m_event));
+    }
+
+    /// \brief Reads the fixture's local fixup table independently of object location capture.
+    private static uint FindLocalDestination(byte[] bytes, uint sourceOffset)
+    {
+        const int dataSectionHeader = 0x40 + 2 * 0x30;
+        int dataStart = (int)ReadWord(dataSectionHeader + 0x14);
+        int localStart = dataStart + (int)ReadWord(dataSectionHeader + 0x18);
+        int globalStart = dataStart + (int)ReadWord(dataSectionHeader + 0x1C);
+        for (int fixup = localStart; fixup + 8 <= globalStart; fixup += 8)
+            if (ReadWord(fixup) == sourceOffset)
+                return ReadWord(fixup + 4);
+        throw new AssertFailedException($"No local fixup at __data__+0x{sourceOffset:X}.");
+
+        uint ReadWord(int offset) => BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(offset));
     }
 
     private static XDocument WriteXML(PackFile pack)

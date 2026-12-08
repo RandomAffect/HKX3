@@ -46,25 +46,25 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_transforms.Read(des, br);
-            m_motor.Read(des, br);
-            m_friction.Read(des, br);
-            m_ang.Read(des, br);
-            m_lin0.Read(des, br);
-            m_lin1.Read(des, br);
-            m_linLimit.Read(des, br);
+            des.ReadInlineObject(br, m_transforms, nameof(m_transforms));
+            des.ReadInlineObject(br, m_motor, nameof(m_motor));
+            des.ReadInlineObject(br, m_friction, nameof(m_friction));
+            des.ReadInlineObject(br, m_ang, nameof(m_ang));
+            des.ReadInlineObject(br, m_lin0, nameof(m_lin0));
+            des.ReadInlineObject(br, m_lin1, nameof(m_lin1));
+            des.ReadInlineObject(br, m_linLimit, nameof(m_linLimit));
             br.Position += 8;
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            m_transforms.Write(s, bw);
-            m_motor.Write(s, bw);
-            m_friction.Write(s, bw);
-            m_ang.Write(s, bw);
-            m_lin0.Write(s, bw);
-            m_lin1.Write(s, bw);
-            m_linLimit.Write(s, bw);
+            s.WriteInlineObject(bw, m_transforms, nameof(m_transforms));
+            s.WriteInlineObject(bw, m_motor, nameof(m_motor));
+            s.WriteInlineObject(bw, m_friction, nameof(m_friction));
+            s.WriteInlineObject(bw, m_ang, nameof(m_ang));
+            s.WriteInlineObject(bw, m_lin0, nameof(m_lin0));
+            s.WriteInlineObject(bw, m_lin1, nameof(m_lin1));
+            s.WriteInlineObject(bw, m_linLimit, nameof(m_linLimit));
             bw.Position += 8;
         }
 

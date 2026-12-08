@@ -30,7 +30,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_syncInfo.Read(des, br);
+            des.ReadInlineObject(br, m_syncInfo, nameof(m_syncInfo));
             m_name = des.ReadStringPointer(br);
             m_internalState = des.ReadClassPointer<hkReferencedObject>(br);
             m_nodeId = br.ReadInt16();
@@ -41,7 +41,7 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_syncInfo.Write(s, bw);
+            s.WriteInlineObject(bw, m_syncInfo, nameof(m_syncInfo));
             s.WriteStringPointer(bw, m_name);
             s.WriteClassPointer(bw, m_internalState);
             bw.WriteInt16(m_nodeId);

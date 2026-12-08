@@ -21,7 +21,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_collisionDetails = des.ReadClassArray<hkpSimpleShapePhantomCollisionDetail>(br);
+            m_collisionDetails = des.ReadClassArray<hkpSimpleShapePhantomCollisionDetail>(br, nameof(m_collisionDetails));
             m_orderDirty = br.ReadBoolean();
             br.Position += 15;
         }

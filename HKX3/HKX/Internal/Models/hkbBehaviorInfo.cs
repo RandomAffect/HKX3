@@ -28,7 +28,7 @@ namespace HKX3
             base.Read(des, br);
             m_characterId = br.ReadUInt64();
             m_data = des.ReadClassPointer<hkbBehaviorGraphData>(br);
-            m_idToNamePairs = des.ReadClassArray<hkbBehaviorInfoIdToNamePair>(br);
+            m_idToNamePairs = des.ReadClassArray<hkbBehaviorInfoIdToNamePair>(br, nameof(m_idToNamePairs));
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)

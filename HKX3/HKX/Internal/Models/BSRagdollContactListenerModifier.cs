@@ -28,7 +28,7 @@ namespace HKX3
         {
             base.Read(des, br);
             br.Position += 8;
-            m_contactEvent.Read(des, br);
+            des.ReadInlineObject(br, m_contactEvent, nameof(m_contactEvent));
             m_bones = des.ReadClassPointer<hkbBoneIndexArray>(br);
             m_throwEvent = br.ReadBoolean();
             br.Position += 7;
@@ -39,7 +39,7 @@ namespace HKX3
         {
             base.Write(s, bw);
             bw.Position += 8;
-            m_contactEvent.Write(s, bw);
+            s.WriteInlineObject(bw, m_contactEvent, nameof(m_contactEvent));
             s.WriteClassPointer(bw, m_bones);
             bw.WriteBoolean(m_throwEvent);
             bw.Position += 7;

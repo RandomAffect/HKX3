@@ -41,11 +41,11 @@ namespace HKX3
             base.Read(des, br);
             m_name = des.ReadStringPointer(br);
             m_parentIndices = des.ReadInt16Array(br);
-            m_bones = des.ReadClassArray<hkaBone>(br);
+            m_bones = des.ReadClassArray<hkaBone>(br, nameof(m_bones));
             m_referencePose = des.ReadQSTransformArray(br);
             m_referenceFloats = des.ReadSingleArray(br);
             m_floatSlots = des.ReadStringPointerArray(br);
-            m_localFrames = des.ReadClassArray<hkaSkeletonLocalFrameOnBone>(br);
+            m_localFrames = des.ReadClassArray<hkaSkeletonLocalFrameOnBone>(br, nameof(m_localFrames));
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)

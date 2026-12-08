@@ -26,15 +26,15 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_rotations.Read(des, br);
-            m_ang.Read(des, br);
+            des.ReadInlineObject(br, m_rotations, nameof(m_rotations));
+            des.ReadInlineObject(br, m_ang, nameof(m_ang));
             br.Position += 12;
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            m_rotations.Write(s, bw);
-            m_ang.Write(s, bw);
+            s.WriteInlineObject(bw, m_rotations, nameof(m_rotations));
+            s.WriteInlineObject(bw, m_ang, nameof(m_ang));
             bw.Position += 12;
         }
 

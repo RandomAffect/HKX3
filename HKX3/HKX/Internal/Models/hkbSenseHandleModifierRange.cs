@@ -31,7 +31,7 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_event.Read(des, br);
+            des.ReadInlineObject(br, m_event, nameof(m_event));
             m_minDistance = br.ReadSingle();
             m_maxDistance = br.ReadSingle();
             m_ignoreHandle = br.ReadBoolean();
@@ -40,7 +40,7 @@ namespace HKX3
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            m_event.Write(s, bw);
+            s.WriteInlineObject(bw, m_event, nameof(m_event));
             bw.WriteSingle(m_minDistance);
             bw.WriteSingle(m_maxDistance);
             bw.WriteBoolean(m_ignoreHandle);

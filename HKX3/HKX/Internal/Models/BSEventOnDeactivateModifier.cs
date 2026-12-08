@@ -17,13 +17,13 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_event.Read(des, br);
+            des.ReadInlineObject(br, m_event, nameof(m_event));
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_event.Write(s, bw);
+            s.WriteInlineObject(bw, m_event, nameof(m_event));
         }
 
         internal override void ReadXML(XMLDeserializer xd, XElement xe)

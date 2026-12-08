@@ -48,7 +48,7 @@ namespace HKX3
         {
             base.Read(des, br);
             m_name = des.ReadStringPointer(br);
-            m_stages = des.ReadClassArray<hkxMaterialTextureStage>(br);
+            m_stages = des.ReadClassArray<hkxMaterialTextureStage>(br, nameof(m_stages));
             br.Position += 8;
             m_diffuseColor = br.ReadVector4();
             m_ambientColor = br.ReadVector4();
@@ -56,7 +56,7 @@ namespace HKX3
             m_emissiveColor = br.ReadVector4();
             m_subMaterials = des.ReadClassPointerArray<hkxMaterial>(br);
             m_extraData = des.ReadClassPointer<hkReferencedObject>(br);
-            m_properties = des.ReadClassArray<hkxMaterialProperty>(br);
+            m_properties = des.ReadClassArray<hkxMaterialProperty>(br, nameof(m_properties));
             br.Position += 8;
         }
 

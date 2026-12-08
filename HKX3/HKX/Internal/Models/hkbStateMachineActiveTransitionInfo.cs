@@ -43,8 +43,8 @@ namespace HKX3
         {
             des.ReadEmptyPointer(br);
             m_transitionEffectInternalStateInfo = des.ReadClassPointer<hkbNodeInternalStateInfo>(br);
-            m_transitionInfoReference.Read(des, br);
-            m_transitionInfoReferenceForTE.Read(des, br);
+            des.ReadInlineObject(br, m_transitionInfoReference, nameof(m_transitionInfoReference));
+            des.ReadInlineObject(br, m_transitionInfoReferenceForTE, nameof(m_transitionInfoReferenceForTE));
             m_fromStateId = br.ReadInt32();
             m_toStateId = br.ReadInt32();
             m_isReturnToPreviousState = br.ReadBoolean();
@@ -55,8 +55,8 @@ namespace HKX3
         {
             s.WriteVoidPointer(bw);
             s.WriteClassPointer(bw, m_transitionEffectInternalStateInfo);
-            m_transitionInfoReference.Write(s, bw);
-            m_transitionInfoReferenceForTE.Write(s, bw);
+            s.WriteInlineObject(bw, m_transitionInfoReference, nameof(m_transitionInfoReference));
+            s.WriteInlineObject(bw, m_transitionInfoReferenceForTE, nameof(m_transitionInfoReferenceForTE));
             bw.WriteInt32(m_fromStateId);
             bw.WriteInt32(m_toStateId);
             bw.WriteBoolean(m_isReturnToPreviousState);

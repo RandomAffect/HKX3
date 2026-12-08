@@ -27,7 +27,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_childShape.Read(des, br);
+            des.ReadInlineObject(br, m_childShape, nameof(m_childShape));
             m_childShapeSize = br.ReadInt32();
             br.Position += 12;
             m_rotation = des.ReadQuaternion(br);
@@ -37,7 +37,7 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_childShape.Write(s, bw);
+            s.WriteInlineObject(bw, m_childShape, nameof(m_childShape));
             bw.WriteInt32(m_childShapeSize);
             bw.Position += 12;
             s.WriteQuaternion(bw, m_rotation);

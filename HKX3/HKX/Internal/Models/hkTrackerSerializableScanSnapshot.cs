@@ -38,8 +38,8 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_allocations = des.ReadClassArray<hkTrackerSerializableScanSnapshotAllocation>(br);
-            m_blocks = des.ReadClassArray<hkTrackerSerializableScanSnapshotBlock>(br);
+            m_allocations = des.ReadClassArray<hkTrackerSerializableScanSnapshotAllocation>(br, nameof(m_allocations));
+            m_blocks = des.ReadClassArray<hkTrackerSerializableScanSnapshotBlock>(br, nameof(m_blocks));
             m_refs = des.ReadInt32Array(br);
             m_typeNames = des.ReadByteArray(br);
             m_traceText = des.ReadByteArray(br);

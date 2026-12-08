@@ -28,7 +28,7 @@ namespace HKX3
             base.Read(des, br);
             m_alarmTimeSeconds = br.ReadSingle();
             br.Position += 4;
-            m_alarmEvent.Read(des, br);
+            des.ReadInlineObject(br, m_alarmEvent, nameof(m_alarmEvent));
             m_resetAlarm = br.ReadBoolean();
             br.Position += 3;
             m_secondsElapsed = br.ReadSingle();
@@ -39,7 +39,7 @@ namespace HKX3
             base.Write(s, bw);
             bw.WriteSingle(m_alarmTimeSeconds);
             bw.Position += 4;
-            m_alarmEvent.Write(s, bw);
+            s.WriteInlineObject(bw, m_alarmEvent, nameof(m_alarmEvent));
             bw.WriteBoolean(m_resetAlarm);
             bw.Position += 3;
             bw.WriteSingle(m_secondsElapsed);

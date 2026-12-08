@@ -25,7 +25,7 @@ namespace HKX3
         {
             base.Read(des, br);
             m_constraintData = des.ReadClassPointer<hkpConstraintData>(br);
-            m_atoms.Read(des, br);
+            des.ReadInlineObject(br, m_atoms, nameof(m_atoms));
             m_strength = br.ReadSingle();
             br.Position += 4;
         }
@@ -34,7 +34,7 @@ namespace HKX3
         {
             base.Write(s, bw);
             s.WriteClassPointer(bw, m_constraintData);
-            m_atoms.Write(s, bw);
+            s.WriteInlineObject(bw, m_atoms, nameof(m_atoms));
             bw.WriteSingle(m_strength);
             bw.Position += 4;
         }

@@ -81,7 +81,7 @@ namespace HKX3
             m_prevAnkleRotLS = des.ReadQuaternion(br);
             m_kneeAxisLS = br.ReadVector4();
             m_footEndLS = br.ReadVector4();
-            m_ungroundedEvent.Read(des, br);
+            des.ReadInlineObject(br, m_ungroundedEvent, nameof(m_ungroundedEvent));
             m_footPlantedAnkleHeightMS = br.ReadSingle();
             m_footRaisedAnkleHeightMS = br.ReadSingle();
             m_maxAnkleHeightMS = br.ReadSingle();
@@ -105,7 +105,7 @@ namespace HKX3
             s.WriteQuaternion(bw, m_prevAnkleRotLS);
             bw.WriteVector4(m_kneeAxisLS);
             bw.WriteVector4(m_footEndLS);
-            m_ungroundedEvent.Write(s, bw);
+            s.WriteInlineObject(bw, m_ungroundedEvent, nameof(m_ungroundedEvent));
             bw.WriteSingle(m_footPlantedAnkleHeightMS);
             bw.WriteSingle(m_footRaisedAnkleHeightMS);
             bw.WriteSingle(m_maxAnkleHeightMS);

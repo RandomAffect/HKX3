@@ -36,7 +36,7 @@ namespace HKX3
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_groundPosition = br.ReadVector4();
-            m_ungroundedEvent.Read(des, br);
+            des.ReadInlineObject(br, m_ungroundedEvent, nameof(m_ungroundedEvent));
             m_verticalError = br.ReadSingle();
             m_hitSomething = br.ReadBoolean();
             m_isPlantedMS = br.ReadBoolean();
@@ -46,7 +46,7 @@ namespace HKX3
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             bw.WriteVector4(m_groundPosition);
-            m_ungroundedEvent.Write(s, bw);
+            s.WriteInlineObject(bw, m_ungroundedEvent, nameof(m_ungroundedEvent));
             bw.WriteSingle(m_verticalError);
             bw.WriteBoolean(m_hitSomething);
             bw.WriteBoolean(m_isPlantedMS);

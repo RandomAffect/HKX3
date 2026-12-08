@@ -19,7 +19,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_transitions = des.ReadClassArray<hkbStateMachineTransitionInfo>(br);
+            m_transitions = des.ReadClassArray<hkbStateMachineTransitionInfo>(br, nameof(m_transitions));
         }
 
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)

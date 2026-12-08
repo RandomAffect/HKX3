@@ -70,10 +70,11 @@ namespace HKX3.Tests
                 var (expected, input) = ReadFixture(path);
                 using var source = File.OpenRead(path);
                 using var resultHKX = new MemoryStream();
-                Util.WriteHKX(input, resultHKX);
+                var ids = new PackFileSerializer().SerializeWithObjectIds(input, new BinaryWriterEx(resultHKX));
                 CheckStreams(source, Path.GetFileName(path), resultHKX, "result.hkx", failures);
                 resultHKX.Position = 0;
-                CheckHierarchy(expected, Util.ReadHKX(resultHKX), "HKX to HKX", failures);
+                var restored = new PackFileDeserializer().DeserializeWithObjectIds(new BinaryReaderEx(resultHKX), ids);
+                CheckHierarchy(expected, restored, "HKX to HKX", failures);
             });
         }
 

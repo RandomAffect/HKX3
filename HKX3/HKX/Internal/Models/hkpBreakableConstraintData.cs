@@ -36,7 +36,7 @@ namespace HKX3
         internal override void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             base.Read(des, br);
-            m_atoms.Read(des, br);
+            des.ReadInlineObject(br, m_atoms, nameof(m_atoms));
             m_constraintData = des.ReadClassPointer<hkpConstraintData>(br);
             m_childRuntimeSize = br.ReadUInt16();
             m_childNumSolverResults = br.ReadUInt16();
@@ -49,7 +49,7 @@ namespace HKX3
         internal override void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
             base.Write(s, bw);
-            m_atoms.Write(s, bw);
+            s.WriteInlineObject(bw, m_atoms, nameof(m_atoms));
             s.WriteClassPointer(bw, m_constraintData);
             bw.WriteUInt16(m_childRuntimeSize);
             bw.WriteUInt16(m_childNumSolverResults);

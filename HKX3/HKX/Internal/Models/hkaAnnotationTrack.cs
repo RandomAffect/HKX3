@@ -28,7 +28,7 @@ namespace HKX3
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
             m_trackName = des.ReadStringPointer(br);
-            m_annotations = des.ReadClassArray<hkaAnnotationTrackAnnotation>(br);
+            m_annotations = des.ReadClassArray<hkaAnnotationTrackAnnotation>(br, nameof(m_annotations));
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)

@@ -50,27 +50,27 @@ namespace HKX3
 
         internal virtual void Read(PackFileDeserializer des, BinaryReaderEx br)
         {
-            m_transforms.Read(des, br);
-            m_setupStabilization.Read(des, br);
-            m_ragdollMotors.Read(des, br);
-            m_angFriction.Read(des, br);
-            m_twistLimit.Read(des, br);
-            m_coneLimit.Read(des, br);
-            m_planesLimit.Read(des, br);
-            m_ballSocket.Read(des, br);
+            des.ReadInlineObject(br, m_transforms, nameof(m_transforms));
+            des.ReadInlineObject(br, m_setupStabilization, nameof(m_setupStabilization));
+            des.ReadInlineObject(br, m_ragdollMotors, nameof(m_ragdollMotors));
+            des.ReadInlineObject(br, m_angFriction, nameof(m_angFriction));
+            des.ReadInlineObject(br, m_twistLimit, nameof(m_twistLimit));
+            des.ReadInlineObject(br, m_coneLimit, nameof(m_coneLimit));
+            des.ReadInlineObject(br, m_planesLimit, nameof(m_planesLimit));
+            des.ReadInlineObject(br, m_ballSocket, nameof(m_ballSocket));
             br.Position += 8;
         }
 
         internal virtual void Write(PackFileSerializer s, BinaryWriterEx bw)
         {
-            m_transforms.Write(s, bw);
-            m_setupStabilization.Write(s, bw);
-            m_ragdollMotors.Write(s, bw);
-            m_angFriction.Write(s, bw);
-            m_twistLimit.Write(s, bw);
-            m_coneLimit.Write(s, bw);
-            m_planesLimit.Write(s, bw);
-            m_ballSocket.Write(s, bw);
+            s.WriteInlineObject(bw, m_transforms, nameof(m_transforms));
+            s.WriteInlineObject(bw, m_setupStabilization, nameof(m_setupStabilization));
+            s.WriteInlineObject(bw, m_ragdollMotors, nameof(m_ragdollMotors));
+            s.WriteInlineObject(bw, m_angFriction, nameof(m_angFriction));
+            s.WriteInlineObject(bw, m_twistLimit, nameof(m_twistLimit));
+            s.WriteInlineObject(bw, m_coneLimit, nameof(m_coneLimit));
+            s.WriteInlineObject(bw, m_planesLimit, nameof(m_planesLimit));
+            s.WriteInlineObject(bw, m_ballSocket, nameof(m_ballSocket));
             bw.Position += 8;
         }
 

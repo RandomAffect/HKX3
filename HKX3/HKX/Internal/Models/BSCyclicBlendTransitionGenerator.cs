@@ -43,8 +43,8 @@ namespace HKX3
             base.Read(des, br);
             br.Position += 8;
             m_pBlenderGenerator = des.ReadClassPointer<hkbGenerator>(br);
-            m_EventToFreezeBlendValue.Read(des, br);
-            m_EventToCrossBlend.Read(des, br);
+            des.ReadInlineObject(br, m_EventToFreezeBlendValue, nameof(m_EventToFreezeBlendValue));
+            des.ReadInlineObject(br, m_EventToCrossBlend, nameof(m_EventToCrossBlend));
             m_fBlendParameter = br.ReadSingle();
             m_fTransitionDuration = br.ReadSingle();
             m_eBlendCurve = br.ReadSByte();
@@ -61,8 +61,8 @@ namespace HKX3
             base.Write(s, bw);
             bw.Position += 8;
             s.WriteClassPointer(bw, m_pBlenderGenerator);
-            m_EventToFreezeBlendValue.Write(s, bw);
-            m_EventToCrossBlend.Write(s, bw);
+            s.WriteInlineObject(bw, m_EventToFreezeBlendValue, nameof(m_EventToFreezeBlendValue));
+            s.WriteInlineObject(bw, m_EventToCrossBlend, nameof(m_EventToCrossBlend));
             bw.WriteSingle(m_fBlendParameter);
             bw.WriteSingle(m_fTransitionDuration);
             bw.WriteSByte(m_eBlendCurve);
