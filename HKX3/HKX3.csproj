@@ -6,7 +6,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="HKX3Tests" />
+        <InternalsVisibleTo Include="HKX3.Tests" />
     </ItemGroup>
 
 </Project>

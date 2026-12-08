@@ -2,7 +2,7 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HKX3", "HKX3\HKX3.csproj", "{2A7AB7E3-73AD-4C68-973B-9CD646D070E4}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HKX3Tests", "HKX3Tests\HKX3Tests.csproj", "{2F3EBBBD-FF3B-4D71-A073-FB6B186FB632}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HKX3.Tests", "HKX3.Tests\HKX3.Tests.csproj", "{2F3EBBBD-FF3B-4D71-A073-FB6B186FB632}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "hkx-to-xml", "HKX3.Tools\hkx-to-xml\hkx-to-xml.csproj", "{F42E1EFE-F6AF-49EF-85B8-E67D06901680}"
 EndProject

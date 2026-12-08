@@ -17,7 +17,7 @@ HKX2Library had no working end-to-end round-trip workflow. Its tests compared de
 | XML → XML | Re-exported XML against the initial HKX3 XML export of the fixture. |
 | XML → HKX → XML | Recovered XML against the initial HKX3 XML export, with an ID sidecar carrying object names through the binary step. |
 
-The run recorded at `cfb3911` passed 184 tests. Both binary-output routes reproduced all 7,858 supported fixtures byte-for-byte, including 302 with unsorted global fixups. A separate test verified rejection of six legacy binary tagfiles. Ordinary conversion preserves supported source data and layout without a repair step. See [the corpus tests](HKX3Tests/Utils/CompareTests.cs) for the comparison procedure.
+The run recorded at `cfb3911` passed 184 tests. Both binary-output routes reproduced all 7,858 supported fixtures byte-for-byte, including 302 with unsorted global fixups. A separate test verified rejection of six legacy binary tagfiles. Ordinary conversion preserves supported source data and layout without a repair step. See [the corpus tests](HKX3.Tests/Utils/CompareTests.cs) for the comparison procedure.
 
 ### XML reader and writer
 
@@ -32,7 +32,7 @@ HKX3 uses `<hkx3packfile>` as the root of its XML format. It reports Havok XML d
 - Integer scalars and array elements use invariant decimal text. The reader also accepts the Unicode minus sign that older exports could emit. The `float` and `Half` codecs use invariant round-trip formatting. `NaN:<hex>` preserves the exact bits, using eight hexadecimal digits for `float` and four for `Half`. The codecs preserve unknown numeric enum and flag values, store opaque buffers as hexadecimal bytes, and use `wcomponents` for the additional stored lanes of transforms, matrices, and QSTransforms. Fields marked `SERIALIZE_IGNORED` can be omitted. When supplying one of those fields in XML, keep its matching comment.
 - The reader counts variable-length array elements from the payload. `numelements` is ignored on input and omitted from output. Fixed-length arrays require a type such as `type="hkFixedArray2"` that matches the binary field layout. The writer emits every slot, including default values. Fixed-length model properties expose get-only `FixedArray<T>` wrappers with `Count` and an indexer for updating existing slots. Use the `hkpConstraintInstance` indexer directly for its two entity slots.
 
-See the [XML reader](HKX3/HKX/Internal/XMLDeserializer.cs), [XML writer](HKX3/HKX/Internal/XMLSerializer.cs), and [XML metadata tests](HKX3Tests/XMLMetadataTests.cs).
+See the [XML reader](HKX3/HKX/Internal/XMLDeserializer.cs), [XML writer](HKX3/HKX/Internal/XMLSerializer.cs), and [XML metadata tests](HKX3.Tests/XMLMetadataTests.cs).
 
 ### Packfile model and binary fidelity
 
@@ -161,7 +161,7 @@ HKX3_SPLINE_RECOMPRESSION_REPORT=/absolute/path/to/report.json \
   dotnet test HKX3.sln --filter 'TestCategory=SplineRecompression'
 ```
 
-At a shared frame the earlier source block supplies the dense input. Both recompressed sides are compared with that input. The report also gives separate peaks against the original later side, which can already differ before recompression. Omitted transform channels use neutral values, omitted floats use zero, and samples outside a stored knot domain hold the nearest endpoint. The test records invalid source samples as exclusions and reports other failures after writing available measurements. [Corpus recompression test](HKX3Tests/Utils/SplineRecompressionCorpusTests.cs)
+At a shared frame the earlier source block supplies the dense input. Both recompressed sides are compared with that input. The report also gives separate peaks against the original later side, which can already differ before recompression. Omitted transform channels use neutral values, omitted floats use zero, and samples outside a stored knot domain hold the nearest endpoint. The test records invalid source samples as exclusions and reports other failures after writing available measurements. [Corpus recompression test](HKX3.Tests/Utils/SplineRecompressionCorpusTests.cs)
 
 ### Test runner dependencies
 

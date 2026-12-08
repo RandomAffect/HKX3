@@ -1,7 +1,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using HKX3;
 
-namespace HKX3Tests.Utils
+namespace HKX3.Tests.Utils
 {
     [TestClass]
     public class UtilTests
