@@ -72,11 +72,7 @@ internal static class ArmaturePackFile
     internal static PackFile Synchronize(PackFile checkpoint, IReadOnlyList<BoneTransform?> poseEdits,
         IReadOnlyList<ArmatureBoneAppend> appended)
     {
-        // The HKX3 XML codec retains standalone identities, source ordering, and binary layout metadata.
-        using var stream = new MemoryStream();
-        Util.WriteXML(checkpoint, stream);
-        stream.Position = 0;
-        var candidate = Util.ReadXML(stream, checkpoint.Header);
+        var candidate = checkpoint.CloneForEdit();
         var binding = SkeletonAssetProfile.Bind(candidate);
         var skeleton = binding.Animation;
 

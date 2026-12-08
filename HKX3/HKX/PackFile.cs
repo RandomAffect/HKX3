@@ -31,6 +31,15 @@ public class PackFile
 
     internal PackFileLayout? Layout { get; }
 
+    /// \brief Stages a private edit while preserving object IDs, aliases, ordering, and layout metadata.
+    internal PackFile CloneForEdit()
+    {
+        using var stream = new MemoryStream();
+        Util.WriteXML(this, stream);
+        stream.Position = 0;
+        return Util.ReadXML(stream, Header);
+    }
+
     /// \brief Parses a UUID URN without changing the spelling retained for XML output.
     internal static bool TryParseObjectId(string? id, out Guid uuid)
     {
@@ -156,6 +165,42 @@ public class PackFile
             members.Add((field, member.Kind == HKXBinaryMemberKind.Pointer));
         }
         return members.ToArray();
+    }
+
+    /// \brief Collects typed pointers owned by a definition or its inline members.
+    internal static IEnumerable<T> GetLinkedObjects<T>(IHavokObject definition) where T : class, IHavokObject
+    {
+        foreach (var (field, isPointer) in s_binaryMembers.GetOrAdd(definition.GetType(), GetBinaryMembers))
+        {
+            var value = field.GetValue(definition);
+            if (value is IEnumerable<IHavokObject?> members)
+            {
+                foreach (var member in members)
+                {
+                    foreach (var link in Visit(member, isPointer))
+                        yield return link;
+                }
+            }
+            else
+            {
+                foreach (var link in Visit((IHavokObject?)value, isPointer))
+                    yield return link;
+            }
+        }
+
+        static IEnumerable<T> Visit(IHavokObject? member, bool isPointer)
+        {
+            if (isPointer)
+            {
+                if (member is T target)
+                    yield return target;
+            }
+            else if (member is not null)
+            {
+                foreach (var link in GetLinkedObjects<T>(member))
+                    yield return link;
+            }
+        }
     }
 
     internal PackFile(HKXHeader header, IHavokObject root, Dictionary<uint, IHavokObject> deserializedObjects)

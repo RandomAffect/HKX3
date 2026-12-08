@@ -29,8 +29,25 @@ public class SkeletonEditResult
         DownstreamAssets = Array.AsReadOnly(downstreamAssets);
     }
 
+    internal SkeletonEditResult(Collider[] affectedColliders, ConstraintInstance[] affectedConstraints,
+        string[] retiredIdentities, params string[] downstreamAssets) : this([], downstreamAssets)
+    {
+        AffectedColliders = Array.AsReadOnly(affectedColliders);
+        AffectedConstraints = Array.AsReadOnly(affectedConstraints);
+        RetiredIdentities = Array.AsReadOnly(retiredIdentities);
+    }
+
     /// \brief Weak handles to bones whose authored values were affected.
     public IReadOnlyList<Bone> AffectedBones { get; }
+
+    /// \brief Weak collider handles affected by the edit.
+    public IReadOnlyList<Collider> AffectedColliders { get; } = Array.Empty<Collider>();
+
+    /// \brief Weak constraint instance handles affected by the edit.
+    public IReadOnlyList<ConstraintInstance> AffectedConstraints { get; } = Array.Empty<ConstraintInstance>();
+
+    /// \brief Serialized object IDs retired from the staged HKX graph.
+    public IReadOnlyList<string> RetiredIdentities { get; } = Array.Empty<string>();
 
     /// \brief Kinds of downstream assets to regenerate or review for the edit.
     public IReadOnlyList<string> DownstreamAssets { get; }

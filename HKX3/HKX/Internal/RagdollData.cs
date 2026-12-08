@@ -10,13 +10,7 @@ internal sealed class RagdollData
 {
     internal sealed record BoneRecord(RagdollBone Handle, string? Name, bool LockTranslation, RagdollBone? Parent,
         RigidBody? Body, BoneTransform Pose);
-    internal sealed record BodyRecord(RigidBody Handle, string? Name, Matrix4x4 Transform);
-    internal sealed record ConstraintRecord(ConstraintInstance Handle, string? Name, byte Priority,
-        (RigidBody A, RigidBody B) Endpoints, string DefinitionType, (Matrix4x4 A, Matrix4x4 B)? Frames);
-
     private readonly BoneRecord[] _bones;
-    private readonly BodyRecord[] _bodies;
-    private readonly ConstraintRecord[] _constraints;
 
     /// \brief Builds the ragdoll from a validated instance and preserves handles across a checkpoint restore.
     internal RagdollData(WeakReference<SkeletonModel> owner, hkaRagdollInstance instance, hkaSkeleton skeleton,
@@ -25,20 +19,19 @@ internal sealed class RagdollData
         Handle = previous?.Handle ?? new Ragdoll(owner);
         Name = skeleton.m_name;
 
-        var bodiesBySource = new Dictionary<hkpRigidBody, BodyRecord>(ReferenceEqualityComparer.Instance);
-        _bodies = new BodyRecord[instance.m_rigidBodies.Count];
-        for (int index = 0; index < _bodies.Length; index++)
+        var bodiesBySource = new Dictionary<hkpRigidBody, RigidBody>(ReferenceEqualityComparer.Instance);
+        var bodies = new RigidBody[instance.m_rigidBodies.Count];
+        for (int index = 0; index < bodies.Length; index++)
         {
             var source = instance.m_rigidBodies[index]!;
-            if (!bodiesBySource.TryGetValue(source, out var record))
+            if (!bodiesBySource.TryGetValue(source, out var handle))
             {
-                var handle = previous?.Bodies[index] ?? new RigidBody(owner, index);
-                record = new BodyRecord(handle, source.m_name, source.m_motion.m_motionState.m_transform);
-                bodiesBySource.Add(source, record);
+                handle = previous?.Bodies[index] ?? new RigidBody(owner);
+                bodiesBySource.Add(source, handle);
             }
-            _bodies[index] = record;
+            bodies[index] = handle;
         }
-        Bodies = Array.AsReadOnly(Array.ConvertAll(_bodies, body => body.Handle));
+        Bodies = Array.AsReadOnly(bodies);
 
         var bones = new RagdollBone[skeleton.m_bones.Count];
         for (int index = 0; index < bones.Length; index++)
@@ -63,30 +56,19 @@ internal sealed class RagdollData
         }
         Bones = Array.AsReadOnly(bones);
 
-        var constraintsBySource = new Dictionary<hkpConstraintInstance, ConstraintRecord>(ReferenceEqualityComparer.Instance);
-        _constraints = new ConstraintRecord[instance.m_constraints.Count];
-        for (int index = 0; index < _constraints.Length; index++)
+        var constraintsBySource = new Dictionary<hkpConstraintInstance, ConstraintInstance>(ReferenceEqualityComparer.Instance);
+        var constraints = new ConstraintInstance[instance.m_constraints.Count];
+        for (int index = 0; index < constraints.Length; index++)
         {
             var source = instance.m_constraints[index]!;
-            if (!constraintsBySource.TryGetValue(source, out var record))
+            if (!constraintsBySource.TryGetValue(source, out var handle))
             {
-                var handle = previous?.Constraints[index] ?? new ConstraintInstance(owner, index);
-                var definition = source.m_data!;
-                var transforms = definition switch
-                {
-                    hkpRagdollConstraintData ragdoll => ragdoll.m_atoms.m_transforms,
-                    hkpHingeConstraintData hinge => hinge.m_atoms.m_transforms,
-                    hkpLimitedHingeConstraintData limitedHinge => limitedHinge.m_atoms.m_transforms,
-                    _ => null
-                };
-                record = new ConstraintRecord(handle, source.m_name, source.m_priority,
-                    (bodiesBySource[(hkpRigidBody)source[0]!].Handle, bodiesBySource[(hkpRigidBody)source[1]!].Handle),
-                    definition.GetType().Name, transforms is null ? null : (transforms.m_transformA, transforms.m_transformB));
-                constraintsBySource.Add(source, record);
+                handle = previous?.Constraints[index] ?? new ConstraintInstance(owner);
+                constraintsBySource.Add(source, handle);
             }
-            _constraints[index] = record;
+            constraints[index] = handle;
         }
-        Constraints = Array.AsReadOnly(Array.ConvertAll(_constraints, constraint => constraint.Handle));
+        Constraints = Array.AsReadOnly(constraints);
     }
 
     internal Ragdoll Handle { get; }
@@ -97,12 +79,6 @@ internal sealed class RagdollData
 
     internal BoneRecord GetBone(RagdollBone handle) => ReferenceEquals(_bones[handle.Slot].Handle, handle)
         ? _bones[handle.Slot] : throw new InvalidOperationException("The ragdoll bone is no longer available.");
-
-    internal BodyRecord GetBody(RigidBody handle) => ReferenceEquals(_bodies[handle.Slot].Handle, handle)
-        ? _bodies[handle.Slot] : throw new InvalidOperationException("The rigid body is no longer available.");
-
-    internal ConstraintRecord GetConstraint(ConstraintInstance handle) => ReferenceEquals(_constraints[handle.Slot].Handle, handle)
-        ? _constraints[handle.Slot] : throw new InvalidOperationException("The constraint instance is no longer available.");
 
     /// \brief Resolves the required ragdoll skeleton and validates owner-local bone, body, and joint links.
     internal static hkaSkeleton Validate(hkaRagdollInstance instance)

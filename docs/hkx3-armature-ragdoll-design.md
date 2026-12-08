@@ -184,7 +184,11 @@ The C# file entry points are public static methods on `SkeletonModel`. `ReadSkel
 
 `SkeletonEditResult` reports affected weak handles, retired identities, diagnostics, and downstream assets that need regeneration or review. `BoneAppendResult.Bone` exposes the weak handle to the new bone. Reject invalid edit arguments, ambiguous links, or unsupported HKX values before publishing the edit. The editor reports edit success and write success independently.
 
-The armature editing API supports `AppendBone` on armature-only assets and rigs with a ragdoll-to-animation mapper. The reverse map exposes a pending append in its unmapped destination list immediately. Each available mapper exposes its simple pairs, chain endpoints, unmapped destination handles, offsets, and settings in authored order. The two-argument `SetReferencePose` supports `LocalOnly` on armatures without an associated mapper. Coupled pose edits and the shared physics definition API are later stages.
+The armature editing API supports `AppendBone` on armature-only assets and rigs with a ragdoll-to-animation mapper. The reverse map exposes a pending append in its unmapped destination list immediately. Each available mapper exposes its simple pairs, chain endpoints, unmapped destination handles, offsets, and settings in authored order. The two-argument `SetReferencePose` supports `LocalOnly` on armatures without an associated mapper. Coupled pose edits are a later stage.
+
+`Ragdoll.PhysicsData` binds the companion through shared bodies and exposes separate joint views with diagnostics when pairing is ambiguous. Edits stage a private graph and update the live views after validation. `Commit` or `WriteSkeleton` accepts the staged physics together with any pending armature edits. `Restore` rebuilds both from the accepted HKX graph. Creating a companion requires a root level container and at least one ragdoll body that the companion can reference.
+
+Geometry editing supports capsules, spheres, and boxes, including occurrences under supported list and transform wrappers. Primitive mass refits require an inertia tensor representable by the selected motion. Body edits support verified live and saved dynamic fields. Joint edits support authored frame and limit fields for the supported hinge and ragdoll types, and motor parameter edits support position motors in verified angular slots. Imported definitions with unsupported edit encodings preserve their native fields.
 
 `Reset()` is a compatibility alias for `Restore()`.
 

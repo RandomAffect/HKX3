@@ -22,7 +22,13 @@ public sealed class Ragdoll
     /// \brief A read-only snapshot of the constraints in ragdoll instance order.
     public IReadOnlyList<ConstraintInstance> Constraints => GetData().Constraints;
 
-    private RagdollData GetData() => _owner.TryGetTarget(out var model) && model.RagdollData is { } data
+    /// \brief The physics records for this ragdoll and its optional companion.
+    public PhysicsData PhysicsData => GetModel().GetPhysicsData().Handle;
+
+    private SkeletonModel GetModel() => _owner.TryGetTarget(out var model)
+        ? model : throw new InvalidOperationException("The ragdoll is no longer available.");
+
+    private RagdollData GetData() => GetModel().RagdollData is { } data
             && ReferenceEquals(this, data.Handle)
         ? data : throw new InvalidOperationException("The ragdoll is no longer available.");
 }

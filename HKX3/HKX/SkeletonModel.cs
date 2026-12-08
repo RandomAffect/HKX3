@@ -8,17 +8,22 @@ namespace HKX3;
 /// \brief Owns an open Skyrim SE skeleton and its private in-memory HKX checkpoint.
 public sealed class SkeletonModel
 {
+    private readonly record struct SkeletonCandidate(PackFile Pack, RagdollData? Ragdoll, PhysicsDataState? Physics);
+
     private readonly object _gate = new();
     private readonly WeakReference<SkeletonModel> _owner;
     private PackFile _checkpoint;
     private ArmatureData _armatureData;
     private RagdollData? _ragdollData;
+    private PhysicsDataState? _physicsData;
+    private PackFile? _pendingPhysics;
 
     private SkeletonModel(PackFile source, SkeletonAssetBinding binding)
     {
         _checkpoint = source;
         _owner = new WeakReference<SkeletonModel>(this);
         _ragdollData = BuildRagdoll(binding);
+        _physicsData = BuildPhysics(source, binding, _ragdollData);
         _armatureData = new ArmatureData(_owner, binding, _ragdollData);
         Armature = new Armature(_owner);
     }
@@ -42,6 +47,12 @@ public sealed class SkeletonModel
             lock (_gate)
                 return _ragdollData;
         }
+    }
+
+    internal PhysicsDataState GetPhysicsData()
+    {
+        lock (_gate)
+            return _physicsData ?? throw new InvalidOperationException("The skeleton has no ragdoll physics data.");
     }
 
     /// \brief Opens a Skyrim SE skeleton from HKX binary or HKX XML, detected by content.
@@ -98,11 +109,11 @@ public sealed class SkeletonModel
             {
                 if (!binary)
                 {
-                    Util.WriteXML(candidate, output);
+                    Util.WriteXML(candidate.Pack, output);
                     return;
                 }
 
-                Util.WriteHKX(candidate, output);
+                Util.WriteHKX(candidate.Pack, output);
                 string sidecarPath = destination + ".ids.json";
                 using var sidecar = Util.OpenOptionalSidecar(sidecarPath);
                 if (sidecar is not null)
@@ -131,8 +142,11 @@ public sealed class SkeletonModel
             var binding = SkeletonAssetProfile.Bind(_checkpoint);
             var ragdoll = BuildRagdoll(binding);
             var armature = new ArmatureData(_owner, binding, ragdoll, _armatureData);
+            var physics = BuildPhysics(_checkpoint, binding, ragdoll);
             _ragdollData = ragdoll;
             _armatureData = armature;
+            _physicsData = physics;
+            _pendingPhysics = null;
         }
     }
 
@@ -169,20 +183,57 @@ public sealed class SkeletonModel
             return _armatureData.SetReferencePose(edit, propagation);
     }
 
-    private PackFile PrepareCandidate()
+    private SkeletonCandidate PrepareCandidate()
     {
-        var candidate = _armatureData.PrepareCandidate(_checkpoint);
-        SkeletonAssetProfile.Validate(candidate, out _);
-        return candidate;
+        var source = _pendingPhysics ?? _checkpoint;
+        var candidate = _armatureData.PrepareCandidate(source);
+        SkeletonAssetProfile.Validate(candidate, out var binding);
+        if (ReferenceEquals(source, candidate))
+            return new SkeletonCandidate(candidate, _ragdollData, _physicsData);
+
+        var ragdoll = BuildRagdoll(binding);
+        var physics = BuildPhysics(candidate, binding, ragdoll);
+        return new SkeletonCandidate(candidate, ragdoll, physics);
     }
 
     private RagdollData? BuildRagdoll(SkeletonAssetBinding binding) => binding.Ragdoll is { } source
         ? new RagdollData(_owner, source, binding.RagdollSkeleton!, _ragdollData)
         : null;
 
-    private void AdvanceCheckpoint(PackFile candidate)
+    private PhysicsDataState? BuildPhysics(PackFile pack, SkeletonAssetBinding binding, RagdollData? ragdoll) =>
+        ragdoll is not null ? new PhysicsDataState(_owner, pack, binding.Ragdoll!, ragdoll, _physicsData) : null;
+
+    private void AdvanceCheckpoint(SkeletonCandidate candidate)
     {
-        _checkpoint = candidate;
+        _checkpoint = candidate.Pack;
+        _ragdollData = candidate.Ragdoll;
+        _physicsData = candidate.Physics;
+        _pendingPhysics = null;
         _armatureData.ClearPendingPoseEdits();
     }
+
+    internal TResult EditPhysics<TNative, TResult>(PhysicsData owner, Func<PhysicsEditContext, TNative> apply,
+        Func<PhysicsDataState, TNative, SkeletonEditResult, TResult> finish)
+    {
+        lock (_gate)
+        {
+            var current = GetPhysicsData();
+            if (!ReferenceEquals(current.Handle, owner))
+                throw new InvalidOperationException("The physics data is no longer available.");
+
+            var edit = new PhysicsEditContext(_pendingPhysics ?? _checkpoint, current);
+            var value = apply(edit);
+            var definitions = SkeletonAssetProfile.Validate(edit.Pack, out var binding);
+            var ragdoll = BuildRagdoll(binding);
+            var physics = BuildPhysics(edit.Pack, binding, ragdoll)!;
+            var result = finish(physics, value, edit.GetResult(physics, definitions));
+            _ragdollData = ragdoll;
+            _physicsData = physics;
+            _pendingPhysics = edit.Pack;
+            return result;
+        }
+    }
+
+    internal SkeletonEditResult EditPhysics(PhysicsData owner, Action<PhysicsEditContext> apply) =>
+        EditPhysics(owner, context => { apply(context); return true; }, static (_, _, result) => result);
 }

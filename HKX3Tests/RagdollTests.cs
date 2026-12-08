@@ -6,7 +6,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace HKX3.Tests;
 
 [TestClass]
-public class RagdollTests
+public partial class RagdollTests
 {
     private const float GameUnitsPerMetre = 69.99125f;
     private static readonly BoneTransform Identity = new(Vector3.Zero, Quaternion.Identity, Vector3.One);
@@ -199,6 +199,176 @@ public class RagdollTests
         Assert.ThrowsExactly<InvalidOperationException>(() => body.GetReferenceModelTransform());
         Assert.ThrowsExactly<InvalidOperationException>(() => _ = constraint.Endpoints);
         Assert.ThrowsExactly<InvalidOperationException>(() => _ = mappedBone.Name);
+    });
+
+    [TestMethod]
+    [DataRow(".hkx")]
+    [DataRow(".xml")]
+    public void PhysicsViewsPreserveSharedShapesAndIndependentJointDefinitions(string extension) => WithScratchDirectory(directory =>
+    {
+        var fixture = CreateRig();
+        var system = ((hkpPhysicsData)fixture.Root.m_namedVariants[4].m_variant!).m_systems[0]!;
+        var root = fixture.Rig.m_rigidBodies[2]!;
+        var shape = new hkpSphereShape { m_radius = 0.5f * GameUnitsPerMetre };
+        root.m_collidable.m_shape = shape;
+        var bumper = CreateBody("CharacterBumper", Matrix4x4.Identity);
+        bumper.m_collidable.m_shape = shape;
+        system.m_rigidBodies = [.. system.m_rigidBodies, bumper];
+        system.m_constraints = [CreateConstraint("Companion fork", root, fixture.Rig.m_rigidBodies[0]!)];
+
+        var model = OpenRig(directory, fixture);
+        var ragdoll = model.Armature.Ragdoll!;
+        var physics = ragdoll.PhysicsData;
+        Assert.IsTrue(physics.HasCompanion);
+        var named = physics.NamedColliders.Single();
+        var collider = named.AsCollider();
+        var ragdollCollider = physics.RagdollColliders[2];
+        CollectionAssert.AreEqual(new[] { ragdoll.Bones[0], ragdoll.Bones[3] }, ragdollCollider.Bones.ToArray());
+        Assert.AreSame(collider.Shape, ragdollCollider.AsCollider().Shape);
+        var shared = collider.Shape!;
+        var joint = physics.JointConstraints[0];
+        Assert.AreSame(ragdoll.Constraints[0], joint.RagdollInstance);
+        Assert.AreSame(ragdollCollider.AsCollider(), joint.Endpoints.A);
+        Assert.IsNotNull(joint.PhysicsSystemInstance);
+        var ragdollDefinition = joint.RagdollDefinition!;
+        var companionDefinition = joint.PhysicsSystemDefinition!;
+        Assert.AreNotSame(ragdollDefinition, companionDefinition);
+
+        model.Commit();
+        physics.RenameNamedCollider(named, "Renamed");
+        Assert.ThrowsExactly<ArgumentException>(() => physics.AddNamedCollider("Renamed",
+            new RigidTransform(Vector3.Zero, Quaternion.Identity), new SphereGeometry(0.5f)));
+        Assert.AreEqual("Renamed", named.Name);
+        Assert.AreSame(named, physics.NamedColliders.Single());
+        var report = physics.SetCollisionShape(new ShapeLocation(collider, []), new SphereGeometry(0.75f),
+            new ShapeEditOptions(ShapeEditScope.EditSharedDefinition));
+        CollectionAssert.AreEquivalent(new[] { collider, ragdollCollider.AsCollider() }, report.AffectedColliders.ToArray());
+        Assert.AreSame(shared, collider.Shape);
+        Assert.AreEqual(0.75f, ((SphereGeometry)shared.GetGeometry()).RadiusMetres, 1e-6f);
+
+        model.Restore();
+        Assert.AreSame(physics, ragdoll.PhysicsData);
+        Assert.AreEqual("CharacterBumper", named.Name);
+        Assert.AreEqual(0.5f, ((SphereGeometry)shared.GetGeometry()).RadiusMetres, 1e-6f);
+        physics.SetCollisionShape(new ShapeLocation(collider, []), new SphereGeometry(0.25f),
+            new ShapeEditOptions(ShapeEditScope.ReplaceOccurrence));
+        Assert.AreNotSame(shared, collider.Shape);
+        Assert.AreSame(shared, ragdollCollider.AsCollider().Shape);
+        physics.EditJointPhysics(new JointPhysicsEdit(companionDefinition, Limits: new RagdollLimits(45f, -10f, 20f, -25f, 30f)));
+        Assert.AreEqual(45f, ((RagdollLimits)companionDefinition.GetLimits()).ConeMaxDegrees, 1e-5f);
+        Assert.AreEqual(0f, ((RagdollLimits)ragdollDefinition.GetLimits()).ConeMaxDegrees);
+
+        var helper = model.Armature.AppendBone(new BoneDefinition("PhysicsHelper", model.Armature.Bones[0], Identity, false)).Bone;
+        var destination = Path.Combine(directory, "physics" + extension);
+        SkeletonModel.WriteSkeleton(destination, model);
+        Assert.AreSame(helper, model.Armature.RagdollToAnimation!.UnmappedBones[^1].AnimationBone);
+        Assert.AreSame(named, physics.NamedColliders.Single());
+        var reopened = SkeletonModel.ReadSkeleton(destination);
+        var saved = reopened.Armature.Ragdoll!.PhysicsData;
+        Assert.AreEqual("PhysicsHelper", reopened.Armature.RagdollToAnimation!.UnmappedBones[^1].AnimationBone!.Name);
+        Assert.AreEqual(0.25f, ((SphereGeometry)saved.NamedColliders.Single().AsCollider().Shape!.GetGeometry()).RadiusMetres, 1e-6f);
+        Assert.AreEqual(0.5f, ((SphereGeometry)saved.RagdollColliders[2].AsCollider().Shape!.GetGeometry()).RadiusMetres, 1e-6f);
+        Assert.AreEqual(45f, ((RagdollLimits)saved.JointConstraints[0].PhysicsSystemDefinition!.GetLimits()).ConeMaxDegrees, 1e-5f);
+        GC.KeepAlive(reopened);
+        GC.KeepAlive(model);
+    });
+
+    [TestMethod]
+    public void CreatesCompanionAndRestoresRetiredNamedColliderWithFreshHandles() => WithScratchDirectory(directory =>
+    {
+        var fixture = CreateRig();
+        fixture.Root.m_namedVariants.RemoveAt(4);
+        var model = OpenRig(directory, fixture);
+        var ragdoll = model.Armature.Ragdoll!;
+        var physics = ragdoll.PhysicsData;
+        Assert.IsFalse(physics.HasCompanion);
+        var original = physics.JointConstraints[0].RagdollDefinition!;
+        physics.CreateMotorAndSetLink(new PositionConstraintMotorDefinition(-1f, 2f, 0.5f, 0.5f, 1f, 30f), new MotorSlot(original, 0));
+        var (named, _) = physics.AddNamedCollider("Extra", new RigidTransform(Vector3.UnitY, Quaternion.Identity), new SphereGeometry(0.5f));
+
+        Assert.IsTrue(physics.HasCompanion);
+        Assert.AreSame(named, physics.NamedColliders.Single());
+        var pair = physics.JointConstraints[0];
+        Assert.AreNotSame(original, pair.PhysicsSystemDefinition);
+        Assert.IsNotNull(original.Motors[0]);
+        Assert.IsTrue(pair.PhysicsSystemDefinition!.Motors.All(motor => motor is null));
+        Assert.AreSame(pair.RagdollInstance!.Endpoints.A, pair.PhysicsSystemInstance!.Endpoints.A);
+        Assert.AreSame(pair.RagdollInstance.Endpoints.B, pair.PhysicsSystemInstance.Endpoints.B);
+        Assert.AreEqual(Vector3.UnitY, named.AsCollider().ModelFromBody.TranslationMetres);
+        physics.SetNamedColliderPlacement(named, new RigidTransform(Vector3.UnitZ, Quaternion.Identity));
+        var destination = Path.Combine(directory, "companion.xml");
+        SkeletonModel.WriteSkeleton(destination, model);
+        var native = (hkRootLevelContainer)Util.ReadXML(destination).Root;
+        var resources = native.m_namedVariants.Select(variant => variant.m_variant).OfType<hkMemoryResourceContainer>().Single();
+        var namedResource = resources.m_children.Single()!;
+        Assert.AreEqual("Extra", namedResource.m_name);
+        CollectionAssert.AreEqual(new[] { "hkRigidBody", "hkpShapeInfo" }, namedResource.m_resourceHandles.Select(handle => handle?.m_name).ToArray());
+
+        var retiredShape = named.AsCollider().Shape!;
+        var removal = physics.RemoveNamedCollider(named);
+        Assert.IsEmpty(physics.NamedColliders);
+        Assert.IsNotEmpty(removal.RetiredIdentities);
+        Assert.ThrowsExactly<InvalidOperationException>(() => _ = named.Name);
+        Assert.ThrowsExactly<InvalidOperationException>(() => retiredShape.GetGeometry());
+
+        model.Restore();
+        var restored = physics.NamedColliders.Single();
+        Assert.AreNotSame(named, restored);
+        Assert.AreNotSame(retiredShape, restored.AsCollider().Shape);
+        Assert.AreEqual(Vector3.UnitZ, restored.AsCollider().ModelFromBody.TranslationMetres);
+        Assert.ThrowsExactly<InvalidOperationException>(() => _ = named.Name);
+        GC.KeepAlive(model);
+    });
+
+    [TestMethod]
+    public void ReportsSharedMotorEditsAndRetiresOnlyAfterTheLastLink() => WithScratchDirectory(directory =>
+    {
+        var model = OpenRig(directory, CreateRig());
+        var physics = model.Armature.Ragdoll!.PhysicsData;
+        var first = physics.JointConstraints[0].RagdollDefinition!;
+        var second = physics.JointConstraints[1].RagdollDefinition!;
+        var (motor, _) = physics.CreateMotorAndSetLink(new PositionConstraintMotorDefinition(-2f, 3f, 0.5f, 0.5f, 1f, 30f),
+            new MotorSlot(first, 0));
+        physics.SetMotorLink(new MotorLinkEdit(new MotorSlot(second, 1), motor));
+        Assert.AreSame(first.Motors[0], second.Motors[1]);
+
+        var report = physics.EditMotor(motor, new PositionConstraintMotorPatch(MaxTorqueNewtonMetres: 4f));
+        Assert.HasCount(2, report.AffectedConstraints);
+        Assert.AreEqual(4f, ((PositionConstraintMotorDefinition)motor.GetDefinition()).MaxTorqueNewtonMetres, 1e-6f);
+        model.Commit();
+        Assert.IsEmpty(physics.SetMotorLink(new MotorLinkEdit(new MotorSlot(first, 0), null)).RetiredIdentities);
+        Assert.AreSame(motor, second.Motors[1]);
+        Assert.HasCount(1, physics.SetMotorLink(new MotorLinkEdit(new MotorSlot(second, 1), null)).RetiredIdentities);
+        Assert.ThrowsExactly<InvalidOperationException>(() => motor.GetDefinition());
+        model.Restore();
+        Assert.AreSame(first.Motors[0], second.Motors[1]);
+        Assert.AreNotSame(motor, first.Motors[0]);
+        GC.KeepAlive(model);
+    });
+
+    [TestMethod]
+    public void CopiesAndRelinksAConstraintWithoutReorderingItsBodies() => WithScratchDirectory(directory =>
+    {
+        var model = OpenRig(directory, CreateRig());
+        var physics = model.Armature.Ragdoll!.PhysicsData;
+        var first = physics.JointConstraints[0].RagdollDefinition!;
+        var target = physics.JointConstraints[1].RagdollInstance!;
+        var original = target.Definition;
+        var endpoints = target.Endpoints;
+        physics.CreateMotorAndSetLink(new PositionConstraintMotorDefinition(-1f, 2f, 0.5f, 0.5f, 1f, 30f), new MotorSlot(first, 0));
+        var (copy, report) = physics.CopyConstraintAndSetLink(first, target);
+        Assert.AreSame(copy, target.Definition);
+        Assert.AreNotSame(first, copy);
+        Assert.IsTrue(copy.Motors.All(motor => motor is null));
+        Assert.AreEqual(endpoints, target.Endpoints);
+        Assert.HasCount(1, report.RetiredIdentities);
+        Assert.ThrowsExactly<InvalidOperationException>(() => original.GetLimits());
+
+        physics.SetConstraintDefinitionLink(new ConstraintDefinitionLinkEdit(target, first));
+        Assert.AreSame(first, target.Definition);
+        Assert.AreEqual(endpoints, target.Endpoints);
+        Assert.ThrowsExactly<InvalidOperationException>(() => copy.GetLimits());
+        GC.KeepAlive(model);
     });
 
     [MethodImpl(MethodImplOptions.NoInlining)]

@@ -6,25 +6,22 @@ namespace HKX3;
 /// \brief A rigid transform expressed in metres and a unit XYZW quaternion.
 public readonly record struct RigidTransform(Vector3 TranslationMetres, Quaternion Rotation);
 
-/// \brief A weak handle to a rigid body owned by the ragdoll.
+/// \brief A weak handle to a ragdoll or system-only rigid body.
 public sealed class RigidBody
 {
     private readonly WeakReference<SkeletonModel> _owner;
-    internal int Slot { get; }
-
-    internal RigidBody(WeakReference<SkeletonModel> owner, int slot)
-    {
-        _owner = owner;
-        Slot = slot;
-    }
+    internal RigidBody(WeakReference<SkeletonModel> owner) => _owner = owner;
 
     /// \brief The authored rigid-body name, if present.
-    public string? Name => GetRecord().Name;
+    public string? Name => GetRecord().m_name;
 
     /// \brief The authored model-from-body transform in API units.
-    public RigidTransform GetReferenceModelTransform() =>
-        RagdollData.DecodeRigidTransform(GetRecord().Transform, $"Rigid body at slot {Slot}");
+    public RigidTransform GetReferenceModelTransform()
+    {
+        var body = GetRecord();
+        return RagdollData.DecodeRigidTransform(body.m_motion.m_motionState.m_transform, $"Rigid body '{body.m_name}'");
+    }
 
-    private RagdollData.BodyRecord GetRecord() => _owner.TryGetTarget(out var model) && model.RagdollData is { } data
-        ? data.GetBody(this) : throw new InvalidOperationException("The rigid body is no longer available.");
+    private hkpRigidBody GetRecord() => _owner.TryGetTarget(out var model)
+        ? model.GetPhysicsData().GetNative(this) : throw new InvalidOperationException("The rigid body is no longer available.");
 }
