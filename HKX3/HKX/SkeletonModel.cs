@@ -81,9 +81,8 @@ public sealed class SkeletonModel
         }
 
         // Initialize XML IDs before accepting the checkpoint so an attempted write cannot change it.
-        var definitions = SkeletonAssetProfile.Validate(pack, out var binding);
-        foreach (var definition in definitions)
-            pack.GetObjectId(definition);
+        SkeletonAssetProfile.Validate(pack, out var binding);
+        pack.InitializeObjectIds();
 
         return new SkeletonModel(pack, binding);
     }
@@ -191,6 +190,7 @@ public sealed class SkeletonModel
         if (ReferenceEquals(source, candidate))
             return new SkeletonCandidate(candidate, _ragdollData, _physicsData);
 
+        candidate.InitializeObjectIds();
         var ragdoll = BuildRagdoll(binding);
         var physics = BuildPhysics(candidate, binding, ragdoll);
         return new SkeletonCandidate(candidate, ragdoll, physics);
@@ -224,6 +224,7 @@ public sealed class SkeletonModel
             var edit = new PhysicsEditContext(_pendingPhysics ?? _checkpoint, current);
             var value = apply(edit);
             var definitions = SkeletonAssetProfile.Validate(edit.Pack, out var binding);
+            edit.Pack.InitializeObjectIds();
             var ragdoll = BuildRagdoll(binding);
             var physics = BuildPhysics(edit.Pack, binding, ragdoll)!;
             var result = finish(physics, value, edit.GetResult(physics, definitions));

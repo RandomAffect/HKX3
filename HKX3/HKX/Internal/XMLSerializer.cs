@@ -15,7 +15,14 @@ namespace HKX3
     {
         internal const string PackfileElement = "hkx3packfile";
 
-        private Dictionary<IHavokObject, string>? _objectIds;
+        private sealed class WriteOperation(PackFile pack)
+        {
+            internal readonly PackFile Pack = pack;
+            internal readonly Dictionary<IHavokObject, string> StandaloneIds = new(ReferenceEqualityComparer.Instance);
+            internal readonly Dictionary<IHavokObject, int> InlineOccurrences = new(ReferenceEqualityComparer.Instance);
+        }
+
+        private WriteOperation? _operation;
 
         private static string FormatSignature(uint signature)
         {
@@ -27,8 +34,8 @@ namespace HKX3
         /// \throws InvalidOperationException If this serializer is already writing XML.
         public void Serialize(PackFile packFile, Stream stream)
         {
-            var objectIds = new Dictionary<IHavokObject, string>(ReferenceEqualityComparer.Instance);
-            if (Interlocked.CompareExchange(ref _objectIds, objectIds, null) is not null)
+            var operation = new WriteOperation(packFile);
+            if (Interlocked.CompareExchange(ref _operation, operation, null) is not null)
                 throw new InvalidOperationException("An XML write is already in progress on this serializer.");
             try
             {
@@ -37,14 +44,14 @@ namespace HKX3
                     packFile.Header.RequireSkyrimSELayout();
 
                 foreach (var value in definitions)
-                    objectIds.Add(value, packFile.GetObjectId(value));
+                    operation.StandaloneIds.Add(value, packFile.GetObjectId(value));
 
                 string rootId = WriteReference(packFile.Root);
                 var dataSection = new XElement("hksection", new XAttribute("name", "__data__"));
                 foreach (var value in definitions)
                 {
                     var node = new XElement("hkobject",
-                        new XAttribute("name", objectIds[value]),
+                        new XAttribute("name", operation.StandaloneIds[value]),
                         new XAttribute("class", value.GetType().Name),
                         new XAttribute("signature", FormatSignature(value.Signature)));
                     value.WriteXML(this, node);
@@ -72,7 +79,7 @@ namespace HKX3
             }
             finally
             {
-                Volatile.Write(ref _objectIds, null);
+                Volatile.Write(ref _operation, null);
             }
         }
 
@@ -82,7 +89,7 @@ namespace HKX3
             if (value is null)
                 return "null";
 
-            var objectIds = _objectIds;
+            var objectIds = _operation?.StandaloneIds;
             if (objectIds is null || !objectIds.TryGetValue(value, out var id))
                 throw new InvalidDataException($"XML pointer to '{value.GetType().Name}' requires a standalone HKX definition.");
 
@@ -115,7 +122,7 @@ namespace HKX3
             if (value is null)
                 throw new InvalidDataException($"Inline object field '{paramName}' is null.");
 
-            var hkobject = new XElement("hkobject");
+            var hkobject = CreateInlineObject(value);
             WriteObject(xe, paramName, hkobject);
             value.WriteXML(this, hkobject);
         }
@@ -139,13 +146,29 @@ namespace HKX3
                 if (item is null)
                     throw new InvalidDataException($"Inline object array '{paramName}' contains a null element at index {index}.");
 
-                var hkobject = new XElement("hkobject");
+                var hkobject = CreateInlineObject(item);
                 hkparam.Add(hkobject);
                 item.WriteXML(this, hkobject);
                 index++;
             }
         }
 
+        /// \brief Gives each emitted inline record its own identity during a packfile write.
+        private XElement CreateInlineObject(IHavokObject value)
+        {
+            var element = new XElement("hkobject");
+            if (_operation is { } operation)
+            {
+                int occurrence = operation.InlineOccurrences.GetValueOrDefault(value);
+                operation.InlineOccurrences[value] = occurrence + 1;
+                string id = occurrence == 0 && !operation.StandaloneIds.ContainsKey(value)
+                    ? operation.Pack.GetObjectId(value)
+                    : operation.Pack.GetInlineCopyId(value, occurrence);
+                element.SetAttributeValue("name", id);
+            }
+
+            return element;
+        }
 
         internal const string SerializeIgnoredFlag = "SERIALIZE_IGNORED";
 

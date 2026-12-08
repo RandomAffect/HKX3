@@ -23,6 +23,7 @@ namespace HKX3
             public readonly Dictionary<string, IHavokObject> Objects = new();
             public readonly Dictionary<string, XElement> Definitions = new();
             public readonly Dictionary<Guid, string> UuidDefinitionNames = new();
+            public readonly Dictionary<XElement, IHavokObject> InlineObjects = new();
             public readonly Dictionary<XElement, bool>? ReferenceParameters = trackReferences ? new() : null;
             public int ObjectDepth;
         }
@@ -92,7 +93,7 @@ namespace HKX3
             return xmlHeader;
         }
 
-        /// \brief Links every standalone definition before changing its ID and references in the source document.
+        /// \brief Fills legacy object IDs and rewrites standalone references in the source document.
         internal XDocument NormalizeObjectIds(Stream stream) =>
             WithReadOperation(operation =>
             {
@@ -110,6 +111,10 @@ namespace HKX3
                     replacements.Add(name, id);
                     RequireAttribute(operation.Definitions[name], "name").Value = id;
                 }
+
+                foreach (var (element, instance) in operation.InlineObjects)
+                    if (element.Attribute("name") is null)
+                        element.SetAttributeValue("name", packFile.GetObjectId(instance));
 
                 if (packfile.Attribute("toplevelobject") is { } topLevel
                     && replacements.TryGetValue(topLevel.Value, out string? rootId))
@@ -179,10 +184,16 @@ namespace HKX3
             }
 
             var packFile = new PackFile(header, root, definitions, importedDisconnected: disconnected, layout: layout);
-            // Install imported UUIDs before allocating UUIDs for linked legacy definitions.
+            // Install all imported UUIDs before allocating any IDs for legacy XML.
             foreach (string name in operation.UuidDefinitionNames.Values)
                 packFile.SetObjectId(operation.Objects[name], name);
+            foreach (var (element, instance) in operation.InlineObjects)
+                if (element.Attribute("name") is { } name)
+                    packFile.SetObjectId(instance, name.Value);
+
             foreach (var instance in definitions.Values)
+                packFile.GetObjectId(instance);
+            foreach (var instance in operation.InlineObjects.Values)
                 packFile.GetObjectId(instance);
 
             return packFile;
@@ -208,7 +219,7 @@ namespace HKX3
             return ReadDefinition<IHavokObject>(rootName, dataSection, "toplevelobject");
         }
 
-        /// \brief Returns the indexed data section after checking all sections for UUID collisions, before linking references.
+        /// \brief Indexes standalone definitions after checking UUIDs on both standalone and inline objects.
         /// \throws FormatException If no section exists or object IDs are invalid.
         private static XElement IndexDefinitions(ReadOperation operation, XElement packfile, string? inputPath,
             bool allowLegacyNames = false)
@@ -220,10 +231,15 @@ namespace HKX3
             var firstOccurrences = new Dictionary<Guid, XElement>();
             var collisions = new Dictionary<Guid, List<XElement>>();
             var errors = new List<string>();
-            foreach (var element in packfile.Elements("hksection").Elements("hkobject"))
+            XElement? unsupportedObject = null;
+            foreach (var element in packfile.Descendants("hkobject"))
             {
                 string? name = (string?)element.Attribute("name");
                 bool tracked = element.Parent == dataSection;
+                if (unsupportedObject is null && !tracked
+                    && !element.Ancestors("hkobject").Any(owner => owner.Parent == dataSection))
+                    unsupportedObject = element;
+
                 if (PackFile.TryParseObjectId(name, out var uuid))
                 {
                     if (!firstOccurrences.TryAdd(uuid, element))
@@ -249,6 +265,8 @@ namespace HKX3
                     else if (operation.Definitions.ContainsKey(name))
                         errors.Add($"Duplicate legacy object name '{name}' at {DescribeDefinition(element)}.");
                 }
+                else if (name is not null && element.Parent?.Name != "hksection")
+                    errors.Add($"Invalid inline object UUID '{name}' in the 'name' attribute at {DescribeObject(element)}. Expected 'urn:uuid:<uuid>'.");
 
                 if (tracked && name is not null)
                     operation.Definitions.TryAdd(name, element);
@@ -258,14 +276,14 @@ namespace HKX3
             {
                 errors.Add($"Duplicate UUID 'urn:uuid:{uuid:D}' appears in these definitions.");
                 foreach (var element in occurrences)
-                    errors.Add($"  '{(string?)element.Attribute("name")}' at {DescribeDefinition(element)}.");
+                    errors.Add($"  '{(string?)element.Attribute("name")}' at {DescribeObject(element)}.");
             }
 
+            string source = inputPath is null ? "HKX XML" : $"HKX XML '{inputPath}'";
             if (errors.Count != 0)
-            {
-                string source = inputPath is null ? "HKX XML" : $"HKX XML '{inputPath}'";
                 throw new FormatException($"{source} has invalid object IDs.{Environment.NewLine}{string.Join(Environment.NewLine, errors)}");
-            }
+            if (unsupportedObject is not null)
+                throw new FormatException($"{source} contains an object outside its data section at {DescribeObject(unsupportedObject)}.");
 
             return dataSection;
         }
@@ -281,6 +299,17 @@ namespace HKX3
 
             string description = $"line {((IXmlLineInfo)element).LineNumber}, class '{className}'";
             return string.IsNullOrWhiteSpace(label) ? description : $"{description}, label '{label.Trim()}'";
+        }
+
+        private static string DescribeObject(XElement element)
+        {
+            var owner = element.Ancestors("hkobject").LastOrDefault();
+            if (owner is null || element.Parent?.Name != "hkparam")
+                return DescribeDefinition(element);
+
+            string? field = (string?)element.Parent.Attribute("name");
+            int index = element.ElementsBeforeSelf("hkobject").Count();
+            return $"line {((IXmlLineInfo)element).LineNumber}, inline field '{field}' at index {index} of the definition at {DescribeDefinition(owner)}";
         }
 
         /// \brief Registers a named object before reading its fields so back-references resolve to it.
@@ -313,6 +342,10 @@ namespace HKX3
                 var instance = ConstructVirtualClass<T>(definition, refName, element, name);
                 operation.Objects.Add(refName, instance);
                 instance.ReadXML(this, definition);
+                foreach (var child in definition.Descendants("hkobject"))
+                    if (!operation.InlineObjects.ContainsKey(child))
+                        throw new FormatException($"Unexpected <hkobject> at {DescribeObject(child)}.");
+
                 return instance;
             }
             finally
@@ -409,15 +442,11 @@ namespace HKX3
 
         public T ReadClass<T>(XElement element, string name) where T : IHavokObject, new()
         {
-            var ele = GetPropertyElement(element, name)?.Element("hkobject");
+            var child = GetPropertyElement(element, name)?.Element("hkobject");
+            if (child?.ElementsAfterSelf("hkobject").FirstOrDefault() is { } extra)
+                throw new FormatException($"Expected a single <hkobject> in scalar field '{name}'. Found an extra object at {DescribeObject(extra)}.");
 
-            var ret = new T();
-            if (ele != null)
-            {
-                ret.ReadXML(this, ele);
-            }
-
-            return ret;
+            return child is null ? new T() : ReadInlineObject<T>(child);
         }
 
         public IList<T> ReadClassArray<T>(XElement element, string name) where T : IHavokObject, new()
@@ -429,11 +458,7 @@ namespace HKX3
             var entries = GetArrayElements(parameter, name, "hkobject");
             var result = new List<T>();
             foreach (var entry in entries)
-            {
-                var cls = new T();
-                cls.ReadXML(this, entry);
-                result.Add(cls);
-            }
+                result.Add(ReadInlineObject<T>(entry));
             return result;
         }
 
@@ -453,12 +478,17 @@ namespace HKX3
             destination ??= new T[length];
             int index = 0;
             foreach (var item in items)
-            {
-                var cls = new T();
-                cls.ReadXML(this, item);
-                destination[index++] = cls;
-            }
+                destination[index++] = ReadInlineObject<T>(item);
             return destination;
+        }
+
+        /// \brief Reads a distinct inline object and records its XML node for ID assignment.
+        private T ReadInlineObject<T>(XElement element) where T : IHavokObject, new()
+        {
+            var instance = new T();
+            instance.ReadXML(this, element);
+            _operation?.InlineObjects.Add(element, instance);
+            return instance;
         }
 
         /// \brief Resolves a non-null pointer while reading a document.

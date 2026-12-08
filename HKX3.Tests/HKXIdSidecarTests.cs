@@ -221,7 +221,7 @@ namespace HKX3.Tests
         }
 
         [TestMethod]
-        public void NewIdsIncludeDisconnectedDefinitionsAndExcludeInlineObjects()
+        public void XmlAssignsInlineIdsAndSidecarVersionTwoTracksOnlyStandaloneDefinitions()
         {
             WithBinaryFile((hkx, sidecar) =>
             {
@@ -243,13 +243,15 @@ namespace HKX3.Tests
                 {
                     CollectionAssert.AreEqual(new[] { nameof(hkRootLevelContainer), nameof(hkSimpleLocalFrame) },
                         Definitions(document).Select(definition => (string?)definition.Attribute("class")).ToArray());
-                    Assert.IsNull(document.Descendants("hkobject").Single(node => node.Parent?.Name == "hkparam").Attribute("name"));
-                    var ids = Definitions(document).Select(ObjectId).ToArray();
+                    var ids = document.Descendants("hkobject").Select(ObjectId).ToArray();
+                    Assert.AreEqual(3, ids.Length);
                     Assert.IsTrue(ids.All(IsUuid));
                     Assert.AreEqual(ids[0], (string?)document.Root!.Attribute("toplevelobject"));
                     allIds.AddRange(ids);
                 }
                 Assert.AreEqual(allIds.Count, allIds.Distinct().Count());
+                CollectionAssert.AreEquivalent(Definitions(third).Select(ObjectId).ToArray(),
+                    ReadEntries(sidecar).Select(entry => entry.Id).ToArray());
             });
         }
 

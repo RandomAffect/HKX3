@@ -210,7 +210,7 @@ namespace HKX3
             return new XMLDeserializer().DeserializePackFile(stream, header, inputPath: filePath);
         }
 
-        /// \brief Rewrites legacy object names and linked references as UUID URNs in an XML copy.
+        /// \brief Adds missing inline UUIDs and rewrites legacy standalone names and references as UUID URNs in an XML copy.
         /// \throws ArgumentException If the streams are the same object or are file streams for the same file.
         /// \throws FormatException If required XML header metadata is missing.
         public static void NormalizeXMLObjectIds(Stream input, Stream output)

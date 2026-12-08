@@ -26,6 +26,8 @@ public class PackFile
 
     private readonly ConditionalWeakTable<IHavokObject, string> _objectIds = new();
 
+    private readonly ConditionalWeakTable<IHavokObject, Dictionary<int, string>> _inlineCopyIds = new();
+
     /// \brief Reserves assigned UUID values for the lifetime of the pack without holding their objects.
     private readonly HashSet<Guid> _assignedIds = new();
 
@@ -78,17 +80,45 @@ public class PackFile
             if (_objectIds.TryGetValue(value, out string? existing))
                 return existing;
 
-            Guid uuid;
-            do
-            {
-                uuid = Guid.NewGuid();
-            } while (!_assignedIds.Add(uuid));
-
-            string id = $"{ObjectIdPrefix}{uuid:D}";
+            string id = ReserveObjectId();
             _objectIds.Add(value, id);
             return id;
         }
     }
+
+    /// \brief Assigns a separate ID to an additional inline occurrence of a shared instance.
+    /// \param occurrence Zero-based index among this instance's inline occurrences in serialization order.
+    internal string GetInlineCopyId(IHavokObject value, int occurrence)
+    {
+        lock (_assignedIds)
+        {
+            var copies = _inlineCopyIds.GetOrCreateValue(value);
+            if (!copies.TryGetValue(occurrence, out string? id))
+            {
+                id = ReserveObjectId();
+                copies.Add(occurrence, id);
+            }
+
+            return id;
+        }
+    }
+
+    /// \brief Reserves a fresh UUID while the caller holds the assignment lock.
+    private string ReserveObjectId()
+    {
+        Guid uuid;
+        do
+        {
+            uuid = Guid.NewGuid();
+        } while (!_assignedIds.Add(uuid));
+
+        return $"{ObjectIdPrefix}{uuid:D}";
+    }
+
+    /// \brief Assigns IDs to the objects in a checkpoint before a staged XML copy can use them.
+    internal void InitializeObjectIds() =>
+        CollectStandaloneObjects(new HashSet<IHavokObject>(ReferenceEqualityComparer.Instance), _importedDisconnected,
+            initializeIds: true);
 
     /// \brief Returns a read-only snapshot of standalone definitions reachable from the root or an imported disconnected definition.
     /// Definitions from the input retain their relative order. Other definitions follow in depth-first order.
@@ -114,7 +144,8 @@ public class PackFile
     internal IReadOnlyList<IHavokObject> GetRootDefinitions() =>
         CollectStandaloneObjects(new HashSet<IHavokObject>(ReferenceEqualityComparer.Instance), []).AsReadOnly();
 
-    private List<IHavokObject> CollectStandaloneObjects(HashSet<IHavokObject> standalone, IEnumerable<IHavokObject> additionalRoots)
+    private List<IHavokObject> CollectStandaloneObjects(HashSet<IHavokObject> standalone,
+        IEnumerable<IHavokObject> additionalRoots, bool initializeIds = false)
     {
         var order = new List<IHavokObject>();
         var scanned = new HashSet<IHavokObject>(ReferenceEqualityComparer.Instance);
@@ -137,6 +168,9 @@ public class PackFile
                 string location = _objectIds.TryGetValue(obj, out var id) ? $"UUID '{id}'" : $"depth-first visit #{scanned.Count}";
                 throw new HKXObjectDepthException(depth, $"'{obj.GetType().Name}' ({location})");
             }
+
+            if (initializeIds)
+                GetObjectId(obj);
 
             foreach (var (field, isPointer) in s_binaryMembers.GetOrAdd(obj.GetType(), GetBinaryMembers))
             {

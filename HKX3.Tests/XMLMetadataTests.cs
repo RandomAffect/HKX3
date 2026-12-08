@@ -100,6 +100,99 @@ public class XMLMetadataTests
         AssertCollisionDetails(error.Message);
     }
 
+    [TestMethod]
+    public void ReadXMLReportsStandaloneAndInlineCollisionGroupsBeforeResolvingPointers()
+    {
+        using var input = InlinePack($"""
+            <hkobject name="{RootId}" class="hkbEvaluateHandleModifier">
+              <hkparam name="handle">urn:uuid:00000000-0000-0000-0000-000000000001</hkparam>
+              <hkparam name="oldHandle"><hkobject name="{RootId.ToUpperInvariant()}" /></hkparam>
+            </hkobject>
+            <hkobject name="{FirstDuplicate}" class="hkaSkeleton">
+              <hkparam name="bones">
+                <hkobject name="{SecondDuplicate}" />
+                <hkobject name="{SecondDuplicate.ToUpperInvariant()}" />
+              </hkparam>
+            </hkobject>
+            """);
+        using var output = new MemoryStream();
+
+        var error = Assert.ThrowsExactly<FormatException>(() => Util.ReadXML(input));
+
+        foreach (var text in new[] { RootId, SecondDuplicate, "oldHandle", "bones", "line 3", "line 5", "line 9", "line 10" })
+            StringAssert.Contains(error.Message, text, StringComparison.OrdinalIgnoreCase);
+        Assert.IsFalse(error.Message.Contains("Reference symbol", StringComparison.Ordinal));
+
+        input.Position = 0;
+        Assert.AreEqual(error.Message,
+            Assert.ThrowsExactly<FormatException>(() => Util.NormalizeXMLObjectIds(input, output)).Message);
+        Assert.AreEqual(0L, output.Length);
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("#0050")]
+    [DataRow("urn:uuid:invalid")]
+    public void ReadAndNormalizeRejectExplicitMalformedInlineUuid(string id)
+    {
+        using var input = InlinePack($"""
+            <hkobject name="{RootId}" class="hkbClipTrigger">
+              <hkparam name="event"><hkobject name="{id}" /></hkparam>
+            </hkobject>
+            """);
+        using var output = new MemoryStream();
+
+        var error = Assert.ThrowsExactly<FormatException>(() => Util.ReadXML(input));
+        foreach (var text in new[] { "line 4", "event", "urn:uuid:" })
+            StringAssert.Contains(error.Message, text, StringComparison.OrdinalIgnoreCase);
+
+        input.Position = 0;
+        Assert.AreEqual(error.Message,
+            Assert.ThrowsExactly<FormatException>(() => Util.NormalizeXMLObjectIds(input, output)).Message);
+        Assert.AreEqual(0L, output.Length);
+    }
+
+    [TestMethod]
+    public void ReadXMLRejectsPointerToInlineUuid()
+    {
+        using var input = InlinePack($"""
+            <hkobject name="{RootId}" class="hkbEvaluateHandleModifier">
+              <hkparam name="handle">{FirstDuplicate}</hkparam>
+              <hkparam name="oldHandle"><hkobject name="{FirstDuplicate}" /></hkparam>
+            </hkobject>
+            """);
+
+        var error = Assert.ThrowsExactly<FormatException>(() => Util.ReadXML(input));
+        StringAssert.Contains(error.Message, FirstDuplicate);
+        StringAssert.Contains(error.Message, "handle", StringComparison.OrdinalIgnoreCase);
+        StringAssert.Contains(error.Message, "line 4", StringComparison.OrdinalIgnoreCase);
+    }
+
+    [TestMethod]
+    public void ReadXMLRejectsExtraObjectInScalarInlineField()
+    {
+        using var input = InlinePack($"""
+            <hkobject name="{RootId}" class="hkbClipTrigger">
+              <hkparam name="event">
+                <hkobject name="{FirstDuplicate}" />
+                <hkobject name="{SecondDuplicate}" />
+              </hkparam>
+            </hkobject>
+            """);
+
+        var error = Assert.ThrowsExactly<FormatException>(() => Util.ReadXML(input));
+        StringAssert.Contains(error.Message, "event", StringComparison.OrdinalIgnoreCase);
+        StringAssert.Contains(error.Message, "line", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static MemoryStream InlinePack(string definitions) => new(Encoding.ASCII.GetBytes($"""
+        <hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1" toplevelobject="{RootId}">
+          <hksection name="__data__">
+        {definitions}
+          </hksection>
+        </hkx3packfile>
+        """));
+
     internal static void AssertCollisionDetails(string diagnostic)
     {
         foreach (var text in new[] { FirstDuplicate, SecondDuplicate, "line 6", "line 7", "line 8", "line 11",
