@@ -9,6 +9,8 @@ namespace HKX3;
 public sealed class SkeletonModel
 {
     private readonly record struct SkeletonCandidate(PackFile Pack, RagdollData? Ragdoll, PhysicsDataState? Physics);
+    private readonly record struct PersistedSnapshot(string Sha256,
+        (PackFileLayout? Layout, PackFileBinaryLayout BinaryLayout)? Binary = null);
 
     private readonly object _gate = new();
     private readonly WeakReference<SkeletonModel> _owner;
@@ -17,10 +19,12 @@ public sealed class SkeletonModel
     private RagdollData? _ragdollData;
     private PhysicsDataState? _physicsData;
     private PackFile? _pendingPhysics;
+    private string _persistedSnapshotSha256;
 
-    private SkeletonModel(PackFile source, SkeletonAssetBinding binding)
+    private SkeletonModel(PackFile source, SkeletonAssetBinding binding, string sha256)
     {
         _checkpoint = source;
+        _persistedSnapshotSha256 = sha256;
         _owner = new WeakReference<SkeletonModel>(this);
         RootObjectId = source.GetAssignedObjectId(source.Root);
         _ragdollData = BuildRagdoll(source, binding);
@@ -31,6 +35,17 @@ public sealed class SkeletonModel
 
     /// \brief The model-local UUID of the serialized packfile root.
     public string RootObjectId { get; }
+
+    /// \brief Lowercase hexadecimal SHA-256 of the exact HKX or XML bytes last accepted from or published to disk.
+    /// \details In-memory edits and checkpoint operations retain this digest. A paired save adopts it when both files are published.
+    public string PersistedSnapshotSha256
+    {
+        get
+        {
+            lock (_gate)
+                return _persistedSnapshotSha256;
+        }
+    }
 
     /// \brief A weak handle to the owned animation skeleton.
     public Armature Armature { get; }
@@ -81,16 +96,20 @@ public sealed class SkeletonModel
     internal static SkeletonModel ReadSkeleton(string pathname, out PackFile pack, out SkeletonAssetBinding binding)
     {
         using var input = File.OpenRead(pathname);
-        if (HKXHeader.HasHavokBinarySignature(input))
+        using var snapshot = new MemoryStream();
+        input.CopyTo(snapshot);
+        string hash = Util.HashSnapshot(snapshot);
+        if (HKXHeader.HasHavokBinarySignature(snapshot))
         {
             using var sidecar = Util.OpenOptionalSidecar(input.Name + ".ids.json");
-            pack = Util.ReadHKXWithLayout(input, sidecar);
+            pack = sidecar is null ? Util.ReadHKXWithLayout(snapshot)
+                : HKXIdSidecar.ReadValidatedSnapshot(snapshot, hash, sidecar, input.Name, sidecar.Name, captureBinaryLayout: true).Pack;
         }
         else
         {
             try
             {
-                pack = Util.ReadXML(input);
+                pack = Util.ReadXML(snapshot, HKXHeader.SkyrimSE(), input.Name);
             }
             catch (XmlException ex)
             {
@@ -101,7 +120,7 @@ public sealed class SkeletonModel
         SkeletonAssetProfile.Validate(pack, out binding);
         pack.InitializeObjectIds();
 
-        return new SkeletonModel(pack, binding);
+        return new SkeletonModel(pack, binding, hash);
     }
 
     /// \brief Saves XML or binary HKX and advances the checkpoint after publishing the file.
@@ -117,8 +136,8 @@ public sealed class SkeletonModel
     /// \param pathname Destination with a case-insensitive .hkx or .xml extension.
     /// \param model The open skeleton to save.
     /// \param writeSidecar Whether to replace the adjacent .ids.json file with one derived from the staged binary.
-    /// \details The checkpoint advances once the requested output is published. Binary saves adopt the layout of
-    /// the validated stage at that point. On recoverable paired publication failure, the prior output and
+    /// \details The checkpoint and persisted digest advance once the requested output is published. Binary saves
+    /// adopt the layout of the validated stage at that point. On recoverable paired publication failure, the prior output and
     /// checkpoint are retained and edits remain pending.
     /// \throws ArgumentException If the extension is unsupported, a sidecar is requested for XML, or the outputs alias.
     /// \throws InvalidDataException If the snapshot fails validation.
@@ -146,15 +165,17 @@ public sealed class SkeletonModel
                 return;
             }
 
-            (PackFileLayout? Layout, PackFileBinaryLayout BinaryLayout)? emitted = null;
-            Util.WriteFileAtomically(destination, output =>
+            var persisted = Util.WriteFileAtomically(destination, output =>
             {
                 if (binary)
-                    emitted = Util.WriteStagedHKXWithLayout(candidate.Pack, output);
-                else
-                    Util.WriteXML(candidate.Pack, output);
+                {
+                    var (hash, layout) = Util.WriteStagedHKXWithLayout(candidate.Pack, output);
+                    return new PersistedSnapshot(hash, layout);
+                }
+                Util.WriteXML(candidate.Pack, output);
+                return new PersistedSnapshot(Util.HashSnapshot(output));
             });
-            model.AdvanceCheckpoint(candidate, emitted);
+            model.AdvanceCheckpoint(candidate, persisted);
         }
     }
 
@@ -163,7 +184,7 @@ public sealed class SkeletonModel
         string directory = Path.GetDirectoryName(destination)!;
         string? hkxStage = null;
         string? sidecarStage = null;
-        (PackFileLayout? Layout, PackFileBinaryLayout BinaryLayout)? emitted = null;
+        PersistedSnapshot? persisted = null;
         bool published = false;
         try
         {
@@ -172,7 +193,8 @@ public sealed class SkeletonModel
                 hkxStage = hkxOutput.Name;
                 using FileStream sidecarOutput = CreateStage(directory);
                 sidecarStage = sidecarOutput.Name;
-                emitted = Util.WriteStagedHKXWithLayout(candidate.Pack, hkxOutput, sidecarOutput);
+                var (hash, layout) = Util.WriteStagedHKXWithLayout(candidate.Pack, hkxOutput, sidecarOutput);
+                persisted = new PersistedSnapshot(hash, layout);
                 hkxOutput.Flush(flushToDisk: true);
                 sidecarOutput.Flush(flushToDisk: true);
             }
@@ -188,7 +210,7 @@ public sealed class SkeletonModel
         finally
         {
             if (published)
-                AdvanceCheckpoint(candidate, emitted);
+                AdvanceCheckpoint(candidate, persisted);
         }
     }
 
@@ -300,11 +322,14 @@ public sealed class SkeletonModel
     private PhysicsDataState? BuildPhysics(PackFile pack, SkeletonAssetBinding binding, RagdollData? ragdoll) =>
         ragdoll is not null ? new PhysicsDataState(_owner, pack, binding.Ragdoll!, ragdoll, _physicsData) : null;
 
-    private void AdvanceCheckpoint(SkeletonCandidate candidate,
-        (PackFileLayout? Layout, PackFileBinaryLayout BinaryLayout)? emitted = null)
+    private void AdvanceCheckpoint(SkeletonCandidate candidate, PersistedSnapshot? persisted = null)
     {
-        if (emitted is { } snapshot)
-            candidate.Pack.AdoptBinaryLayout(snapshot.Layout, snapshot.BinaryLayout);
+        if (persisted is { } snapshot)
+        {
+            if (snapshot.Binary is { } binary)
+                candidate.Pack.AdoptBinaryLayout(binary.Layout, binary.BinaryLayout);
+            _persistedSnapshotSha256 = snapshot.Sha256;
+        }
         _checkpoint = candidate.Pack;
         _ragdollData = candidate.Ragdoll;
         _physicsData = candidate.Physics;

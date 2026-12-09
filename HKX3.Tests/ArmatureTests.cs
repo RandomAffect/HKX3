@@ -424,6 +424,7 @@ public class ArmatureTests
         document.Save(xml);
 
         var model = SkeletonModel.ReadSkeleton(xml);
+        string persistedHash = model.PersistedSnapshotSha256;
         var armature = model.Armature;
         var joint = armature.Bones[1];
         var originalPose = joint.GetReferenceLocalTransform();
@@ -434,6 +435,7 @@ public class ArmatureTests
         var error = Assert.ThrowsExactly<InvalidDataException>(() => SkeletonModel.WriteSkeleton(published, model, writeSidecar));
 
         StringAssert.Contains(error.Message, "Cannot write U+00E9");
+        Assert.AreEqual(persistedHash, model.PersistedSnapshotSha256);
         CollectionAssert.AreEqual(publishedBytes, File.ReadAllBytes(published));
         CollectionAssert.AreEqual(publishedSidecar, File.ReadAllBytes(sidecar));
         CollectionAssert.AreEquivalent(new[] { published, sidecar, xml }, Directory.GetFileSystemEntries(directory));

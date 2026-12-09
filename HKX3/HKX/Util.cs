@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Xml;
 
 namespace HKX3
@@ -121,26 +122,46 @@ namespace HKX3
         }
 
         /// \brief Publishes a complete file after writing and flushing its private sibling stage.
-        internal static void WriteFileAtomically(string filePath, Action<Stream> write)
+        internal static void WriteFileAtomically(string filePath, Action<Stream> write) =>
+            WriteFileAtomically(filePath, output =>
+            {
+                write(output);
+                return true;
+            });
+
+        /// \brief Returns the result from the private stage after publishing it.
+        internal static TResult WriteFileAtomically<TResult>(string filePath, Func<Stream, TResult> write)
         {
             string tempPath = Path.Combine(Path.GetDirectoryName(filePath)!, Path.GetRandomFileName());
             var output = new FileStream(tempPath, FileMode.CreateNew, FileAccess.ReadWrite);
             bool published = false;
             try
             {
+                TResult result;
                 using (output)
                 {
-                    write(output);
+                    result = write(output);
                     output.Flush(flushToDisk: true);
                 }
                 File.Move(tempPath, filePath, overwrite: true);
                 published = true;
+                return result;
             }
             finally
             {
                 if (!published)
                     File.Delete(tempPath);
             }
+        }
+
+        /// \brief Computes the lowercase SHA-256 of a complete private snapshot and rewinds the stream.
+        internal static string HashSnapshot(Stream snapshot)
+        {
+            snapshot.Position = 0;
+            Span<byte> digest = stackalloc byte[SHA256.HashSizeInBytes];
+            SHA256.HashData(snapshot, digest);
+            snapshot.Position = 0;
+            return Convert.ToHexStringLower(digest);
         }
 
         /// \brief Opens a sidecar if present and propagates other file access errors.
@@ -192,19 +213,26 @@ namespace HKX3
             HKXIdSidecar.WriteEmittedSnapshot(hkxStage, writtenIds, sidecarStage);
         }
 
-        /// \brief Validates staged HKX and captures its emitted preservation metadata and UUID-bound layout.
+        /// \brief Validates staged HKX and captures its digest, preservation metadata, and UUID-bound layout.
         /// \details When publishing a sidecar, reuse the same reread for its hashes and the captured layout.
-        internal static (PackFileLayout? Layout, PackFileBinaryLayout BinaryLayout) WriteStagedHKXWithLayout(
+        internal static (string Sha256, (PackFileLayout? Layout, PackFileBinaryLayout BinaryLayout) Binary) WriteStagedHKXWithLayout(
             PackFile packFile, Stream hkxStage, Stream? sidecarStage = null)
         {
             var writtenIds = WriteHKXStage(packFile, hkxStage, sidecarStage);
-            hkxStage.Position = 0;
-            var emitted = sidecarStage is null
-                ? new PackFileDeserializer().DeserializeWithObjectIds(new BinaryReaderEx(hkxStage), writtenIds,
-                    captureBinaryLayout: true)
-                : HKXIdSidecar.WriteEmittedSnapshot(hkxStage, writtenIds, sidecarStage, captureBinaryLayout: true);
-            return (emitted.Layout, emitted.BinaryLayout
-                ?? throw new InvalidOperationException("The staged HKX has no captured binary layout."));
+            PackFile emitted;
+            string hash;
+            if (sidecarStage is null)
+            {
+                hash = HashSnapshot(hkxStage);
+                emitted = new PackFileDeserializer().DeserializeWithObjectIds(new BinaryReaderEx(hkxStage), writtenIds,
+                    captureBinaryLayout: true);
+            }
+            else
+            {
+                (emitted, hash) = HKXIdSidecar.WriteEmittedSnapshot(hkxStage, writtenIds, sidecarStage, captureBinaryLayout: true);
+            }
+            return (hash, (emitted.Layout, emitted.BinaryLayout
+                ?? throw new InvalidOperationException("The staged HKX has no captured binary layout.")));
         }
 
         private static IReadOnlyDictionary<PackFileObjectLocation, string> WriteHKXStage(
@@ -332,15 +360,13 @@ namespace HKX3
 
         /// \brief Reads XML object definitions and retains their order and XML header values in a packfile.
         /// \throws FormatException If required XML header metadata is missing.
-        internal static PackFile ReadXML(Stream stream, HKXHeader header)
-        {
-            return new XMLDeserializer().DeserializePackFile(stream, header);
-        }
+        internal static PackFile ReadXML(Stream stream, HKXHeader header, string? inputPath = null) =>
+            new XMLDeserializer().DeserializePackFile(stream, header, inputPath);
 
         internal static PackFile ReadXML(string filePath, HKXHeader header)
         {
             using FileStream stream = File.OpenRead(filePath);
-            return new XMLDeserializer().DeserializePackFile(stream, header, inputPath: filePath);
+            return ReadXML(stream, header, filePath);
         }
 
         /// \brief Adds missing inline UUIDs and rewrites legacy standalone names and references as UUID URNs in an XML copy.

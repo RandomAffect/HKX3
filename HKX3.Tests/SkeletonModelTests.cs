@@ -1,6 +1,8 @@
 using HKX3.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System.Numerics;
+using System.Security.Cryptography;
+using System.Text.Json;
 using System.Xml.Linq;
 
 namespace HKX3.Tests;
@@ -26,22 +28,29 @@ public class SkeletonModelTests
         else
         {
             File.Copy(FixturePath, input);
+            File.AppendAllText(input, "\n<!-- Source-only comment. -->\r\n");
         }
         byte[] original = File.ReadAllBytes(input);
+        string originalHash = Convert.ToHexStringLower(SHA256.HashData(original));
 
         var model = SkeletonModel.ReadSkeleton(input);
+        Assert.AreEqual(originalHash, model.PersistedSnapshotSha256);
         model.Reset();
         model.Commit();
         CollectionAssert.AreEqual(original, File.ReadAllBytes(input));
         File.Delete(input);
         model.Reset();
         model.Commit();
+        Assert.AreEqual(originalHash, model.PersistedSnapshotSha256);
 
         string xml = Path.Combine(directory, "written.xMl");
         string hkx = Path.Combine(directory, "written.HkX");
         File.WriteAllText(hkx, "previous destination");
         SkeletonModel.WriteSkeleton(hkx, model);
+        Assert.AreEqual(HashFile(hkx), model.PersistedSnapshotSha256);
         SkeletonModel.WriteSkeleton(xml, model);
+        Assert.AreEqual(HashFile(xml), model.PersistedSnapshotSha256);
+        Assert.AreNotEqual(originalHash, model.PersistedSnapshotSha256);
         var actualXml = Util.ReadXML(xml);
         PackFileAssert.AreEqual(expected, actualXml, "skeleton XML output");
         PackFileAssert.AreEqual(expected, Util.ReadHKX(hkx), "skeleton binary output");
@@ -90,6 +99,7 @@ public class SkeletonModelTests
         }
 
         var model = SkeletonModel.ReadSkeleton(input);
+        Assert.AreEqual(HashFile(input), model.PersistedSnapshotSha256);
         var inventory = model.GetObjectIdentities();
         var armature = model.Armature;
         CollectionAssert.AreEquivalent(new[] { nameof(hkaSkeleton), nameof(hkaBone), nameof(hkaBone), nameof(hkSimpleLocalFrame) },
@@ -129,6 +139,7 @@ public class SkeletonModelTests
     public void PendingBoneIdsSurviveCommitFailedSaveAndRetryAndDiscardedHandlesStayStale() => WithScratchDirectory(directory =>
     {
         var model = SkeletonModel.ReadSkeleton(FixturePath);
+        string originalHash = HashFile(FixturePath);
         var armature = model.Armature;
         var original = model.GetObjectIdentities();
         var helperDefinition = new BoneDefinition("Helper", armature.Bones[0], new(Vector3.Zero, Quaternion.Identity, Vector3.One), false);
@@ -140,6 +151,7 @@ public class SkeletonModelTests
         Assert.HasCount(4, withHelper);
 
         model.Commit();
+        Assert.AreEqual(originalHash, model.PersistedSnapshotSha256);
         model.Restore();
         Assert.AreSame(helper, armature.Bones[^1]);
         Assert.AreEqual(helperIdentity.ObjectId, helper.ObjectId);
@@ -152,18 +164,24 @@ public class SkeletonModelTests
         string destination = Directory.CreateDirectory(Path.Combine(directory, "save.xml")).FullName;
         var error = Assert.Throws<Exception>(() => SkeletonModel.WriteSkeleton(destination, model));
         Assert.IsTrue(error is IOException or UnauthorizedAccessException, error.ToString());
+        Assert.AreEqual(originalHash, model.PersistedSnapshotSha256);
         Assert.AreEqual(secondId, second.ObjectId);
         CollectionAssert.AreEquivalent(pending, model.GetObjectIdentities().ToArray());
 
         Directory.Delete(destination);
         SkeletonModel.WriteSkeleton(destination, model);
+        string savedHash = HashFile(destination);
+        Assert.AreEqual(savedHash, model.PersistedSnapshotSha256);
+        Assert.AreNotEqual(originalHash, savedHash);
         var saved = SkeletonModel.ReadSkeleton(destination);
+        Assert.AreEqual(savedHash, saved.PersistedSnapshotSha256);
         Assert.AreEqual(secondId, saved.Armature.Bones[^1].ObjectId);
         CollectionAssert.AreEquivalent(pending, saved.GetObjectIdentities().ToArray());
 
         var discarded = armature.AppendBone(helperDefinition).Bone;
         string discardedId = discarded.ObjectId;
         model.Restore();
+        Assert.AreEqual(savedHash, model.PersistedSnapshotSha256);
         Assert.ThrowsExactly<InvalidOperationException>(() => _ = discarded.ObjectId);
         Assert.AreSame(second, armature.Bones[^1]);
         Assert.AreEqual(secondId, second.ObjectId);
@@ -369,6 +387,7 @@ public class SkeletonModelTests
         WithScratchDirectory(directory =>
     {
         var model = SkeletonModel.ReadSkeleton(FixturePath);
+        string originalHash = HashFile(FixturePath);
         var originalIds = model.GetObjectIdentities().ToArray();
         var helper = AppendHelper(model);
         string helperId = helper.ObjectId;
@@ -385,6 +404,7 @@ public class SkeletonModelTests
 
         var error = Assert.Throws<Exception>(() => SkeletonModel.WriteSkeleton(hkx, model, writeSidecar: true));
         Assert.IsTrue(error is IOException or UnauthorizedAccessException, error.ToString());
+        Assert.AreEqual(originalHash, model.PersistedSnapshotSha256);
         Assert.AreEqual("existing directory", File.ReadAllText(marker));
         if (hasPreviousFile)
             Assert.AreEqual("previous contents", File.ReadAllText(previous));
@@ -403,7 +423,13 @@ public class SkeletonModelTests
 
         Directory.Delete(blocked, recursive: true);
         SkeletonModel.WriteSkeleton(hkx, model, writeSidecar: true);
+        string savedHash = HashFile(hkx);
+        Assert.AreEqual(savedHash, model.PersistedSnapshotSha256);
+        Assert.AreNotEqual(originalHash, savedHash);
+        using var publishedSidecar = JsonDocument.Parse(File.ReadAllBytes(sidecar));
+        Assert.AreEqual(savedHash, publishedSidecar.RootElement.GetProperty("hkxSha256").GetString());
         var reopened = SkeletonModel.ReadSkeleton(hkx);
+        Assert.AreEqual(savedHash, reopened.PersistedSnapshotSha256);
         CollectionAssert.AreEquivalent(pendingIds, reopened.GetObjectIdentities().ToArray());
         Assert.AreEqual(helperId, reopened.Armature.Bones[^1].ObjectId);
         CollectionAssert.AreEquivalent(new[] { hkx, sidecar }, Directory.GetFileSystemEntries(directory));
@@ -413,23 +439,28 @@ public class SkeletonModelTests
     public void PublicationFailureCleansTemporaryOutputAndAllowsRetry() => WithScratchDirectory(directory =>
     {
         var model = SkeletonModel.ReadSkeleton(FixturePath);
+        string originalHash = HashFile(FixturePath);
         string destination = Directory.CreateDirectory(Path.Combine(directory, "existing.hkx")).FullName;
         string marker = Path.Combine(destination, "keep.txt");
         File.WriteAllText(marker, "existing directory");
 
         var error = Assert.Throws<Exception>(() => SkeletonModel.WriteSkeleton(destination, model));
         Assert.IsTrue(error is IOException or UnauthorizedAccessException, error.ToString());
+        Assert.AreEqual(originalHash, model.PersistedSnapshotSha256);
 
         Assert.AreEqual("existing directory", File.ReadAllText(marker));
         CollectionAssert.AreEqual(new[] { destination }, Directory.GetFileSystemEntries(directory));
         model.Reset();
         string retry = Path.Combine(directory, "retry.hkx");
         SkeletonModel.WriteSkeleton(retry, model);
+        Assert.AreEqual(HashFile(retry), model.PersistedSnapshotSha256);
         PackFileAssert.AreEqual(Util.ReadXML(FixturePath), Util.ReadHKX(retry), "skeleton retry");
     });
 
     private static Bone AppendHelper(SkeletonModel model) => model.Armature.AppendBone(new BoneDefinition(
         "Helper", model.Armature.Bones[0], new BoneTransform(Vector3.UnitY, Quaternion.Identity, Vector3.One), false)).Bone;
+
+    private static string HashFile(string path) => Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)));
 
     private static PackFile WithResourceData(PackFile standalone)
     {

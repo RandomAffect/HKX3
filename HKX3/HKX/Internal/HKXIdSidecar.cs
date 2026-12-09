@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -36,19 +35,9 @@ internal static class HKXIdSidecar
     {
         using var snapshot = new MemoryStream();
         input.CopyTo(snapshot);
-        string hash = HashSnapshot(snapshot);
+        string hash = Util.HashSnapshot(snapshot);
         return sidecar is null ? CreateSnapshot(snapshot, hash, captureBinaryLayout)
             : ReadValidatedSnapshot(snapshot, hash, sidecar, hkxPath, sidecarPath, captureBinaryLayout);
-    }
-
-    /// \brief Hashes an owned snapshot in full and rewinds it for parsing.
-    private static string HashSnapshot(Stream snapshot)
-    {
-        snapshot.Position = 0;
-        Span<byte> digest = stackalloc byte[SHA256.HashSizeInBytes];
-        SHA256.HashData(snapshot, digest);
-        snapshot.Position = 0;
-        return Convert.ToHexStringLower(digest);
     }
 
     /// \brief Allocates provisional UUIDs for fingerprinting a snapshot without a previous sidecar.
@@ -61,14 +50,14 @@ internal static class HKXIdSidecar
         return new Snapshot(pack, hash, objects);
     }
 
-    /// \brief Restores IDs only after the complete sidecar matches the current fingerprint rules and snapshot.
-    private static Snapshot ReadValidatedSnapshot(Stream snapshot, string hash, Stream input, string? hkxPath,
+    /// \brief Restores IDs only after the complete sidecar matches the supplied private snapshot and digest.
+    internal static Snapshot ReadValidatedSnapshot(Stream snapshot, string hash, Stream sidecarInput, string? hkxPath,
         string? sidecarPath, bool captureBinaryLayout)
     {
         Document document;
         try
         {
-            using var json = JsonDocument.Parse(input);
+            using var json = JsonDocument.Parse(sidecarInput);
             var root = json.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
                 throw Stale("The sidecar JSON must contain an object.");
@@ -150,10 +139,10 @@ internal static class HKXIdSidecar
 
     /// \brief Fingerprints the exact emitted snapshot and uses the original objects to supply the UUIDs.
     /// \details When requested, binds the layout from this same reread to the emitted UUIDs.
-    internal static PackFile WriteEmittedSnapshot(Stream binary,
+    internal static (PackFile Pack, string Sha256) WriteEmittedSnapshot(Stream binary,
         IReadOnlyDictionary<PackFileObjectLocation, string> writtenIds, Stream output, bool captureBinaryLayout = false)
     {
-        string hash = HashSnapshot(binary);
+        string hash = Util.HashSnapshot(binary);
         var pack = new PackFileDeserializer().DeserializeWithFingerprints(new BinaryReaderEx(binary), GetId, out var objects,
             captureBinaryLayout);
         if (writtenIds.Count != objects.Count)
@@ -161,7 +150,7 @@ internal static class HKXIdSidecar
         if (captureBinaryLayout)
             RestoreIds(pack, objects);
         Write(output, hash, objects);
-        return pack;
+        return (pack, hash);
 
         string GetId(PackFileObjectLocation location) => writtenIds.TryGetValue(location, out var id)
             ? id : throw new InvalidDataException($"The emitted HKX object at {DescribeLocation(location)} has no source UUID.");
