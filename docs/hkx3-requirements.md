@@ -13,10 +13,11 @@ These requirements superseded the stale-sidecar proposal from the original revie
 
 ### UUID assignment and preservation
 
-- Write a `urn:uuid:` identifier in the `name` attribute of every XML `<hkobject>`, including the root, disconnected definitions, and inline objects. Each UUID is unique within its packfile. Only standalone definitions can be pointer targets or the `toplevelobject`.
-- Require valid UUIDs on standalone definitions. Accept anonymous inline objects from older XML and assign them fresh UUIDs. Preserve supplied valid UUIDs and report missing required or invalid UUIDs with their XML location. `Util.NormalizeXMLObjectIds` preserves valid UUIDs, adds IDs to anonymous inline objects, and migrates legacy standalone names and their references.
-- Assign fresh random UUIDs to every object when exporting HKX without a sidecar or when explicitly generating a new sidecar.
-- When writing HKX and a sidecar from XML, preserve each imported UUID using the serializer's mapping from object instances to their actual locations in the emitted HKX. An object keeps its XML UUID even if its output location changes.
+- The in-memory HKX object model is the sole authority for its object UUIDs. Assign one valid UUID to each HKX object, including the root, disconnected definitions, and inline objects. UUIDs are unique within the model. Shared references resolve to the UUID of their common target. Distinct objects have distinct UUIDs within a model even when their contents match. Separate models may carry the same persisted UUIDs.
+- The owning HKX object model must automatically reserve and assign a UUID to each newly authored HKX object at creation, before exposing it to callers. This applies to `AppendBone` and to all HKX records created through public API operations, including derived inline records and deliberate clones. Preserve the UUID of every surviving object through edits, staged copies, commits, and writes.
+- For binary input, `ReadSkeleton` must validate and import the adjacent sidecar whenever present. When it is absent, assign fresh model-unique UUIDs during the read. For XML, require valid UUIDs on standalone definitions, preserve supplied valid IDs, and assign fresh IDs to anonymous inline objects from older XML. Every object must have a valid UUID before returning the model. `Util.NormalizeXMLObjectIds` also migrates legacy standalone names and references.
+- Make the HKX model's UUIDs available through public APIs as read-only values. Public handles and snapshots derive their UUIDs from the backing HKX objects. A read-only lookup or a serializer uses assigned IDs.
+- Write the model UUID as a `urn:uuid:` identifier in the `name` attribute of every XML `<hkobject>`. Only standalone definitions can be pointer targets or the `toplevelobject`. A binary writer associates the same model UUIDs with the actual locations of their serialized objects, including relocated records. [SkeletonModel file output](#skeletonmodel-file-output)
 
 ### Duplicate UUIDs in XML
 
@@ -37,7 +38,7 @@ At the top level of each sidecar, record the fingerprint-rule `version`, the SHA
 
 The HKX binary layout defines each object type's fields, field and element order, and encoding. For each object type, the binary reader must read every field the writer writes, and the writer must write every field the reader reads. For fingerprinting, the reader determines component boundaries, byte ranges, and fixup destinations from the actual serialized snapshot.
 
-Use the same reader-based fingerprint calculation to create and validate sidecars. When producing an HKX and sidecar together, re-read the exact emitted HKX bytes from a file or an in-memory buffer to calculate the file and object digests. The writer's object locator map associates preserved XML UUIDs with the objects found by the reader.
+Use the same reader-based fingerprint calculation to create and validate sidecars. When producing an HKX and sidecar together, re-read the exact emitted HKX bytes from a file or an in-memory buffer to calculate the file and object digests. The writer's object locator map associates the in-memory model's UUIDs with the objects found by the reader.
 
 Hash the components in the deterministic field and element order defined by the HKX binary layout, with unambiguous boundaries. The digest must preserve array order and distinguish null payloads from present empty payloads. Reordering fixup table entries leaves the digest unchanged if the same fields resolve to the same destinations.
 
@@ -45,18 +46,22 @@ For example, a frame's fixed record contains its transform, child count, and poi
 
 ### Sidecar validation and replacement
 
-An ordinary read may restore UUIDs from a supplied sidecar only after all checks pass for the same HKX snapshot.
+An ordinary binary read must validate a supplied sidecar before restoring any UUIDs. `ReadSkeleton` always uses the adjacent sidecar when present. The checks apply to the exact input snapshot.
 
 - The sidecar's fingerprint-rule version must be 3. A missing or different version requires a new sidecar.
 - The stored whole-file SHA-256 must match the current HKX file's SHA-256.
 - Each entry must supply a valid UUID and locator. UUID values and locators must each be unique within the sidecar.
 - The sidecar entries and decoded objects must match one-to-one by locator and per-object SHA-256. Compute the object fingerprints using the candidate UUIDs from the sidecar. Install those UUIDs after validating the entire set.
 
-Any failed check makes the sidecar stale. The library must raise an exception before restoring UUIDs or opening any output for writing. The diagnostic must identify the stale sidecar, describe the failed check, include the sidecar and HKX paths when available, and tell the user to request a new sidecar. A version diagnostic must report the required version and the stored version if present. The CLI must print the diagnostic to standard error and return its documented processing-error status, currently `1`.
+Any failed check makes the input sidecar stale. A read or conversion that uses that sidecar must fail before restoring UUIDs or opening conversion output. The diagnostic must identify the stale sidecar, describe the failed check, include the sidecar and HKX paths when available, and tell the user to request a new sidecar. A version diagnostic must report the required version and the stored version if present. The CLI must print the diagnostic to standard error and return its documented processing-error status, currently `1`.
 
-An explicit new-sidecar request generates a complete set of fresh UUIDs and writes them with the current HKX hash, object locators, and object digests to the final sidecar path. The resulting sidecar starts a new tracing history. To carry standalone UUIDs forward from a matching version 2 sidecar, export XML with a build that supports version 2, normalize missing inline IDs with `Util.NormalizeXMLObjectIds`, and rebuild the HKX and sidecar with a version 3 build.
+An explicit new-sidecar request for an existing binary snapshot generates a complete set of fresh UUIDs and starts a new tracing history. A sidecar published by the planned `WriteSkeleton` binary save carries forward the UUIDs already assigned by the model. [File output and publication](#file-output-and-publication)
+
+To carry standalone UUIDs forward from a matching version 2 sidecar, export XML with a build that supports version 2, normalize missing inline IDs with `Util.NormalizeXMLObjectIds`, and rebuild the HKX and sidecar with a version 3 build.
 
 ## XML validation
+
+These requirements describe the strict import target. The XML compatibility reference records the checks already enforced, legacy inputs still accepted, and migration examples. Follow the [duplicate UUID rules](#duplicate-uuids-in-xml) for object ID collisions. [XML compatibility and encoding](hkx3-xml-encoding-design.md#xml-input-and-output)
 
 - Validate every XML field against its declared HKX type, including each component or array element. Reject values that do not conform to that type.
 - Count components and elements from the XML payload. For values with a defined size, including vectors and fixed-length arrays, require exactly the specified count. Derive variable-length array sizes from their payloads.
@@ -64,15 +69,28 @@ An explicit new-sidecar request generates a complete set of fresh UUIDs and writ
 - Reject extra or misplaced `<hkobject>` elements. A scalar inline field can contain only one `<hkobject>`.
 - Identify the offending field or XML construct in the validation error. For a count mismatch, include both the expected and actual counts.
 
-## Direct file output
+## File output and publication
 
-- For every CLI and library operation that opens an output path, write directly to the final destination. Create a missing file and truncate an existing file. Apply this to HKX, XML, and ID sidecar outputs.
-- Keep source files intact. Write `sanitize-hkx` repairs to a separate destination.
-- Before truncating or writing any destination, verify that it refers to a different file from each source and each other destination. Compare operating-system file identities from the handles used to read sources and write destinations. This must detect hard links and symbolic links in the filename or any parent directory. Apply the check in both the CLI and public library APIs. Throw an exception if the check cannot establish that the files are distinct.
-- Open existing destinations without truncation for the identity check, then truncate and write through the same verified handles. Create new destinations exclusively so a file that appears after the check cannot be truncated.
-- `Util.WriteHKXIdSidecar` must reject a sidecar destination that reaches the source HKX through a symlinked parent directory on Linux and leave the source HKX byte-for-byte intact.
-- Do not use temporary output files, moves or replacements that publish them over a destination, and the associated backups and rollback logic.
-- Report success only after all requested outputs have been written and closed. Handle write failures according to the [error-handling requirements](#error-handling). A failed or interrupted write may leave a truncated or partial output, or a mismatched HKX and sidecar.
+| Entry point | Files and sidecars | Publication and failure behavior |
+| --- | --- | --- |
+| `hkx-to-xml` | Writes XML beside the input. With `--sidecar`, requires and validates the adjacent input sidecar. Without the option, exports with fresh UUIDs. | Stages the XML and replaces its destination after successful conversion. Preserves the source HKX and sidecar. |
+| `xml-to-hkx` | Writes HKX beside the input. With `--sidecar`, writes a new matching sidecar from the XML UUIDs. Binary-only output leaves any old destination sidecar in place, which becomes stale if the binary bytes change. | Completes staging before replacing the destination. Uses the paired publication rules below when writing both files. Preserves the source XML. |
+| `hkx-id-sidecar`, `Util.WriteHKXIdSidecar`, `Util.UpdateHKXIdSidecar` | The tool writes an adjacent sidecar. The library can use a separate path. Explicit generation gives each object a fresh UUID. The update API retains a valid existing mapping, generates IDs if the sidecar is missing, and rejects a stale sidecar. | Stage and replace only the sidecar. Reject a destination that aliases the source HKX, including through a linked parent directory. |
+| `sanitize-hkx` | Repairs the specified HKX in place. Any adjacent sidecar remains as it was and becomes stale if the HKX bytes change. | Repair and validate a private copy before replacing the input. The user can pass a copy to preserve the original file. |
+| `Util.WriteXML(pack, path)` | Writes XML from the in-memory packfile to the specified path. | Stage XML beside its destination and replace it after successful serialization. |
+| Library operations on caller-owned streams | `Util.WriteHKX` writes HKX and, with a second stream, its matching sidecar. `Util.WriteXML` and `Util.NormalizeXMLObjectIds` write XML to the supplied destination. `Util.WriteStagedHKX` and `Util.RepairStagedHKX` use caller-supplied private stages. | The caller owns opening, closing, and publishing each stream. The paired `Util.WriteHKX` overload prepares both outputs in memory before copying them to the caller's streams. A write or copy failure can leave partial or mismatched output. A repair failure can leave partial changes in its supplied stage. |
+| `SkeletonModel.WriteSkeleton` (current) | Writes XML or binary HKX by extension. For binary, a present destination sidecar must validate against the staged bytes. A missing sidecar stays absent. | Stages one file. Replaces it and advances the checkpoint after successful validation and publication. A changed binary save that invalidates the existing sidecar preserves the prior files and leaves edits pending. |
+| `SkeletonModel.WriteSkeleton` (approved binary change) | Supports binary-only output and optional publication of a new adjacent `.ids.json` from the open model. An existing destination sidecar's contents and validity are irrelevant in both modes. | Completes staging before publication and advances the checkpoint after publishing the requested output. Uses paired publication and recovery when writing both files. |
+
+Apply native file identity checks when an operation takes separate input and output paths. Account for hard links, symbolic links and linked parent directories on supported platforms. The two outputs for a paired save must have distinct destination paths. For stream APIs that take separate input and output streams or a binary and sidecar stream, use stream identity and the open native handles for file streams. The caller must open those streams without truncating any file it still needs for input or validation. [Native identity checks](../HKX3/HKX/Internal/NativeFileIdentity.cs)
+
+For a path-based save, finish and close all stages before publication. The current converter publishes the sidecar first, then replaces the HKX. A recoverable failure replacing the HKX restores the old sidecar or removes the new sidecar if there was none. If recovery fails, the error identifies the retained backup when available. An interruption between replacements can leave a mismatched pair, which the ordinary reader detects as stale. Cleanup can also fail after both files have been published. Report errors with the paths and operation needed to recover. [Converter publication](../HKX3.Tools/CommandLine/ConversionCommand.cs) · [Library output and staging](../HKX3/HKX/Util.cs)
+
+### SkeletonModel file output
+
+When sidecar publication is requested, derive its UUIDs solely from the candidate HKX object model and compute its hashes from the staged binary. Replace any old destination sidecar, even when the new HKX bytes match the previous file. A binary-only save leaves any adjacent sidecar untouched. On reopen, `ReadSkeleton` restores UUIDs from a valid sidecar, rejects a stale or invalid sidecar, or assigns fresh UUIDs when the sidecar is absent. XML saves preserve the model UUIDs in the document.
+
+A model may be saved back to the path it was read from after the input streams have closed. Preserve the previous output on a staging or recoverable publication failure and retain the checkpoint and pending edit UUIDs for retry. Advance the checkpoint after publishing the HKX in binary-only mode or the complete pair when a sidecar was requested. [Skeleton checkpoint design](hkx3-armature-ragdoll-design.md#hkx-data-flow-and-checkpoints) · [UUID implementation plan](hkx3-armature-ragdoll-design.md#uuid-implementation-plan)
 
 ## Error handling
 

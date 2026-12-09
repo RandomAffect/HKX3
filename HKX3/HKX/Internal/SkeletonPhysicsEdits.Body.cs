@@ -5,6 +5,50 @@ namespace HKX3;
 
 internal static partial class SkeletonPhysicsEdits
 {
+    /// \brief Reads authored fields without normalizing motion types or changing packed data.
+    internal static BodyPhysicsState ReadBody(hkpRigidBody body)
+    {
+        var material = body.m_material;
+        var broadPhase = body.m_collidable.m_broadPhaseHandle;
+        uint filterBits = broadPhase.m_collisionFilterInfo;
+        CollisionFilterSpec filter = new((byte)(filterBits & 31), (ushort)(filterBits >> 16),
+            (byte)((filterBits >> 5) & 31), (byte)((filterBits >> 10) & 31));
+        var motion = body.m_motion;
+        return new BodyPhysicsState(
+            new BodyMaterialState(material.m_friction, material.m_restitution,
+                DecodeHalf(material.m_rollingFrictionMultiplier), (BodyResponseType)material.m_responseType),
+            filter, filterBits, ReadMotion(motion, broadPhase.m_objectQualityType),
+            motion.m_savedMotion is { } saved ? ReadMotion(saved, motion.m_savedQualityTypeIndex) : null);
+    }
+
+    private static BodyMotionState ReadMotion(hkpMotion motion, int qualityIndex)
+    {
+        var inverse = motion.m_inertiaAndMassInv;
+        const double inertiaScale = SkyrimActorUnits.SquaredLengthScale;
+        float? xx = DecodeInverse(inverse.X, inertiaScale);
+        float? yy = DecodeInverse(inverse.Y, inertiaScale);
+        float? zz = DecodeInverse(inverse.Z, inertiaScale);
+        var state = motion.m_motionState;
+        return new BodyMotionState((BodyMotionType)motion.m_type, qualityIndex, DecodeInverse(inverse.W, 1d),
+            xx.HasValue && yy.HasValue && zz.HasValue ? new InertiaTensor(xx.Value, yy.Value, zz.Value, 0f, 0f, 0f) : null,
+            inverse, SkyrimActorUnits.ToMetres(Xyz(state.m_sweptTransform.m_centerOfMassLocal)),
+            SkyrimActorUnits.ToMetres(Xyz(motion.m_linearVelocity)),
+            new Vector3(ToDegrees(motion.m_angularVelocity.X), ToDegrees(motion.m_angularVelocity.Y), ToDegrees(motion.m_angularVelocity.Z)),
+            (float)(state.m_objectRadius / SkyrimActorUnits.GameUnitsPerMetre),
+            DecodeHalf(state.m_linearDamping), DecodeHalf(state.m_angularDamping), DecodeHalf(motion.m_gravityFactor),
+            DecodeHalf(state.m_timeFactor), state.m_maxLinearVelocity, state.m_maxAngularVelocity);
+    }
+
+    private static float? DecodeInverse(float inverse, double scale)
+    {
+        if (!float.IsFinite(inverse) || inverse <= 0)
+            return null;
+        float value = (float)(1d / (inverse * scale));
+        return float.IsFinite(value) && value > 0 ? value : null;
+    }
+
+    private static float DecodeHalf(Half value) => HavokHalf.ToSingle(BitConverter.HalfToUInt16Bits(value));
+
     /// \brief Applies one body's material, motion, mass, and group-filter patch.
     internal static void EditBody(hkpRigidBody body, BodyPhysicsEdit edit)
     {

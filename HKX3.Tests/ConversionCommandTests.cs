@@ -752,24 +752,98 @@ public class ConversionCommandTests
         StringAssert.Contains(result.Output, "Reference floats (2)");
         StringAssert.Contains(result.Output, "[1] -0.5");
         StringAssert.Contains(result.Output, "Ragdoll (none)");
+        string[] lines = result.Output.Split('\n').Select(line => line.TrimEnd('\r')).ToArray();
+        string[] ids = new[] { "Root", "Armature \"Test rig\"", "    [0] \"Base\"", "    [1] \"Joint\"" }
+            .Select(prefix => lines.Single(line => line.StartsWith(prefix, StringComparison.Ordinal)).Split(" UUID ")[^1])
+            .ToArray();
+        Assert.IsTrue(ids.All(id => PackFile.TryParseObjectId(id, out _)));
+        Assert.AreEqual(ids[0], ids[1]);
+        Assert.AreEqual(3, ids.Distinct().Count());
+        CollectionAssert.Contains(lines, "    [0] \"Weight\"");
+        CollectionAssert.Contains(lines, "    [1] -0.5");
         CollectionAssert.AreEqual(original, File.ReadAllBytes(hkx));
         CollectionAssert.AreEqual(new[] { hkx }, Directory.GetFileSystemEntries(directory));
     });
 
     [TestMethod]
-    public Task DumpCommandPreservesReferencesToSharedPhysics() => WithScratchDirectory(async directory =>
+    [DataRow(".hkx")]
+    [DataRow(".xml")]
+    public Task DumpCommandReportsSourceUuidsAndPreservesReferencesToSharedPhysics(string extension) => WithScratchDirectory(async directory =>
     {
         var fixture = RagdollTests.CreateRig();
         var firstBody = fixture.Rig.m_rigidBodies[0]!;
         var sphere = new hkpSphereShape { m_radius = 69.99125f };
         firstBody.m_collidable.m_shape = sphere;
         fixture.Rig.m_rigidBodies[1]!.m_collidable.m_shape = sphere;
+        var wrapper = new hkpConvexTranslateShape
+        {
+            m_childShape = new hkpSingleShapeContainer { m_childShape = sphere },
+            m_translation = new(2f * 69.99125f, 0f, 0f, 0f)
+        };
+        fixture.Rig.m_rigidBodies[2]!.m_collidable.m_shape = wrapper;
         fixture.Rig.m_rigidBodies = [.. fixture.Rig.m_rigidBodies, firstBody];
         fixture.Rig.m_constraints = [.. fixture.Rig.m_constraints, fixture.Rig.m_constraints[0]];
-        string hkx = Path.Combine(directory, "ragdoll.hkx");
-        File.WriteAllBytes(hkx, PackFileFixture.WriteHKX(fixture.Root, HKXHeader.SkyrimSE()));
+        var forkInstance = fixture.Rig.m_constraints[0]!;
+        var spareInstance = fixture.Rig.m_constraints[1]!;
+        var forkDefinition = (hkpRagdollConstraintData)forkInstance.m_data!;
+        var motor = new hkpPositionConstraintMotor { m_type = (sbyte)MotorType.TYPE_POSITION };
+        forkDefinition.m_atoms.m_ragdollMotors.m_motors[0] = motor;
+        var spring = new hkpSpringDamperConstraintMotor
+        {
+            m_type = (sbyte)MotorType.TYPE_SPRING_DAMPER, m_springConstant = 12f, m_springDamping = 3f
+        };
+        ((hkpRagdollConstraintData)spareInstance.m_data!).m_atoms.m_ragdollMotors.m_motors[0] = spring;
+        var animation = fixture.Forward.m_mapping.m_skeletonA!;
+        var ragdollSkeleton = fixture.Rig.m_skeleton!;
+        var physics = fixture.Root.m_namedVariants.Select(variant => variant.m_variant).OfType<hkpPhysicsData>().Single();
+        var records = new List<(IHavokObject Object, string LinePrefix)>
+        {
+            (fixture.Root, "Root UUID "),
+            (animation, "Armature \"Animation\""),
+            (fixture.Rig, "Ragdoll \"Ragdoll\""),
+            (ragdollSkeleton, "  Skeleton UUID "),
+            (fixture.Forward, "Animation to ragdoll map"),
+            (fixture.Reverse, "Ragdoll to animation map"),
+            (fixture.Forward.m_mapping, "  Mapping data UUID "),
+            (fixture.Reverse.m_mapping, "  Mapping data UUID "),
+            (fixture.Forward.m_mapping.m_simpleMappings.Single(), "    [1] \"Joint\" -> [1] \"Joint\""),
+            (fixture.Reverse.m_mapping.m_simpleMappings.Single(), "    [1] \"Joint\" -> [1] \"Joint\""),
+            (fixture.Forward.m_mapping.m_chainMappings.Single(), "    [2] \"Chain Start\" to [3] \"Chain End\" -> [2] \"Fork\" to [3] \"Fork End\""),
+            (fixture.Reverse.m_mapping.m_chainMappings.Single(), "    [2] \"Fork\" to [3] \"Fork End\" -> [2] \"Chain Start\" to [3] \"Chain End\""),
+            (physics, "  Companion physics data UUID "),
+            (physics.m_systems.Single()!, "  Companion physics system yes"),
+            (sphere, "    [0] hkpSphereShape"),
+            (wrapper, "    [1] hkpConvexTranslateShape"),
+            (forkInstance, "      Ragdoll instance \"Fork constraint\""),
+            (spareInstance, "      Ragdoll instance \"Spare constraint\""),
+            (forkDefinition, "        Definition [0] hkpRagdollConstraintData"),
+            (spareInstance.m_data!, "        Definition [1] hkpRagdollConstraintData"),
+            (motor, "          Motor slot [0]  motor [0] hkpPositionConstraintMotor"),
+            (spring, "          Motor slot [0]  motor [1] hkpSpringDamperConstraintMotor"),
+        };
+        foreach (hkaSkeleton skeleton in new[] { animation, ragdollSkeleton })
+            for (int index = 0; index < skeleton.m_bones.Count; index++)
+                records.Add((skeleton.m_bones[index], $"    [{index}] \"{skeleton.m_bones[index].m_name}\""));
+        for (int index = 0; index < 3; index++)
+        {
+            var body = fixture.Rig.m_rigidBodies[index]!;
+            records.Add((body, $"    [{index}] \"{body.m_name}\""));
+        }
+        var pack = PackFileFixture.Create(fixture.Root, HKXHeader.SkyrimSE());
+        for (int index = 0; index < records.Count; index++)
+            pack.SetObjectId(records[index].Object, $"urn:uuid:64ef2e91-6287-48ed-8a20-{index + 1:x12}");
 
-        var result = await Run("hkx-dump", directory, hkx);
+        string input = Path.Combine(directory, "ragdoll" + extension);
+        if (extension == ".xml")
+            Util.WriteXML(pack, input);
+        else
+        {
+            using var binary = File.Create(input);
+            using var sidecar = File.Create(input + ".ids.json");
+            Util.WriteHKX(pack, binary, sidecar);
+        }
+
+        var result = await Run("hkx-dump", directory, input);
 
         Assert.AreEqual(0, result.Code, result.Error);
         Assert.AreEqual(string.Empty, result.Error);
@@ -779,9 +853,18 @@ public class ConversionCommandTests
         StringAssert.Contains(result.Output, "[3] -> [0]");
         StringAssert.Contains(result.Output, "Ragdoll colliders (3)");
         StringAssert.Contains(result.Output, "Geometry  radius (m) 1");
+        StringAssert.Contains(result.Output, "Geometry  child [0]  shape-from-child translation (m) (2, 0, 0)");
+        StringAssert.Contains(result.Output, "spring constant (native) 12  damping (native) 3");
         StringAssert.Contains(result.Output, "Joints (2)");
         StringAssert.Contains(result.Output, "Ragdoll constraint slots (3)");
         StringAssert.Contains(result.Output, "[2] -> [0]");
+        string[] lines = result.Output.Split('\n').Select(line => line.TrimEnd('\r')).ToArray();
+        foreach (var (obj, prefix) in records)
+        {
+            string id = pack.GetObjectId(obj);
+            Assert.IsTrue(lines.Any(line => line.StartsWith(prefix, StringComparison.Ordinal)
+                && line.EndsWith($"UUID {id}", StringComparison.Ordinal)), $"Expected {prefix} to report {id}.");
+        }
     });
 
     [TestMethod]

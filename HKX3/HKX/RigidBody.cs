@@ -22,6 +22,9 @@ public sealed class RigidBody
         return RagdollData.DecodeRigidTransform(body.m_motion.m_motionState.m_transform, $"Rigid body '{body.m_name}'");
     }
 
+    /// \brief Reads the authored body data independently of its rigid transform and collision geometry.
+    public BodyPhysicsState GetPhysicsState() => SkeletonPhysicsEdits.ReadBody(GetRecord());
+
     private hkpRigidBody GetRecord() => _owner.TryGetTarget(out var model)
         ? model.GetPhysicsData().GetNative(this) : throw new InvalidOperationException("The rigid body is no longer available.");
 }

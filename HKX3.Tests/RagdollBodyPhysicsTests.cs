@@ -19,6 +19,8 @@ public partial class RagdollTests
             motion.m_inertiaAndMassInv = new Vector4(1f, 1f, 1f, 1f);
             motion.m_linearVelocity = new Vector4(0f, 0f, 0f, 7f);
             motion.m_angularVelocity = new Vector4(0f, 0f, 0f, 8f);
+            motion.m_motionState.m_maxLinearVelocity = 167;
+            motion.m_motionState.m_maxAngularVelocity = 211;
             swept.m_rotation0 = swept.m_rotation1 = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.PI / 2);
             swept.m_centerOfMassLocal = new Vector4(0.25f * GameUnitsPerMetre, 0f, 0f, 9f);
             swept.m_centerOfMass0 = new Vector4(2f * GameUnitsPerMetre, 0.25f * GameUnitsPerMetre, 3f * GameUnitsPerMetre, 10f);
@@ -43,6 +45,25 @@ public partial class RagdollTests
             Assert.AreSame(body, ragdoll.Bodies[2]);
             Assert.AreSame(body, ragdoll.Bones[0].Body);
             Assert.AreEqual(placement, body.GetReferenceModelTransform());
+            var physicsState = body.GetPhysicsState();
+            Assert.AreEqual(new BodyMaterialState(0.4f, 0.25f, 0.375f, BodyResponseType.Reporting), physicsState.Material);
+            Assert.AreEqual(new CollisionFilterSpec(4, 0x1234, 5, 6), physicsState.Filter);
+            Assert.AreEqual(0x123498a4u, physicsState.NativeCollisionFilterInfo);
+            Assert.AreEqual(BodyMotionType.BoxInertia, physicsState.LiveMotion.MotionType);
+            Assert.AreEqual(BodyQualityType.Moving, physicsState.LiveMotion.QualityType);
+            Assert.AreEqual(4f, physicsState.LiveMotion.MassKilograms);
+            Assert.AreEqual(2f, physicsState.LiveMotion.InertiaAtCenterOfMass!.Value.XX, 1e-6f);
+            Assert.AreEqual(3f, physicsState.LiveMotion.InertiaAtCenterOfMass.Value.YY, 1e-6f);
+            Assert.AreEqual(4f, physicsState.LiveMotion.InertiaAtCenterOfMass.Value.ZZ, 1e-6f);
+            Assert.AreEqual(0.5f, physicsState.LiveMotion.CenterOfMassMetres.X, 1e-6f);
+            Assert.AreEqual(1f, physicsState.LiveMotion.LinearVelocityMetresPerSecond.Y, 1e-6f);
+            Assert.AreEqual(45f, physicsState.LiveMotion.AngularVelocityDegreesPerSecond.X, 1e-5f);
+            Assert.AreEqual(0.59765625f, physicsState.LiveMotion.LinearDamping);
+            Assert.AreEqual(0.125f, physicsState.LiveMotion.AngularDamping);
+            Assert.AreEqual(-0.5f, physicsState.LiveMotion.GravityMultiplier);
+            Assert.AreEqual((byte)167, physicsState.LiveMotion.PackedMaxLinearVelocity);
+            Assert.AreEqual((byte)211, physicsState.LiveMotion.PackedMaxAngularVelocity);
+            Assert.IsNull(physicsState.SavedMotion);
             model.Commit();
 
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => physics.EditBodyPhysics(
@@ -54,6 +75,8 @@ public partial class RagdollTests
             string destination = Path.Combine(directory, "body-physics" + extension);
             SkeletonModel.WriteSkeleton(destination, model);
             var pack = extension == ".hkx" ? Util.ReadHKX(destination) : Util.ReadXML(destination);
+            var reopened = SkeletonModel.ReadSkeleton(destination);
+            Assert.AreEqual(physicsState, reopened.Armature.Ragdoll!.Bodies[2].GetPhysicsState());
             var native = ((hkRootLevelContainer)pack.Root).m_namedVariants;
             var written = ((hkaRagdollInstance)native[1].m_variant!).m_rigidBodies[2]!;
             var companion = ((hkpPhysicsData)native[4].m_variant!).m_systems.Single()!;
@@ -88,6 +111,7 @@ public partial class RagdollTests
             Assert.AreEqual((ushort)0xbf00, BitConverter.HalfToUInt16Bits(savedMotion.m_gravityFactor));
             Assert.AreEqual((sbyte)4, written.m_collidable.m_broadPhaseHandle.m_objectQualityType);
             Assert.AreEqual(0x123498a4u, written.m_collidable.m_broadPhaseHandle.m_collisionFilterInfo);
+            GC.KeepAlive(reopened);
             GC.KeepAlive(model);
         });
 
@@ -109,6 +133,15 @@ public partial class RagdollTests
         Assert.ThrowsExactly<NotSupportedException>(() => ragdoll.PhysicsData.EditBodyPhysics(new BodyPhysicsEdit(body, 2f)));
         ragdoll.PhysicsData.EditBodyPhysics(new BodyPhysicsEdit(body, 2f,
             Motion: new BodyMotionEdit(QualityType: BodyQualityType.Critical, UseSavedDynamicState: true)));
+        var state = body.GetPhysicsState();
+        Assert.AreEqual(BodyMotionType.Fixed, state.LiveMotion.MotionType);
+        Assert.IsNull(state.LiveMotion.MassKilograms);
+        Assert.IsNull(state.LiveMotion.InertiaAtCenterOfMass);
+        Assert.AreEqual(Vector4.Zero, state.LiveMotion.NativeInverseInertiaAndMass);
+        Assert.IsNotNull(state.SavedMotion);
+        Assert.AreEqual(BodyMotionType.BoxInertia, state.SavedMotion.MotionType);
+        Assert.AreEqual(BodyQualityType.Critical, state.SavedMotion.QualityType);
+        Assert.AreEqual(2f, state.SavedMotion.MassKilograms);
 
         string path = Path.Combine(directory, "saved-motion.hkx");
         SkeletonModel.WriteSkeleton(path, model);

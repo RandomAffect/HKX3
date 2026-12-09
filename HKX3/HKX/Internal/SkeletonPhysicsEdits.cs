@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 
 namespace HKX3;
 
@@ -125,6 +123,8 @@ internal static partial class SkeletonPhysicsEdits
 
     private static void ValidateConstraintLink(hkpConstraintInstance joint, hkpConstraintData definition)
     {
+        if (joint is hkpConstraintChainInstance || definition is hkpConstraintChainData)
+            throw new NotSupportedException("Relinking a chain requires its ordered body endpoints.");
         if (joint[0] is not hkpRigidBody || joint[1] is not hkpRigidBody || ReferenceEquals(joint[0], joint[1]))
             throw new InvalidDataException("A joint requires two distinct rigid-body endpoints.");
         var current = joint.m_data;
@@ -132,99 +132,6 @@ internal static partial class SkeletonPhysicsEdits
             && !(current is (hkpHingeConstraintData or hkpLimitedHingeConstraintData)
                 && definition is (hkpHingeConstraintData or hkpLimitedHingeConstraintData)))
             throw new ArgumentException($"A {definition.GetType().Name} definition is incompatible with {current.GetType().Name}.", nameof(definition));
-    }
-
-    /// \brief Returns the native slots in authored order for supported motor-bearing definitions.
-    internal static IReadOnlyList<hkpConstraintMotor?> GetMotorSlots(hkpConstraintData definition) => definition switch
-    {
-        hkpLimitedHingeConstraintData hinge => [hinge.m_atoms.m_angMotor.m_motor],
-        hkpRagdollConstraintData ragdoll => ragdoll.m_atoms.m_ragdollMotors.m_motors,
-        hkpPrismaticConstraintData prismatic => [prismatic.m_atoms.m_motor.m_motor],
-        hkpPoweredChainData chain => chain.m_infos.SelectMany(info => info.m_motors).ToArray(),
-        _ => []
-    };
-
-    /// \brief Identifies the definitions for which the motor editing profile has verified angular units.
-    internal static bool IsAngularMotorDefinition(hkpConstraintData definition) =>
-        definition is hkpLimitedHingeConstraintData or hkpRagdollConstraintData;
-
-    /// \brief Reads a position motor from an angular joint slot.
-    internal static ConstraintMotorDefinition GetMotorDefinition(hkpConstraintMotor motor) => motor switch
-    {
-        hkpPositionConstraintMotor position => new PositionConstraintMotorDefinition(
-            DecodeTorque(position.m_minForce), DecodeTorque(position.m_maxForce),
-            position.m_tau, position.m_damping, position.m_proportionalRecoveryVelocity,
-            ToDegrees(position.m_constantRecoveryVelocity)),
-        _ => throw new NotSupportedException($"{motor.GetType().Name} has no supported authored motor parameter profile.")
-    };
-
-    /// \brief Creates one motor and publishes it only by linking a verified angular slot.
-    internal static hkpConstraintMotor CreateMotorAndSetLink(ConstraintMotorDefinition definition,
-        hkpConstraintData constraint, int index)
-    {
-        ArgumentNullException.ThrowIfNull(definition);
-        if (definition is not PositionConstraintMotorDefinition position)
-            throw new NotSupportedException($"{definition.GetType().Name} has no supported motor builder.");
-        var motor = new hkpPositionConstraintMotor { m_type = (sbyte)MotorType.TYPE_POSITION };
-        EditMotor(motor, new PositionConstraintMotorPatch(position.MinTorqueNewtonMetres, position.MaxTorqueNewtonMetres,
-            position.Tau, position.Damping, position.ProportionalRecoveryVelocity, position.ConstantRecoveryVelocityDegreesPerSecond));
-        SetMotorLink(constraint, index, motor);
-        return motor;
-    }
-
-    /// \brief Applies a patch to one motor already bound to verified angular slots.
-    internal static void EditMotor(hkpConstraintMotor motor, ConstraintMotorPatch patch)
-    {
-        ArgumentNullException.ThrowIfNull(patch);
-        if (motor is not hkpPositionConstraintMotor position || patch is not PositionConstraintMotorPatch edit)
-            throw new NotSupportedException($"{patch.GetType().Name} does not apply to {motor.GetType().Name}.");
-
-        float minimum = edit.MinTorqueNewtonMetres is float min ? EncodeTorque(min, nameof(patch)) : position.m_minForce;
-        float maximum = edit.MaxTorqueNewtonMetres is float max ? EncodeTorque(max, nameof(patch)) : position.m_maxForce;
-        if ((edit.MinTorqueNewtonMetres.HasValue || edit.MaxTorqueNewtonMetres.HasValue) && !(minimum <= maximum))
-            throw new ArgumentException("The motor's minimum torque must not exceed its maximum torque.", nameof(patch));
-        position.m_minForce = minimum;
-        position.m_maxForce = maximum;
-        if (edit.Tau is float tau)
-            position.m_tau = RequireUnitInterval(tau, nameof(patch));
-        if (edit.Damping is float damping)
-            position.m_damping = RequireUnitInterval(damping, nameof(patch));
-        if (edit.ProportionalRecoveryVelocity is float proportional)
-            position.m_proportionalRecoveryVelocity = RequireNonnegative(proportional, nameof(patch));
-        if (edit.ConstantRecoveryVelocityDegreesPerSecond is float constant)
-            position.m_constantRecoveryVelocity = ToRadians(RequireNonnegative(constant, nameof(patch)));
-    }
-
-    /// \brief Updates a motor slot while retaining its constraint's authored controls.
-    internal static hkpConstraintMotor? SetMotorLink(hkpConstraintData definition, int index, hkpConstraintMotor? motor)
-    {
-        switch (definition)
-        {
-            case hkpLimitedHingeConstraintData hinge:
-            {
-                if (index != 0)
-                    throw new ArgumentOutOfRangeException(nameof(index), "A limited hinge has one motor slot at index zero.");
-                var slot = hinge.m_atoms.m_angMotor;
-                if (motor is null && slot.m_isEnabled)
-                    throw new InvalidOperationException("An enabled hinge motor slot requires a motor.");
-                var previous = slot.m_motor;
-                slot.m_motor = motor;
-                return previous;
-            }
-            case hkpRagdollConstraintData ragdoll:
-            {
-                var atom = ragdoll.m_atoms.m_ragdollMotors;
-                if ((uint)index >= (uint)atom.m_motors.Count)
-                    throw new ArgumentOutOfRangeException(nameof(index), "The ragdoll motor slot is outside the stored array.");
-                if (motor is null && atom.m_isEnabled)
-                    throw new InvalidOperationException("An enabled ragdoll motor slot requires a motor.");
-                var previous = atom.m_motors[index];
-                atom.m_motors[index] = motor;
-                return previous;
-            }
-            default:
-                throw new NotSupportedException($"{definition.GetType().Name} has no supported editable angular slots.");
-        }
     }
 
     private static void ValidateAngleRange(float minimum, float maximum)
@@ -235,7 +142,7 @@ internal static partial class SkeletonPhysicsEdits
 
     private static float ToRadians(float degrees) => (float)(degrees * (Math.PI / 180));
 
-    private static float ToDegrees(float radians) => (float)(radians * (180 / Math.PI));
+    internal static float ToDegrees(float radians) => (float)(radians * (180 / Math.PI));
 
     private static float EncodeTorque(float torque, string parameterName) =>
         RequireFinite((float)(torque * SkyrimActorUnits.SquaredLengthScale), parameterName);

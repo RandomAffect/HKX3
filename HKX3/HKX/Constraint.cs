@@ -16,8 +16,14 @@ public sealed class Constraint
     /// \brief The motor slot links in order, with null for unassigned slots.
     public IReadOnlyList<ConstraintMotor?> Motors => GetData().GetMotorSlots(this);
 
+    /// \brief Authored slot controls and coordinate roles, with unassigned links retained.
+    public IReadOnlyList<MotorSlotInfo> MotorSlots => GetData().GetMotorSlotInfo(this);
+
     /// \brief The authored angle limits in degrees for supported joint types.
-    public JointLimits GetLimits() => SkeletonPhysicsEdits.GetLimits(GetData().GetNative(this));
+    public JointLimits GetLimits() => GetData().GetConstraintLimits(this);
+
+    /// \brief Reads a detached definition view with ordered links to shared definitions and motors.
+    public AuthoredConstraintData GetAuthoredData() => GetData().GetAuthoredConstraintData(this);
 
     private PhysicsDataState GetData() => _owner.TryGetTarget(out var model)
         ? model.GetPhysicsData() : throw new InvalidOperationException("The constraint definition is no longer available.");

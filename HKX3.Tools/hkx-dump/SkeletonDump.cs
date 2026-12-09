@@ -11,19 +11,21 @@ namespace HKX3.CommandLine;
 
 internal static class SkeletonDump
 {
-    /// \brief Writes the public skeleton records and their zero-based references.
-    internal static void Write(SkeletonModel model, TextWriter output)
+    /// \brief Writes a newly opened skeleton with UUIDs from the same packfile and zero-based references.
+    internal static void Write(SkeletonModel model, PackFile pack, SkeletonAssetBinding binding, TextWriter output)
     {
         var armature = model.Armature;
         var bones = armature.Bones;
         var boneIndices = Indices(bones);
-        output.WriteLine($"Armature {Name(armature.Name)}");
+        output.WriteLine($"Root UUID {pack.GetObjectId(pack.Root)}");
+        output.WriteLine($"Armature {Name(armature.Name)}  UUID {pack.GetObjectId(binding.Animation)}");
         output.WriteLine($"  Bones ({bones.Count})");
         for (int index = 0; index < bones.Count; index++)
         {
             var bone = bones[index];
             string parent = bone.Parent is { } p ? Reference(boneIndices[p], p.Name) : "(root)";
-            WriteBone(output, index, bone.Name, parent, bone.LockTranslation, bone.GetReferenceLocalTransform());
+            WriteBone(output, index, bone.Name, parent, bone.LockTranslation, bone.GetReferenceLocalTransform(),
+                pack.GetObjectId(binding.Animation.m_bones[index]));
         }
 
         var slots = armature.FloatSlots;
@@ -42,11 +44,11 @@ internal static class SkeletonDump
             var ragdollBones = ragdoll.Bones;
             var ragdollBoneIndices = Indices(ragdollBones);
             if (armature.AnimationToRagdoll is { } forward)
-                WriteMap(output, forward, MapBone);
+                WriteMap(output, forward, binding.ForwardMap!, pack, MapBone);
             if (armature.RagdollToAnimation is { } reverse)
-                WriteMap(output, reverse, MapBone);
+                WriteMap(output, reverse, binding.ReverseMap!, pack, MapBone);
 
-            WriteRagdoll(output, ragdoll, ragdollBones, ragdollBoneIndices);
+            WriteRagdoll(output, ragdoll, ragdollBones, ragdollBoneIndices, pack, binding.Ragdoll!, model.GetPhysicsData());
 
             string MapBone(SkeletonMapBone bone) => bone.AnimationBone is { } animation
                 ? Reference(boneIndices[animation], animation.Name)
@@ -61,35 +63,44 @@ internal static class SkeletonDump
         GC.KeepAlive(model);
     }
 
-    private static void WriteBone(TextWriter output, int index, string? name, string parent, bool locked, BoneTransform pose)
+    private static void WriteBone(TextWriter output, int index, string? name, string parent, bool locked, BoneTransform pose,
+        string uuid)
     {
-        output.WriteLine($"    {Reference(index, name)}");
+        output.WriteLine($"    {Reference(index, name)}  UUID {uuid}");
         output.WriteLine($"      Parent {parent}");
         output.WriteLine($"      Lock translation {YesNo(locked)}");
         output.WriteLine($"      Reference local transform  {Transform(pose)}");
     }
 
-    private static void WriteMap(TextWriter output, SkeletonMap map, Func<SkeletonMapBone, string> boneReference)
+    private static void WriteMap(TextWriter output, SkeletonMap map, hkaSkeletonMapper mapper, PackFile pack,
+        Func<SkeletonMapBone, string> boneReference)
     {
-        output.WriteLine(map.FromAnimation ? "Animation to ragdoll map" : "Ragdoll to animation map");
+        string title = map.FromAnimation ? "Animation to ragdoll map" : "Ragdoll to animation map";
+        var mapData = mapper.m_mapping;
+        output.WriteLine($"{title}  UUID {pack.GetObjectId(mapper)}");
+        output.WriteLine($"  Mapping data UUID {pack.GetObjectId(mapData)}");
         output.WriteLine($"  Mapping type {map.MappingType}");
         output.WriteLine($"  Keep unmapped local {YesNo(map.KeepUnmappedLocal)}");
         output.WriteLine($"  Extracted motion offset  {Transform(map.ExtractedMotionMapping)}");
 
         var simple = map.SimpleMappings;
         output.WriteLine($"  Simple mappings ({simple.Count})");
-        foreach (var mapping in simple)
+        for (int index = 0; index < simple.Count; index++)
         {
-            output.WriteLine($"    {boneReference(mapping.Source)} -> {boneReference(mapping.Destination)}");
+            var mapping = simple[index];
+            output.WriteLine($"    {boneReference(mapping.Source)} -> {boneReference(mapping.Destination)}"
+                + $"  UUID {pack.GetObjectId(mapData.m_simpleMappings[index])}");
             output.WriteLine($"      Source-from-destination offset  {Transform(mapping.Offset)}");
         }
 
         var chains = map.ChainMappings;
         output.WriteLine($"  Chain mappings ({chains.Count})");
-        foreach (var mapping in chains)
+        for (int index = 0; index < chains.Count; index++)
         {
+            var mapping = chains[index];
             output.WriteLine($"    {boneReference(mapping.SourceStart)} to {boneReference(mapping.SourceEnd)}"
-                + $" -> {boneReference(mapping.DestinationStart)} to {boneReference(mapping.DestinationEnd)}");
+                + $" -> {boneReference(mapping.DestinationStart)} to {boneReference(mapping.DestinationEnd)}"
+                + $"  UUID {pack.GetObjectId(mapData.m_chainMappings[index])}");
             output.WriteLine($"      Start offset  {Transform(mapping.Offsets.Start)}");
             output.WriteLine($"      End offset    {Transform(mapping.Offsets.End)}");
         }
@@ -101,7 +112,7 @@ internal static class SkeletonDump
     }
 
     private static void WriteRagdoll(TextWriter output, Ragdoll ragdoll, IReadOnlyList<RagdollBone> bones,
-        Dictionary<RagdollBone, int> boneIndices)
+        Dictionary<RagdollBone, int> boneIndices, PackFile pack, hkaRagdollInstance instance, PhysicsDataState nativePhysics)
     {
         var physics = ragdoll.PhysicsData;
         var ragdollColliders = physics.RagdollColliders;
@@ -111,17 +122,25 @@ internal static class SkeletonDump
         var shapes = new List<Shape>();
         var shapeIndices = new Dictionary<Shape, int>();
 
-        output.WriteLine($"Ragdoll {Name(ragdoll.Name)}");
+        var skeleton = instance.m_skeleton!;
+        output.WriteLine($"Ragdoll {Name(ragdoll.Name)}  UUID {pack.GetObjectId(instance)}");
+        output.WriteLine($"  Skeleton UUID {pack.GetObjectId(skeleton)}");
         output.WriteLine($"  Bones ({bones.Count})");
         for (int index = 0; index < bones.Count; index++)
         {
             var bone = bones[index];
             string parent = bone.Parent is { } p ? Reference(boneIndices[p], p.Name) : "(root)";
-            WriteBone(output, index, bone.Name, parent, bone.LockTranslation, bone.GetReferenceLocalTransform());
+            WriteBone(output, index, bone.Name, parent, bone.LockTranslation, bone.GetReferenceLocalTransform(),
+                pack.GetObjectId(skeleton.m_bones[index]));
             output.WriteLine($"      Rigid body {BodyReference(bone.Body)}");
         }
 
-        output.WriteLine($"  Companion physics system {YesNo(physics.HasCompanion)}");
+        if (nativePhysics.CompanionSystem is { } system)
+            output.WriteLine($"  Companion physics system yes  UUID {pack.GetObjectId(system)}");
+        else
+            output.WriteLine("  Companion physics system no");
+        if (nativePhysics.CompanionData is { } data)
+            output.WriteLine($"  Companion physics data UUID {pack.GetObjectId(data)}");
         WriteSlots(output, "Ragdoll rigid body slots", ragdollBodies, bodyIndices);
         output.WriteLine($"  Ragdoll colliders ({ragdollColliders.Count})");
         foreach (var collider in ragdollColliders)
@@ -134,21 +153,26 @@ internal static class SkeletonDump
         for (int index = 0; index < shapes.Count; index++)
         {
             var shape = shapes[index];
-            output.WriteLine($"    [{index}] {shape.TypeName}");
-            output.WriteLine($"      Geometry  {Describe(() => Geometry(shape.GetGeometry()))}");
+            var native = nativePhysics.GetNative(shape);
+            output.WriteLine($"    [{index}] {shape.TypeName}  UUID {pack.GetObjectId(native)}");
+            output.WriteLine($"      Geometry  {Describe(() => Geometry(shape.GetGeometry(), ShapeReference))}");
+            if (native is hkpMoppBvTreeShape { m_code: { } code })
+                output.WriteLine($"      MOPP code UUID {pack.GetObjectId(code)}");
             var children = shape.Children;
             if (children.Count != 0)
                 output.WriteLine($"      Children  {string.Join(", ", children.Select(ShapeReference))}");
         }
 
-        WriteJoints(output, ragdoll, physics.JointConstraints, BodyReference);
+        WriteJoints(output, ragdoll, physics.JointConstraints, pack, nativePhysics, BodyReference);
         foreach (string diagnostic in physics.Diagnostics)
             output.WriteLine($"  Physics diagnostic  {Name(diagnostic)}");
 
         string BodyReference(RigidBody? body) => body is null ? "(none)" : Reference(bodyIndices[body], body.Name);
 
-        string ShapeReference(Shape shape)
+        string ShapeReference(Shape? shape)
         {
+            if (shape is null)
+                return "(none)";
             if (shapeIndices.TryAdd(shape, shapes.Count))
                 shapes.Add(shape);
             return $"[{shapeIndices[shape]}]";
@@ -156,14 +180,15 @@ internal static class SkeletonDump
 
         void WriteCollider(Collider collider)
         {
-            output.WriteLine($"    {BodyReference(collider.Body)}");
+            var body = collider.Body;
+            output.WriteLine($"    {BodyReference(body)}  UUID {pack.GetObjectId(nativePhysics.GetNative(body))}");
             output.WriteLine($"      Model-from-body transform  {Transform(collider.ModelFromBody)}");
             output.WriteLine($"      Shape {(collider.Shape is { } shape ? ShapeReference(shape) : "(none)")}");
         }
     }
 
     private static void WriteJoints(TextWriter output, Ragdoll ragdoll, IReadOnlyList<JointConstraint> joints,
-        Func<RigidBody?, string> bodyReference)
+        PackFile pack, PhysicsDataState nativePhysics, Func<RigidBody?, string> bodyReference)
     {
         var ragdollJointIndices = new Dictionary<ConstraintInstance, int>();
         var constraintIndices = new Dictionary<Constraint, int>();
@@ -190,11 +215,13 @@ internal static class SkeletonDump
 
         void WriteInstance(string role, ConstraintInstance instance)
         {
-            output.WriteLine($"      {role} {Name(instance.Name)}  priority {instance.Priority}");
+            output.WriteLine($"      {role} {Name(instance.Name)}  priority {instance.Priority}"
+                + $"  UUID {pack.GetObjectId(nativePhysics.GetNative(instance))}");
             output.WriteLine($"        Body-local frames  {Describe(() => Frames(instance.GetEndpointFrames()))}");
             var definition = instance.Definition;
             bool firstUse = constraintIndices.TryAdd(definition, constraintIndices.Count);
-            output.WriteLine($"        Definition [{constraintIndices[definition]}] {definition.TypeName}");
+            output.WriteLine($"        Definition [{constraintIndices[definition]}] {definition.TypeName}"
+                + $"  UUID {pack.GetObjectId(nativePhysics.GetNative(definition))}");
             if (!firstUse)
                 return;
 
@@ -205,7 +232,8 @@ internal static class SkeletonDump
                 if (motors[slot] is { } motor)
                 {
                     bool firstMotorUse = motorIndices.TryAdd(motor, motorIndices.Count);
-                    output.WriteLine($"          Motor slot [{slot}]  motor [{motorIndices[motor]}] {motor.TypeName}");
+                    output.WriteLine($"          Motor slot [{slot}]  motor [{motorIndices[motor]}] {motor.TypeName}"
+                        + $"  UUID {pack.GetObjectId(nativePhysics.GetNative(motor))}");
                     if (firstMotorUse)
                         output.WriteLine($"            {Describe(() => Motor(motor.GetDefinition()))}");
                 }
@@ -229,12 +257,37 @@ internal static class SkeletonDump
         }
     }
 
-    private static string Geometry(ShapeGeometry geometry) => geometry switch
+    private static string Geometry(ShapeGeometry geometry, Func<Shape?, string> shapeReference) => geometry switch
     {
         CapsuleGeometry capsule => $"endpoint A (m) {Vector(capsule.EndpointAMetres)}  endpoint B (m) {Vector(capsule.EndpointBMetres)}"
             + $"  radius (m) {Number(capsule.RadiusMetres)}",
         SphereGeometry sphere => $"radius (m) {Number(sphere.RadiusMetres)}",
         BoxGeometry box => $"half extents (m) {Vector(box.HalfExtentsMetres)}  convex radius (m) {Number(box.ConvexRadiusMetres)}",
+        TransformedShapeGeometry wrapper => $"child {shapeReference(wrapper.Child)}  shape-from-child {Transform(wrapper.ShapeFromChild)}",
+        ConvexHullGeometry hull => $"vertices {hull.VerticesMetres.Count}  planes {hull.Planes.Count}  {Bounds(hull.LocalBounds)}"
+            + $"  convex radius (m) {Number(hull.ConvexRadiusMetres)}",
+        ListShapeGeometry list => $"slots {list.Slots.Count}  disabled {list.StoredDisabledChildCount}  {Bounds(list.LocalBounds)}",
+        MoppTreeGeometry tree => $"collection {shapeReference(tree.Collection)}  MOPP bytes {tree.Code?.Bytes.Count ?? 0}",
+        CylinderGeometry cylinder => $"endpoint A (m) {Vector(cylinder.EndpointAMetres)}  endpoint B (m) {Vector(cylinder.EndpointBMetres)}"
+            + $"  radius (m) {Number(cylinder.RadiusMetres)}  convex radius (m) {Number(cylinder.ConvexRadiusMetres)}",
+        TriangleGeometry triangle => $"vertices (m) {Vector(triangle.VertexAMetres)} {Vector(triangle.VertexBMetres)} {Vector(triangle.VertexCMetres)}"
+            + $"  convex radius (m) {Number(triangle.ConvexRadiusMetres)}",
+        MultiSphereGeometry spheres => $"spheres {spheres.Spheres.Count}",
+        MultiRayGeometry rays => $"rays {rays.Rays.Count}  penetration distance (m) {Number(rays.PenetrationDistanceMetres)}",
+        PlaneGeometry plane => $"normal {Vector(plane.Plane.Normal)}  signed offset (m) {Number(plane.Plane.OffsetMetres)}  {Bounds(plane.LocalBounds)}",
+        PhantomCallbackGeometry => "phantom callback",
+        BoundingVolumeGeometry bounded => $"proxy {shapeReference(bounded.Proxy)}  child {shapeReference(bounded.Child)}",
+        ConvexListGeometry list => $"slots {list.Slots.Count}  {Bounds(list.LocalBounds)}",
+        HeightFieldTreeGeometry tree => $"collection {shapeReference(tree.Collection)}  AABB rejection {YesNo(tree.UsesAabbRejection)}",
+        HeightFieldCollectionGeometry collection => $"heightfield {shapeReference(collection.HeightField)}"
+            + $"  triangle radius (m) {Number(collection.TriangleRadiusMetres)}",
+        StoredHeightFieldGeometry heightfield => $"grid {heightfield.Grid.XResolution} x {heightfield.Grid.ZResolution}"
+            + $"  native samples {heightfield.NativeSamples.Count}",
+        CompressedHeightFieldGeometry heightfield => $"grid {heightfield.Grid.XResolution} x {heightfield.Grid.ZResolution}"
+            + $"  packed samples {heightfield.NativeSamples.Count}",
+        MeshGeometry mesh => $"subparts {mesh.Subparts.Count}  stored buffers {mesh.Storage.Count(part => part is not null)}",
+        CompressedMeshGeometry mesh => $"explicit vertices {mesh.ExplicitVerticesMetres.Count}  chunks {mesh.Chunks.Count}"
+            + $"  convex pieces {mesh.ConvexPieces.Count}  {Bounds(mesh.LocalBounds)}",
         _ => throw new NotSupportedException($"No formatter for {geometry.GetType().Name}.")
     };
 
@@ -252,8 +305,26 @@ internal static class SkeletonDump
             + $"  tau {Number(position.Tau)}  damping {Number(position.Damping)}"
             + $"  proportional recovery velocity {Number(position.ProportionalRecoveryVelocity)}"
             + $"  constant recovery velocity (degrees/s) {Number(position.ConstantRecoveryVelocityDegreesPerSecond)}",
+        NativePositionConstraintMotorDefinition position => $"{NativeEffort(position)}  tau {Number(position.Tau)}"
+            + $"  damping {Number(position.Damping)}  proportional recovery velocity {Number(position.ProportionalRecoveryVelocity)}"
+            + $"  constant recovery velocity (native) {Number(position.ConstantRecoveryVelocityNative)}",
+        SpringDamperConstraintMotorDefinition spring => $"{NativeEffort(spring)}"
+            + $"  spring constant (native) {Number(spring.SpringConstantNative)}  damping (native) {Number(spring.SpringDampingNative)}",
+        VelocityConstraintMotorDefinition velocity => $"{NativeEffort(velocity)}  tau {Number(velocity.Tau)}"
+            + $"  target velocity (native) {Number(velocity.VelocityTargetNative)}"
+            + $"  use constraint target {YesNo(velocity.UseVelocityTargetFromConstraintTargets)}",
+        CallbackConstraintMotorDefinition callback => $"{NativeEffort(callback)}  callback selector {callback.CallbackType}"
+            + $"  user data ({callback.UserData0}, {callback.UserData1}, {callback.UserData2})",
+        LimitedForceConstraintMotorDefinition limited => NativeEffort(limited),
+        NativeConstraintMotorDefinition native => $"native discriminator {native.TypeDiscriminator}",
         _ => throw new NotSupportedException($"No formatter for {motor.GetType().Name}.")
     };
+
+    private static string NativeEffort(LimitedForceConstraintMotorDefinition motor) =>
+        $"effort (native) {Range(motor.MinEffortNative, motor.MaxEffortNative)}";
+
+    private static string Bounds(ShapeBounds bounds) =>
+        $"center (m) {Vector(bounds.CenterMetres)}  half extents (m) {Vector(bounds.HalfExtentsMetres)}";
 
     private static void WriteSlots<T>(TextWriter output, string title, IReadOnlyList<T> slots,
         Dictionary<T, int> indices) where T : class

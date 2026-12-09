@@ -45,6 +45,8 @@ internal sealed class PhysicsEditContext
         var constraints = new List<hkpConstraintInstance?>(Ragdoll.m_constraints.Count);
         foreach (var source in Ragdoll.m_constraints.OfType<hkpConstraintInstance>())
         {
+            if (source is hkpConstraintChainInstance || source.m_data is hkpConstraintChainData)
+                throw new NotSupportedException("Creating a companion for a constraint chain requires copying its ordered topology.");
             var instance = new hkpConstraintInstance
             {
                 m_data = SkeletonPhysicsEdits.CopyConstraintDefinition(source.m_data!),
@@ -94,9 +96,34 @@ internal sealed class PhysicsEditContext
         return new SkeletonEditResult(colliders, joints, retired, downstream);
     }
 
-    private bool IsAffected(hkpConstraintInstance instance) => _affected.Contains(instance)
-        || instance.m_data is { } definition && (_affected.Contains(definition)
-            || PackFile.GetLinkedObjects<hkpConstraintMotor>(definition).Any(motor => _affected.Contains(motor)));
+    private bool IsAffected(hkpConstraintInstance instance)
+    {
+        if (_affected.Contains(instance))
+            return true;
+        if (instance.m_data is not { } definition)
+            return false;
+        if (DefinitionIsAffected(definition))
+            return true;
+
+        var pending = new Stack<hkpConstraintData>(PackFile.GetLinkedObjects<hkpConstraintData>(definition));
+        if (pending.Count == 0)
+            return false;
+
+        var visited = new HashSet<hkpConstraintData>(ReferenceEqualityComparer.Instance) { definition };
+        while (pending.TryPop(out var child))
+        {
+            if (!visited.Add(child))
+                continue;
+            if (DefinitionIsAffected(child))
+                return true;
+            foreach (var nested in PackFile.GetLinkedObjects<hkpConstraintData>(child))
+                pending.Push(nested);
+        }
+        return false;
+    }
+
+    private bool DefinitionIsAffected(hkpConstraintData definition) => _affected.Contains(definition)
+        || PackFile.GetLinkedObjects<hkpConstraintMotor>(definition).Any(motor => _affected.Contains(motor));
 
     private IEnumerable<hkpConstraintInstance> Joints() => Ragdoll.m_constraints
         .Concat(Companion?.m_constraints ?? Array.Empty<hkpConstraintInstance?>()).OfType<hkpConstraintInstance>();

@@ -109,13 +109,7 @@ internal sealed class RagdollData
         {
             var constraint = instance.m_constraints[index]
                 ?? throw new InvalidDataException($"Ragdoll constraint {index} is null.");
-            for (int endpoint = 0; endpoint < 2; endpoint++)
-            {
-                if (constraint[endpoint] is not hkpRigidBody body || !bodies.Contains(body))
-                    throw new InvalidDataException($"Ragdoll constraint {index} endpoint {endpoint} does not reference a body in the ragdoll instance.");
-            }
-            if (constraint.m_data is null)
-                throw new InvalidDataException($"Ragdoll constraint {index} has no definition.");
+            PhysicsDataState.ValidateConstraintMembership(constraint, bodies, $"Ragdoll constraint {index}", "the ragdoll instance");
         }
 
         return skeleton;

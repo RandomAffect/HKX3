@@ -1,12 +1,12 @@
 # HKX3 refactor review
 
-Reviewed the HKX models in `HKX3/HKX`, the library in `HKX3`, and its utilities in `HKX3/Utils`, relative to the HKX3 repository root. The history review covered 32 commits after `ba05b741bb3aa0d93c86a5e9a2e586bcce8bca1f` through `378c5e7`, plus the spline work in the working tree. The spline work was subsequently committed as `67bda8c`, and the source references were checked against that commit when saving the report. The external Havok model fields are mandated. All proposed model edits preserve their declarations.
+The December 2, 2026 review, first recorded in `32a6650`, examined the HKX models, library, and utilities, then located under `HKX3/HKX`, `HKX3`, and `HKX3/Utils`. It covered 32 commits after `ba05b741bb3aa0d93c86a5e9a2e586bcce8bca1f` through `378c5e7`, plus the spline work subsequently committed as `67bda8c`. The original source references were checked at that spline commit. The delivered changes preserve required Havok field declarations.
 
-**Status.** Items 1–18 are complete.
+Items 1–18 were completed on December 2, 2026. The sections record the original observations and the corresponding fixes. For remaining behavior and compatibility work, see the [code quality review dispositions](hkx3-code-quality-review.md#finding-dispositions). For current working guidance, see the [HKX3 development guidelines](hkx3-development-guidelines.md).
 
 ## 1. Derive fixed-array XML lengths from storage
 
-The model writers below pass both `.Storage` and a `fixedLength` the model already guarantees. A reader must reconcile two declarations of the same slot count. `2914e4d` established fixed slots and length-specific XML markers. `f6e09dc` removed the duplication for integer writers. The same 24 calls remain at `378c5e7` and in the reviewed working tree. Use the existing three-argument `WriteHexBytes` for the 12 opaque-byte calls and follow the `FixedArray<T>` integer overload for the other 12. [Hex overload](../HKX3/HKX/Internal/XMLSerializer.cs#L480) · [Integer overload](../HKX3/HKX/Internal/XMLSerializer.cs#L246)
+At `378c5e7` and in the reviewed working tree, the 24 model writers below passed both `.Storage` and a `fixedLength` guaranteed by the model. `2914e4d` established fixed slots and length-specific XML markers, and `f6e09dc` removed the duplicate length from integer call sites. `32a6650` moved the 12 opaque-byte calls to the length-deriving `WriteHexBytes` overload and the other 12 to overloads that derive the marker from `FixedArray<T>`. [Hex overload](../HKX3/HKX/Internal/XMLSerializer.cs#L551) · [Fixed vector overload](../HKX3/HKX/Internal/XMLSerializer.cs#L399)
 
 | Writer | Call sites and slot counts |
 |---|---|
@@ -21,19 +21,19 @@ The model writers below pass both `.Storage` and a `fixedLength` the model alrea
 
 The related `hkpConstraintInstance.m_entities` call uses a readonly raw array. Its allocation and XML writer already derive their length from the same `EntityCount` constant. [Constraint writer](../HKX3/HKX/Internal/Models/hkpConstraintInstance.cs#L124)
 
-Verify exact `hkFixedArrayN` markers and payload text, including slot order, default and null slots, and transform component bits. Compare HKX round trips byte for byte. [Opaque buffer tests](../HKX3.Tests/OpaqueBufferRoundTripTests.cs) · [Fixed array tests](../HKX3.Tests/FixedArrayTests.cs)
+Regression coverage checks exact `hkFixedArrayN` markers and payload text, including slot order, default and null slots, and transform component bits, plus byte-for-byte HKX round trips. [Opaque buffer tests](../HKX3.Tests/OpaqueBufferRoundTripTests.cs) · [Fixed array tests](../HKX3.Tests/FixedArrayTests.cs)
 
 ## 2. Make the XML root reader return just the root
 
-`IndexDefinitions` can return a null section, which each caller forwards to `DeserializeObjects`. That helper rejects null, resolves the root, and returns the same section it received. Report the missing section during indexing and have `ReadRootDefinition` return the root. Keep the UUID prevalidation introduced in `8005a82` ahead of reference resolution. [Root reader](../HKX3/HKX/Internal/XMLDeserializer.cs#L200) · [Definition indexing](../HKX3/HKX/Internal/XMLDeserializer.cs#L215)
+In the reviewed version, `IndexDefinitions` could return a null section and `DeserializeObjects` repeated the null check before resolving the root and returning its input section. `67ea3eb` moved the missing-section diagnostic into indexing and made `ReadRootDefinition` return the root object. UUID prevalidation introduced in `8005a82` still precedes reference resolution. [Root reader](../HKX3/HKX/Internal/XMLDeserializer.cs#L212) · [Definition indexing](../HKX3/HKX/Internal/XMLDeserializer.cs#L224)
 
-Verify the missing-section diagnostic, the `hkRootLevelContainer` fallback, duplicate UUID reporting, legacy ID normalization, and retention of disconnected definitions. [XML metadata tests](../HKX3.Tests/XMLMetadataTests.cs) · [Stream tests](../HKX3.Tests/PackFileStreamTests.cs) · [Graph lifetime tests](../HKX3.Tests/GraphLifetimeTests.cs)
+Regression coverage checks the missing-section diagnostic, the `hkRootLevelContainer` fallback, duplicate UUID reporting, legacy ID normalization, and retention of disconnected definitions. [XML metadata tests](../HKX3.Tests/XMLMetadataTests.cs) · [Stream tests](../HKX3.Tests/PackFileStreamTests.cs) · [Graph lifetime tests](../HKX3.Tests/GraphLifetimeTests.cs)
 
 ## 3. Share the binary pointer-slot write
 
-The ignored-pointer, array, class-pointer, and string-pointer writers repeat the alignment and zero-word write. The fixup-producing paths also capture the aligned source offset. Share the slot write in one private helper and keep each caller's fixup rules local. The repetition predates the baseline. `025a2c6` added preservation of modeled empty-array fixups. [Pointer and array writers](../HKX3/HKX/Internal/PackFileSerializer.cs#L331) · [Class pointer](../HKX3/HKX/Internal/PackFileSerializer.cs#L404) · [String pointer](../HKX3/HKX/Internal/PackFileSerializer.cs#L436)
+The ignored-pointer, array, class-pointer, and string-pointer writers repeated alignment and the zero-word write before the review baseline. `c367204` gave them a shared `WritePointerSlot` helper that captures the aligned source offset when needed. Fixup decisions remain with each caller, including the modeled empty-array fixups preserved since `025a2c6`. [Pointer slot](../HKX3/HKX/Internal/PackFileSerializer.cs#L346) · [Class pointer](../HKX3/HKX/Internal/PackFileSerializer.cs#L459) · [String pointer](../HKX3/HKX/Internal/PackFileSerializer.cs#L488)
 
-Verify exact bytes and fixup offsets with padding enabled and disabled, including ignored slots, null and empty strings, and a preserved empty-array fixup. [Pointer tests](../HKX3.Tests/PackFilePointerTests.cs) · [Empty-array fixup fixture](../HKX3.Tests/PackFileFixupFidelityTests.cs#L41)
+Regression coverage checks exact bytes and fixup offsets with padding enabled and disabled, including ignored slots, null and empty strings, and a preserved empty-array fixup. [Pointer tests](../HKX3.Tests/PackFilePointerTests.cs) · [Empty-array fixup fixture](../HKX3.Tests/PackFileFixupFidelityTests.cs#L41)
 
 ## 4. Share the ordered lists of ignored Havok slots
 

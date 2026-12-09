@@ -12,7 +12,7 @@ public sealed class JointConstraint
 
     internal JointConstraint(WeakReference<SkeletonModel> owner) => _owner = owner;
 
-    /// \brief The colliders in serialized endpoint order.
+    /// \brief The pair from the primary instance's Endpoints, in the same order.
     public JointColliderEndpoints Endpoints => GetRecord().Endpoints;
 
     /// \brief The ragdoll constraint instance when present.

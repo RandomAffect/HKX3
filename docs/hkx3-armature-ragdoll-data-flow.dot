@@ -13,11 +13,11 @@ digraph DataFlow {
     labeljust=l
     color="#b0c9de"
     style=rounded
-    input [label="Source file\nAuthority for serialized content", fillcolor="#dcecf8"]
+    input [label="HKX or XML source\nOptional binary sidecar", fillcolor="#dcecf8"]
     decode [label="Detect by content and decode\nSkyrim SE binary HKX or supported HKX XML"]
     load_center [shape=point, width=0, label="", style=invis]
-    validate [label="Validate skeleton-only graph\nRagdoll optional"]
-    opened [label="Caller-owned SkeletonModel\nManipulation graph and initial HKX checkpoint",
+    validate [label="Validate skeleton and IDs\nRestore or assign UUIDs on import"]
+    opened [label="Caller-owned SkeletonModel\nHKX object graph owns UUIDs",
             fillcolor="#e7f6ed", color="#75a88d"]
     {rank=same; input; decode; load_center; validate; opened}
     input -> decode -> validate -> opened
@@ -55,9 +55,12 @@ digraph DataFlow {
       <TR><TD ALIGN="LEFT" BGCOLOR="#edf6f1"><B>PhysicsData membership</B><BR ALIGN="LEFT"/>Shared body handles and named colliders</TD>
           <TD>← Read<BR/>Sync →</TD>
           <TD ALIGN="LEFT">hkpPhysicsData: systems<BR ALIGN="LEFT"/>hkpPhysicsSystem: ordered rigidBodies and constraints</TD></TR>
+      <TR><TD ALIGN="LEFT" BGCOLOR="#edf6f1"><B>PhysicsData.GetCompanionState()</B><BR ALIGN="LEFT"/>Read-only snapshot in native units</TD>
+          <TD>← Read</TD>
+          <TD ALIGN="LEFT">hkpPhysicsData: worldCinfo<BR ALIGN="LEFT"/>hkpPhysicsSystem: actions and phantoms<BR ALIGN="LEFT"/>hkpPhysicsSystemWithContacts: contacts</TD></TR>
       <TR><TD ALIGN="LEFT" BGCOLOR="#f4f6f8"><B>Private file fields and layout metadata</B><BR ALIGN="LEFT"/>Retained by the adapter</TD>
           <TD>File only</TD>
-          <TD ALIGN="LEFT">hkpPhysicsData: worldCinfo<BR ALIGN="LEFT"/>hkpPhysicsSystem: actions, phantoms, and other private fields</TD></TR>
+          <TD ALIGN="LEFT">Source layout and unprojected fields</TD></TR>
     </TABLE>
   >]
 
@@ -67,12 +70,12 @@ digraph DataFlow {
     labeljust=l
     color="#b0c9de"
     style=rounded
-    edits [label="Current manipulation revision\nPending edits", fillcolor="#e7f6ed", color="#75a88d"]
+    edits [label="Current manipulation revision\nPending armature and physics edits", fillcolor="#e7f6ed", color="#75a88d"]
     candidate [label="Synchronize and validate\nCandidate HKX graph"]
     save_center [shape=point, width=0, label="", style=invis]
-    temporary [label="WriteSkeleton stages a temporary file\n.hkx = binary · .xml = XML\nCase-insensitive extension"]
-    publish [label="Atomically replace destination", fillcolor="#dcecf8"]
-    checkpoint [label="Private HKX object graph\nLast accepted revision", fillcolor="#edf5fc"]
+    temporary [label="WriteSkeleton stages one file\nFor HKX, check any destination sidecar"]
+    publish [label="Publish the validated file", fillcolor="#dcecf8"]
+    checkpoint [label="Private HKX object graph\nLast accepted revision and UUIDs", fillcolor="#edf5fc"]
     restored [label="Rebuild manipulation records from HKX\nInvalidate handles to discarded records",
               fillcolor="#e7f6ed", color="#75a88d"]
     {rank=same; edits; candidate; save_center; temporary; publish}
@@ -86,5 +89,8 @@ digraph DataFlow {
     checkpoint -> restored [label=" Restore"]
   }
 
+  uuid_plan [label="Approved UUID changes (pending)\nModel assigns UUIDs at object creation\nPublic APIs expose IDs read-only\nBinary saves can write a matching sidecar\nSidecar UUIDs come from the HKX model",
+             fillcolor="#fff5e3", color="#b68b4c", style="rounded,dashed,filled"]
+  checkpoint -> uuid_plan [style=invis]
   load_center -> mapping -> save_center [style=invis, weight=12]
 }

@@ -129,7 +129,8 @@ public sealed partial class PhysicsData
     public SkeletonEditResult EditMotor(ConstraintMotor motor, ConstraintMotorPatch patch) => GetModel().EditPhysics(this, edit =>
     {
         var definition = edit.Resolve(edit.Current.GetNative(motor));
-        PhysicsDataState.RequireAngularMotor(edit.Pack, definition);
+        if (patch is PositionConstraintMotorPatch)
+            PhysicsDataState.RequireAngularMotor(edit.Pack, definition);
         SkeletonPhysicsEdits.EditMotor(definition, patch);
         edit.Affect(definition);
     });
@@ -139,8 +140,6 @@ public sealed partial class PhysicsData
     {
         var definition = context.Resolve(context.Current.GetNative(edit.Slot.Constraint));
         var motor = edit.Motor is { } handle ? context.Resolve(context.Current.GetNative(handle)) : null;
-        if (motor is not null)
-            PhysicsDataState.RequireAngularMotor(context.Pack, motor);
         SkeletonPhysicsEdits.SetMotorLink(definition, edit.Slot.Index, motor);
         context.Affect(definition);
     });

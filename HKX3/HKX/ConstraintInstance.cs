@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace HKX3;
 
@@ -11,31 +12,37 @@ public sealed class ConstraintInstance
     private readonly WeakReference<SkeletonModel> _owner;
     internal ConstraintInstance(WeakReference<SkeletonModel> owner) => _owner = owner;
 
+    /// \brief The concrete Havok instance type, including chain instances.
+    public string TypeName => GetData().GetNative(this).GetType().Name;
+
     /// \brief The authored constraint name, if present.
     public string? Name => GetRecord().Name;
 
     /// \brief The authored Havok constraint priority.
     public byte Priority => GetRecord().Priority;
 
-    /// \brief The endpoint bodies in the stored constraint order.
+    /// \brief The two stored endpoint slots, or the first two ordered chain bodies when inherited slots are absent.
     public (RigidBody A, RigidBody B) Endpoints => GetRecord().Endpoints;
+
+    /// \brief The stored pair for a two-body joint, or the authored full body sequence for a chain.
+    public IReadOnlyList<RigidBody> OrderedBodies => GetData().GetOrderedConstraintBodies(this);
+
+    /// \brief The authored chain action metadata when present.
+    public ConstraintChainActionData? ChainAction => GetData().GetChainAction(this);
 
     /// \brief The shared definition linked to the instance.
     public Constraint Definition => GetRecord().Definition;
 
-    /// \brief The authored body-local frames for ragdoll, hinge, and limited hinge constraints.
+    /// \brief The authored body-local frames when both endpoints store complete rigid transforms.
+    /// \details Wheel definitions use the suspension frames. Other authored frame types are available from the definition.
     /// \throws NotSupportedException If the constraint type has no supported frame representation.
-    public JointEndpointFrames GetEndpointFrames()
-    {
-        var record = GetRecord();
-        if (record.Frames is not { } frames)
-            throw new NotSupportedException($"Constraint '{record.Name}' uses {record.DefinitionType}, which has no supported endpoint frames.");
+    public JointEndpointFrames GetEndpointFrames() => GetData().GetEndpointFrames(this);
 
-        return new JointEndpointFrames(
-            RagdollData.DecodeRigidTransform(frames.A, $"Constraint '{record.Name}' endpoint A"),
-            RagdollData.DecodeRigidTransform(frames.B, $"Constraint '{record.Name}' endpoint B"));
-    }
+    /// \brief The authored instance modifiers in child-link order.
+    public IReadOnlyList<ConstraintModifierData> GetModifiers() => GetData().GetModifiers(this);
 
-    private PhysicsDataState.ConstraintRecord GetRecord() => _owner.TryGetTarget(out var model)
-        ? model.GetPhysicsData().GetConstraintRecord(this) : throw new InvalidOperationException("The constraint instance is no longer available.");
+    private PhysicsDataState.ConstraintRecord GetRecord() => GetData().GetConstraintRecord(this);
+
+    private PhysicsDataState GetData() => _owner.TryGetTarget(out var model)
+        ? model.GetPhysicsData() : throw new InvalidOperationException("The constraint instance is no longer available.");
 }

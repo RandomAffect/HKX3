@@ -2,17 +2,41 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Numerics;
 
 namespace HKX3;
 
 /// \brief Binds the ragdoll and companion physics records to stable, non-owning handles.
-internal sealed class PhysicsDataState
+internal sealed partial class PhysicsDataState
 {
     internal sealed record JointRecord(JointColliderEndpoints Endpoints, ConstraintInstance? RagdollInstance,
         ConstraintInstance? PhysicsSystemInstance, Constraint? RagdollDefinition, Constraint? PhysicsSystemDefinition);
     internal readonly record struct ConstraintRecord(string? Name, byte Priority, (RigidBody A, RigidBody B) Endpoints,
-        Constraint Definition, string DefinitionType, (Matrix4x4 A, Matrix4x4 B)? Frames);
+        Constraint Definition);
+    private readonly record struct JointMatchKey(RigidBody A, RigidBody B, System.Type DefinitionType,
+        IReadOnlyList<RigidBody>? Chain);
+
+    private sealed class JointMatchComparer : IEqualityComparer<JointMatchKey>
+    {
+        internal static readonly JointMatchComparer Instance = new();
+
+        public bool Equals(JointMatchKey x, JointMatchKey y) =>
+            ReferenceEquals(x.A, y.A) && ReferenceEquals(x.B, y.B) && x.DefinitionType == y.DefinitionType
+            && (x.Chain is null ? y.Chain is null : y.Chain is not null
+                && x.Chain.SequenceEqual(y.Chain, ReferenceEqualityComparer.Instance));
+
+        public int GetHashCode(JointMatchKey key)
+        {
+            var hash = new HashCode();
+            hash.Add(key.A);
+            hash.Add(key.B);
+            hash.Add(key.DefinitionType);
+            hash.Add(key.Chain is not null);
+            if (key.Chain is not null)
+                foreach (var body in key.Chain)
+                    hash.Add(body);
+            return hash.ToHashCode();
+        }
+    }
 
     private readonly Objects<hkpRigidBody, RigidBody> _bodies = new();
     private readonly Objects<hkpConstraintInstance, ConstraintInstance> _instances = new();
@@ -80,12 +104,17 @@ internal sealed class PhysicsDataState
 
         var jointViews = new List<JointConstraint>();
         var diagnostics = new List<string>();
-        var rigGroups = rigInstances.Distinct<hkpConstraintInstance>(ReferenceEqualityComparer.Instance).ToLookup(Key);
-        var systemGroups = systemInstances.Distinct<hkpConstraintInstance>(ReferenceEqualityComparer.Instance).ToLookup(Key);
+        var matchKeys = new Dictionary<hkpConstraintInstance, JointMatchKey>(ReferenceEqualityComparer.Instance);
+        foreach (var instance in _instances.NativeObjects)
+            matchKeys.Add(instance, Key(instance));
+        var rigGroups = rigInstances.Distinct<hkpConstraintInstance>(ReferenceEqualityComparer.Instance)
+            .ToLookup(instance => matchKeys[instance], JointMatchComparer.Instance);
+        var systemGroups = systemInstances.Distinct<hkpConstraintInstance>(ReferenceEqualityComparer.Instance)
+            .ToLookup(instance => matchKeys[instance], JointMatchComparer.Instance);
         var paired = new HashSet<hkpConstraintInstance>(ReferenceEqualityComparer.Instance);
         foreach (var source in rigInstances.Distinct<hkpConstraintInstance>(ReferenceEqualityComparer.Instance))
         {
-            var key = Key(source);
+            var key = matchKeys[source];
             var companions = systemGroups[key];
             hkpConstraintInstance? companion = null;
             if (companions.Count() == 1 && rigGroups[key].Count() == 1)
@@ -147,12 +176,15 @@ internal sealed class PhysicsDataState
                 _instances.Add(pack, source, handle);
         }
 
-        (RigidBody A, RigidBody B, System.Type Type) Key(hkpConstraintInstance joint)
+        JointMatchKey Key(hkpConstraintInstance joint)
         {
             var definition = joint.m_data!;
             var type = definition is hkpHingeConstraintData or hkpLimitedHingeConstraintData
                 ? typeof(hkpHingeConstraintData) : definition.GetType();
-            return (_bodies.Find((hkpRigidBody)joint[0]!)!, _bodies.Find((hkpRigidBody)joint[1]!)!, type);
+            var chain = joint is hkpConstraintChainInstance chainInstance
+                ? ReadChainBodies(chainInstance) : null;
+            var (a, b) = chain is { Count: >= 2 } ? (chain[0], chain[1]) : ReadEndpointPair(joint);
+            return new JointMatchKey(a, b, type, chain);
         }
 
         void AddJoint(hkpConstraintInstance? ragdollInstance, hkpConstraintInstance? companionInstance)
@@ -160,8 +192,8 @@ internal sealed class PhysicsDataState
             var source = ragdollInstance ?? companionInstance!;
             var primary = _instances.Find(source)!;
             var view = previous?._jointHandles.GetValueOrDefault(primary) ?? new JointConstraint(owner);
-            var key = Key(source);
-            var record = new JointRecord(new JointColliderEndpoints(_colliders[key.A], _colliders[key.B]),
+            var (a, b) = ReadEndpointPair(source);
+            var record = new JointRecord(new JointColliderEndpoints(_colliders[a], _colliders[b]),
                 ragdollInstance is null ? null : _instances.Find(ragdollInstance),
                 companionInstance is null ? null : _instances.Find(companionInstance),
                 ragdollInstance is null ? null : RegisterConstraint(ragdollInstance.m_data!),
@@ -269,36 +301,72 @@ internal sealed class PhysicsDataState
     internal IReadOnlyList<ConstraintMotor?> GetMotorSlots(Constraint definition) => Array.AsReadOnly(
         SkeletonPhysicsEdits.GetMotorSlots(GetNative(definition)).Select(motor => motor is null ? null : GetMotor(motor)).ToArray());
 
+    internal IReadOnlyList<MotorSlotInfo> GetMotorSlotInfo(Constraint definition)
+    {
+        var source = GetNative(definition);
+        return Array.AsReadOnly(SkeletonPhysicsEdits.GetMotorSlots(source).Select((motor, index) =>
+            SkeletonPhysicsEdits.DescribeMotorSlot(source, new MotorSlot(definition, index),
+                motor is null ? null : GetMotor(motor))).ToArray());
+    }
+
     internal ConstraintMotorDefinition GetMotorDefinition(ConstraintMotor handle)
     {
         var source = GetNative(handle);
-        RequireAngularMotor(_pack, source);
-        return SkeletonPhysicsEdits.GetMotorDefinition(source);
+        return source is hkpPositionConstraintMotor position && HasOnlyAngularMotorSlots(_pack, position)
+            ? SkeletonPhysicsEdits.GetAngularPositionMotorDefinition(position)
+            : SkeletonPhysicsEdits.GetNativeMotorDefinition(source);
     }
 
     /// \brief Rejects metric motor operations if a retained link has unverified units.
     internal static void RequireAngularMotor(PackFile pack, hkpConstraintMotor motor)
     {
-        if (pack.SortedObjects.OfType<hkpConstraintData>().Any(definition => !SkeletonPhysicsEdits.IsAngularMotorDefinition(definition)
-            && PackFile.GetLinkedObjects<hkpConstraintMotor>(definition).Any(link => ReferenceEquals(motor, link))))
-            throw new NotSupportedException("The motor has a link whose units have not been verified.");
+        if (!HasOnlyAngularMotorSlots(pack, motor))
+            throw new NotSupportedException("The motor requires verified angular slots for this patch. Use a native patch for other slots.");
+    }
+
+    private static bool HasOnlyAngularMotorSlots(PackFile pack, hkpConstraintMotor motor)
+    {
+        bool hasAngularSlot = false;
+        foreach (var definition in pack.SortedObjects.OfType<hkpConstraintData>())
+        {
+            bool angular = SkeletonPhysicsEdits.IsAngularMotorDefinition(definition);
+            if (angular && hasAngularSlot)
+                continue;
+            if (!PackFile.GetLinkedObjects<hkpConstraintMotor>(definition).Any(link => ReferenceEquals(motor, link)))
+                continue;
+            if (!angular)
+                return false;
+            hasAngularSlot = true;
+        }
+        return hasAngularSlot;
     }
 
     internal ConstraintRecord GetConstraintRecord(ConstraintInstance handle)
     {
         var source = GetNative(handle);
-        var definition = source.m_data!;
-        var transforms = definition switch
-        {
-            hkpRagdollConstraintData ragdoll => ragdoll.m_atoms.m_transforms,
-            hkpHingeConstraintData hinge => hinge.m_atoms.m_transforms,
-            hkpLimitedHingeConstraintData limitedHinge => limitedHinge.m_atoms.m_transforms,
-            _ => null
-        };
-        return new ConstraintRecord(source.m_name, source.m_priority,
-            (_bodies.Find((hkpRigidBody)source[0]!)!, _bodies.Find((hkpRigidBody)source[1]!)!),
-            GetConstraint(definition), definition.GetType().Name,
-            transforms is null ? null : (transforms.m_transformA, transforms.m_transformB));
+        return new ConstraintRecord(source.m_name, source.m_priority, ReadEndpointPair(source), GetConstraint(source.m_data!));
+    }
+
+    /// \brief Returns the full authored chain sequence or the ordinary two-endpoint pair.
+    internal IReadOnlyList<RigidBody> GetOrderedConstraintBodies(ConstraintInstance handle)
+    {
+        var joint = GetNative(handle);
+        if (joint is hkpConstraintChainInstance chain)
+            return ReadChainBodies(chain);
+        var (a, b) = ReadEndpointPair(joint);
+        return Array.AsReadOnly(new[] { a, b });
+    }
+
+    private IReadOnlyList<RigidBody> ReadChainBodies(hkpConstraintChainInstance chain) =>
+        Array.AsReadOnly(chain.m_chainedEntities.Select(entity => _bodies.Find((hkpRigidBody)entity!)!).ToArray());
+
+    private (RigidBody A, RigidBody B) ReadEndpointPair(hkpConstraintInstance joint)
+    {
+        if (joint[0] is hkpRigidBody a && joint[1] is hkpRigidBody b)
+            return (_bodies.Find(a)!, _bodies.Find(b)!);
+        var chain = (hkpConstraintChainInstance)joint;
+        return (_bodies.Find((hkpRigidBody)chain.m_chainedEntities[0]!)!,
+            _bodies.Find((hkpRigidBody)chain.m_chainedEntities[1]!)!);
     }
 
     private static hkpRigidBody[] ReadSystemBodies(hkpPhysicsSystem? system)
@@ -319,16 +387,34 @@ internal sealed class PhysicsDataState
         {
             var instance = system.m_constraints[index]
                 ?? throw new InvalidDataException($"Companion constraint {index} is null.");
-            for (int endpoint = 0; endpoint < 2; endpoint++)
-            {
-                if (instance[endpoint] is not hkpRigidBody body || !membership.Contains(body))
-                    throw new InvalidDataException($"Companion constraint {index} endpoint {endpoint} has no body in its system.");
-            }
-            if (instance.m_data is null)
-                throw new InvalidDataException($"Companion constraint {index} has no definition.");
+            ValidateConstraintMembership(instance, membership, $"Companion constraint {index}", "its system");
             instances[index] = instance;
         }
         return instances;
+    }
+
+    /// \brief Validates local body membership in inherited slots and the full authored chain.
+    internal static void ValidateConstraintMembership(hkpConstraintInstance instance, HashSet<hkpRigidBody> membership,
+        string location, string owner)
+    {
+        var chain = instance as hkpConstraintChainInstance;
+        for (int endpoint = 0; endpoint < 2; endpoint++)
+        {
+            if (chain is not null && instance[endpoint] is null)
+                continue;
+            if (instance[endpoint] is not hkpRigidBody body || !membership.Contains(body))
+                throw new InvalidDataException($"{location} endpoint {endpoint} does not reference a body in {owner}.");
+        }
+        if (chain is not null)
+        {
+            for (int index = 0; index < chain.m_chainedEntities.Count; index++)
+                if (chain.m_chainedEntities[index] is not hkpRigidBody body || !membership.Contains(body))
+                    throw new InvalidDataException($"{location} chain body {index} does not reference a body in {owner}.");
+            if (chain.m_chainedEntities.Count < 2 && (instance[0] is null || instance[1] is null))
+                throw new InvalidDataException($"{location} needs two inherited endpoint slots or at least two ordered chain bodies.");
+        }
+        if (instance.m_data is null)
+            throw new InvalidDataException($"{location} has no definition.");
     }
 
     private sealed class Objects<TNative, THandle> where TNative : class, IHavokObject where THandle : class

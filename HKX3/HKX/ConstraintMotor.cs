@@ -12,8 +12,12 @@ public sealed class ConstraintMotor
     /// \brief The concrete authored Havok motor type.
     public string TypeName => GetData().GetNative(this).GetType().Name;
 
-    /// \brief Returns the authored motor parameters for supported motor types.
+    /// \brief Returns the angular position profile for a position motor with verified angular slots.
+    /// \details Other motor types and unresolved position motor uses return their typed native definitions.
     public ConstraintMotorDefinition GetDefinition() => GetData().GetMotorDefinition(this);
+
+    /// \brief Returns the motor's stored discriminator, effort bounds and type-specific parameters.
+    public NativeConstraintMotorDefinition GetNativeDefinition() => SkeletonPhysicsEdits.GetNativeMotorDefinition(GetData().GetNative(this));
 
     private PhysicsDataState GetData() => _owner.TryGetTarget(out var model)
         ? model.GetPhysicsData() : throw new InvalidOperationException("The constraint motor is no longer available.");

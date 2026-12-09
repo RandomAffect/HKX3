@@ -22,6 +22,10 @@ public sealed partial class PhysicsData
     /// \brief Whether the ragdoll has a bound companion system.
     public bool HasCompanion => GetModel().GetPhysicsData().CompanionSystem is not null;
 
+    /// \brief Reads the bound companion's world settings and stored action, phantom, and contact records.
+    /// \returns A read-only snapshot, or null if there is no bound companion.
+    public PhysicsCompanionState? GetCompanionState() => GetModel().GetPhysicsData().GetCompanionState();
+
     /// \brief Describes ambiguous joint matches that are exposed as separate joints.
     public IReadOnlyList<string> Diagnostics => GetModel().GetPhysicsData().Diagnostics;
 

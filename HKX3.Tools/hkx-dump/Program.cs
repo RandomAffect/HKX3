@@ -8,7 +8,7 @@ const string usage = "Usage: hkx-dump [--] FILE";
 if (args is ["-h"] or ["--help"])
 {
     Console.WriteLine(usage);
-    Console.WriteLine("Print a Skyrim SE skeleton from binary HKX or HKX3 XML to standard output.");
+    Console.WriteLine("Print a Skyrim SE skeleton and its object UUIDs from binary HKX or HKX3 XML to standard output.");
     Console.WriteLine("  -h, --help  Show this help.");
     Console.WriteLine("Exit statuses: 0 success or help, 1 processing or file error, 2 invalid arguments.");
     return 0;
@@ -20,8 +20,8 @@ if (input is null)
 
 try
 {
-    var model = SkeletonModel.ReadSkeleton(input);
-    SkeletonDump.Write(model, Console.Out);
+    var model = SkeletonModel.ReadSkeleton(input, out var pack, out var binding);
+    SkeletonDump.Write(model, pack, binding, Console.Out);
     return 0;
 }
 catch (Exception error)

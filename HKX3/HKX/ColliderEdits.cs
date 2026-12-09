@@ -6,7 +6,7 @@ namespace HKX3;
 /// \brief Selects a collider's root shape or a child occurrence by its serialized child path.
 public readonly record struct ShapeLocation(Collider Collider, IReadOnlyList<int> ChildPath);
 
-/// \brief Body-local geometry supplied to a collision shape edit.
+/// \brief Local collision shape geometry. Construction and edit support depend on the concrete type.
 public abstract record ShapeGeometry;
 
 /// \brief A uniform capsule with body-local endpoints and radius in metres.

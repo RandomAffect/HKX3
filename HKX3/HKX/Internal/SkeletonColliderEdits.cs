@@ -196,8 +196,10 @@ internal static class SkeletonColliderEdits
         for (int index = path.Count - 1; index >= 0; index--)
         {
             var (parent, slot) = path[index];
-            replacement = SetChild(copyParent[index] ? parent.CopyForColliderEdit() : parent, slot, replacement);
-            RefreshCompound(replacement);
+            var nextParent = copyParent[index] ? CopyCompoundForOccurrence(parent) : parent;
+            SetChild(nextParent, slot, replacement);
+            RefreshCompound(nextParent);
+            replacement = nextParent;
         }
         body.m_collidable.m_shape = replacement;
         foreach (var info in infos)
@@ -205,15 +207,6 @@ internal static class SkeletonColliderEdits
         FinishShapeEdit(pack, body, options);
         return [body];
     }
-
-    /// \brief Projects a supported concrete collision shape into API units.
-    internal static ShapeGeometry GetGeometry(hkpShape shape) => shape switch
-    {
-        hkpCapsuleShape capsule => new CapsuleGeometry(ToMetres(capsule.m_vertexA), ToMetres(capsule.m_vertexB), ToMetres(capsule.m_radius)),
-        hkpSphereShape sphere => new SphereGeometry(ToMetres(sphere.m_radius)),
-        hkpBoxShape box => new BoxGeometry(ToMetres(box.m_halfExtents), ToMetres(box.m_radius)),
-        _ => throw new NotSupportedException($"Geometry inspection does not support {shape.GetType().Name}.")
-    };
 
     /// \brief Encodes a model- or body-local rigid transform, retaining native W lanes on edits.
     internal static Matrix4x4 EncodePlacement(RigidTransform placement, Matrix4x4? original = null)
@@ -500,14 +493,30 @@ internal static class SkeletonColliderEdits
             throw new NotSupportedException($"Editing a child of {shape.GetType().Name} requires a matching compound builder.");
     }
 
-    private static hkpShape SetChild(hkpShape parent, int slot, hkpShape child)
+    private static hkpShape CopyCompoundForOccurrence(hkpShape parent)
+    {
+        var copy = parent.CopyForColliderEdit();
+        switch (copy)
+        {
+            case hkpListShape list:
+                list.m_childInfo = list.m_childInfo.Select(info => info.CopyForColliderEdit()).ToArray();
+                break;
+            case hkpTransformShape transform:
+                transform.m_childShape = transform.m_childShape.CopyForColliderEdit();
+                break;
+            case hkpConvexTransformShapeBase transform:
+                transform.m_childShape = transform.m_childShape.CopyForColliderEdit();
+                break;
+        }
+        return copy;
+    }
+
+    private static void SetChild(hkpShape parent, int slot, hkpShape child)
     {
         switch (parent)
         {
             case hkpListShape list:
-                var children = list.m_childInfo.ToArray();
-                children[slot] = children[slot].WithColliderShape(child);
-                list.m_childInfo = children;
+                list.m_childInfo[slot].SetColliderShape(child);
                 break;
             case hkpTransformShape transform:
                 transform.SetColliderChild(child);
@@ -518,7 +527,6 @@ internal static class SkeletonColliderEdits
             case hkpConvexTransformShapeBase:
                 throw new ArgumentException("A convex transform wrapper requires a convex child shape.", nameof(child));
         }
-        return parent;
     }
 
     private static void RefreshCompound(hkpShape shape)
@@ -578,8 +586,7 @@ internal static class SkeletonColliderEdits
             Bounds? result = null;
             for (int index = 0; index < list.m_childInfo.Count; index++)
             {
-                if (list.m_numDisabledChildren != 0 && index < 256
-                    && (list.m_enabledChildren[index / 32] & (1u << (index % 32))) == 0)
+                if (!list.IsColliderChildEnabled(index))
                     continue;
                 var child = list.m_childInfo[index].m_shape
                     ?? throw new InvalidDataException($"List collision shape child slot {index} is empty.");
@@ -644,7 +651,7 @@ internal static class SkeletonColliderEdits
         var shape = body.m_collidable.m_shape!;
         Vector3 center = Vector3.Zero;
         double volume, iX, iY, iZ;
-        switch (GetGeometry(shape))
+        switch (SkeletonShapeGeometry.ReadEditablePrimitive(shape))
         {
             case SphereGeometry sphere:
                 double r = sphere.RadiusMetres;
@@ -737,8 +744,6 @@ internal static class SkeletonColliderEdits
         return units;
     }
 
-    private static float ToMetres(float units) => (float)(units / SkyrimActorUnits.GameUnitsPerMetre);
-    private static Vector3 ToMetres(Vector4 units) => SkyrimActorUnits.ToMetres(Xyz(units));
     private static Vector3 Xyz(Vector4 value) => new(value.X, value.Y, value.Z);
     private static bool IsFinite(Vector3 value) => float.IsFinite(value.X) && float.IsFinite(value.Y) && float.IsFinite(value.Z);
 }
@@ -761,23 +766,28 @@ internal partial class hkpCollidable
 
 internal partial class hkpSingleShapeContainer
 {
-    internal hkpSingleShapeContainer WithColliderShape(hkpShape shape)
-    {
-        var copy = (hkpSingleShapeContainer)MemberwiseClone();
-        copy.m_childShape = shape;
-        return copy;
-    }
+    /// \brief Copies an inline wrapper slot for a newly created wrapper occurrence.
+    internal hkpSingleShapeContainer CopyForColliderEdit() => (hkpSingleShapeContainer)MemberwiseClone();
+}
+
+internal partial class hkpListShape
+{
+    /// \brief Reads the list enable mask, including lists authored with zero disabled children.
+    internal bool IsColliderChildEnabled(int index) => m_numDisabledChildren == 0
+        || index / 32 >= m_enabledChildren.Count || (m_enabledChildren[index / 32] & (1u << (index % 32))) != 0;
 }
 
 internal partial class hkpListShapeChildInfo
 {
-    internal hkpListShapeChildInfo WithColliderShape(hkpShape shape)
+    /// \brief Copies an inline list slot for a newly created list occurrence.
+    internal hkpListShapeChildInfo CopyForColliderEdit() => (hkpListShapeChildInfo)MemberwiseClone();
+
+    /// \brief Updates the staged slot while retaining its identity and authored filter.
+    internal void SetColliderShape(hkpShape shape)
     {
-        var copy = (hkpListShapeChildInfo)MemberwiseClone();
-        copy.m_shape = shape;
-        copy.m_shapeSize = 0;
-        copy.m_numChildShapes = 0;
-        return copy;
+        m_shape = shape;
+        m_shapeSize = 0;
+        m_numChildShapes = 0;
     }
 }
 
@@ -785,7 +795,7 @@ internal partial class hkpTransformShape
 {
     internal void SetColliderChild(hkpShape shape)
     {
-        m_childShape = m_childShape.WithColliderShape(shape);
+        m_childShape.m_childShape = shape;
         m_childShapeSize = 0;
     }
 }
@@ -794,7 +804,7 @@ internal partial class hkpConvexTransformShapeBase
 {
     internal void SetColliderChild(hkpConvexShape shape)
     {
-        m_childShape = m_childShape.WithColliderShape(shape);
+        m_childShape.m_childShape = shape;
         m_childShapeSize = 0;
     }
 }

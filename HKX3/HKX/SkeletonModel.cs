@@ -59,10 +59,12 @@ public sealed class SkeletonModel
     /// \details A binary source may have a matching adjacent .ids.json file. The source files stay unchanged.
     /// \throws InvalidDataException If the decoded asset violates the skeleton profile or the sidecar is stale.
     /// \throws HKXUnsupportedFormatException If the input uses an unsupported HKX format or layout.
-    public static SkeletonModel ReadSkeleton(string pathname)
+    public static SkeletonModel ReadSkeleton(string pathname) => ReadSkeleton(pathname, out _, out _);
+
+    /// \brief Opens a skeleton and returns the decoded packfile and bindings used by the read-only dump.
+    internal static SkeletonModel ReadSkeleton(string pathname, out PackFile pack, out SkeletonAssetBinding binding)
     {
         using var input = File.OpenRead(pathname);
-        PackFile pack;
         if (HKXHeader.HasHavokBinarySignature(input))
         {
             using var sidecar = Util.OpenOptionalSidecar(input.Name + ".ids.json");
@@ -81,7 +83,7 @@ public sealed class SkeletonModel
         }
 
         // Initialize XML IDs before accepting the checkpoint so an attempted write cannot change it.
-        SkeletonAssetProfile.Validate(pack, out var binding);
+        SkeletonAssetProfile.Validate(pack, out binding);
         pack.InitializeObjectIds();
 
         return new SkeletonModel(pack, binding);
