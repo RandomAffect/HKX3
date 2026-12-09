@@ -187,13 +187,35 @@ namespace HKX3
         /// \throws InvalidDataException If the emitted HKX does not match the object UUID map.
         public static void WriteStagedHKX(PackFile packFile, Stream hkxStage, Stream sidecarStage)
         {
-            if (NativeFileIdentity.Aliases(hkxStage, sidecarStage))
+            ArgumentNullException.ThrowIfNull(sidecarStage);
+            var writtenIds = WriteHKXStage(packFile, hkxStage, sidecarStage);
+            HKXIdSidecar.WriteEmittedSnapshot(hkxStage, writtenIds, sidecarStage);
+        }
+
+        /// \brief Validates staged HKX and captures its emitted preservation metadata and UUID-bound layout.
+        /// \details When publishing a sidecar, reuse the same reread for its hashes and the captured layout.
+        internal static (PackFileLayout? Layout, PackFileBinaryLayout BinaryLayout) WriteStagedHKXWithLayout(
+            PackFile packFile, Stream hkxStage, Stream? sidecarStage = null)
+        {
+            var writtenIds = WriteHKXStage(packFile, hkxStage, sidecarStage);
+            hkxStage.Position = 0;
+            var emitted = sidecarStage is null
+                ? new PackFileDeserializer().DeserializeWithObjectIds(new BinaryReaderEx(hkxStage), writtenIds,
+                    captureBinaryLayout: true)
+                : HKXIdSidecar.WriteEmittedSnapshot(hkxStage, writtenIds, sidecarStage, captureBinaryLayout: true);
+            return (emitted.Layout, emitted.BinaryLayout
+                ?? throw new InvalidOperationException("The staged HKX has no captured binary layout."));
+        }
+
+        private static IReadOnlyDictionary<PackFileObjectLocation, string> WriteHKXStage(
+            PackFile packFile, Stream hkxStage, Stream? sidecarStage)
+        {
+            if (sidecarStage is not null && NativeFileIdentity.Aliases(hkxStage, sidecarStage))
                 throw new ArgumentException("The sidecar and HKX must use different streams.", nameof(sidecarStage));
             if (!hkxStage.CanRead || !hkxStage.CanWrite || !hkxStage.CanSeek || hkxStage.Length != 0 || hkxStage.Position != 0)
                 throw new ArgumentException("The HKX stage must be empty, readable, writable, and seekable at position zero.", nameof(hkxStage));
 
-            var writtenIds = new PackFileSerializer().SerializeWithObjectIds(packFile, new BinaryWriterEx(hkxStage));
-            HKXIdSidecar.WriteEmittedSnapshot(hkxStage, writtenIds, sidecarStage);
+            return new PackFileSerializer().SerializeWithObjectIds(packFile, new BinaryWriterEx(hkxStage));
         }
 
         /// \brief Publishes a closed HKX stage and its matching sidecar stage, replacing the destinations.

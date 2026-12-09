@@ -149,14 +149,19 @@ internal static class HKXIdSidecar
     internal static void Write(Snapshot snapshot, Stream output) => Write(output, snapshot.Hash, snapshot.Objects);
 
     /// \brief Fingerprints the exact emitted snapshot and uses the original objects to supply the UUIDs.
-    internal static void WriteEmittedSnapshot(Stream binary,
-        IReadOnlyDictionary<PackFileObjectLocation, string> writtenIds, Stream output)
+    /// \details When requested, binds the layout from this same reread to the emitted UUIDs.
+    internal static PackFile WriteEmittedSnapshot(Stream binary,
+        IReadOnlyDictionary<PackFileObjectLocation, string> writtenIds, Stream output, bool captureBinaryLayout = false)
     {
         string hash = HashSnapshot(binary);
-        new PackFileDeserializer().DeserializeWithFingerprints(new BinaryReaderEx(binary), GetId, out var objects);
+        var pack = new PackFileDeserializer().DeserializeWithFingerprints(new BinaryReaderEx(binary), GetId, out var objects,
+            captureBinaryLayout);
         if (writtenIds.Count != objects.Count)
             throw new InvalidDataException($"The emitted HKX has {objects.Count} objects, but its UUID map has {writtenIds.Count} entries.");
+        if (captureBinaryLayout)
+            RestoreIds(pack, objects);
         Write(output, hash, objects);
+        return pack;
 
         string GetId(PackFileObjectLocation location) => writtenIds.TryGetValue(location, out var id)
             ? id : throw new InvalidDataException($"The emitted HKX object at {DescribeLocation(location)} has no source UUID.");

@@ -34,10 +34,17 @@ public class PackFile
     /// \brief Shares UUID reservations, including pending and retired records, across skeleton edit stages.
     private HashSet<Guid>? _editIdReservations;
 
-    internal PackFileLayout? Layout { get; }
+    internal PackFileLayout? Layout { get; private set; }
 
     internal PackFileBinaryLayout? BinaryLayout { get; set; }
     internal PackFileLayoutCapture? CapturedBinaryLayout { get; set; }
+
+    /// \brief Adopts the verified layout of a published binary while preserving the model's object identities.
+    internal void AdoptBinaryLayout(PackFileLayout? layout, PackFileBinaryLayout baseline)
+    {
+        Layout = layout;
+        BinaryLayout = baseline;
+    }
 
     /// \brief Keeps only UUID-bound layout data once the import's object IDs are available.
     internal void BindCapturedBinaryLayout()

@@ -418,11 +418,13 @@ namespace HKX3
 
         /// \brief Reads the emitted packfile and restores the UUIDs supplied by its writer.
         /// \param sourceIds Location and UUID map from the writer of this exact snapshot.
+        /// \param captureBinaryLayout Whether to retain a layout baseline bound to the supplied UUIDs.
         /// \throws InvalidDataException If a decoded object has no matching source location or the UUIDs conflict.
-        internal PackFile DeserializeWithObjectIds(BinaryReaderEx br, IReadOnlyDictionary<PackFileObjectLocation, string> sourceIds)
+        internal PackFile DeserializeWithObjectIds(BinaryReaderEx br, IReadOnlyDictionary<PackFileObjectLocation, string> sourceIds,
+            bool captureBinaryLayout = false)
         {
             var locations = new Dictionary<PackFileObjectLocation, IHavokObject>();
-            var pack = Deserialize(br, locations, null);
+            var pack = Deserialize(br, locations, null, captureBinaryLayout);
             if (locations.Count != sourceIds.Count)
                 throw new InvalidDataException($"The emitted HKX has {locations.Count} object locations, but its UUID map has {sourceIds.Count}.");
 
@@ -434,6 +436,7 @@ namespace HKX3
                 pack.SetObjectId(obj, id);
             }
 
+            pack.BindCapturedBinaryLayout();
             return pack;
         }
 

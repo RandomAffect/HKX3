@@ -322,7 +322,7 @@ public class ArmatureTests
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
-    public void BoneGrowthMovesAndPreservesOriginalBooleanAfterCommit(bool writeSidecar) => WithScratchDirectory(directory =>
+    public void BinaryGrowthRebasesSubsequentPoseEditsAndPreservesOriginalBoolean(bool writeSidecar) => WithScratchDirectory(directory =>
     {
         var fixture = Util.ReadXML(FixturePath);
         byte[] bytes = PackFileFixture.WriteHKX(fixture.Root, fixture.Header);
@@ -345,8 +345,13 @@ public class ArmatureTests
             int originalCount = armature.Bones.Count;
             for (int index = originalCount; index < boneCount; index++)
                 AppendOne(armature, parent, $"Extra {index}");
+            var appended = armature.Bones[^1];
             model.Commit();
+            Assert.AreEqual(PackFileLayoutChange.AddsOrGrowsData, model.ClassifyBinaryLayout());
             SkeletonModel.WriteSkeleton(path, model, writeSidecar);
+            Assert.AreEqual(PackFileLayoutChange.FitsExistingStorage, model.ClassifyBinaryLayout());
+            Assert.AreSame(parent, armature.Bones[1]);
+            Assert.AreSame(appended, armature.Bones[^1]);
 
             byte[] emitted = File.ReadAllBytes(path);
             int movedLockByte = ReadSecondBoneLockOffset(emitted);
@@ -354,11 +359,31 @@ public class ArmatureTests
             Assert.AreEqual((byte)0xFE, emitted[movedLockByte]);
             lockByte = movedLockByte;
 
+            byte[]? emittedSidecar = writeSidecar ? File.ReadAllBytes(sidecar) : null;
+            SkeletonModel.WriteSkeleton(path, model, writeSidecar);
+            CollectionAssert.AreEqual(emitted, File.ReadAllBytes(path));
+            if (emittedSidecar is not null)
+                CollectionAssert.AreEqual(emittedSidecar, File.ReadAllBytes(sidecar));
+
+            // Patch the last bone's X translation in the actual emitted QS transform array.
+            const int referencePoseSlot = 56;
+            const int qsTransformLength = 48;
+            int translationX = ReadRootAllocationOffset(emitted, referencePoseSlot) + (boneCount - 1) * qsTransformLength;
+            Assert.AreEqual(0f, BinaryPrimitives.ReadSingleLittleEndian(emitted.AsSpan(translationX)));
+            BinaryPrimitives.WriteSingleLittleEndian(emitted.AsSpan(translationX), GameUnitsPerMetre);
+            SetPose(armature, appended, Identity with { TranslationMetres = Vector3.UnitX });
+            Assert.AreEqual(PackFileLayoutChange.FitsExistingStorage, model.ClassifyBinaryLayout());
+            SkeletonModel.WriteSkeleton(path, model, writeSidecar);
+            CollectionAssert.AreEqual(emitted, File.ReadAllBytes(path));
+            Assert.AreSame(appended, armature.Bones[^1]);
+
             var reopened = SkeletonModel.ReadSkeleton(path);
+            Assert.AreEqual(PackFileLayoutChange.FitsExistingStorage, reopened.ClassifyBinaryLayout());
             Assert.HasCount(boneCount, reopened.Armature.Bones);
             Assert.IsTrue(reopened.Armature.Bones[1].LockTranslation);
             Assert.AreSame(reopened.Armature.Bones[1], reopened.Armature.Bones[^1].Parent);
             Assert.AreEqual($"Extra {boneCount - 1}", reopened.Armature.Bones[^1].Name);
+            Assert.AreEqual(Vector3.UnitX, reopened.Armature.Bones[^1].GetReferenceLocalTransform().TranslationMetres);
             if (writeSidecar)
                 CollectionAssert.AreEquivalent(model.GetObjectIdentities().ToArray(), reopened.GetObjectIdentities().ToArray());
             GC.KeepAlive(reopened);
@@ -367,20 +392,52 @@ public class ArmatureTests
         CollectionAssert.AreEquivalent(writeSidecar ? new[] { path, sidecar } : new[] { path },
             Directory.GetFileSystemEntries(directory));
 
-        static int ReadSecondBoneLockOffset(byte[] snapshot)
-        {
-            const int dataSectionHeader = 0x40 + 2 * 0x30;
-            const int bonesArrayOffset = 40;
-            const int secondBoneLockOffset = 16 + 8;
-            int dataStart = ReadInt32(dataSectionHeader + 0x14);
-            int localStart = dataStart + ReadInt32(dataSectionHeader + 0x18);
-            int localEnd = dataStart + ReadInt32(dataSectionHeader + 0x1C);
-            int bonesFixup = Enumerable.Range(0, (localEnd - localStart) / 8)
-                .Select(index => localStart + index * 8).Single(offset => ReadInt32(offset) == bonesArrayOffset);
-            return dataStart + ReadInt32(bonesFixup + 4) + secondBoneLockOffset;
+        static int ReadSecondBoneLockOffset(byte[] snapshot) =>
+            ReadRootAllocationOffset(snapshot, source: 40) + 16 + 8;
+    });
 
-            int ReadInt32(int offset) => BinaryPrimitives.ReadInt32LittleEndian(snapshot.AsSpan(offset));
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void FailedBinaryPublicationKeepsTheLastPublishedLayoutAndPendingGrowth(bool writeSidecar) => WithScratchDirectory(directory =>
+    {
+        var model = SkeletonModel.ReadSkeleton(FixturePath);
+        Assert.AreEqual(PackFileLayoutChange.Unknown, model.ClassifyBinaryLayout());
+
+        string published = Path.Combine(directory, "published.hkx");
+        SkeletonModel.WriteSkeleton(published, model, writeSidecar);
+        Assert.AreEqual(PackFileLayoutChange.FitsExistingStorage, model.ClassifyBinaryLayout());
+        byte[] publishedBytes = File.ReadAllBytes(published);
+        byte[]? publishedSidecar = writeSidecar ? File.ReadAllBytes(published + ".ids.json") : null;
+        var armature = model.Armature;
+        var parent = armature.Bones[1];
+        var pending = AppendOne(armature, parent, "Pending");
+        var pendingIds = model.GetObjectIdentities().ToArray();
+
+        string blocked = Directory.CreateDirectory(Path.Combine(directory, "blocked.hkx")).FullName;
+        string marker = Path.Combine(blocked, "keep.txt");
+        File.WriteAllText(marker, "blocked output");
+        if (publishedSidecar is not null)
+            File.WriteAllBytes(blocked + ".ids.json", publishedSidecar);
+
+        var error = Assert.Throws<Exception>(() => SkeletonModel.WriteSkeleton(blocked, model, writeSidecar));
+        Assert.IsTrue(error is IOException or UnauthorizedAccessException, error.ToString());
+        Assert.AreEqual("blocked output", File.ReadAllText(marker));
+        CollectionAssert.AreEqual(publishedBytes, File.ReadAllBytes(published));
+        if (publishedSidecar is not null)
+        {
+            CollectionAssert.AreEqual(publishedSidecar, File.ReadAllBytes(published + ".ids.json"));
+            CollectionAssert.AreEqual(publishedSidecar, File.ReadAllBytes(blocked + ".ids.json"));
         }
+        Assert.AreEqual(PackFileLayoutChange.AddsOrGrowsData, model.ClassifyBinaryLayout());
+        CollectionAssert.AreEquivalent(pendingIds, model.GetObjectIdentities().ToArray());
+        Assert.AreSame(pending, armature.Bones[^1]);
+
+        model.Restore();
+        Assert.AreEqual(PackFileLayoutChange.FitsExistingStorage, model.ClassifyBinaryLayout());
+        Assert.HasCount(2, armature.Bones);
+        Assert.AreSame(parent, armature.Bones[^1]);
+        Assert.ThrowsExactly<InvalidOperationException>(() => _ = pending.ObjectId);
     });
 
     [TestMethod]
@@ -412,6 +469,19 @@ public class ArmatureTests
 
     private static void SetPose(Armature armature, Bone bone, BoneTransform pose) =>
         armature.SetReferencePose(new(bone, pose), ReferencePosePropagation.LocalOnly);
+
+    private static int ReadRootAllocationOffset(byte[] snapshot, int source)
+    {
+        const int dataSectionHeader = 0x40 + 2 * 0x30;
+        int dataStart = ReadInt32(dataSectionHeader + 0x14);
+        int localStart = dataStart + ReadInt32(dataSectionHeader + 0x18);
+        int localEnd = dataStart + ReadInt32(dataSectionHeader + 0x1C);
+        int fixup = Enumerable.Range(0, (localEnd - localStart) / 8)
+            .Select(index => localStart + index * 8).Single(offset => ReadInt32(offset) == source);
+        return dataStart + ReadInt32(fixup + 4);
+
+        int ReadInt32(int offset) => BinaryPrimitives.ReadInt32LittleEndian(snapshot.AsSpan(offset));
+    }
 
     private static hkRootLevelContainerNamedVariant Variant(string name, hkReferencedObject value) =>
         new() { m_name = name, m_className = value.GetType().Name, m_variant = value };

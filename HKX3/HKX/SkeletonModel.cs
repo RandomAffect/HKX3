@@ -105,7 +105,7 @@ public sealed class SkeletonModel
     }
 
     /// \brief Saves XML or binary HKX and advances the checkpoint after publishing the file.
-    /// \details Binary saves leave any adjacent UUID sidecar in place.
+    /// \details Binary saves adopt the published layout and leave any adjacent UUID sidecar in place.
     /// \param pathname Destination with a case-insensitive .hkx or .xml extension.
     /// \param model The open skeleton to save.
     /// \throws ArgumentException If the destination extension is unsupported.
@@ -117,8 +117,9 @@ public sealed class SkeletonModel
     /// \param pathname Destination with a case-insensitive .hkx or .xml extension.
     /// \param model The open skeleton to save.
     /// \param writeSidecar Whether to replace the adjacent .ids.json file with one derived from the staged binary.
-    /// \details The checkpoint advances once the requested output is published. On recoverable paired publication
-    /// failure, the prior output and checkpoint are retained and edits remain pending.
+    /// \details The checkpoint advances once the requested output is published. Binary saves adopt the layout of
+    /// the validated stage at that point. On recoverable paired publication failure, the prior output and
+    /// checkpoint are retained and edits remain pending.
     /// \throws ArgumentException If the extension is unsupported, a sidecar is requested for XML, or the outputs alias.
     /// \throws InvalidDataException If the snapshot fails validation.
     public static void WriteSkeleton(string pathname, SkeletonModel model, bool writeSidecar)
@@ -145,14 +146,15 @@ public sealed class SkeletonModel
                 return;
             }
 
+            (PackFileLayout? Layout, PackFileBinaryLayout BinaryLayout)? emitted = null;
             Util.WriteFileAtomically(destination, output =>
             {
                 if (binary)
-                    Util.WriteHKX(candidate.Pack, output);
+                    emitted = Util.WriteStagedHKXWithLayout(candidate.Pack, output);
                 else
                     Util.WriteXML(candidate.Pack, output);
             });
-            model.AdvanceCheckpoint(candidate);
+            model.AdvanceCheckpoint(candidate, emitted);
         }
     }
 
@@ -161,6 +163,7 @@ public sealed class SkeletonModel
         string directory = Path.GetDirectoryName(destination)!;
         string? hkxStage = null;
         string? sidecarStage = null;
+        (PackFileLayout? Layout, PackFileBinaryLayout BinaryLayout)? emitted = null;
         bool published = false;
         try
         {
@@ -169,7 +172,7 @@ public sealed class SkeletonModel
                 hkxStage = hkxOutput.Name;
                 using FileStream sidecarOutput = CreateStage(directory);
                 sidecarStage = sidecarOutput.Name;
-                Util.WriteStagedHKX(candidate.Pack, hkxOutput, sidecarOutput);
+                emitted = Util.WriteStagedHKXWithLayout(candidate.Pack, hkxOutput, sidecarOutput);
                 hkxOutput.Flush(flushToDisk: true);
                 sidecarOutput.Flush(flushToDisk: true);
             }
@@ -185,7 +188,7 @@ public sealed class SkeletonModel
         finally
         {
             if (published)
-                AdvanceCheckpoint(candidate);
+                AdvanceCheckpoint(candidate, emitted);
         }
     }
 
@@ -297,8 +300,11 @@ public sealed class SkeletonModel
     private PhysicsDataState? BuildPhysics(PackFile pack, SkeletonAssetBinding binding, RagdollData? ragdoll) =>
         ragdoll is not null ? new PhysicsDataState(_owner, pack, binding.Ragdoll!, ragdoll, _physicsData) : null;
 
-    private void AdvanceCheckpoint(SkeletonCandidate candidate)
+    private void AdvanceCheckpoint(SkeletonCandidate candidate,
+        (PackFileLayout? Layout, PackFileBinaryLayout BinaryLayout)? emitted = null)
     {
+        if (emitted is { } snapshot)
+            candidate.Pack.AdoptBinaryLayout(snapshot.Layout, snapshot.BinaryLayout);
         _checkpoint = candidate.Pack;
         _ragdollData = candidate.Ragdoll;
         _physicsData = candidate.Physics;
