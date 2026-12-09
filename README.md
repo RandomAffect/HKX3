@@ -31,7 +31,7 @@ Each tool takes one input path, with any option before the path. Pass `-h` or `-
 dotnet run --project HKX3.Tools/hkx-dump -- "skeleton.hkx"
 ```
 
-`hkx-dump` opens a Skyrim SE skeleton read-only and writes a human-readable report to standard output. The report includes the serialized root UUID and the UUIDs of the objects it describes. The skeleton API detects binary HKX and HKX3 XML by content and uses UUIDs from the XML or a matching adjacent version 3 `.ids.json` sidecar. It generates fresh UUIDs for binary input without a sidecar and for legacy unnamed inline XML objects. [Skeleton API](HKX3/HKX/SkeletonModel.cs)
+`hkx-dump` opens a Skyrim SE skeleton read-only and writes a human-readable report to standard output. The report includes the serialized root UUID and the UUIDs of the objects it describes. The skeleton API detects binary HKX and HKX3 XML by content. For binary input it uses a matching adjacent version 3 `.ids.json` sidecar when present and assigns fresh UUIDs when absent. Supply current HKX3 XML with UUIDs on every object. [Skeleton API](HKX3/HKX/SkeletonModel.cs) · [XML import policy and implementation status](docs/hkx3-xml-encoding-design.md#packfile-xml-uuid-validation)
 
 The report shows armature bones and reference poses, float slots and reference values, and any available skeleton maps, ragdoll bones, rigid bodies, collision shapes, and joints. It uses zero-based indices, metres for distances, XYZW quaternions for rotations, and degrees for angular limits. It marks shape, constraint, and motor details that the public API cannot inspect. An inspection error can leave a partial report on standard output.
 
@@ -55,9 +55,9 @@ dotnet run --project HKX3.Tools/hkx-to-xml -- --sidecar "skeleton-edited.hkx"
 
 Use a copy of the XML for this sequence because the second command replaces `skeleton-edited.xml`. With `-s` or `--sidecar`, the first command writes a version 3 sidecar beside the binary and preserves every standalone and inline XML UUID. The second checks the sidecar version, the whole-file SHA-256, and every object locator and fingerprint before restoring IDs. Without `--sidecar`, `hkx-to-xml` assigns fresh UUIDs to all objects. Keep the sidecar beside its HKX, use one writer at a time for each pair, and wait for it to finish before using the pair.
 
-A stale input sidecar stops conversion when `hkx-to-xml` reads it with `--sidecar`. Run `hkx-id-sidecar` to replace it and start a new tracing history. To retain the standalone UUIDs from a matching version 2 sidecar, export XML with `hkx-to-xml --sidecar` using a version 2-capable build, fill in missing inline UUIDs with `Util.NormalizeXMLObjectIds`, and rebuild the HKX and sidecar with this build using `xml-to-hkx --sidecar`. [File output and publication](docs/hkx3-requirements.md#file-output-and-publication)
+A stale input sidecar stops conversion when `hkx-to-xml` reads it with `--sidecar`. Run `hkx-id-sidecar` to replace it and start a new tracing history. Current tools require version 3 sidecars. [File output and publication](docs/hkx3-requirements.md#file-output-and-publication)
 
-Every standalone XML definition, including the root and disconnected definitions, requires a valid `urn:uuid:` in its `name` attribute. The same syntax applies when an inline object supplies a name. IDs must be unique across standalone and inline objects in a packfile. If objects reuse IDs, `xml-to-hkx` reports all collisions so you can correct the XML before retrying. [XML object ID requirements](docs/hkx3-requirements.md#xml-object-ids-and-sidecars)
+The supported format requires a unique `urn:uuid:` in the `name` attribute of every `<hkobject>`, including standalone, inline, root, and disconnected records. Replace legacy XML by running `hkx-to-xml` on a known-good binary HKX, using `--sidecar` if it has a matching version 3 sidecar whose IDs you want to retain. The current reader still accepts anonymous inline objects and assigns fresh IDs. Strict rejection of that input is pending. [XML object ID requirements](docs/hkx3-requirements.md#xml-object-ids-and-sidecars) · [Current reader behavior](docs/hkx3-xml-encoding-design.md#packfile-xml-uuid-validation)
 
 ### Check and repair a packfile
 
@@ -72,9 +72,9 @@ dotnet run --project HKX3.Tools/sanitize-hkx -- "skeleton-copy.hkx"
 dotnet run --project HKX3.Tools/sanitize-hkx -- --auto-correct "skeleton-copy.hkx"
 ```
 
-`check-hkx` opens the input read-only. It counts NaNs, infinities, transform problems, unrepresentable string bytes, and structural findings such as unsorted global fixups. It decodes `hkHalf` from the upper 16 bits of a single-precision value and checks whether transform rotations are orthonormal within an absolute tolerance of `0.001`. Use `-d` or `--diagnostic` for individual findings with byte offsets and object information when available. A reader error stops the scan and is reported on standard error.
+`check-hkx` opens the input read-only. It counts NaNs, infinities, transform problems, unrepresentable string bytes, and structural findings such as unsorted global fixups. It decodes `hkHalf` from the upper 16 bits of a single-precision value and checks whether transform rotations are orthonormal within an absolute tolerance of `0.001`. For a skeleton mapper's `extractedMotionMapping`, it reports each translation or scale W component that differs from the stock value. Use `-d` or `--diagnostic` for individual findings with byte offsets and object information when available. A reader error stops the scan and is reported on standard error.
 
-`sanitize-hkx` repairs the supplied file in place, so point it at a copy when you want to retain the original. It normalizes the stored `hkTransform` W components to `(0, 0, 0, 1)`, sorts global fixups by source offset, normalizes nonzero boolean bytes to `1`, and repairs a redundant root-class reference when the root virtual fixup is intact. Use `-a` or `--auto-correct` to also replace other NaNs with zero, infinities with the largest finite value of the same sign and storage type, and unrepresentable payload string bytes with `?`. The tool validates the repaired bytes before replacing the input. It preserves the original on an unrepairable finding, such as an invalid rotation or an unsupported layout. Any change to the HKX bytes makes an existing sidecar stale.
+`sanitize-hkx` repairs the supplied file in place, so point it at a copy when you want to retain the original. It normalizes the stored `hkTransform` W components to `(0, 0, 0, 1)` and the mapper's `extractedMotionMapping` translation and scale W components to `(+0, 1)`. It sorts global fixups by source offset, normalizes nonzero boolean bytes to `1`, and repairs a redundant root-class reference when the root virtual fixup is intact. Use `-a` or `--auto-correct` to also replace other NaNs with zero, infinities with the largest finite value of the same sign and storage type, and unrepresentable payload string bytes with `?`. The tool validates the repaired bytes before replacing the input. It preserves the original on an unrepairable finding, such as an invalid rotation or an unsupported layout. Any change to the HKX bytes makes an existing sidecar stale. [Mapper investigation](docs/hkx3-skeleton-mapper-investigation.md#decisions)
 
 Recursive object traversal is limited to 10,000 levels, with the root at level 1. HKX3 can stop sooner if the current thread has insufficient stack space. The library raises `HKXObjectDepthException` with the attempted depth and object location. The command-line tools report that error on standard error and return `1`.
 
@@ -111,7 +111,6 @@ Util.WriteHKX(imported, binary, ids);
 - `PackFile` is an opaque document returned by `Util.ReadHKX` and `Util.ReadXML`. To inspect or edit stored data, export with `Util.WriteXML` and import the edited XML with `Util.ReadXML(path)` or `Util.ReadXML(stream)`. Both overloads select the Skyrim SE binary layout internally.
 - Use `Util.WriteHKX(pack, output)` for binary-only output. The caller controls opening, closing, and publication for stream-based output. The path overload of `Util.WriteXML` stages and publishes the file after serialization succeeds. [Library and CLI output rules](docs/hkx3-requirements.md#file-output-and-publication)
 - `Util.ReadHKX(path)` automatically loads an adjacent `.hkx.ids.json` when present. For another sidecar location, pass separate streams to `Util.ReadHKX(hkxStream, sidecarStream)`. `Util.UpdateHKXIdSidecar(hkxPath)` creates a missing sidecar or retains the IDs of a valid sidecar for the same snapshot. To explicitly start a new tracing history, call `Util.WriteHKXIdSidecar(hkxPath, sidecarPath)`.
-- To normalize XML object names, call `Util.NormalizeXMLObjectIds(input, output)` with separate streams. It preserves valid UUIDs, adds IDs to anonymous inline objects, and rewrites legacy standalone names, their linked references, and the top-level identifier.
 - Use `Util.CheckHKX(input, report)` with a readable, seekable stream to receive diagnostic findings through a callback. It returns `true` on completion and propagates reader exceptions. `Util.ReadRepairedHKX(input, autoCorrect)` returns validated repaired bytes and leaves the input unchanged. `Util.ReadSanitizedHKX(input)` is the narrower operation for transform W components and global fixup ordering.
 - An incompatible pointer target raises `InvalidDataException` when reading binary HKX and `FormatException` when reading HKX3 XML. Both readers accept targets of derived classes assignable to the declared pointer type.
 
@@ -119,7 +118,7 @@ For typed skeleton inspection and editing, open the asset with `SkeletonModel.Re
 
 ### XML reader and writer
 
-HKX3 packfile XML uses the `<hkx3packfile>` root and stores UUIDs for both standalone and inline objects. The compatibility reference covers accepted fields, legacy strings and numbers, fixed and variable arrays, structured spline records, standalone sampled XML, and a public C# example for migrating legacy IDs. It also lists the stricter validation planned for those entry points. [XML compatibility and encoding](docs/hkx3-xml-encoding-design.md#xml-input-and-output)
+HKX3 packfile XML uses the `<hkx3packfile>` root and stores UUIDs for both standalone and inline objects. The encoding reference describes current reader behavior and the validation requirements for packfile XML, structured spline records, and standalone sampled XML. [XML input and output](docs/hkx3-xml-encoding-design.md#xml-input-and-output)
 
 ### Packfile model and binary fidelity
 
@@ -182,11 +181,12 @@ The test runner versions below were verified with SDK 10.0.113 and target `net10
 ### Packfiles, XML, and UUIDs
 
 - [HKX3 product requirements and publication rules](docs/hkx3-requirements.md)
-- [XML compatibility and encoding, including legacy ID migration](docs/hkx3-xml-encoding-design.md)
+- [XML encoding, UUID validation, and binary re-export](docs/hkx3-xml-encoding-design.md)
 
 ### Skeletons, physics, and Blender
 
 - [Current SkeletonModel API and armature and ragdoll design](docs/hkx3-armature-ragdoll-design.md)
+- [Skyrim SE skeleton mapper investigation and decisions](docs/hkx3-skeleton-mapper-investigation.md)
 - [SkeletonModel physics coverage and Havok units](docs/hkx3-skeleton-model-coverage.md)
 - [Blender extension import and export design](docs/hkx3-blender-import-export-design.md)
 

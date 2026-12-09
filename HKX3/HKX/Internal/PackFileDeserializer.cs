@@ -1132,12 +1132,15 @@ namespace HKX3
             return ReadArrayBase(ReadVector4, br);
         }
 
-        public Matrix4x4 ReadMatrix3(BinaryReaderEx br)
+        public Matrix4x4 ReadMatrix3(BinaryReaderEx br) => ReadMatrix3(br, null);
+
+        /// \brief Reads three stored vector rows with an optional field-specific reader for the first and last W lanes.
+        private static Matrix4x4 ReadMatrix3(BinaryReaderEx br, Func<int, float>? readOuterW)
         {
             return new Matrix4x4(
+                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), readOuterW?.Invoke(0) ?? br.ReadSingle(),
                 br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle(),
-                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle(),
-                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle(),
+                br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), readOuterW?.Invoke(2) ?? br.ReadSingle(),
                 0, 0, 0, 0);
         }
 
@@ -1215,6 +1218,33 @@ namespace HKX3
         public Matrix4x4 ReadQSTransform(BinaryReaderEx br)
         {
             return ReadMatrix3(br);
+        }
+
+        /// \brief Reads a skeleton mapper's extracted motion and reports or repairs divergence from its stock W lanes.
+        internal Matrix4x4 ReadExtractedMotionMapping(BinaryReaderEx br)
+        {
+            if (br.ValidationIssue is not { } report)
+                return ReadQSTransform(br);
+
+            return ReadMatrix3(br, ReadStockLane);
+
+            float ReadStockLane(int row)
+            {
+                var (lane, expected) = row == 0 ? ("translation W", 0f) : ("scale W", 1f);
+                long offset = br.Position;
+                var repair = br.ProposeRepair;
+                // During repair the stock value replaces any nonfinite bits in these lanes.
+                float stored = repair is null ? br.ReadSingle() : BitConverter.UInt32BitsToSingle(br.ReadUInt32());
+                uint bits = BitConverter.SingleToUInt32Bits(stored);
+                uint stockBits = BitConverter.SingleToUInt32Bits(expected);
+                if (bits != stockBits)
+                {
+                    report(offset, HKXIssueKind.Transform, FormattableString.Invariant(
+                        $"Non-stock extractedMotionMapping {lane} (stored {stored:R}, bits 0x{bits:X8}, expected {expected})."));
+                    repair?.Invoke(offset, sizeof(float), stockBits);
+                }
+                return stored;
+            }
         }
 
         public List<Matrix4x4> ReadQSTransformArray(BinaryReaderEx br)

@@ -14,6 +14,8 @@ The current APIs read and write packfiles and store sparse transform samples. Th
 
 Sample access uses zero-based track and frame indices. The `SparseTransformClip` global indexer returns the earlier block's value at a shared frame. Use the block-local indexer to read or edit each side independently. Optional channels distinguish an omitted value from an explicit identity value. `TransformSample.Resolve()` supplies identity values for omitted channels. [Sparse clip](../HKX3/HKX/SparseTransformClip.cs) · [Sample type](../HKX3/HKX/TransformSample.cs)
 
+These public animation sample types expose grid positions and values without serialized object UUIDs. A typed container, binding, and UUID contract are prerequisites for Blender clip import. [Blender animation mapping](hkx3-blender-import-export-design.md#animation-clip-api-and-blender-mapping)
+
 ## Proposed animation editor
 
 The editor design adds container binding, dense track views, decoded controls, and staged edits. The file adapter supplies the stored representation and its encoding rules.

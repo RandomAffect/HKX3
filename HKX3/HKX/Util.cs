@@ -43,7 +43,7 @@ namespace HKX3
         public static byte[] ReadSanitizedHKX(Stream input) => PackFileDeserializer.ReadSanitizedPackFile(input);
 
         /// \brief Returns a validated, repaired HKX snapshot and leaves the input stream open.
-        /// \param autoCorrect Allows replacement of non-finite values outside stored TYPE_TRANSFORM W components and unrepresentable payload string bytes.
+        /// \param autoCorrect Allows lossy replacement of unrepresentable payload string bytes and non-finite values without a prescribed repair.
         /// \throws InvalidDataException If the result cannot be repaired and validated.
         /// \throws HKXUnsupportedFormatException If the binary format, packfile layout, or section content is unsupported.
         public static byte[] ReadRepairedHKX(Stream input, bool autoCorrect) =>
@@ -51,7 +51,7 @@ namespace HKX3
 
         /// \brief Repairs and validates a private HKX snapshot in place, leaving the stream open and rewound on success.
         /// \param staged A readable, writable, seekable stream containing a complete HKX from byte zero. A failure can leave partial repairs in this stream.
-        /// \param autoCorrect Allows replacement of non-finite values outside stored TYPE_TRANSFORM W components and unrepresentable payload string bytes.
+        /// \param autoCorrect Allows lossy replacement of unrepresentable payload string bytes and non-finite values without a prescribed repair.
         /// \throws InvalidDataException If the result cannot be repaired and validated.
         /// \throws HKXUnsupportedFormatException If the binary format, packfile layout, or section content is unsupported.
         public static void RepairStagedHKX(Stream staged, bool autoCorrect)

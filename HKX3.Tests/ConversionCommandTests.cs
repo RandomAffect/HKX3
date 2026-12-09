@@ -699,6 +699,67 @@ public class ConversionCommandTests
     });
 
     [TestMethod]
+    [DataRow(0x80000000u, 0x00000000u)]
+    [DataRow(0x7F800000u, 0x7FC00001u)]
+    public Task CheckerAndSanitizerUseStockExtractedMotionW(uint translationBits, uint scaleBits) =>
+        WithScratchDirectory(async directory =>
+        {
+            var fixture = RagdollTests.CreateRig();
+            fixture.Forward.m_mapping.m_extractedMotionMapping =
+                fixture.Forward.m_mapping.m_extractedMotionMapping with { M21 = 0.6f, M24 = 0.8f, M34 = 1f };
+            fixture.Reverse.m_mapping.m_extractedMotionMapping =
+                fixture.Reverse.m_mapping.m_extractedMotionMapping with { M34 = 1f };
+            byte[] expected = PackFileFixture.WriteHKX(fixture.Root, HKXHeader.SkyrimSE());
+            using var canonical = new MemoryStream(expected);
+            var mapperOffsets = BinaryWriterOracle.ReadDefinitionsByOffset(canonical)
+                .Where(definition => definition.ClassName == nameof(hkaSkeletonMapper))
+                .Select(definition => checked((int)definition.Offset)).ToArray();
+            Assert.HasCount(2, mapperOffsets);
+
+            const int dataHeader = 0x40 + 2 * 0x30;
+            int dataStart = BinaryPrimitives.ReadInt32LittleEndian(expected.AsSpan(dataHeader + 0x14));
+            const int extractedMotionOffset = 0x10 + 0x40; // Inline mapper data and extracted-motion field.
+            int translationW = dataStart + mapperOffsets[0] + extractedMotionOffset + 0x0C;
+            int scaleW = dataStart + mapperOffsets[1] + extractedMotionOffset + 0x2C;
+            byte[] bytes = (byte[])expected.Clone();
+            BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(translationW), translationBits);
+            BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(scaleW), scaleBits);
+            string path = Path.Combine(directory, "mapper.hkx");
+            File.WriteAllBytes(path, bytes);
+
+            using var roundTrip = new MemoryStream();
+            Util.WriteHKX(Util.ReadHKX(bytes), roundTrip);
+            CollectionAssert.AreEqual(bytes, roundTrip.ToArray());
+
+            var check = await Run("check-hkx", directory, "--diagnostic", path);
+            Assert.AreEqual(1, check.Code, check.Error);
+            StringAssert.Contains(check.Output, "Transform problems: 2");
+            AssertFinding("translation W", translationW, translationBits, 0);
+            AssertFinding("scale W", scaleW, scaleBits, 1);
+            CollectionAssert.AreEqual(bytes, File.ReadAllBytes(path));
+
+            var sanitize = await Run("sanitize-hkx", directory, path);
+            Assert.AreEqual(0, sanitize.Code, sanitize.Error);
+            CollectionAssert.AreEqual(expected, File.ReadAllBytes(path));
+
+            var recheck = await Run("check-hkx", directory, path);
+            Assert.AreEqual(0, recheck.Code, recheck.Error);
+            var repeat = await Run("sanitize-hkx", directory, path);
+            Assert.AreEqual(0, repeat.Code, repeat.Error);
+            CollectionAssert.AreEqual(expected, File.ReadAllBytes(path));
+
+            void AssertFinding(string lane, int offset, uint bits, int stock)
+            {
+                string finding = check.Output.Split('\n').Single(line =>
+                    line.Contains($"extractedMotionMapping {lane}", StringComparison.Ordinal));
+                StringAssert.Contains(finding, nameof(hkaSkeletonMapper));
+                StringAssert.Contains(finding, $"File offset 0x{offset:X}");
+                StringAssert.Contains(finding, $"0x{bits:X8}");
+                StringAssert.Contains(finding, $"expected {stock}");
+            }
+        });
+
+    [TestMethod]
     public Task SanitizerPreservesInputWhenStagedRepairFailsValidation() => WithScratchDirectory(async directory =>
     {
         string path = Path.Combine(directory, "invalid-transform.hkx");
