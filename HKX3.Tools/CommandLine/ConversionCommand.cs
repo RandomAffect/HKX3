@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Runtime.ExceptionServices;
 
 namespace HKX3.CommandLine;
 
@@ -181,6 +180,12 @@ internal static class ConversionCommand
                 return 2;
             }
 
+            if (sidecarOutput is not null && Util.FilePathsAlias(outputPath, sidecarOutput))
+            {
+                Console.Error.WriteLine($"{command}: The HKX and sidecar must use different output files.");
+                return 2;
+            }
+
             T data = prepare(inputPath, sidecarInput);
 
             string temporaryPath = TemporaryPath(outputPath);
@@ -213,7 +218,7 @@ internal static class ConversionCommand
                 if (sidecarOutput is null)
                     File.Move(temporaryPath, outputPath, overwrite: true);
                 else
-                    PublishPair(temporaryPath, outputPath, temporarySidecarPath!, sidecarOutput);
+                    Util.PublishStagedHKX(temporaryPath, outputPath, temporarySidecarPath!, sidecarOutput);
             }
             finally
             {
@@ -269,62 +274,4 @@ internal static class ConversionCommand
         File.ResolveLinkTarget(entry, returnFinalTarget: true) is { } target
             ? ResolveEntry(target.FullName)
             : entry;
-
-    /// \brief Publishes both staged files, restoring the previous sidecar if the HKX rename fails.
-    private static void PublishPair(string stagedHKX, string hkx, string stagedSidecar, string sidecar)
-    {
-        string backup = TemporaryPath(sidecar);
-        bool hadSidecar = MovePreviousSidecar(sidecar, backup);
-        bool publishedSidecar = false;
-        Exception? failure = null;
-        try
-        {
-            File.Move(stagedSidecar, sidecar);
-            publishedSidecar = true;
-            File.Move(stagedHKX, hkx, overwrite: true);
-        }
-        catch (Exception error)
-        {
-            failure = error;
-        }
-
-        if (failure is null)
-        {
-            if (hadSidecar)
-                File.Delete(backup);
-            return;
-        }
-
-        try
-        {
-            if (hadSidecar)
-                File.Move(backup, sidecar, overwrite: publishedSidecar);
-            else if (publishedSidecar)
-                File.Delete(sidecar);
-        }
-        catch (Exception rollbackError)
-        {
-            string detail = hadSidecar
-                ? $"The previous sidecar is saved at '{backup}'."
-                : $"The new sidecar may remain at '{sidecar}'.";
-            throw new IOException($"Could not publish the HKX and its sidecar. {failure.Message} " +
-                $"Could not restore the sidecar. {rollbackError.Message} {detail}",
-                new AggregateException(failure, rollbackError));
-        }
-
-        ExceptionDispatchInfo.Capture(failure).Throw();
-    }
-
-    private static bool MovePreviousSidecar(string sidecar, string backup)
-    {
-        try
-        {
-            File.Move(sidecar, backup);
-            return true;
-        }
-        catch (FileNotFoundException)
-        {
-            return false;
-        }
-    }
 }

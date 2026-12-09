@@ -626,7 +626,7 @@ namespace HKX3.Tests
             CollectionAssert.AreEqual(original, File.ReadAllBytes(alias));
         }
 
-        private static string CreateAlias(string path, string alias, string kind)
+        internal static string CreateAlias(string path, string alias, string kind)
         {
             switch (kind)
             {

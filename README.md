@@ -115,7 +115,7 @@ Util.WriteHKX(imported, binary, ids);
 - Use `Util.CheckHKX(input, report)` with a readable, seekable stream to receive diagnostic findings through a callback. It returns `true` on completion and propagates reader exceptions. `Util.ReadRepairedHKX(input, autoCorrect)` returns validated repaired bytes and leaves the input unchanged. `Util.ReadSanitizedHKX(input)` is the narrower operation for transform W components and global fixup ordering.
 - An incompatible pointer target raises `InvalidDataException` when reading binary HKX and `FormatException` when reading HKX3 XML. Both readers accept targets of derived classes assignable to the declared pointer type.
 
-For typed skeleton inspection and editing, open the asset with `SkeletonModel.ReadSkeleton`. The skeleton design shows a public C# example and the supported operations. [Skeleton API example](docs/hkx3-armature-ragdoll-design.md#current-skeletonmodel-api) · [Library I/O overloads](HKX3/HKX/Util.cs)
+For typed skeleton inspection and editing, open the asset with `SkeletonModel.ReadSkeleton`. Save with `SkeletonModel.WriteSkeleton(path, model)`. The `.xml` extension stores the model's UUIDs in XML, and `.hkx` publishes just the binary and leaves any adjacent sidecar in place. To preserve the model's UUIDs when reopening the binary, pass `writeSidecar: true` to publish a matching `<path>.ids.json`. [Skeleton API example](docs/hkx3-armature-ragdoll-design.md#current-skeletonmodel-api) · [Skeleton file output](docs/hkx3-requirements.md#skeletonmodel-file-output)
 
 ### XML reader and writer
 

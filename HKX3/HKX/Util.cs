@@ -190,6 +190,110 @@ namespace HKX3
             HKXIdSidecar.WriteEmittedSnapshot(hkxStage, writtenIds, sidecarStage);
         }
 
+        /// \brief Publishes a closed HKX stage and its matching sidecar stage, replacing the destinations.
+        /// \details Each stage must be a private sibling file of its destination. The caller owns any remaining
+        /// stage files. Publication installs the sidecar first and restores the previous sidecar if the HKX
+        /// replacement fails. Concurrent writers to the same destinations must coordinate outside this operation.
+        /// \throws ArgumentException If any paths refer to the same native file.
+        /// \throws IOException If publication, sidecar recovery, or backup removal fails.
+        public static void PublishStagedHKX(string hkxStage, string hkxPath, string sidecarStage, string sidecarPath) =>
+            PublishStagedHKX(hkxStage, hkxPath, sidecarStage, sidecarPath, out _);
+
+        /// \brief Reports whether both files were installed even when subsequent backup cleanup fails.
+        internal static void PublishStagedHKX(string hkxStage, string hkxPath, string sidecarStage, string sidecarPath,
+            out bool published)
+        {
+            published = false;
+            hkxStage = Path.GetFullPath(hkxStage);
+            hkxPath = Path.GetFullPath(hkxPath);
+            sidecarStage = Path.GetFullPath(sidecarStage);
+            sidecarPath = Path.GetFullPath(sidecarPath);
+
+            if (NativeFileIdentity.Aliases(hkxPath, sidecarPath))
+                throw new ArgumentException($"The HKX '{hkxPath}' and sidecar '{sidecarPath}' must use different paths.",
+                    nameof(sidecarPath));
+
+            if (NativeFileIdentity.Aliases(hkxStage, sidecarStage) || NativeFileIdentity.Aliases(hkxStage, hkxPath) ||
+                NativeFileIdentity.Aliases(hkxStage, sidecarPath) || NativeFileIdentity.Aliases(sidecarStage, hkxPath) ||
+                NativeFileIdentity.Aliases(sidecarStage, sidecarPath))
+                throw new ArgumentException($"The HKX stage '{hkxStage}' and sidecar stage '{sidecarStage}' must use " +
+                    $"distinct files separate from the destinations '{hkxPath}' and '{sidecarPath}'.");
+
+            string backup = Path.Combine(Path.GetDirectoryName(sidecarPath)!, Path.GetRandomFileName());
+            bool hadSidecar = MovePreviousSidecar(sidecarPath, backup);
+            bool publishedSidecar = false;
+            Exception? failure = null;
+            try
+            {
+                File.Move(sidecarStage, sidecarPath);
+                publishedSidecar = true;
+                File.Move(hkxStage, hkxPath, overwrite: true);
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+
+            if (failure is null)
+            {
+                published = true;
+                if (hadSidecar)
+                    DeleteSidecarBackup(hkxPath, sidecarPath, backup);
+                return;
+            }
+
+            string operation = publishedSidecar
+                ? $"Could not replace HKX '{hkxPath}' after publishing sidecar '{sidecarPath}'."
+                : $"Could not publish sidecar '{sidecarPath}' for HKX '{hkxPath}'.";
+            try
+            {
+                if (hadSidecar)
+                    File.Move(backup, sidecarPath, overwrite: publishedSidecar);
+                else if (publishedSidecar)
+                    File.Delete(sidecarPath);
+            }
+            catch (Exception rollbackError)
+            {
+                string detail = hadSidecar
+                    ? $"The previous sidecar is saved at '{backup}'."
+                    : $"The new sidecar may remain at '{sidecarPath}'.";
+                throw new IOException($"{operation} {failure.Message} Could not restore the sidecar. " +
+                    $"{rollbackError.Message} {detail}", new AggregateException(failure, rollbackError));
+            }
+
+            throw new IOException($"{operation} {failure.Message}", failure);
+        }
+
+        private static bool MovePreviousSidecar(string sidecar, string backup)
+        {
+            try
+            {
+                File.Move(sidecar, backup);
+                return true;
+            }
+            catch (FileNotFoundException)
+            {
+                return false;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                throw new IOException($"Could not back up sidecar '{sidecar}' to '{backup}'. {error.Message}", error);
+            }
+        }
+
+        private static void DeleteSidecarBackup(string hkx, string sidecar, string backup)
+        {
+            try
+            {
+                File.Delete(backup);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                throw new IOException($"Published HKX '{hkx}' and sidecar '{sidecar}', but could not remove " +
+                    $"the previous sidecar backup '{backup}'. {error.Message}", error);
+            }
+        }
+
         /// \brief Reads HKX3 XML using the Skyrim SE binary layout.
         /// \throws FormatException If required XML header metadata is missing.
         public static PackFile ReadXML(Stream stream) => ReadXML(stream, HKXHeader.SkyrimSE());

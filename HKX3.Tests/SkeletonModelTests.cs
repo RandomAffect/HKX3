@@ -223,34 +223,190 @@ public class SkeletonModelTests
     });
 
     [TestMethod]
-    public void BinaryWriteRejectsChangesThatWouldInvalidateExistingSidecar() => WithScratchDirectory(directory =>
+    [DataRow("absent", false)]
+    [DataRow("absent", true)]
+    [DataRow("malformed", false)]
+    [DataRow("malformed", true)]
+    [DataRow("stale", false)]
+    [DataRow("stale", true)]
+    [DataRow("valid", false)]
+    [DataRow("valid", true)]
+    public void BinarySaveHandlesExistingSidecarAccordingToRequestedMode(string previous, bool writeSidecar) =>
+        WithScratchDirectory(directory =>
     {
         var source = Util.ReadXML(FixturePath);
-        string hkx = Path.Combine(directory, "input.hkx");
+        string hkx = Path.Combine(directory, "input.HkX");
         string sidecar = hkx + ".ids.json";
         using (var output = File.Create(hkx))
-        using (var ids = File.Create(sidecar))
-            Util.WriteHKX(source, output, ids);
+            Util.WriteHKX(source, output);
+        if (previous is "valid" or "stale")
+            Util.WriteHKXIdSidecar(hkx, sidecar);
+        if (previous == "stale")
+        {
+            ((hkaSkeleton)source.Root).m_name = "Previous rig";
+            using var output = File.Create(hkx);
+            Util.WriteHKX(source, output);
+        }
+        if (previous == "malformed")
+            File.WriteAllText(sidecar, "{broken JSON");
+        byte[]? previousSidecar = previous == "absent" ? null : File.ReadAllBytes(sidecar);
+
+        var model = SkeletonModel.ReadSkeleton(previous is "valid" or "absent" ? hkx : FixturePath);
+        var helper = AppendHelper(model);
+        string helperId = helper.ObjectId;
+        var expected = model.GetObjectIdentities().ToArray();
+
+        if (writeSidecar)
+            SkeletonModel.WriteSkeleton(hkx, model, writeSidecar: true);
+        else
+            SkeletonModel.WriteSkeleton(hkx, model);
+
+        var binary = (hkaSkeleton)Util.ReadHKX(File.ReadAllBytes(hkx)).Root;
+        Assert.HasCount(3, binary.m_bones);
+        Assert.AreEqual("Helper", binary.m_bones[^1].m_name);
+        if (writeSidecar)
+        {
+            var reopened = SkeletonModel.ReadSkeleton(hkx);
+            CollectionAssert.AreEquivalent(expected, reopened.GetObjectIdentities().ToArray());
+            Assert.AreEqual(helperId, reopened.Armature.Bones[^1].ObjectId);
+        }
+        else if (previousSidecar is not null)
+        {
+            CollectionAssert.AreEqual(previousSidecar, File.ReadAllBytes(sidecar));
+            Assert.ThrowsExactly<InvalidDataException>(() => SkeletonModel.ReadSkeleton(hkx));
+        }
+        else
+        {
+            Assert.IsFalse(File.Exists(sidecar));
+            var reopened = SkeletonModel.ReadSkeleton(hkx).GetObjectIdentities();
+            CollectionAssert.AreEquivalent(expected.Select(item => item.TypeName).ToArray(),
+                reopened.Select(item => item.TypeName).ToArray());
+            Assert.HasCount(expected.Length, reopened.Select(item => item.ObjectId).Distinct().ToArray());
+            Assert.IsFalse(expected.Select(item => item.ObjectId).Intersect(reopened.Select(item => item.ObjectId)).Any());
+        }
+
+        model.Restore();
+        Assert.AreSame(helper, model.Armature.Bones[^1]);
+        Assert.AreEqual(helperId, helper.ObjectId);
+        CollectionAssert.AreEquivalent(expected, model.GetObjectIdentities().ToArray());
+        CollectionAssert.AreEquivalent(writeSidecar || previousSidecar is not null ? new[] { hkx, sidecar } : new[] { hkx },
+            Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void BinarySaveHonorsSidecarChoiceWhenTheHkxBytesAreUnchanged(bool writeSidecar) => WithScratchDirectory(directory =>
+    {
+        var source = WithResourceData(Util.ReadXML(FixturePath));
+        string hkx = Path.Combine(directory, "rig.hkx");
+        string sidecar = hkx + ".ids.json";
+        using (var output = File.Create(hkx))
+            Util.WriteHKX(source, output);
         byte[] original = File.ReadAllBytes(hkx);
-        byte[] originalIds = File.ReadAllBytes(sidecar);
-
         var model = SkeletonModel.ReadSkeleton(hkx);
-        SkeletonModel.WriteSkeleton(hkx, model);
-        CollectionAssert.AreEqual(original, File.ReadAllBytes(hkx));
-        CollectionAssert.AreEqual(originalIds, File.ReadAllBytes(sidecar));
+        var modelIds = model.GetObjectIdentities().ToArray();
 
-        string xml = Path.Combine(directory, "export.xml");
-        SkeletonModel.WriteSkeleton(xml, model);
-        var exported = Util.ReadXML(xml);
-        Assert.AreEqual(source.GetObjectId(source.Root), exported.GetObjectId(exported.Root));
+        Util.WriteHKXIdSidecar(hkx, sidecar);
+        byte[] oldSidecar = File.ReadAllBytes(sidecar);
+        var oldIds = SkeletonModel.ReadSkeleton(hkx).GetObjectIdentities().ToArray();
+        Assert.IsFalse(modelIds.Intersect(oldIds).Any());
 
-        ((hkaSkeleton)source.Root).m_name = "Different rig";
-        Util.WriteXML(source, xml);
-        var different = SkeletonModel.ReadSkeleton(xml);
-        Assert.ThrowsExactly<InvalidDataException>(() => SkeletonModel.WriteSkeleton(hkx, different));
+        SkeletonModel.WriteSkeleton(hkx, model, writeSidecar);
+
         CollectionAssert.AreEqual(original, File.ReadAllBytes(hkx));
-        CollectionAssert.AreEqual(originalIds, File.ReadAllBytes(sidecar));
-        CollectionAssert.AreEquivalent(new[] { hkx, sidecar, xml }, Directory.GetFileSystemEntries(directory));
+        if (!writeSidecar)
+            CollectionAssert.AreEqual(oldSidecar, File.ReadAllBytes(sidecar));
+        var saved = SkeletonModel.ReadSkeleton(hkx);
+        CollectionAssert.AreEquivalent(writeSidecar ? modelIds : oldIds, saved.GetObjectIdentities().ToArray());
+        Assert.AreEqual(writeSidecar ? model.RootObjectId : oldIds.Single(item => item.TypeName == nameof(hkRootLevelContainer)).ObjectId,
+            saved.RootObjectId);
+        CollectionAssert.AreEquivalent(modelIds, model.GetObjectIdentities().ToArray());
+        CollectionAssert.AreEquivalent(new[] { hkx, sidecar }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
+    public void XmlSaveRejectsASidecarRequestBeforeChangingOutput() => WithScratchDirectory(directory =>
+    {
+        var model = SkeletonModel.ReadSkeleton(FixturePath);
+        string destination = Path.Combine(directory, "existing.xml");
+        File.WriteAllText(destination, "previous destination");
+
+        var error = Assert.ThrowsExactly<ArgumentException>(
+            () => SkeletonModel.WriteSkeleton(destination, model, writeSidecar: true));
+
+        Assert.AreEqual("writeSidecar", error.ParamName);
+        Assert.AreEqual("previous destination", File.ReadAllText(destination));
+        CollectionAssert.AreEqual(new[] { destination }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
+    [DataRow("hard link", false)]
+    [DataRow("symbolic link", false)]
+    [DataRow("symbolic link", true)]
+    public void PairedSaveRejectsAliasedDestinations(string aliasKind, bool sidecarIsAlias) => WithScratchDirectory(directory =>
+    {
+        var model = SkeletonModel.ReadSkeleton(FixturePath);
+        string hkx = Path.Combine(directory, "rig.hkx");
+        string sidecar = hkx + ".ids.json";
+        string alias = sidecarIsAlias ? sidecar : hkx;
+        string original = sidecarIsAlias ? hkx : sidecar;
+        File.WriteAllText(original, "previous contents");
+        HKXIdSidecarTests.CreateAlias(original, alias, aliasKind);
+
+        Assert.ThrowsExactly<ArgumentException>(() => SkeletonModel.WriteSkeleton(hkx, model, writeSidecar: true));
+
+        Assert.AreEqual("previous contents", File.ReadAllText(hkx));
+        Assert.AreEqual("previous contents", File.ReadAllText(sidecar));
+        CollectionAssert.AreEquivalent(new[] { hkx, sidecar }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
+    [DataRow(false, false)]
+    [DataRow(false, true)]
+    [DataRow(true, true)]
+    public void PairedPublicationFailurePreservesPreviousOutputAndPendingIds(bool sidecarIsBlocked, bool hasPreviousFile) =>
+        WithScratchDirectory(directory =>
+    {
+        var model = SkeletonModel.ReadSkeleton(FixturePath);
+        var originalIds = model.GetObjectIdentities().ToArray();
+        var helper = AppendHelper(model);
+        string helperId = helper.ObjectId;
+        var pendingIds = model.GetObjectIdentities().ToArray();
+        string hkx = Path.Combine(directory, "rig.hkx");
+        string sidecar = hkx + ".ids.json";
+        string blocked = sidecarIsBlocked ? sidecar : hkx;
+        string previous = sidecarIsBlocked ? hkx : sidecar;
+        Directory.CreateDirectory(blocked);
+        string marker = Path.Combine(blocked, "keep.txt");
+        File.WriteAllText(marker, "existing directory");
+        if (hasPreviousFile)
+            File.WriteAllText(previous, "previous contents");
+
+        var error = Assert.Throws<Exception>(() => SkeletonModel.WriteSkeleton(hkx, model, writeSidecar: true));
+        Assert.IsTrue(error is IOException or UnauthorizedAccessException, error.ToString());
+        Assert.AreEqual("existing directory", File.ReadAllText(marker));
+        if (hasPreviousFile)
+            Assert.AreEqual("previous contents", File.ReadAllText(previous));
+        CollectionAssert.AreEquivalent(hasPreviousFile ? new[] { hkx, sidecar } : new[] { blocked },
+            Directory.GetFileSystemEntries(directory));
+        CollectionAssert.AreEquivalent(pendingIds, model.GetObjectIdentities().ToArray());
+        Assert.AreEqual(helperId, helper.ObjectId);
+
+        if (sidecarIsBlocked)
+        {
+            model.Restore();
+            CollectionAssert.AreEquivalent(originalIds, model.GetObjectIdentities().ToArray());
+            Assert.ThrowsExactly<InvalidOperationException>(() => _ = helper.ObjectId);
+            return;
+        }
+
+        Directory.Delete(blocked, recursive: true);
+        SkeletonModel.WriteSkeleton(hkx, model, writeSidecar: true);
+        var reopened = SkeletonModel.ReadSkeleton(hkx);
+        CollectionAssert.AreEquivalent(pendingIds, reopened.GetObjectIdentities().ToArray());
+        Assert.AreEqual(helperId, reopened.Armature.Bones[^1].ObjectId);
+        CollectionAssert.AreEquivalent(new[] { hkx, sidecar }, Directory.GetFileSystemEntries(directory));
     });
 
     [TestMethod]
@@ -271,6 +427,9 @@ public class SkeletonModelTests
         SkeletonModel.WriteSkeleton(retry, model);
         PackFileAssert.AreEqual(Util.ReadXML(FixturePath), Util.ReadHKX(retry), "skeleton retry");
     });
+
+    private static Bone AppendHelper(SkeletonModel model) => model.Armature.AppendBone(new BoneDefinition(
+        "Helper", model.Armature.Bones[0], new BoneTransform(Vector3.UnitY, Quaternion.Identity, Vector3.One), false)).Bone;
 
     private static PackFile WithResourceData(PackFile standalone)
     {

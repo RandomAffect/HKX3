@@ -104,12 +104,24 @@ public sealed class SkeletonModel
         return new SkeletonModel(pack, binding);
     }
 
-    /// \brief Saves a validated HKX snapshot and advances the checkpoint after atomic publication.
+    /// \brief Saves XML or binary HKX and advances the checkpoint after publishing the file.
+    /// \details Binary saves leave any adjacent UUID sidecar in place.
     /// \param pathname Destination with a case-insensitive .hkx or .xml extension.
     /// \param model The open skeleton to save.
     /// \throws ArgumentException If the destination extension is unsupported.
-    /// \throws InvalidDataException If the snapshot fails validation or would invalidate an existing binary ID sidecar.
-    public static void WriteSkeleton(string pathname, SkeletonModel model)
+    /// \throws InvalidDataException If the snapshot fails validation.
+    public static void WriteSkeleton(string pathname, SkeletonModel model) =>
+        WriteSkeleton(pathname, model, writeSidecar: false);
+
+    /// \brief Saves a validated skeleton snapshot, optionally publishing a matching binary UUID sidecar.
+    /// \param pathname Destination with a case-insensitive .hkx or .xml extension.
+    /// \param model The open skeleton to save.
+    /// \param writeSidecar Whether to replace the adjacent .ids.json file with one derived from the staged binary.
+    /// \details The checkpoint advances once the requested output is published. On recoverable paired publication
+    /// failure, the prior output and checkpoint are retained and edits remain pending.
+    /// \throws ArgumentException If the extension is unsupported, a sidecar is requested for XML, or the outputs alias.
+    /// \throws InvalidDataException If the snapshot fails validation.
+    public static void WriteSkeleton(string pathname, SkeletonModel model, bool writeSidecar)
     {
         ArgumentNullException.ThrowIfNull(model);
         string destination = Path.GetFullPath(pathname);
@@ -117,29 +129,88 @@ public sealed class SkeletonModel
         bool binary = extension.Equals(".hkx", StringComparison.OrdinalIgnoreCase);
         if (!binary && !extension.Equals(".xml", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("The skeleton destination must have a .hkx or .xml extension.", nameof(pathname));
+        if (writeSidecar && !binary)
+            throw new ArgumentException("A UUID sidecar can only be written for a binary .hkx destination.", nameof(writeSidecar));
+
+        string? sidecar = writeSidecar ? destination + ".ids.json" : null;
+        if (sidecar is not null && Util.FilePathsAlias(destination, sidecar))
+            throw new ArgumentException($"The HKX destination '{destination}' and its sidecar '{sidecar}' must use different files.", nameof(pathname));
 
         lock (model._gate)
         {
             var candidate = model.PrepareCandidate();
+            if (sidecar is not null)
+            {
+                model.WriteWithSidecar(candidate, destination, sidecar);
+                return;
+            }
+
             Util.WriteFileAtomically(destination, output =>
             {
-                if (!binary)
-                {
+                if (binary)
+                    Util.WriteHKX(candidate.Pack, output);
+                else
                     Util.WriteXML(candidate.Pack, output);
-                    return;
-                }
-
-                Util.WriteHKX(candidate.Pack, output);
-                string sidecarPath = destination + ".ids.json";
-                using var sidecar = Util.OpenOptionalSidecar(sidecarPath);
-                if (sidecar is not null)
-                {
-                    output.Position = 0;
-                    HKXIdSidecar.ReadSnapshot(output, sidecar, destination, sidecarPath);
-                }
             });
             model.AdvanceCheckpoint(candidate);
         }
+    }
+
+    private void WriteWithSidecar(SkeletonCandidate candidate, string destination, string sidecar)
+    {
+        string directory = Path.GetDirectoryName(destination)!;
+        string? hkxStage = null;
+        string? sidecarStage = null;
+        bool published = false;
+        try
+        {
+            using (FileStream hkxOutput = CreateStage(directory))
+            {
+                hkxStage = hkxOutput.Name;
+                using FileStream sidecarOutput = CreateStage(directory);
+                sidecarStage = sidecarOutput.Name;
+                Util.WriteStagedHKX(candidate.Pack, hkxOutput, sidecarOutput);
+                hkxOutput.Flush(flushToDisk: true);
+                sidecarOutput.Flush(flushToDisk: true);
+            }
+
+            Util.PublishStagedHKX(hkxStage, destination, sidecarStage, sidecar, out published);
+        }
+        catch (Exception error)
+        {
+            if (!published)
+                RemoveFailedStages(hkxStage, sidecarStage, error);
+            throw;
+        }
+        finally
+        {
+            if (published)
+                AdvanceCheckpoint(candidate);
+        }
+    }
+
+    private static FileStream CreateStage(string directory) => new(Path.Combine(directory, Path.GetRandomFileName()),
+        FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
+
+    private static void RemoveFailedStages(string? hkxStage, string? sidecarStage, Exception failure)
+    {
+        var failures = new List<Exception> { failure };
+        foreach (string? stage in new[] { hkxStage, sidecarStage })
+        {
+            if (stage is null)
+                continue;
+            try
+            {
+                File.Delete(stage);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                failures.Add(new IOException($"Could not remove staging file '{stage}'. {error.Message}", error));
+            }
+        }
+
+        if (failures.Count > 1)
+            throw new IOException(string.Join(" ", failures.ConvertAll(error => error.Message)), new AggregateException(failures));
     }
 
     /// \brief Applies the current manipulation records to the in-memory HKX object graph.

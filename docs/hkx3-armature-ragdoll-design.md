@@ -2,7 +2,7 @@
 
 Reading a Skyrim SE skeleton initializes the manipulation hierarchy and a private in-memory HKX object graph. The open `SkeletonModel` owns the hierarchy, and its HKX object model is the sole authority for object UUIDs. `Commit` applies hierarchy edits to the graph, `Restore` rebuilds the hierarchy from it, and `WriteSkeleton` synchronizes and publishes the model. Editing and saving require only the HKX.
 
-Use the [current API](#current-skeletonmodel-api) to open, inspect, edit, and save a supported skeleton. See [planned changes](#planned-changes) for optional sidecar publication on binary saves, coupled reference-pose editing, preview, and NIF export.
+Use the [current API](#current-skeletonmodel-api) to open, inspect, edit, and save a supported skeleton. See [planned changes](#planned-changes) for UUID fidelity checks, coupled reference-pose editing, preview, and NIF export.
 
 ## Packfile binding and invariants
 
@@ -22,7 +22,7 @@ Apply the profile to the asset as a whole. Allow skeleton-related containers and
 
 ## Current SkeletonModel API
 
-Open the model, keep its owning reference while using descendant handles, and save to an explicit destination. This example inspects the bone count and saves XML with the model’s assigned object IDs. [File output rules](hkx3-requirements.md#file-output-and-publication)
+Open the model, keep its owning reference while using descendant handles, and save to an explicit destination. This example inspects the bone count and saves the same object UUIDs in XML and in a binary HKX with its sidecar. [File output rules](hkx3-requirements.md#file-output-and-publication)
 
 ```csharp
 using HKX3;
@@ -30,6 +30,7 @@ using HKX3;
 var model = SkeletonModel.ReadSkeleton("skeleton.hkx");
 System.Console.WriteLine(model.Armature.Bones.Count);
 SkeletonModel.WriteSkeleton("skeleton-inspected.xml", model);
+SkeletonModel.WriteSkeleton("skeleton-inspected.hkx", model, writeSidecar: true);
 ```
 
 ### Method owners and signatures
@@ -41,7 +42,8 @@ The C# file entry points are public static methods on `SkeletonModel`. `ReadSkel
 | Owner | Signature | Contract |
 | --- | --- | --- |
 | `SkeletonModel` | `public static SkeletonModel ReadSkeleton(string pathname)` | Detect and validate the source by content. Restore IDs from a valid adjacent binary sidecar or assign them during a sidecar-free binary read. Return the strong root reference only after validating all HKX object UUIDs. |
-| `SkeletonModel` | `public static void WriteSkeleton(string pathname, SkeletonModel model)` | Save the synchronized model as XML or HKX and advance the checkpoint on success. [Output rules](hkx3-requirements.md#file-output-and-publication) |
+| `SkeletonModel` | `public static void WriteSkeleton(string pathname, SkeletonModel model)` | Publish the synchronized model as XML or binary HKX by extension. A binary-only save leaves any adjacent sidecar untouched. Advance the checkpoint after publication. [Output rules](hkx3-requirements.md#file-output-and-publication) |
+| `SkeletonModel` | `public static void WriteSkeleton(string pathname, SkeletonModel model, bool writeSidecar)` | With `writeSidecar: true`, publish the HKX and a matching `<pathname>.ids.json` carrying the model's UUIDs. Reject `true` for XML destinations. With `false`, use the two-argument behavior. [Skeleton file output](hkx3-requirements.md#skeletonmodel-file-output) |
 | `SkeletonModel` | `public Armature Armature { get; }` | Return the weak handle to the owned armature. The armature navigates to the optional ragdoll. |
 | `SkeletonModel` | `public string RootObjectId { get; }` · `public IReadOnlyList<HkxObjectIdentity> GetObjectIdentities()` | Return the serialized root UUID and a detached inventory of UUIDs and native classes, including pending, private, and disconnected records. |
 | `SkeletonModel` | `public void Commit()` | Apply the current manipulation records to the in-memory HKX object graph. |
@@ -150,8 +152,8 @@ The private HKX checkpoint is the last accepted HKX object graph in memory. It i
 - **Read.** Detect Skyrim SE binary HKX or HKX XML by content. On binary input, use the adjacent `.ids.json` whenever it exists and validate it for the exact input snapshot under the version 3 rules. An invalid or stale sidecar fails the read. When the sidecar is absent, assign fresh UUIDs during import. For XML, preserve valid object IDs and assign UUIDs to anonymous legacy inline records. Verify that every standalone and inline HKX object, including disconnected definitions, has a valid model-unique UUID before returning the caller-owned model. [Sidecar validation](hkx3-requirements.md#sidecar-validation-and-replacement)
 - **Prepare a candidate.** Both `Commit` and `WriteSkeleton` capture a manipulation revision and synchronize it into a staged copy of the checkpoint. Resolve weak targets, attach pending armature records with their assigned UUIDs, apply removals, and regenerate affected arrays, indices, and aliases. Preserve the UUIDs and untouched fields of surviving objects. Validate the candidate against the skeleton asset profile before accepting it.
 - **Commit.** Apply the current manipulation records to a staged HKX object graph and make the validated graph the in-memory checkpoint. Releasing the model discards in-memory state. Publishing committed values to disk still requires `WriteSkeleton`. If candidate preparation fails, preserve the prior checkpoint and keep the edits pending.
-- **Restore.** Rebuild the manipulation hierarchy from the HKX object graph retained by the last successful read, commit, or write. After the rebuild succeeds, discard pending edits and invalidate handles to discarded records. Reuse the checkpoint UUIDs and keep surviving handles. A restored record can require a fresh lifetime handle while retaining its checkpoint UUID.
-- **Write.** Select binary HKX for `.hkx` and XML for `.xml`, with case-insensitive extension matching. Reject other extensions before opening output. The current writer stages one output and, for binary HKX, validates any existing destination sidecar against the staged bytes. The approved binary change lets the caller publish HKX alone or request a matching sidecar from the candidate's UUIDs. The checkpoint advances after successful publication of the requested output. [Current and approved output rules](hkx3-requirements.md#file-output-and-publication)
+- **Restore.** Rebuild the manipulation hierarchy from the HKX object graph retained by the last successful read, commit, or publication. After the rebuild succeeds, discard pending edits and invalidate handles to discarded records. Reuse the checkpoint UUIDs and keep surviving handles. A restored record can require a fresh lifetime handle while retaining its checkpoint UUID.
+- **Write.** Select binary HKX for `.hkx` and XML for `.xml`, with case-insensitive extension matching. Reject other extensions before opening output. Stage the requested output, including the sidecar when selected, before publication. Derive paired sidecar locators and hashes from the staged binary using the candidate's UUIDs. Advance the checkpoint once the requested output is published. [File output and recovery](hkx3-requirements.md#file-output-and-publication)
 
 `WriteSkeleton` synchronizes pending edits. Use an explicit `Commit` when the caller needs a separate in-memory restore point.
 
@@ -349,8 +351,7 @@ To edit both definitions of a matched joint, call `EditJointPhysics` separately 
 
 ### UUID implementation plan
 
-1. **Support binary-only saves and optional sidecar publication.** When a binary sidecar is requested, use `Util.WriteStagedHKX` for the pair. In binary-only mode, leave any destination sidecar untouched. Replace the current test that expects a changed binary save to fail against an old sidecar. Test both modes with missing, stale, malformed, and valid destination sidecars, including a valid sidecar for identical HKX bytes with UUIDs that differ from the model's. Reopen XML and paired outputs and compare every emitted UUID to the pre-save model. Reopen a binary-only output at a path with no sidecar and verify fresh, model-unique UUIDs. Exercise failures and retry before checkpoint advancement in both modes. [Staged writer](../HKX3/HKX/Util.cs) · [Original save test](../HKX3.Tests/SkeletonModelTests.cs)
-2. **Verify edits and remove collateral UUID changes.** Reset existing inline bounding-volume cache fields in place so a shape edit retains the cache UUID. Run isolated friction and motor scalar edits and compare whole XML and binary output against independently patched baselines. For edits with derived changes, enumerate the exact affected fields or explicitly retired records. Check the complete UUID mapping and reference targets before and after save. For size-changing edits, compare surviving object IDs and values across relocated records. For a scalar edit to an inline object at a stable location, verify that its fingerprint can change while the parent fingerprint stays stable. [Cache refresh](../HKX3/HKX/Internal/SkeletonColliderEdits.cs) · [Fingerprint rules](hkx3-requirements.md#object-digest-inputs)
+Reset existing inline bounding-volume cache fields in place so a shape edit retains the cache UUID. Run isolated friction and motor scalar edits and compare whole XML and binary output against independently patched baselines. For edits with derived changes, enumerate the exact affected fields or explicitly retired records. Check the complete UUID mapping and reference targets before and after save. For size-changing edits, compare surviving object IDs and values across relocated records. For a scalar edit to an inline object at a stable location, verify that its fingerprint can change while the parent fingerprint stays stable. [Cache refresh](../HKX3/HKX/Internal/SkeletonColliderEdits.cs) · [Fingerprint rules](hkx3-requirements.md#object-digest-inputs)
 
 ### Editing either reference pose
 
@@ -426,7 +427,7 @@ Use the generation profile, or an optional NIF template, for Bethesda-only detai
 
 | Area | Regression coverage |
 | --- | --- |
-| Supported file profile and publication | Tests read XML and binary by content, write both encodings, reject invalid parents and unrelated payloads, and check destination preservation and retry on failure. The binary save regression exercises the current destination-sidecar validation. [Skeleton model tests](../HKX3.Tests/SkeletonModelTests.cs) |
+| Supported file profile and publication | Tests read XML and binary by content, write both encodings, reject invalid parents and unrelated payloads, and check destination preservation and retry on failure. Binary saves cover leaving an existing sidecar intact and publishing a replacement that restores the open model's UUIDs. [Skeleton model tests](../HKX3.Tests/SkeletonModelTests.cs) |
 | Bone edits, lifetime, and checkpoints | Tests exercise append order, untouched source records, metre conversion, local pose edits, weak handle lifetime, checkpoint advancement, restore after a failed edit, and recovery from a failed layout restoration. [Armature tests](../HKX3.Tests/ArmatureTests.cs) |
 | Mappers and companion ownership | Tests exercise both mapper directions, a reverse unmapped-list append, malformed or ambiguous links, shared body and shape references, independent joint definitions, and companion creation and restore. Authored companion snapshots cover shared and inline identities across both encodings. [Ragdoll tests](../HKX3.Tests/RagdollTests.cs) · [Companion tests](../HKX3.Tests/RagdollCompanionTests.cs) |
 | Physics inspection and edits | Tests exercise native reads, primitive occurrence and density refits, body material and motion patches, ordered constraint chains, and native motor edits and link scope. [Shape tests](../HKX3.Tests/RagdollShapeTests.cs) · [Body tests](../HKX3.Tests/RagdollBodyPhysicsTests.cs) · [Constraint tests](../HKX3.Tests/RagdollConstraintDataTests.cs) · [Motor tests](../HKX3.Tests/RagdollMotorTests.cs) |
@@ -436,7 +437,7 @@ Use the generation profile, or an optional NIF template, for Bethesda-only detai
 
 | Area | Expected result |
 | --- | --- |
-| UUIDs and publication | Capture the model's UUIDs before save, including a newly appended bone. Reopen the XML output and the HKX with its new sidecar. Match the persisted IDs to that inventory. Verify that binary-only saves leave adjacent sidecars untouched and retain UUIDs in the open model. Verify sharing, independent definitions, and exact field scope for isolated edits. Check that publication failure preserves the previous output, checkpoint, and pending UUIDs. [UUID plan](#uuid-implementation-plan) |
+| UUID fidelity during edits | Compare persisted IDs to the pre-edit inventory for every surviving object after isolated edits. Verify sharing, independent definitions, and exact field scope. [UUID plan](#uuid-implementation-plan) |
 | Appended bones and consumers | Confirm the original animation names, UUIDs, parents, poses, and indices are an exact prefix in both encodings. The three bone arrays agree in size. The reverse unmapped list adds each intended helper once, and the mapper pointers and original physics graph resolve. Check the treatment of original layout records. Use an old clip and a clip with helper tracks to verify their bindings. |
 | Pose propagation in both directions | Check parent-local reconstruction, both simple-map residuals, matched chain endpoints, body attachment offsets, and both endpoint pivots expressed in a common space. The reference pose lies within the intended joint limits. A one-sided refit keeps the other rig fixed. |
 | Standalone preview | Check capsule dimensions, joint pivots, mass, inverse inertia, and a 90° angle entering the metric solver as `π / 2` against a known fixture. Check starting conditions and joint selection after edits that change bounds or invalidate contacts. Simulate the edited graph without a NIF through driven pose, free dynamics, and mapping back to the armature. |

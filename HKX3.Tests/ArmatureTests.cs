@@ -285,7 +285,9 @@ public class ArmatureTests
     }
 
     [TestMethod]
-    public void FailedLayoutRestorationKeepsDestinationAndCheckpoint() => WithScratchDirectory(directory =>
+    [DataRow(false)]
+    [DataRow(true)]
+    public void FailedLayoutRestorationKeepsDestinationAndCheckpoint(bool writeSidecar) => WithScratchDirectory(directory =>
     {
         var fixture = Util.ReadXML(FixturePath);
         byte[] bytes = PackFileFixture.WriteHKX(fixture.Root, fixture.Header);
@@ -302,24 +304,36 @@ public class ArmatureTests
         bytes[lockByte] = 0xFE;
 
         string path = Path.Combine(directory, "original.hkx");
+        string sidecar = path + ".ids.json";
         File.WriteAllBytes(path, bytes);
+        if (writeSidecar)
+            Util.WriteHKXIdSidecar(path, sidecar);
+        byte[]? previousSidecar = writeSidecar ? File.ReadAllBytes(sidecar) : null;
         var model = SkeletonModel.ReadSkeleton(path);
         var armature = model.Armature;
         var parent = armature.Bones[1];
         model.Commit();
         var pending = AppendOne(armature, parent, "Pending");
-        var error = Assert.ThrowsExactly<InvalidDataException>(() => SkeletonModel.WriteSkeleton(path, model));
+        string pendingId = pending.ObjectId;
+        var error = Assert.ThrowsExactly<InvalidDataException>(() => SkeletonModel.WriteSkeleton(path, model, writeSidecar));
         StringAssert.Contains(error.Message, "preserved bytes");
         CollectionAssert.AreEqual(bytes, File.ReadAllBytes(path));
+        if (previousSidecar is not null)
+            CollectionAssert.AreEqual(previousSidecar, File.ReadAllBytes(sidecar));
         Assert.AreEqual(pending, armature.Bones[2]);
-        CollectionAssert.AreEqual(new[] { path }, Directory.GetFileSystemEntries(directory));
+        Assert.AreEqual(pendingId, pending.ObjectId);
+        CollectionAssert.AreEquivalent(writeSidecar ? new[] { path, sidecar } : new[] { path },
+            Directory.GetFileSystemEntries(directory));
 
         model.Restore();
         Assert.AreEqual(2, armature.Bones.Count);
         Assert.AreSame(parent, armature.Bones[1]);
         Assert.ThrowsExactly<InvalidOperationException>(() => pending.GetReferenceLocalTransform());
-        SkeletonModel.WriteSkeleton(path, model);
+        SkeletonModel.WriteSkeleton(path, model, writeSidecar);
         CollectionAssert.AreEqual(bytes, File.ReadAllBytes(path));
+        if (writeSidecar)
+            CollectionAssert.AreEquivalent(model.GetObjectIdentities().ToArray(),
+                SkeletonModel.ReadSkeleton(path).GetObjectIdentities().ToArray());
 
         int ReadInt32(int offset) => BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(offset));
     });

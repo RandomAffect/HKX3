@@ -73,8 +73,8 @@ digraph DataFlow {
     edits [label="Current manipulation revision\nPending armature and physics edits", fillcolor="#e7f6ed", color="#75a88d"]
     candidate [label="Synchronize and validate\nCandidate HKX graph"]
     save_center [shape=point, width=0, label="", style=invis]
-    temporary [label="WriteSkeleton stages one file\nFor HKX, check any destination sidecar"]
-    publish [label="Publish the validated file", fillcolor="#dcecf8"]
+    temporary [label="WriteSkeleton stages the save\nXML, HKX, or HKX with sidecar"]
+    publish [label="Publish the staged output", fillcolor="#dcecf8"]
     checkpoint [label="Private HKX object graph\nLast accepted revision and UUIDs", fillcolor="#edf5fc"]
     restored [label="Rebuild manipulation records from HKX\nInvalidate handles to discarded records",
               fillcolor="#e7f6ed", color="#75a88d"]
@@ -85,12 +85,12 @@ digraph DataFlow {
     candidate -> save_center -> temporary [style=invis, weight=8]
     temporary -> publish
     candidate -> checkpoint [label=" Commit"]
-    publish -> checkpoint [label=" after success"]
+    publish -> checkpoint [label=" after publication"]
     checkpoint -> restored [label=" Restore"]
   }
 
-  uuid_plan [label="Approved UUID changes (pending)\nModel assigns UUIDs at object creation\nPublic APIs expose IDs read-only\nBinary saves can write a matching sidecar\nSidecar UUIDs come from the HKX model",
-             fillcolor="#fff5e3", color="#b68b4c", style="rounded,dashed,filled"]
-  checkpoint -> uuid_plan [style=invis]
+  object_uuids [label="Object UUIDs\nModel assigns UUIDs at object creation\nPublic APIs expose IDs read-only\nSidecar UUIDs come from the HKX model",
+                fillcolor="#fff5e3", color="#b68b4c", style="rounded,filled"]
+  checkpoint -> object_uuids [style=invis]
   load_center -> mapping -> save_center [style=invis, weight=12]
 }
