@@ -408,6 +408,14 @@ namespace HKX3
             return Deserialize(br, null, null);
         }
 
+        /// \brief Verifies an editable binary snapshot and retains its layout baseline.
+        internal PackFile DeserializeWithLayout(BinaryReaderEx br)
+        {
+            var pack = Deserialize(br, null, null, captureBinaryLayout: true);
+            pack.BindCapturedBinaryLayout();
+            return pack;
+        }
+
         /// \brief Reads the emitted packfile and restores the UUIDs supplied by its writer.
         /// \param sourceIds Location and UUID map from the writer of this exact snapshot.
         /// \throws InvalidDataException If a decoded object has no matching source location or the UUIDs conflict.
@@ -432,16 +440,17 @@ namespace HKX3
         /// \brief Reads every object and its version 3 fingerprint using provisional UUIDs for inline references.
         /// \details The caller validates the full set of fingerprints before installing any UUID in the packfile.
         internal PackFile DeserializeWithFingerprints(BinaryReaderEx br, Func<PackFileObjectLocation, string> getId,
-            out IReadOnlyDictionary<PackFileObjectLocation, (IHavokObject Object, string Id, string Fingerprint)> objects)
+            out IReadOnlyDictionary<PackFileObjectLocation, (IHavokObject Object, string Id, string Fingerprint)> objects,
+            bool captureBinaryLayout = false)
         {
             var fingerprints = new FingerprintCapture(getId);
-            var pack = Deserialize(br, null, fingerprints);
+            var pack = Deserialize(br, null, fingerprints, captureBinaryLayout);
             objects = fingerprints.Objects;
             return pack;
         }
 
         private PackFile Deserialize(BinaryReaderEx br, Dictionary<PackFileObjectLocation, IHavokObject>? objectLocations,
-            FingerprintCapture? fingerprints)
+            FingerprintCapture? fingerprints, bool captureBinaryLayout = false)
         {
             BeginRead();
             var previousSections = _sections;
@@ -457,7 +466,7 @@ namespace HKX3
                 var layout = PackFileLayout.Capture(Header, sections.Class, sections.Types, sections.Data,
                     capture.PreservedBytes, capture.StringFieldOffsets, capture.EmptyArrayFixups);
                 var pack = new PackFile(Header, root, sections.Objects, importedDisconnected, layout);
-                VerifyOriginalBytes(br.Stream, pack);
+                VerifyOriginalBytes(br.Stream, pack, captureBinaryLayout);
                 return pack;
             }
             finally
@@ -473,13 +482,18 @@ namespace HKX3
         }
 
         /// \brief Compares the untouched pack with the same writer used for binary conversion.
-        private static void VerifyOriginalBytes(Stream source, PackFile pack)
+        /// \details An edit baseline captures the emitted layout only after the replay matches the source bytes.
+        private static void VerifyOriginalBytes(Stream source, PackFile pack, bool captureBinaryLayout)
         {
             if (source.Length > Array.MaxLength)
                 throw new HKXUnsupportedFormatException("The HKX packfile exceeds the maximum length supported for binary verification.");
 
             using var written = new MemoryStream();
-            Util.WriteHKX(pack, written);
+            PackFileLayoutCapture? capturedLayout = null;
+            if (captureBinaryLayout)
+                capturedLayout = new PackFileSerializer().SerializeAndCaptureLayout(pack, new BinaryWriterEx(written));
+            else
+                Util.WriteHKX(pack, written);
             var generated = written.GetBuffer().AsSpan(0, checked((int)written.Length));
             long originalPosition = source.Position;
             try
@@ -500,6 +514,8 @@ namespace HKX3
 
                 if (source.Length != generated.Length)
                     throw UnreproducibleByte(commonLength);
+
+                pack.CapturedBinaryLayout = capturedLayout;
             }
             finally
             {

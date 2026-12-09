@@ -59,10 +59,12 @@ namespace HKX3
             {
                 var packfile = LoadPackfile(stream);
                 var xmlHeader = ReadHeader(packfile, header);
-                var (layout, restoredHeader) = PackFileLayoutXml.Read(packfile, xmlHeader);
+                var (layout, restoredHeader, binaryLayout) = PackFileLayoutXml.Read(packfile, xmlHeader);
                 var dataSection = IndexDefinitions(operation, packfile, inputPath ?? (stream as FileStream)?.Name);
                 var root = ReadRootDefinition(operation, packfile, dataSection);
-                return CreatePackFile(operation, restoredHeader, root, dataSection, layout);
+                var result = CreatePackFile(operation, restoredHeader, root, dataSection, layout);
+                result.BinaryLayout = binaryLayout;
+                return result;
             });
 
         /// \brief Keeps graph lookups available to model readers for the duration of a document read.

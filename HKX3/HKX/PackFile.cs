@@ -36,6 +36,22 @@ public class PackFile
 
     internal PackFileLayout? Layout { get; }
 
+    internal PackFileBinaryLayout? BinaryLayout { get; set; }
+    internal PackFileLayoutCapture? CapturedBinaryLayout { get; set; }
+
+    /// \brief Keeps only UUID-bound layout data once the import's object IDs are available.
+    internal void BindCapturedBinaryLayout()
+    {
+        if (CapturedBinaryLayout is not { } capture)
+            return;
+        BinaryLayout = capture.Bind(this);
+        CapturedBinaryLayout = null;
+    }
+
+    /// \brief Measures the current graph against the last known binary layout without publishing it.
+    internal PackFileLayoutChange ClassifyBinaryLayout() => BinaryLayout is { } layout
+        ? layout.Classify(new PackFileSerializer().DescribeLayout(this)) : PackFileLayoutChange.Unknown;
+
     /// \brief Stages a private edit while preserving object IDs, aliases, ordering, and layout metadata.
     internal PackFile CloneForEdit()
     {

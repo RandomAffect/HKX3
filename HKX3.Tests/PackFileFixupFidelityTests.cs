@@ -62,8 +62,43 @@ public class PackFileFixupFidelityTests
         ((hkRootLevelContainer)pack.Root).m_namedVariants = [new hkRootLevelContainerNamedVariant()];
 
         var error = Assert.ThrowsExactly<InvalidDataException>(() => WriteHKX(pack));
-        StringAssert.Contains(error.Message, "empty-array");
-        StringAssert.Contains(error.Message, "__data__+0x0");
+        StringAssert.Contains(error.Message, "empty-array fixup at __data__+0x0 pointing to __data__+0x8");
+    }
+
+    [TestMethod]
+    public void ChangedLayoutReportsTheOriginalPreservationSlots()
+    {
+        byte[] bytes = PackFileFixture.WriteHKX(new hkaSkeleton { m_name = "Rig" }, HKXHeader.SkyrimSE());
+        int dataStart = ReadWord(bytes, DataStart);
+        int localStart = dataStart + ReadWord(bytes, LocalFixups);
+        int stringOffset = ReadWord(bytes, localStart + sizeof(uint));
+        Assert.AreEqual((byte)'R', bytes[dataStart + stringOffset]);
+        bytes[dataStart + stringOffset] = 0xE9;
+
+        // Keep the parentIndices array empty, with an authored pointer slot in the second local fixup record.
+        const int parentIndices = 0x18;
+        const int emptyTarget = 0x8;
+        int secondLocal = localStart + 2 * sizeof(uint);
+        Assert.AreEqual(-1, ReadWord(bytes, secondLocal));
+        WriteWord(bytes, secondLocal, parentIndices);
+        WriteWord(bytes, secondLocal + sizeof(uint), emptyTarget);
+
+        // The root virtual fixup stays authoritative when the header references a different class.
+        const int rootClassOffset = 0x24;
+        const int preservedClassOffset = 0x5;
+        Assert.AreNotEqual(preservedClassOffset, ReadWord(bytes, rootClassOffset));
+        WriteWord(bytes, rootClassOffset, preservedClassOffset);
+
+        var pack = Util.ReadHKX(bytes);
+        CollectionAssert.AreEqual(bytes, WriteHKX(pack));
+        ((hkaSkeleton)pack.Root).m_name += new string('X', 32);
+
+        var error = Assert.ThrowsExactly<InvalidDataException>(() => WriteHKX(pack));
+        StringAssert.Contains(error.Message, "Cannot verify the original slots");
+        StringAssert.Contains(error.Message, $"string byte 0xE9 at __data__+0x{stringOffset:X}");
+        StringAssert.Contains(error.Message,
+            $"empty-array fixup at __data__+0x{parentIndices:X} pointing to __data__+0x{emptyTarget:X}");
+        StringAssert.Contains(error.Message, $"header root class reference to section 0+0x{preservedClassOffset:X}");
     }
 
     [TestMethod]

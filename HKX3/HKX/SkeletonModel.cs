@@ -84,7 +84,7 @@ public sealed class SkeletonModel
         if (HKXHeader.HasHavokBinarySignature(input))
         {
             using var sidecar = Util.OpenOptionalSidecar(input.Name + ".ids.json");
-            pack = Util.ReadHKX(input, sidecar);
+            pack = Util.ReadHKXWithLayout(input, sidecar);
         }
         else
         {
@@ -268,6 +268,13 @@ public sealed class SkeletonModel
     {
         lock (_gate)
             return _armatureData.SetReferencePose(edit, propagation);
+    }
+
+    /// \brief Classifies the current edits against the binary baseline, including any in-memory commits.
+    internal PackFileLayoutChange ClassifyBinaryLayout()
+    {
+        lock (_gate)
+            return PrepareCandidate().Pack.ClassifyBinaryLayout();
     }
 
     private SkeletonCandidate PrepareCandidate()

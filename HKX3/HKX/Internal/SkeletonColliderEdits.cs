@@ -756,11 +756,29 @@ internal partial class hkpShape
 
 internal partial class hkpCollidable
 {
-    /// \brief Clears derived broad-phase and SPU geometry data after the authored geometry changes.
+    /// \brief Clears derived bounds and SPU geometry data while retaining the inline cache identity.
     internal void ClearShapeCaches()
     {
-        m_boundingVolumeData = new();
+        m_boundingVolumeData.Clear();
         m_shapeSizeOnSpu = 0;
+    }
+}
+
+internal partial class hkpCollidableBoundingVolumeData
+{
+    /// \brief Resets cached bounds and child AABB storage in the existing record.
+    internal void Clear()
+    {
+        Array.Clear(m_min.Storage);
+        Array.Clear(m_expansionMin.Storage);
+        m_expansionShift = 0;
+        Array.Clear(m_max.Storage);
+        Array.Clear(m_expansionMax.Storage);
+        m_padding = 0;
+        m_numChildShapeAabbs = 0;
+        m_capacityChildShapeAabbs = 0;
+        m_childShapeAabbs = null;
+        m_childShapeKeys = null;
     }
 }
 

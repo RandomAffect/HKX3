@@ -49,6 +49,7 @@ public class ArmatureTests
         var model = SkeletonModel.ReadSkeleton(source);
         var armature = model.Armature;
         var originalBones = armature.Bones;
+        var originalIdentities = model.GetObjectIdentities();
         Assert.AreEqual("Test rig", armature.Name);
         CollectionAssert.AreEqual(new string?[] { "Weight", null }, armature.FloatSlots.ToArray());
         CollectionAssert.AreEqual(new[] { 0.25f, -0.5f }, armature.ReferenceFloats.ToArray());
@@ -57,6 +58,10 @@ public class ArmatureTests
         Assert.AreEqual(originalBones[0], originalBones[1].Parent);
         Assert.IsTrue(originalBones[1].LockTranslation);
         Assert.AreEqual(3f / GameUnitsPerMetre, originalBones[1].GetReferenceLocalTransform().TranslationMetres.Z, 1e-6f);
+
+        bool binary = extension == ".hkx";
+        byte[] oldClip = WriteBoundClip(armature.Name!, [1, 0], binary);
+        AssertClipTargets(oldClip, armature, ["Joint", "Base"], binary);
 
         var firstPose = BoneTransform.FromAxisAngleDegrees(new Vector3(1f, -2f, 0.5f), Vector3.UnitZ, 90f,
             new Vector3(2f, 3f, 4f));
@@ -71,15 +76,33 @@ public class ArmatureTests
         Assert.AreSame(helper, tip.Parent);
 
         string destination = Path.Combine(directory, "edited" + extension);
-        SkeletonModel.WriteSkeleton(destination, model);
+        var editedIdentities = model.GetObjectIdentities();
+        HkxObjectIdentity[] appendedIdentities =
+        [
+            new(helper.ObjectId, nameof(hkaBone)),
+            new(tip.ObjectId, nameof(hkaBone))
+        ];
+        CollectionAssert.AreEquivalent(appendedIdentities, editedIdentities.Except(originalIdentities).ToArray());
+        Assert.IsTrue(originalIdentities.All(editedIdentities.Contains));
+        SkeletonModel.WriteSkeleton(destination, model, writeSidecar: binary);
         CollectionAssert.AreEqual(sourceBytes, File.ReadAllBytes(source));
-        if (extension == ".xml")
+        if (binary)
+        {
+            using var originalBinary = new MemoryStream(sourceBytes);
+            using var editedBinary = File.OpenRead(destination);
+            var originalFrame = BinaryWriterOracle.ReadDefinitionsByOffset(originalBinary)
+                .Single(definition => definition.ClassName == nameof(hkSimpleLocalFrame));
+            var editedFrame = BinaryWriterOracle.ReadDefinitionsByOffset(editedBinary)
+                .Single(definition => definition.ClassName == nameof(hkSimpleLocalFrame));
+            Assert.AreNotEqual(originalFrame.Offset, editedFrame.Offset);
+        }
+        else
         {
             var referencePose = XDocument.Load(destination).Descendants("hkparam")
                 .Single(element => (string?)element.Attribute("name") == "referencePose");
             Assert.AreEqual("0 0 5 -0 0 0 0 0", (string?)referencePose.Attribute("wcomponents"));
         }
-        var pack = extension == ".hkx" ? Util.ReadHKX(destination) : Util.ReadXML(destination);
+        var pack = binary ? Util.ReadHKX(destination) : Util.ReadXML(destination);
         var actualRoot = (hkRootLevelContainer)pack.Root;
         var animation = (hkaAnimationContainer)actualRoot.m_namedVariants[0].m_variant!;
         var resources = (hkMemoryResourceContainer)actualRoot.m_namedVariants[1].m_variant!;
@@ -106,6 +129,18 @@ public class ArmatureTests
         Assert.AreEqual(new Vector4(2f, 3f, 4f, 0f), new Vector4(serialized.M31, serialized.M32, serialized.M33, serialized.M34));
         CollectionAssert.AreEqual(skeleton.m_referenceFloats.ToArray(), animationSkeleton.m_referenceFloats.ToArray());
         CollectionAssert.AreEqual(skeleton.m_floatSlots.ToArray(), animationSkeleton.m_floatSlots.ToArray());
+
+        var reopened = SkeletonModel.ReadSkeleton(destination);
+        CollectionAssert.AreEquivalent(editedIdentities.ToArray(), reopened.GetObjectIdentities().ToArray());
+        CollectionAssert.AreEqual(originalBones.Append(helper).Append(tip).Select(bone => bone.ObjectId).ToArray(),
+            reopened.Armature.Bones.Select(bone => bone.ObjectId).ToArray());
+        AssertClipTargets(oldClip, reopened.Armature, ["Joint", "Base"], binary);
+        byte[] denseClip = WriteBoundClip(armature.Name!, [0, 1, 2, 3], binary);
+        AssertClipTargets(denseClip, reopened.Armature, ["Base", "Joint", "Helper", "Tip"], binary);
+        byte[] sparseClip = WriteBoundClip(armature.Name!, [3, 2], binary);
+        AssertClipTargets(sparseClip, reopened.Armature, ["Tip", "Helper"], binary);
+        GC.KeepAlive(reopened);
+        GC.KeepAlive(model);
     });
 
     [TestMethod]
@@ -316,7 +351,7 @@ public class ArmatureTests
         var pending = AppendOne(armature, parent, "Pending");
         string pendingId = pending.ObjectId;
         var error = Assert.ThrowsExactly<InvalidDataException>(() => SkeletonModel.WriteSkeleton(path, model, writeSidecar));
-        StringAssert.Contains(error.Message, "preserved bytes");
+        StringAssert.Contains(error.Message, $"boolean byte 0xFE at __data__+0x{lockByte - dataStart:X}");
         CollectionAssert.AreEqual(bytes, File.ReadAllBytes(path));
         if (previousSidecar is not null)
             CollectionAssert.AreEqual(previousSidecar, File.ReadAllBytes(sidecar));
@@ -370,6 +405,54 @@ public class ArmatureTests
 
     private static hkRootLevelContainerNamedVariant Variant(string name, hkReferencedObject value) =>
         new() { m_name = name, m_className = value.GetType().Name, m_variant = value };
+
+    private static byte[] WriteBoundClip(string skeletonName, short[] trackToBone, bool binary)
+    {
+        var transforms = new List<Matrix4x4>();
+        for (int frame = 0; frame < 2; frame++)
+        {
+            for (int track = 0; track < trackToBone.Length; track++)
+                transforms.Add(new Matrix4x4(frame * (track + 1), 0f, 0f, 0f,
+                    0f, 0f, 0f, 1f, 1f, 1f, 1f, 0f, 0f, 0f, 0f, 0f));
+        }
+        var clip = new hkaInterleavedUncompressedAnimation
+        {
+            m_type = (int)AnimationType.HK_INTERLEAVED_ANIMATION,
+            m_duration = 1f / 30f,
+            m_transforms = transforms,
+            m_numberOfTransformTracks = trackToBone.Length
+        };
+        var clips = new hkaAnimationContainer
+        {
+            m_animations = [clip],
+            m_bindings = [new() { m_animation = clip, m_originalSkeletonName = skeletonName,
+                m_transformTrackToBoneIndices = trackToBone }]
+        };
+        var pack = PackFileFixture.Create(clips, HKXHeader.SkyrimSE());
+        using var stream = new MemoryStream();
+        if (binary)
+            Util.WriteHKX(pack, stream);
+        else
+            Util.WriteXML(pack, stream);
+        return stream.ToArray();
+    }
+
+    private static void AssertClipTargets(byte[] bytes, Armature armature, string[] expectedNames, bool binary)
+    {
+        using var stream = new MemoryStream(bytes);
+        var pack = binary ? Util.ReadHKX(stream) : Util.ReadXML(stream);
+        var clips = (hkaAnimationContainer)pack.Root;
+        var binding = clips.m_bindings.Single()!;
+        var clip = (hkaInterleavedUncompressedAnimation)clips.m_animations.Single()!;
+        Assert.AreSame(clip, binding.m_animation);
+        Assert.AreEqual(armature.Name, binding.m_originalSkeletonName);
+        Assert.AreEqual(expectedNames.Length, clip.m_numberOfTransformTracks);
+        Assert.HasCount(expectedNames.Length * 2, clip.m_transforms);
+        var bones = armature.Bones;
+        CollectionAssert.AreEqual(expectedNames, binding.m_transformTrackToBoneIndices.Select(index => bones[index].Name).ToArray());
+        CollectionAssert.AreEqual(Enumerable.Range(1, expectedNames.Length).Select(track => (float)track).ToArray(),
+            clip.m_transforms.Skip(expectedNames.Length).Select(transform => transform.M11).ToArray());
+    }
 
     private static void WithScratchDirectory(Action<string> test)
     {

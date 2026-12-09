@@ -87,6 +87,12 @@ namespace HKX3
         private static PackFile ReadHKX(Stream stream, Stream? sidecar, string? hkxPath, string? sidecarPath) =>
             sidecar is null ? ReadHKX(stream) : HKXIdSidecar.ReadSnapshot(stream, sidecar, hkxPath, sidecarPath).Pack;
 
+        /// \brief Reads an editable binary snapshot and its original record and payload layout.
+        internal static PackFile ReadHKXWithLayout(Stream stream, Stream? sidecar = null) => sidecar is null
+            ? new PackFileDeserializer().DeserializeWithLayout(new BinaryReaderEx(stream))
+            : HKXIdSidecar.ReadSnapshot(stream, sidecar, (stream as FileStream)?.Name, (sidecar as FileStream)?.Name,
+                captureBinaryLayout: true).Pack;
+
         /// \brief Creates a missing sidecar or retains IDs for the same HKX snapshot, defaulting to the HKX path plus .ids.json.
         /// \throws ArgumentException If the sidecar path refers to the source HKX.
         /// \throws InvalidDataException If the existing sidecar is stale.

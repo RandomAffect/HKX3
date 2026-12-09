@@ -16,6 +16,7 @@ namespace HKX3
             public readonly List<GlobalFixup> GlobalFixups = new();
             public readonly Dictionary<IHavokObject, uint> ObjectOffsets = new(ReferenceEqualityComparer.Instance);
             public Dictionary<PackFileObjectLocation, IHavokObject>? ObjectLocations;
+            public PackFileLayoutCapture? LayoutCapture;
             public uint DefinitionOffset;
             public string InlinePath = "";
             public readonly List<LocalFixup> LocalFixups = new();
@@ -65,7 +66,7 @@ namespace HKX3
                 if (_layout.DataLayoutHash is not { } hash)
                     return;
                 if (PackFileLayout.GetDataLayoutHash(header, classNameData, data, objectData.Length, _stringFieldOffsets) != hash)
-                    throw new InvalidDataException("The HKX layout changed, so the preserved bytes, root class reference, or empty-array fixups cannot be restored.");
+                    throw new InvalidDataException(DescribeUnverifiedLocations());
 
                 if (_layout.RootClassReference is { } root)
                 {
@@ -92,7 +93,28 @@ namespace HKX3
                     throw new InvalidDataException($"Cannot restore the original {preserved.Kind.ToString().ToLowerInvariant()} byte at __data__+0x{offset:X}.");
                 }
             }
+
+            private string DescribeUnverifiedLocations()
+            {
+                var locations = new List<string>();
+                if (_layout.PreservedBytes is { Length: > 0 } bytes)
+                {
+                    var examples = bytes.DistinctBy(value => value.Kind).Select(value =>
+                        $"{value.Kind.ToString().ToLowerInvariant()} byte 0x{value.Value:X2} at __data__+0x{value.Offset:X}");
+                    locations.Add($"preserved bytes ({string.Join(", ", examples)})");
+                }
+                if (_layout.EmptyArrayFixups is { Length: > 0 } emptyArrays)
+                    locations.Add("preserved empty-array slots (including the " +
+                        DescribeEmptyArrayFixup(emptyArrays[0].Source, emptyArrays[0].Destination) + ")");
+                if (_layout.RootClassReference is { } root)
+                    locations.Add($"the original header root class reference to section {root.Section}+0x{root.Offset:X}");
+
+                return $"The HKX layout changed. Cannot verify the original slots for {string.Join(", ", locations)}.";
+            }
         }
+
+        private static string DescribeEmptyArrayFixup(uint source, uint destination) =>
+            $"empty-array fixup at __data__+0x{source:X} pointing to __data__+0x{destination:X}";
 
         private WriteState? _state;
         private (hkaSplineCompressedAnimation Animation, ImmutableArray<byte> Payload)? _splineRepack;
@@ -119,6 +141,23 @@ namespace HKX3
         public void Serialize(PackFile packFile, BinaryWriterEx bw)
         {
             Serialize(packFile.Root, bw, packFile.Header, packFile);
+        }
+
+        /// \brief Captures the actual record and payload positions during a normal binary write.
+        internal PackFileLayoutCapture SerializeAndCaptureLayout(PackFile packFile, BinaryWriterEx bw)
+        {
+            var capture = new PackFileLayoutCapture();
+            Serialize(packFile.Root, bw, packFile.Header, packFile, layoutCapture: capture);
+            return capture;
+        }
+
+        /// \brief Measures the candidate with the binary codecs before applying original-position preservation records.
+        internal PackFileBinaryLayout DescribeLayout(PackFile packFile)
+        {
+            var capture = new PackFileLayoutCapture();
+            Serialize(packFile.Root, new BinaryWriterEx(Stream.Null), packFile.Header, packFile,
+                layoutCapture: capture, describeOnly: true);
+            return capture.Bind(packFile);
         }
 
         /// \brief Writes the packfile and returns the source UUID of every object at its emitted location.
@@ -156,15 +195,16 @@ namespace HKX3
 
         private IReadOnlyDictionary<IHavokObject, uint> Serialize(
             IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header,
-            PackFile? packFile, Dictionary<PackFileObjectLocation, IHavokObject>? objectLocations = null)
+            PackFile? packFile, Dictionary<PackFileObjectLocation, IHavokObject>? objectLocations = null,
+            PackFileLayoutCapture? layoutCapture = null, bool describeOnly = false)
         {
-            var state = new WriteState { ObjectLocations = objectLocations };
+            var state = new WriteState { ObjectLocations = objectLocations, LayoutCapture = layoutCapture };
             if (Interlocked.CompareExchange(ref _state, state, null) is not null)
                 throw new InvalidOperationException("A packfile write is already in progress on this serializer.");
             try
             {
                 var order = packFile?.SortedObjects;
-                WritePackFile(rootObject, bw, header, order, packFile?.Layout, state);
+                WritePackFile(rootObject, bw, header, order, describeOnly ? null : packFile?.Layout, state, describeOnly);
                 return state.ObjectOffsets;
             }
             finally
@@ -174,7 +214,7 @@ namespace HKX3
         }
 
         private void WritePackFile(IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header,
-            IEnumerable<IHavokObject>? objectOrder, PackFileLayout? layout, WriteState state)
+            IEnumerable<IHavokObject>? objectOrder, PackFileLayout? layout, WriteState state, bool describeOnly)
         {
             _header = header.Copy();
             bw.BigEndian = _header.Endian == 0;
@@ -235,8 +275,14 @@ namespace HKX3
                 var target = state.PendingGlobals.Keys.First();
                 throw new InvalidDataException($"The packfile order is missing a standalone definition for '{target.GetType().Name}'.");
             }
+            if (describeOnly)
+                return;
+
             if (state.EmptyArrayFixups is { Count: > 0 } unmatchedEmptyArrays)
-                throw new InvalidDataException($"Cannot restore the HKX empty-array fixup at __data__+0x{unmatchedEmptyArrays.First().Key:X}.");
+            {
+                var (source, destination) = unmatchedEmptyArrays.First();
+                throw new InvalidDataException($"Cannot restore the HKX {DescribeEmptyArrayFixup(source, destination)}.");
+            }
 
             // A final model may skip to an aligned end without a later write extending the buffer.
             if (datams.Position > datams.Length)
@@ -298,8 +344,7 @@ namespace HKX3
                         state.GlobalFixups.Add(new GlobalFixup { Src = sourceOffset, DstSectionIndex = 2, Dst = objectOffset });
 
                 state.DefinitionOffset = objectOffset;
-                state.ObjectLocations?.Add(new PackFileObjectLocation(objectOffset, "", objectOffset), obj);
-                obj.Write(this, databw);
+                WriteRecord(databw, obj, new PackFileObjectLocation(objectOffset, "", objectOffset), state);
                 databw.Pad(16);
 
                 // Write local data (such as array contents and strings)
@@ -320,6 +365,29 @@ namespace HKX3
                 }
 
                 databw.Pad(16);
+            }
+        }
+
+        private void WriteRecord(BinaryWriterEx bw, IHavokObject value, PackFileObjectLocation location, WriteState state)
+        {
+            state.ObjectLocations?.Add(location, value);
+            if (state.LayoutCapture is not { } capture)
+            {
+                value.Write(this, bw);
+                return;
+            }
+
+            var record = capture.AddRecord(value, location);
+            var previous = capture.CurrentScope;
+            capture.CurrentScope = new PackFileLayoutCapture.Scope(record, "");
+            try
+            {
+                value.Write(this, bw);
+                record.Length = checked((int)(bw.Position - location.Offset));
+            }
+            finally
+            {
+                capture.CurrentScope = previous;
             }
         }
 
@@ -380,14 +448,22 @@ namespace HKX3
         {
             var size = (uint)l.Count;
             var src = WritePointerSlot(bw);
+            var capture = _state?.LayoutCapture;
+            var slot = capture?.GetSlot(src);
 
             bw.WriteUInt32(size);
             bw.WriteUInt32(size | ((uint)0x80 << 24));
 
             if (size == 0)
             {
+                uint? originalTarget = null;
                 if (_state is { EmptyArrayFixups: { } emptyArrays } activeState && emptyArrays.Remove(src, out uint destination))
+                {
                     activeState.LocalFixups.Add(new LocalFixup { Src = src, Dst = destination });
+                    originalTarget = destination;
+                }
+                if (slot is { } empty)
+                    capture!.AddAllocation(empty, originalTarget, 0, size);
                 return;
             }
 
@@ -401,7 +477,23 @@ namespace HKX3
                 lfu.Dst = (uint)bw.Position;
                 // Drain any payloads queued by the elements before resuming this queue.
                 state.LocalWriteQueues.Push(new Queue<Action>());
-                foreach (var item in l) perElement.Invoke(item);
+                if (slot is not { } arraySlot)
+                {
+                    foreach (var item in l) perElement.Invoke(item);
+                    return;
+                }
+
+                var previous = capture!.CurrentScope;
+                capture.CurrentScope = arraySlot.PayloadScope();
+                try
+                {
+                    foreach (var item in l) perElement.Invoke(item);
+                    capture.AddAllocation(arraySlot, lfu.Dst, checked((int)(bw.Position - lfu.Dst)), size);
+                }
+                finally
+                {
+                    capture.CurrentScope = previous;
+                }
             });
             if (pad) queue.Enqueue(() => { bw.Pad(16); });
         }
@@ -413,7 +505,7 @@ namespace HKX3
         private void WriteInlineObject(BinaryWriterEx bw, IHavokObject value, string fieldName, int? index, string parent)
         {
             var state = _state;
-            if (state?.ObjectLocations is not { } locations)
+            if (state is null || (state.ObjectLocations is null && state.LayoutCapture is null))
             {
                 value.Write(this, bw);
                 return;
@@ -421,11 +513,10 @@ namespace HKX3
 
             string previous = state.InlinePath;
             string path = PackFileObjectLocation.AppendInlinePath(parent, fieldName, index);
-            locations.Add(new PackFileObjectLocation(state.DefinitionOffset, path, checked((uint)bw.Position)), value);
             state.InlinePath = path;
             try
             {
-                value.Write(this, bw);
+                WriteRecord(bw, value, new PackFileObjectLocation(state.DefinitionOffset, path, checked((uint)bw.Position)), state);
             }
             finally
             {
@@ -489,8 +580,15 @@ namespace HKX3
         public void WriteStringPointer(BinaryWriterEx bw, string? d, int padding = 16)
         {
             var src = WritePointerSlot(bw);
+            var capture = _state?.LayoutCapture;
+            var slot = capture?.GetSlot(src);
 
-            if (d == null) return;
+            if (d == null)
+            {
+                if (slot is { } missing)
+                    capture!.AddAllocation(missing, null, 0, null);
+                return;
+            }
 
             var state = State;
             var lfu = new LocalFixup { Src = src };
@@ -499,6 +597,8 @@ namespace HKX3
             {
                 lfu.Dst = (uint)bw.Position;
                 bw.WriteASCII(d, true);
+                if (slot is { } text)
+                    capture!.AddAllocation(text, lfu.Dst, checked((int)(bw.Position - lfu.Dst)), null);
                 if (bw.PreservableField is { } preserve)
                 {
                     int remainder = (int)(bw.Position % padding);

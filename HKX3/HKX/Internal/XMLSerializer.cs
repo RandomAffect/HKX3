@@ -75,7 +75,7 @@ namespace HKX3
                         new XAttribute("maxpredicate", packFile.Header.MaxPredicate),
                         new XAttribute("toplevelobject", rootId),
                         dataSection,
-                        PackFileLayoutXml.Write(packFile.Layout, packFile.Header)));
+                        PackFileLayoutXml.Write(packFile.Layout, packFile.Header, packFile.BinaryLayout)));
                 using var writer = XmlWriter.Create(stream, new XmlWriterSettings
                 {
                     Encoding = Encoding.ASCII,

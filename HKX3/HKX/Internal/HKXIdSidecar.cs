@@ -32,12 +32,13 @@ internal static class HKXIdSidecar
 
     /// \brief Hashes and parses a private snapshot, validating the supplied sidecar before restoring IDs.
     internal static Snapshot ReadSnapshot(Stream input, Stream? sidecar,
-        string? hkxPath, string? sidecarPath)
+        string? hkxPath, string? sidecarPath, bool captureBinaryLayout = false)
     {
         using var snapshot = new MemoryStream();
         input.CopyTo(snapshot);
         string hash = HashSnapshot(snapshot);
-        return sidecar is null ? CreateSnapshot(snapshot, hash) : ReadValidatedSnapshot(snapshot, hash, sidecar, hkxPath, sidecarPath);
+        return sidecar is null ? CreateSnapshot(snapshot, hash, captureBinaryLayout)
+            : ReadValidatedSnapshot(snapshot, hash, sidecar, hkxPath, sidecarPath, captureBinaryLayout);
     }
 
     /// \brief Hashes an owned snapshot in full and rewinds it for parsing.
@@ -51,17 +52,18 @@ internal static class HKXIdSidecar
     }
 
     /// \brief Allocates provisional UUIDs for fingerprinting a snapshot without a previous sidecar.
-    private static Snapshot CreateSnapshot(Stream snapshot, string hash)
+    private static Snapshot CreateSnapshot(Stream snapshot, string hash, bool captureBinaryLayout)
     {
         var assignedIds = new HashSet<Guid>();
         var pack = new PackFileDeserializer().DeserializeWithFingerprints(new BinaryReaderEx(snapshot),
-            _ => PackFile.ReserveObjectId(assignedIds), out var objects);
+            _ => PackFile.ReserveObjectId(assignedIds), out var objects, captureBinaryLayout);
         RestoreIds(pack, objects);
         return new Snapshot(pack, hash, objects);
     }
 
     /// \brief Restores IDs only after the complete sidecar matches the current fingerprint rules and snapshot.
-    private static Snapshot ReadValidatedSnapshot(Stream snapshot, string hash, Stream input, string? hkxPath, string? sidecarPath)
+    private static Snapshot ReadValidatedSnapshot(Stream snapshot, string hash, Stream input, string? hkxPath,
+        string? sidecarPath, bool captureBinaryLayout)
     {
         Document document;
         try
@@ -106,7 +108,8 @@ internal static class HKXIdSidecar
                 throw Stale($"Duplicate UUID '{entry.Id}' in the object entries.");
         }
 
-        var pack = new PackFileDeserializer().DeserializeWithFingerprints(new BinaryReaderEx(snapshot), GetId, out var objects);
+        var pack = new PackFileDeserializer().DeserializeWithFingerprints(new BinaryReaderEx(snapshot), GetId, out var objects,
+            captureBinaryLayout);
         if (entries.Count != objects.Count)
             throw Stale($"The sidecar has {entries.Count} object entries, but the binary snapshot has {objects.Count} objects.");
         foreach (var (location, value) in objects)
@@ -140,6 +143,7 @@ internal static class HKXIdSidecar
     {
         foreach (var (obj, id, _) in objects.Values)
             pack.SetObjectId(obj, id);
+        pack.BindCapturedBinaryLayout();
     }
 
     internal static void Write(Snapshot snapshot, Stream output) => Write(output, snapshot.Hash, snapshot.Objects);

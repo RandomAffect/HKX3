@@ -29,6 +29,9 @@ public partial class RagdollTests
         var ragdollBones = ragdoll.Bones;
         var bodies = ragdoll.Bodies;
         var constraints = ragdoll.Constraints;
+        var originalIds = model.GetObjectIdentities().ToArray();
+        var originalAnimationBoneIds = animationBones.Select(bone => bone.ObjectId).ToArray();
+        var originalRagdollBoneIds = ragdollBones.Select(bone => bone.ObjectId).ToArray();
 
         CollectionAssert.AreEqual(new[] { "Root", "Joint", "Fork", "Fork End", "Spare" }, ragdollBones.Select(bone => bone.Name).ToArray());
         CollectionAssert.AreEqual(new[] { "Fork body", "Spare body", "Root body" }, bodies.Select(body => body.Name).ToArray());
@@ -86,8 +89,14 @@ public partial class RagdollTests
         Assert.ThrowsExactly<InvalidOperationException>(() => discarded.GetReferenceLocalTransform());
 
         var tip = armature.AppendBone(new("Tip", helper, Identity, true)).Bone;
+        var expectedIds = originalIds.Concat(new[]
+        {
+            new HkxObjectIdentity(helper.ObjectId, nameof(hkaBone)),
+            new HkxObjectIdentity(tip.ObjectId, nameof(hkaBone))
+        }).ToArray();
+        CollectionAssert.AreEquivalent(expectedIds, model.GetObjectIdentities().ToArray());
         var destination = Path.Combine(directory, "edited" + extension);
-        SkeletonModel.WriteSkeleton(destination, model);
+        SkeletonModel.WriteSkeleton(destination, model, writeSidecar: extension == ".hkx");
         model.Restore();
         Assert.AreSame(tip, reverse.UnmappedBones[^1].AnimationBone);
 
@@ -104,6 +113,13 @@ public partial class RagdollTests
         Assert.AreSame(savedRig.m_skeleton, savedSkeletons[0]);
         Assert.AreSame(savedRig.m_skeleton, savedForward.m_skeletonB);
         Assert.AreSame(savedRig.m_skeleton, savedReverse.m_skeletonA);
+        var originalAnimation = fixture.Forward.m_mapping.m_skeletonA!;
+        CollectionAssert.AreEqual(originalAnimation.m_bones.ToArray(), savedAnimation.m_bones.Take(animationBones.Count).ToArray());
+        CollectionAssert.AreEqual(originalAnimation.m_referencePose.ToArray(),
+            savedAnimation.m_referencePose.Take(animationBones.Count).ToArray());
+        CollectionAssert.AreEqual(originalAnimationBoneIds.Concat([helper.ObjectId, tip.ObjectId]).ToArray(),
+            savedAnimation.m_bones.Select(native.GetAssignedObjectId).ToArray());
+        CollectionAssert.AreEqual(originalRagdollBoneIds, savedRig.m_skeleton!.m_bones.Select(native.GetAssignedObjectId).ToArray());
         Assert.AreEqual("Helper", savedAnimation.m_bones[5].m_name);
         Assert.AreEqual("Tip", savedAnimation.m_bones[6].m_name);
         CollectionAssert.AreEqual(new short[] { -1, 0, 0, 2, 0, 1, 5 }, savedAnimation.m_parentIndices.ToArray());
@@ -118,18 +134,16 @@ public partial class RagdollTests
         Assert.AreEqual(fixture.Rig, savedRig);
         Assert.AreSame(savedRig.m_rigidBodies[2], savedSystem.m_rigidBodies[0]);
         Assert.AreSame(savedRig.m_rigidBodies[0], savedSystem.m_rigidBodies[1]);
-        if (extension == ".xml")
-        {
-            Assert.AreEqual(native.GetObjectId(savedAnimation), armature.ObjectId);
-            Assert.AreEqual(native.GetObjectId(savedRig), ragdoll.ObjectId);
-            Assert.AreEqual(native.GetObjectId(savedRig.m_skeleton!), ragdoll.SkeletonObjectId);
-            Assert.AreEqual(native.GetObjectId(written.m_namedVariants[2].m_variant!), reverse.ObjectId);
-            Assert.AreEqual(native.GetObjectId(written.m_namedVariants[3].m_variant!), forward.ObjectId);
-            Assert.AreEqual(native.GetObjectId(savedRig.m_skeleton!.m_bones[3]), ragdollBones[3].ObjectId);
-            Assert.AreEqual(native.GetObjectId(savedRig.m_constraints[0]!), constraints[0].ObjectId);
-        }
+        Assert.AreEqual(model.RootObjectId, native.GetAssignedObjectId(written));
+        Assert.AreEqual(armature.ObjectId, native.GetAssignedObjectId(savedAnimation));
+        Assert.AreEqual(ragdoll.ObjectId, native.GetAssignedObjectId(savedRig));
+        Assert.AreEqual(ragdoll.SkeletonObjectId, native.GetAssignedObjectId(savedRig.m_skeleton!));
+        Assert.AreEqual(reverse.ObjectId, native.GetAssignedObjectId(written.m_namedVariants[2].m_variant!));
+        Assert.AreEqual(forward.ObjectId, native.GetAssignedObjectId(written.m_namedVariants[3].m_variant!));
+        Assert.AreEqual(constraints[0].ObjectId, native.GetAssignedObjectId(savedRig.m_constraints[0]!));
 
         var reopened = SkeletonModel.ReadSkeleton(destination);
+        CollectionAssert.AreEquivalent(expectedIds, reopened.GetObjectIdentities().ToArray());
         var reopenedUnmapped = reopened.Armature.RagdollToAnimation!.UnmappedBones;
         Assert.AreSame(reopened.Armature.Bones[6], reopenedUnmapped[^1].AnimationBone);
         GC.KeepAlive(reopened);

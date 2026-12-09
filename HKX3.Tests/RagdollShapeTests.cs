@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Numerics;
+using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace HKX3.Tests;
@@ -251,6 +253,66 @@ public partial class RagdollTests
         var listGeometry = (ListShapeGeometry)collider.Shape!.GetGeometry();
         var sphere = (SphereGeometry)listGeometry.Slots[0].Shape!.GetGeometry();
         Assert.AreEqual(0.75f, sphere.RadiusMetres, 1e-6f);
+    });
+
+    [TestMethod]
+    public void ShapeEditClearsExistingBoundingVolumeCacheWithoutReplacingItsIdentity() => WithScratchDirectory(directory =>
+    {
+        var fixture = CreateRig();
+        var body = fixture.Rig.m_rigidBodies[2]!;
+        var shape = new hkpSphereShape { m_radius = GameUnitsPerMetre };
+        body.m_collidable.m_shape = shape;
+        body.m_collidable.m_forceCollideOntoPpu = 7;
+        var pack = new PackFile(HKXHeader.SkyrimSE(), fixture.Root, []);
+        string source = Path.Combine(directory, "cached-rig.xml");
+        Util.WriteXML(pack, source);
+
+        var expected = XDocument.Load(source);
+        var bodyXml = FindXmlObject(expected, pack.GetObjectId(body));
+        var collidable = FindXmlField(bodyXml, "collidable").Element("hkobject")!;
+        var cache = FindXmlField(collidable, "boundingVolumeData").Element("hkobject")!;
+        string cacheId = (string)cache.Attribute("name")!;
+        string[] cacheArrays = ["min", "max", "expansionMin", "expansionMax"];
+        string[] cacheScalars = ["expansionShift", "padding", "numChildShapeAabbs", "capacityChildShapeAabbs"];
+        foreach (string field in cacheArrays)
+            FindXmlField(cache, field).Value = "7 11 13";
+        foreach (string field in cacheScalars)
+            FindXmlField(cache, field).Value = "17";
+        FindXmlField(collidable, "shapeSizeOnSpu").Value = "29";
+        expected.Save(source);
+
+        var model = SkeletonModel.ReadSkeleton(source);
+        var originalIds = model.GetObjectIdentities().ToArray();
+        CollectionAssert.Contains(originalIds, new HkxObjectIdentity(cacheId, nameof(hkpCollidableBoundingVolumeData)));
+        var physics = model.Armature.Ragdoll!.PhysicsData;
+        var collider = physics.RagdollColliders[2].AsCollider();
+        physics.SetCollisionShape(new ShapeLocation(collider, []), new SphereGeometry(0.5f),
+            new ShapeEditOptions(ShapeEditScope.EditSharedDefinition));
+        CollectionAssert.AreEquivalent(originalIds, model.GetObjectIdentities().ToArray());
+
+        foreach (string field in cacheArrays)
+            FindXmlField(cache, field).Value = "0 0 0";
+        foreach (string field in cacheScalars)
+            FindXmlField(cache, field).Value = "0";
+        FindXmlField(collidable, "shapeSizeOnSpu").Value = "0";
+        float nativeRadius = GameUnitsPerMetre / 2f;
+        FindXmlField(FindXmlObject(expected, pack.GetObjectId(shape)), "radius").Value =
+            nativeRadius.ToString(CultureInfo.InvariantCulture);
+        var motion = FindXmlField(bodyXml, "motion").Element("hkobject")!;
+        var motionState = FindXmlField(motion, "motionState").Element("hkobject")!;
+        FindXmlField(motionState, "objectRadius").Value = ((float)(Math.Sqrt(3) * nativeRadius)).ToString(CultureInfo.InvariantCulture);
+
+        string xml = Path.Combine(directory, "edited.xml");
+        SkeletonModel.WriteSkeleton(xml, model);
+        Assert.IsTrue(XNode.DeepEquals(expected.Root, XDocument.Load(xml).Root));
+
+        string hkx = Path.Combine(directory, "edited.hkx");
+        SkeletonModel.WriteSkeleton(hkx, model, writeSidecar: true);
+        var reopened = SkeletonModel.ReadSkeleton(hkx);
+        CollectionAssert.AreEquivalent(originalIds, reopened.GetObjectIdentities().ToArray());
+        SkeletonModel.WriteSkeleton(xml, reopened);
+        var reencoded = XDocument.Load(xml);
+        Assert.IsTrue(XNode.DeepEquals(cache, FindXmlObject(reencoded, cacheId)));
     });
 
     [TestMethod]

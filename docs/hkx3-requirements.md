@@ -85,11 +85,19 @@ Apply native file identity checks when an operation takes separate input and out
 
 For a path-based save, finish and close all stages before publication. Paired saves publish the sidecar first, then replace the HKX. A recoverable failure replacing the HKX restores the old sidecar or removes the new sidecar if there was none. If recovery fails, the error identifies the retained backup when available. An interruption between replacements can leave a mismatched pair, which the ordinary reader detects as stale. Cleanup can also fail after both files have been published. Report errors with the paths and operation needed to recover. [Converter publication](../HKX3.Tools/CommandLine/ConversionCommand.cs) · [Library output and staging](../HKX3/HKX/Util.cs)
 
+### Binary layout preservation
+
+Apply these rules when writing an imported binary packfile or rebuilding it from HKX3 XML that carries its source layout.
+
+- **Untouched round trips** reproduce the source HKX byte for byte.
+- **Value-only edits with no growth** use the original storage allocations and keep unrelated records, payloads, and fixup source slots at their original offsets. Preserve untouched stored bytes and reference targets. For example, changing a stored integer from `1` to `5` uses the same number of bytes, so other records stay in place.
+- **Additions and growth** permit relocation as needed. Appending bones, adding array elements, or increasing a string's encoded length must produce a valid binary even if existing offsets change. Identify additions and growth from the serialized records and field lengths, since alignment can absorb growth without changing the total file size. Preserve the surviving object UUIDs, values, and reference targets. Rebuild fixups and any requested sidecar locators from the emitted layout.
+
 ### SkeletonModel file output
 
 `WriteSkeleton(pathname, model, writeSidecar: true)` requires an `.hkx` destination and publishes the sidecar at `pathname + ".ids.json"`. The sidecar takes its UUIDs from the candidate HKX object model and its hashes from the staged binary. Publication replaces any old destination sidecar, even when the new HKX bytes match the previous file. A binary-only save proceeds regardless of the contents of any adjacent sidecar and leaves that file untouched. A changed HKX can make its sidecar stale. On reopen, `ReadSkeleton` restores UUIDs from a valid sidecar, rejects a stale or invalid sidecar, or assigns fresh UUIDs when the sidecar is absent. XML saves preserve the model UUIDs in the document and reject `writeSidecar: true`.
 
-A model may be saved back to the path it was read from after the input streams have closed. A staging or recoverable publication failure preserves the previous output and retains the checkpoint and pending edit UUIDs for retry. The checkpoint advances once the requested output is published, including when cleanup fails after the complete pair is in place. [Skeleton checkpoint design](hkx3-armature-ragdoll-design.md#hkx-data-flow-and-checkpoints) · [UUID implementation plan](hkx3-armature-ragdoll-design.md#uuid-implementation-plan)
+A model may be saved back to the path it was read from after the input streams have closed. A staging or recoverable publication failure preserves the previous output and retains the checkpoint and pending edit UUIDs for retry. The checkpoint advances once the requested output is published, including when cleanup fails after the complete pair is in place. [Skeleton checkpoint design](hkx3-armature-ragdoll-design.md#hkx-data-flow-and-checkpoints)
 
 ## Error handling
 
