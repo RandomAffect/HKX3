@@ -408,7 +408,6 @@ public class ArmatureTests
     public void BinaryStagingFailurePreservesPublishedFilesAndPendingPose(bool writeSidecar) => WithScratchDirectory(directory =>
     {
         var fixture = Util.ReadXML(FixturePath);
-        ((hkaSkeleton)fixture.Root).m_name = new string('L', 48);
         string published = Path.Combine(directory, "published.hkx");
         string sidecar = published + ".ids.json";
         byte[] publishedBytes = PackFileFixture.WriteHKX(fixture.Root, fixture.Header);
@@ -421,7 +420,7 @@ public class ArmatureTests
         var document = XDocument.Load(xml);
         var skeleton = document.Descendants("hkobject")
             .Single(record => (string?)record.Attribute("class") == nameof(hkaSkeleton));
-        skeleton.Elements("hkparam").Single(field => (string?)field.Attribute("name") == "name").Value = "Short";
+        skeleton.Elements("hkparam").Single(field => (string?)field.Attribute("name") == "name").Value = "Rig \u00E9";
         document.Save(xml);
 
         var model = SkeletonModel.ReadSkeleton(xml);
@@ -431,10 +430,10 @@ public class ArmatureTests
         var pendingPose = Identity with { TranslationMetres = Vector3.UnitX };
         SetPose(armature, joint, pendingPose);
 
-        // The imported baseline still has space for the longer name, so compacting later allocations must fail staging.
+        // The ordinary XML reader accepts this name, but binary string encoding rejects it.
         var error = Assert.ThrowsExactly<InvalidDataException>(() => SkeletonModel.WriteSkeleton(published, model, writeSidecar));
 
-        StringAssert.Contains(error.Message, "value edit would move");
+        StringAssert.Contains(error.Message, "Cannot write U+00E9");
         CollectionAssert.AreEqual(publishedBytes, File.ReadAllBytes(published));
         CollectionAssert.AreEqual(publishedSidecar, File.ReadAllBytes(sidecar));
         CollectionAssert.AreEquivalent(new[] { published, sidecar, xml }, Directory.GetFileSystemEntries(directory));

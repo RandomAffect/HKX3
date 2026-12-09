@@ -28,6 +28,8 @@ namespace HKX3
             public readonly HashSet<uint> StringFieldOffsets = new();
             public readonly Dictionary<uint, uint> EmptyArrayFixups = new();
             private uint[] _allocationOffsets = Array.Empty<uint>();
+            private readonly List<(uint Source, uint Destination, int TextEnd, int Alignment)> _strings = [];
+            internal int StringCount => _strings.Count;
 
             public void Attach(BinaryReaderEx reader, HKXSection dataSection)
             {
@@ -64,6 +66,56 @@ namespace HKX3
                 if (~next < _allocationOffsets.Length)
                     end = Math.Min(end, _allocationOffsets[~next]);
                 br.PreservePadding(end);
+            }
+
+            public void RecordString(LocalFixup fixup, int textEnd, int alignment) =>
+                _strings.Add((fixup.Src, fixup.Dst, textEnd, alignment));
+
+            /// \brief The serializer aligns the end of a string array's deferred writes to 16 bytes.
+            public void MarkStringArrayEnd(int firstString)
+            {
+                if (_strings.Count > firstString)
+                {
+                    var (source, destination, textEnd, _) = _strings[^1];
+                    _strings[^1] = (source, destination, textEnd, 16);
+                }
+            }
+
+            /// \brief Captures string slack bounded by the next addressed payload or object and verified by binary replay.
+            public PackFileStringStorage[]? CaptureStringStorage(HKXSection data)
+            {
+                if (_strings.Count == 0)
+                    return null;
+
+                var boundaries = EmptyArrayFixups.Count == 0 ? _allocationOffsets : data._virtualMap.Keys
+                    .Concat(data.LocalFixups.Where(fixup => !EmptyArrayFixups.ContainsKey(fixup.Src))
+                        .Select(fixup => fixup.Dst)).Distinct().Order().ToArray();
+                var storage = new List<PackFileStringStorage>();
+                foreach (var (source, destination, textEnd, alignment) in _strings)
+                {
+                    int next = Array.BinarySearch(boundaries, destination) + 1;
+                    int end = next < boundaries.Length ? checked((int)boundaries[next]) : data.SectionData.Length & ~15;
+                    long alignedEnd = PackFileStringStorage.AlignedEnd(textEnd, alignment);
+                    int paddingEnd = checked((int)Math.Min(alignedEnd, end));
+                    if (end > alignedEnd && end % alignment == 0)
+                    {
+                        // A retained span has zero fill before the original trailing alignment bytes.
+                        int trailingStart = Math.Max(paddingEnd, end - 15);
+                        if (!data.SectionData.AsSpan(paddingEnd, trailingStart - paddingEnd).ContainsAnyExcept((byte)0))
+                        {
+                            paddingEnd = end;
+                            storage.Add(new PackFileStringStorage(source, destination, checked((uint)end)));
+                        }
+                    }
+                    for (int offset = textEnd; offset < paddingEnd; offset++)
+                    {
+                        byte value = data.SectionData[offset];
+                        if (value != 0)
+                            PreserveByte(offset, PackFileByteKind.Padding, value);
+                    }
+                }
+
+                return storage.Count == 0 ? null : storage.OrderBy(slot => slot.Source).ToArray();
             }
         }
 
@@ -466,8 +518,9 @@ namespace HKX3
                 var root = ReadPackFileDefinitions(br, retainDisconnectedDefinitions: true, out var importedDisconnected);
 
                 var sections = Sections;
+                var stringStorage = capture.CaptureStringStorage(sections.Data);
                 var layout = PackFileLayout.Capture(Header, sections.Class, sections.Types, sections.Data,
-                    capture.PreservedBytes, capture.StringFieldOffsets, capture.EmptyArrayFixups);
+                    capture.PreservedBytes, capture.StringFieldOffsets, capture.EmptyArrayFixups, stringStorage);
                 var pack = new PackFile(Header, root, sections.Objects, importedDisconnected, layout);
                 VerifyOriginalBytes(br.Stream, pack, captureBinaryLayout);
                 return pack;
@@ -912,7 +965,7 @@ namespace HKX3
             try
             {
                 var value = br.ReadASCII();
-                _layoutCapture?.PreserveTrailingPadding(br, padding);
+                _layoutCapture?.RecordString(fixup, checked((int)br.Position), padding);
                 AppendFingerprintBytes(FingerprintPart.String, fixup.Dst, br.Position);
                 Sections.RepresentedLocalFixups.Add(fixup.Src);
                 return value;
@@ -923,7 +976,13 @@ namespace HKX3
             }
         }
 
-        public List<string?> ReadStringPointerArray(BinaryReaderEx br) => ReadArrayBase(reader => ReadStringPointer(reader, 2), br);
+        public List<string?> ReadStringPointerArray(BinaryReaderEx br)
+        {
+            int firstString = _layoutCapture?.StringCount ?? 0;
+            var strings = ReadArrayBase(reader => ReadStringPointer(reader, 2), br);
+            _layoutCapture?.MarkStringArrayEnd(firstString);
+            return strings;
+        }
 
         /// \brief A C-string pointer uses the same NUL-terminated storage as a string pointer.
         public string? ReadCString(BinaryReaderEx br) => ReadStringPointer(br);

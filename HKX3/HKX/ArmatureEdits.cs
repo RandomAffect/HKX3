@@ -30,10 +30,11 @@ public class SkeletonEditResult
     }
 
     internal SkeletonEditResult(Collider[] affectedColliders, ConstraintInstance[] affectedConstraints,
-        string[] retiredIdentities, params string[] downstreamAssets) : this([], downstreamAssets)
+        MotorSlot[] affectedMotorSlots, string[] retiredIdentities, params string[] downstreamAssets) : this([], downstreamAssets)
     {
         AffectedColliders = Array.AsReadOnly(affectedColliders);
         AffectedConstraints = Array.AsReadOnly(affectedConstraints);
+        AffectedMotorSlots = Array.AsReadOnly(affectedMotorSlots);
         RetiredIdentities = Array.AsReadOnly(retiredIdentities);
     }
 
@@ -45,6 +46,10 @@ public class SkeletonEditResult
 
     /// \brief Weak constraint instance handles affected by the edit.
     public IReadOnlyList<ConstraintInstance> AffectedConstraints { get; } = Array.Empty<ConstraintInstance>();
+
+    /// \brief Publicly reachable slots referencing the motor edited by EditMotor, captured when the edit succeeds.
+    /// \details Each slot identifies its owning definition by weak handle and its authored index. Other edits return an empty list.
+    public IReadOnlyList<MotorSlot> AffectedMotorSlots { get; } = Array.Empty<MotorSlot>();
 
     /// \brief Serialized object IDs retired from the staged HKX graph.
     public IReadOnlyList<string> RetiredIdentities { get; } = Array.Empty<string>();

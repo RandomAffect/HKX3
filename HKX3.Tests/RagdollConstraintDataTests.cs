@@ -54,6 +54,62 @@ public partial class RagdollTests
     [TestMethod]
     [DataRow(".hkx")]
     [DataRow(".xml")]
+    public void JointFramePatchUpdatesSharedDefinitionWithoutChangingEndpoints(string extension) => WithScratchDirectory(directory =>
+    {
+        var fixture = CreateRig();
+        var source = fixture.Rig.m_constraints[0]!;
+        var shared = new hkpConstraintInstance { m_name = "Companion fork", m_data = source.m_data };
+        shared[0] = source[0];
+        shared[1] = source[1];
+        var data = (hkpPhysicsData)fixture.Root.m_namedVariants[4].m_variant!;
+        data.m_systems.Single()!.m_constraints = [shared];
+
+        var model = OpenConstraintFixture(directory, fixture, extension);
+        var ragdoll = model.Armature.Ragdoll!;
+        var instance = ragdoll.Constraints[0];
+        var companion = ragdoll.PhysicsData.JointConstraints[0].PhysicsSystemInstance!;
+        var definition = instance.Definition;
+        string definitionId = definition.ObjectId;
+        var endpoints = instance.Endpoints;
+        var otherFrames = ragdoll.Constraints[1].GetEndpointFrames();
+        var frames = new JointEndpointFrames(
+            new(new Vector3(1, -2, 0), new Quaternion(0, 0, 1, 0)),
+            new(new Vector3(0, 0, 0.5f), new Quaternion(1, 0, 0, 0)));
+
+        var result = ragdoll.PhysicsData.EditJointPhysics(new JointPhysicsEdit(definition, Frames: frames));
+        CollectionAssert.AreEquivalent(new[] { instance, companion }, result.AffectedConstraints.ToArray());
+        Assert.AreSame(definition, companion.Definition);
+        Assert.AreEqual(endpoints, instance.Endpoints);
+        Assert.AreEqual(frames, companion.GetEndpointFrames());
+        Assert.AreEqual(otherFrames, ragdoll.Constraints[1].GetEndpointFrames());
+        var invalid = frames with { B = frames.B with { Rotation = default } };
+        Assert.ThrowsExactly<ArgumentException>(() =>
+            ragdoll.PhysicsData.EditJointPhysics(new JointPhysicsEdit(definition, Frames: invalid)));
+        Assert.AreEqual(frames, instance.GetEndpointFrames());
+
+        string destination = Path.Combine(directory, "joint-frames" + extension);
+        SkeletonModel.WriteSkeleton(destination, model, writeSidecar: extension == ".hkx");
+        var reopened = SkeletonModel.ReadSkeleton(destination);
+        var savedJoint = reopened.Armature.Ragdoll!.PhysicsData.JointConstraints[0];
+        Assert.AreSame(savedJoint.RagdollDefinition, savedJoint.PhysicsSystemDefinition);
+        Assert.AreEqual(definitionId, savedJoint.RagdollDefinition!.ObjectId);
+        Assert.AreEqual(endpoints.A.ObjectId, savedJoint.RagdollInstance!.Endpoints.A.ObjectId);
+        Assert.AreEqual(endpoints.B.ObjectId, savedJoint.RagdollInstance.Endpoints.B.ObjectId);
+
+        var saved = extension == ".hkx" ? Util.ReadHKX(destination) : Util.ReadXML(destination);
+        var nativeRig = (hkaRagdollInstance)((hkRootLevelContainer)saved.Root).m_namedVariants[1].m_variant!;
+        var atoms = ((hkpRagdollConstraintData)nativeRig.m_constraints[0]!.m_data!).m_atoms.m_transforms;
+        Assert.AreEqual(new Vector3(GameUnitsPerMetre, -2 * GameUnitsPerMetre, 0), atoms.m_transformA.Translation);
+        Assert.AreEqual(new Vector3(0, 0, GameUnitsPerMetre / 2), atoms.m_transformB.Translation);
+        Assert.AreEqual(-Vector3.UnitX, Vector3.TransformNormal(Vector3.UnitX, atoms.m_transformA));
+        Assert.AreEqual(-Vector3.UnitY, Vector3.TransformNormal(Vector3.UnitY, atoms.m_transformB));
+        GC.KeepAlive(reopened);
+        GC.KeepAlive(model);
+    });
+
+    [TestMethod]
+    [DataRow(".hkx")]
+    [DataRow(".xml")]
     public void PairsChainsByAllOrderedBodiesAndRetainsInheritedEndpointSlots(string extension) => WithScratchDirectory(directory =>
     {
         var fixture = CreateRig();

@@ -15,6 +15,7 @@ internal static class PackFileLayoutXml
     private static readonly XName s_byteName = s_namespace + "byte";
     private static readonly XName s_paddingName = s_namespace + "padding";
     private static readonly XName s_emptyArrayFixupName = s_namespace + "emptyArrayFixup";
+    private static readonly XName s_stringStorageName = s_namespace + "stringStorage";
     private static readonly XName s_baselineName = s_namespace + "baseline";
     private static readonly XName s_recordName = s_namespace + "record";
     private static readonly XName s_allocationName = s_namespace + "allocation";
@@ -44,6 +45,12 @@ internal static class PackFileLayoutXml
             foreach (var (source, destination) in emptyArrayFixups)
                 element.Add(new XElement(s_emptyArrayFixupName, new XAttribute("source", source),
                     new XAttribute("destination", destination)));
+        }
+        if (layout?.StringStorage is { } stringStorage)
+        {
+            foreach (var slot in stringStorage)
+                element.Add(new XElement(s_stringStorageName, new XAttribute("source", slot.Source),
+                    new XAttribute("destination", slot.Destination), new XAttribute("end", slot.End)));
         }
         if (layout?.SectionPadding is { } padding)
         {
@@ -90,7 +97,7 @@ internal static class PackFileLayoutXml
             throw InvalidMetadata(element, "Unexpected text in HKX3 layout");
         foreach (var child in element.Elements())
             if (child.Name != s_byteName && child.Name != s_paddingName && child.Name != s_emptyArrayFixupName
-                && child.Name != s_baselineName)
+                && child.Name != s_stringStorageName && child.Name != s_baselineName)
                 throw InvalidMetadata(child, "Unexpected element in HKX3 layout");
 
         var root = ReadRootClassReference(element);
@@ -115,8 +122,29 @@ internal static class PackFileLayoutXml
             PreservedBytes = bytes,
             EmptyArrayFixups = emptyArrayFixups,
             SectionPadding = ReadSectionPadding(element),
+            StringStorage = ReadStringStorage(element),
         };
         return (layout, ReadSectionHeader(element, header), ReadBaseline(element));
+    }
+
+    /// \brief Reads optional retained string spans while preserving compatibility with earlier layout metadata.
+    private static PackFileStringStorage[]? ReadStringStorage(XElement layout)
+    {
+        var spans = new List<PackFileStringStorage>();
+        var sources = new HashSet<uint>();
+        foreach (var entry in layout.Elements(s_stringStorageName))
+        {
+            if (entry.HasElements || HasText(entry))
+                throw InvalidMetadata(entry, "Expected an empty HKX3 string storage element");
+            ValidateAttributes(entry, "source", "destination", "end");
+            uint source = ReadBaselineNumber(entry, "source");
+            uint destination = ReadBaselineNumber(entry, "destination");
+            uint end = ReadBaselineNumber(entry, "end");
+            if (!sources.Add(source) || source >= destination || destination >= end || end > Array.MaxLength)
+                throw InvalidMetadata(entry, "Invalid or duplicate HKX3 string storage span");
+            spans.Add(new PackFileStringStorage(source, destination, end));
+        }
+        return spans.Count == 0 ? null : spans.ToArray();
     }
 
     /// \brief Writes the source binary layout independently of the edited XML records.

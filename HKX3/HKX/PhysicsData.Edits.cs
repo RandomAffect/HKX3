@@ -125,7 +125,7 @@ public sealed partial class PhysicsData
             return motor;
         }, static (state, motor, result) => (state.GetMotor(motor), result));
 
-    /// \brief Edits an authored motor definition and reports the joint instances using it.
+    /// \brief Edits an authored motor definition and reports the public slots and joint instances using it.
     public SkeletonEditResult EditMotor(ConstraintMotor motor, ConstraintMotorPatch patch) => GetModel().EditPhysics(this, edit =>
     {
         var definition = edit.Resolve(edit.Current.GetNative(motor));

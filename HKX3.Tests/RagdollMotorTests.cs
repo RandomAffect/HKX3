@@ -90,6 +90,7 @@ public partial class RagdollTests
         Assert.AreEqual((11f, 3f), linearSpring.GetLinearSpringDamperCoefficients());
         var edit = physics.EditMotor(linearSpring.Motor!, new SpringDamperConstraintMotorPatch(SpringDampingNative: 5f));
         Assert.HasCount(2, edit.AffectedConstraints);
+        CollectionAssert.AreEquivalent(new[] { angularSpring.Slot, linearSpring.Slot }, edit.AffectedMotorSlots.ToArray());
         physics.EditMotor(velocitySlot.Motor, new VelocityConstraintMotorPatch(UseVelocityTargetFromConstraintTargets: false));
         physics.EditMotor(callback, new CallbackConstraintMotorPatch(UserData1: 100));
 
@@ -112,32 +113,52 @@ public partial class RagdollTests
     {
         var fixture = CreateRig();
         var rig = fixture.Rig;
-        rig.m_constraints[0]!.m_data = new hkpPrismaticConstraintData();
+        var prismatic = new hkpPrismaticConstraintData();
+        rig.m_constraints[0]!.m_data = prismatic;
         var child = new hkpLimitedHingeConstraintData();
         rig.m_constraints[1]!.m_data = new hkpMalleableConstraintData { m_constraintData = child, m_strength = 0.5f };
+        var system = ((hkpPhysicsData)fixture.Root.m_namedVariants[4].m_variant!).m_systems.Single()!;
+        var companionJoint = CreateConstraint("Companion fork", rig.m_rigidBodies[2]!, rig.m_rigidBodies[0]!);
+        companionJoint.m_data = prismatic;
+        system.m_constraints = [companionJoint];
         var position = new hkpPositionConstraintMotor
         {
             m_type = (sbyte)MotorType.TYPE_POSITION, m_minForce = -10, m_maxForce = 20,
             m_constantRecoveryVelocity = GameUnitsPerMetre
         };
-        ((hkpPrismaticConstraintData)rig.m_constraints[0]!.m_data!).m_atoms.m_motor.m_motor = position;
+        prismatic.m_atoms.m_motor.m_motor = position;
         child.m_atoms.m_angMotor.m_motor = position;
+        var privateDefinition = new hkpGenericConstraintData();
+        privateDefinition.m_scheme.m_motors = [position];
 
-        var model = OpenRig(directory, fixture);
-        var physics = model.Armature.Ragdoll!.PhysicsData;
+        string source = Path.Combine(directory, "wrapped-motor.xml");
+        var pack = new PackFile(HKXHeader.SkyrimSE(), fixture.Root, [], [privateDefinition]);
+        string privateId = pack.GetObjectId(privateDefinition);
+        Util.WriteXML(pack, source);
+        var model = SkeletonModel.ReadSkeleton(source);
+        CollectionAssert.Contains(model.GetObjectIdentities().ToArray(), new HkxObjectIdentity(privateId, nameof(hkpGenericConstraintData)));
+        var ragdoll = model.Armature.Ragdoll!;
+        var physics = ragdoll.PhysicsData;
         var slot = physics.JointConstraints[0].RagdollDefinition!.MotorSlots.Single();
+        var childHandle = ((MalleableConstraintData)ragdoll.Constraints[1].Definition.GetAuthoredData()).Child!;
+        var childSlot = childHandle.MotorSlots.Single().Slot;
+        var companion = physics.JointConstraints[0].PhysicsSystemInstance!;
+        Assert.AreSame(slot.Slot.Constraint, companion.Definition);
         Assert.AreEqual(1f, slot.GetConstantRecoveryVelocity()!.Value, 1e-6f);
         Assert.IsInstanceOfType<NativePositionConstraintMotorDefinition>(slot.Motor!.GetDefinition());
         Assert.ThrowsExactly<NotSupportedException>(() => physics.EditMotor(slot.Motor, new PositionConstraintMotorPatch(MaxTorqueNewtonMetres: 4f)));
         var edit = physics.EditMotor(slot.Motor, new NativePositionConstraintMotorPatch(MaxEffortNative: 30f));
-        Assert.HasCount(2, edit.AffectedConstraints);
+        CollectionAssert.AreEquivalent(new[] { ragdoll.Constraints[0], ragdoll.Constraints[1], companion }, edit.AffectedConstraints.ToArray());
+        CollectionAssert.AreEquivalent(new[] { slot.Slot, childSlot }, edit.AffectedMotorSlots.ToArray());
         Assert.AreEqual(30f, ((NativePositionConstraintMotorDefinition)slot.Motor.GetDefinition()).MaxEffortNative);
 
-        var (created, _) = physics.CreateMotorAndSetLink(new VelocityConstraintMotorDefinition(-10f, 20f, 0.25f,
+        var (created, linkEdit) = physics.CreateMotorAndSetLink(new VelocityConstraintMotorDefinition(-10f, 20f, 0.25f,
             -2f * GameUnitsPerMetre, false), slot.Slot);
         var replacement = slot.Slot.Constraint.MotorSlots.Single();
         Assert.AreSame(created, replacement.Motor);
         Assert.AreEqual(-2f, replacement.GetVelocityTarget()!.Value, 1e-6f);
+        Assert.IsEmpty(linkEdit.AffectedMotorSlots);
+        CollectionAssert.AreEquivalent(new[] { slot.Slot, childSlot }, edit.AffectedMotorSlots.ToArray());
         GC.KeepAlive(model);
     });
 
@@ -173,7 +194,9 @@ public partial class RagdollTests
         else
             Util.WriteXML(new PackFile(HKXHeader.SkyrimSE(), fixture.Root, []), source);
         var model = SkeletonModel.ReadSkeleton(source);
-        var slots = model.Armature.Ragdoll!.Constraints.Single().Definition.MotorSlots;
+        var ragdoll = model.Armature.Ragdoll!;
+        var chain = ragdoll.Constraints.Single();
+        var slots = chain.Definition.MotorSlots;
         Assert.HasCount(6, slots);
         Assert.AreSame(slots[0].Motor, slots[5].Motor);
         Assert.IsNull(slots[1].Motor);
@@ -184,6 +207,11 @@ public partial class RagdollTests
         Assert.AreEqual(MotorCoordinate.Unspecified, slots[5].Coordinate);
         Assert.IsNull(slots[5].GetVelocityTarget());
         Assert.AreEqual(3f, ((VelocityConstraintMotorDefinition)slots[5].Motor!.GetDefinition()).VelocityTargetNative);
+
+        var edit = ragdoll.PhysicsData.EditMotor(slots[5].Motor!, new VelocityConstraintMotorPatch(VelocityTargetNative: 6f));
+        Assert.AreSame(chain, edit.AffectedConstraints.Single());
+        CollectionAssert.AreEqual(new[] { slots[0].Slot, slots[5].Slot }, edit.AffectedMotorSlots.ToArray());
+        Assert.ThrowsExactly<NotSupportedException>(() => ((IList<MotorSlot>)edit.AffectedMotorSlots)[0] = slots[1].Slot);
         GC.KeepAlive(model);
     });
 }

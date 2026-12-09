@@ -114,19 +114,62 @@ public class PackFileBinaryLayoutTests
     }
 
     [TestMethod]
-    public void ShorteningThatWouldCompactExistingStorageFailsBeforeWriting()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ShorteningAcrossAlignmentPreservesOriginalOffsetsAndPadding(bool presentEmptyArray)
     {
         var fixture = Util.ReadXML(SkeletonFixture);
-        ((hkaSkeleton)fixture.Root).m_name = new string('L', 48);
-        var pack = ReadTrackedBinary(WriteBinary(fixture));
-        ((hkaSkeleton)pack.Root).m_name = "Short";
+        var skeleton = (hkaSkeleton)fixture.Root;
+        string originalName = new('L', 48);
+        skeleton.m_name = originalName;
+        skeleton.m_floatSlots = ["Existing", null];
+        byte[] original = WriteBinary(fixture);
+        int dataStart = BinaryPrimitives.ReadInt32LittleEndian(original.AsSpan(DataStartField));
+        int nameOffset = ReadLocalAllocationFileOffset(original, 16);
+        int originalTextEnd = nameOffset + originalName.Length + 1;
+        int floatSlotsOffset = ReadLocalAllocationFileOffset(original, 88);
+        int floatNameOffset = ReadLocalAllocationFileOffset(original, (uint)(floatSlotsOffset - dataStart));
+        int floatNameEnd = floatNameOffset + "Existing".Length + 1;
+        Assert.AreEqual((byte)0, original[originalTextEnd]);
+        Assert.AreEqual((byte)0, original[floatNameEnd]);
+        original[originalTextEnd] = 0xA5;
+        original[floatNameEnd] = 0xC6;
+        if (presentEmptyArray)
+        {
+            int globalFixups = dataStart + BinaryPrimitives.ReadInt32LittleEndian(original.AsSpan(DataStartField + 8));
+            int spareFixup = globalFixups - 8;
+            Assert.AreEqual(-1, BinaryPrimitives.ReadInt32LittleEndian(original.AsSpan(spareFixup)));
+            // The empty localFrames array owns a pointer slot. Its target consumes no storage in the string allocation.
+            BinaryPrimitives.WriteInt32LittleEndian(original.AsSpan(spareFixup), 104);
+            BinaryPrimitives.WriteInt32LittleEndian(original.AsSpan(spareFixup + 4), nameOffset - dataStart + 16);
+        }
+        var pack = ReadTrackedBinary(original);
+        var editedSkeleton = (hkaSkeleton)pack.Root;
+        editedSkeleton.m_name = "Short";
+        editedSkeleton.m_floatSlots[0] = "Name";
         Assert.AreEqual(PackFileLayoutChange.FitsExistingStorage, pack.ClassifyBinaryLayout());
 
-        using var binary = new MemoryStream();
-        var error = Assert.ThrowsExactly<InvalidDataException>(() => Util.WriteHKX(pack, binary));
+        byte[] edited = WriteBinary(pack);
+        original.AsSpan(nameOffset, originalTextEnd - nameOffset).Clear();
+        original.AsSpan(floatNameOffset, floatNameEnd - floatNameOffset).Clear();
+        "Short\0"u8.CopyTo(original.AsSpan(nameOffset));
+        "Name\0"u8.CopyTo(original.AsSpan(floatNameOffset));
+        CollectionAssert.AreEqual(original, edited);
 
-        StringAssert.Contains(error.Message, "value edit would move");
-        Assert.AreEqual(0L, binary.Length);
+        var reopened = ReadTrackedBinary(edited);
+        Assert.AreEqual("Short", ((hkaSkeleton)reopened.Root).m_name);
+        CollectionAssert.AreEqual(new string?[] { "Name", null }, ((hkaSkeleton)reopened.Root).m_floatSlots.ToArray());
+        CollectionAssert.AreEqual(edited, WriteBinary(reopened));
+
+        using var xml = new MemoryStream();
+        Util.WriteXML(reopened, xml);
+        xml.Position = 0;
+        CollectionAssert.AreEqual(edited, WriteBinary(Util.ReadXML(xml)));
+
+        int floatOffset = ReadLocalAllocationFileOffset(edited, 72);
+        BinaryPrimitives.WriteSingleLittleEndian(edited.AsSpan(floatOffset), 1.5f);
+        ((hkaSkeleton)reopened.Root).m_referenceFloats[0] = 1.5f;
+        CollectionAssert.AreEqual(edited, WriteBinary(reopened));
     }
 
     [TestMethod]

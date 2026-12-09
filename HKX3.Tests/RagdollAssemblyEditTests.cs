@@ -1,10 +1,71 @@
 using System.Numerics;
+using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace HKX3.Tests;
 
 public partial class RagdollTests
 {
+    [TestMethod]
+    [DataRow(false, true)]
+    [DataRow(true, true)]
+    [DataRow(false, false)]
+    [DataRow(true, false)]
+    public void ShorterColliderNameKeepsBinaryAllocations(bool writeSidecar, bool crossesAlignment) => WithScratchDirectory(directory =>
+    {
+        string originalName = new('L', 49);
+        string shorterName = crossesAlignment ? "Collider" : new string('S', 48);
+        var initial = OpenRig(directory, CreateRig());
+        initial.Armature.Ragdoll!.PhysicsData.AddNamedCollider(originalName,
+            new RigidTransform(Vector3.Zero, Quaternion.Identity), new SphereGeometry(0.5f));
+        string source = Path.Combine(directory, "named.hkx");
+        SkeletonModel.WriteSkeleton(source, initial, writeSidecar);
+
+        var model = SkeletonModel.ReadSkeleton(source);
+        var physics = model.Armature.Ragdoll!.PhysicsData;
+        var named = physics.NamedColliders.Single();
+        var identities = model.GetObjectIdentities().ToArray();
+        physics.RenameNamedCollider(named, shorterName);
+        Assert.AreSame(named, physics.NamedColliders.Single());
+
+        string destination = Path.Combine(directory, "renamed.hkx");
+        SkeletonModel.WriteSkeleton(destination, model, writeSidecar);
+        CollectionAssert.AreEquivalent(identities, model.GetObjectIdentities().ToArray());
+        var sourceBytes = File.ReadAllBytes(source);
+        var editedBytes = File.ReadAllBytes(destination);
+        var comparedBytes = (byte[])editedBytes.Clone();
+        var previousText = Encoding.ASCII.GetBytes(originalName + '\0');
+        var newText = Encoding.ASCII.GetBytes(shorterName + '\0');
+        int next = 0;
+        int occurrences = 0;
+        int relative;
+        while ((relative = sourceBytes.AsSpan(next).IndexOf(previousText)) >= 0)
+        {
+            int offset = next + relative;
+            CollectionAssert.AreEqual(newText, comparedBytes.AsSpan(offset, newText.Length).ToArray());
+            sourceBytes.AsSpan(offset, previousText.Length).Clear();
+            comparedBytes.AsSpan(offset, previousText.Length).Clear();
+            next = offset + previousText.Length;
+            occurrences++;
+        }
+        // The body, resource container, and shape-info child label each keep their own string allocation.
+        Assert.AreEqual(3, occurrences);
+        CollectionAssert.AreEqual(sourceBytes, comparedBytes);
+
+        var reopened = SkeletonModel.ReadSkeleton(destination);
+        var reopenedNamed = reopened.Armature.Ragdoll!.PhysicsData.NamedColliders.Single();
+        Assert.AreEqual(shorterName, reopenedNamed.Name);
+        if (writeSidecar)
+            CollectionAssert.AreEquivalent(identities, reopened.GetObjectIdentities().ToArray());
+        byte[]? sidecar = writeSidecar ? File.ReadAllBytes(destination + ".ids.json") : null;
+        SkeletonModel.WriteSkeleton(destination, reopened, writeSidecar);
+        CollectionAssert.AreEqual(editedBytes, File.ReadAllBytes(destination));
+        if (sidecar is not null)
+            CollectionAssert.AreEqual(sidecar, File.ReadAllBytes(destination + ".ids.json"));
+        GC.KeepAlive(model);
+        GC.KeepAlive(reopened);
+    });
+
     [TestMethod]
     [DataRow(".hkx")]
     [DataRow(".xml")]

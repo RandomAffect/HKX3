@@ -24,6 +24,9 @@ namespace HKX3
             public readonly Stack<Queue<Action>> LocalWriteQueues = new([new Queue<Action>()]);
             public readonly Dictionary<IHavokObject, List<uint>> PendingGlobals = new(ReferenceEqualityComparer.Instance);
             public readonly List<VirtualFixup> VirtualFixups = new();
+            public IReadOnlyDictionary<(uint Source, uint Destination), (int Length, uint Next)>? OriginalStringStorage;
+            public Dictionary<(uint Source, uint Destination), uint>? StringStorage;
+            public bool RetainedStringStorage;
         }
 
         /// \brief Tracks which regenerated slots can retain the source layout's opaque bytes.
@@ -230,27 +233,41 @@ namespace HKX3
             PackFileLayoutCapture? layoutCapture = null, bool describeOnly = false)
         {
             var baseline = describeOnly || _splineRepack is not null ? null : packFile?.BinaryLayout;
-            var state = new WriteState
-            {
-                ObjectLocations = objectLocations,
-                LayoutCapture = layoutCapture ?? (baseline is null ? null : new PackFileLayoutCapture())
-            };
+            var layout = describeOnly ? null : packFile?.Layout;
+            var state = CreateState(retainStringStorage: true);
             if (Interlocked.CompareExchange(ref _state, state, null) is not null)
                 throw new InvalidOperationException("A packfile write is already in progress on this serializer.");
             try
             {
                 var order = packFile?.SortedObjects;
-                WritePackFile(rootObject, bw, header, order, describeOnly ? null : packFile?.Layout,
-                    state, describeOnly, packFile, baseline);
+                if (!WritePackFile(rootObject, bw, header, order, layout, state, describeOnly, packFile, baseline))
+                {
+                    // Additions and topology changes use ordinary allocation and preserve their existing layout rules.
+                    objectLocations?.Clear();
+                    layoutCapture?.Clear();
+                    state = CreateState(retainStringStorage: false);
+                    Volatile.Write(ref _state, state);
+                    WritePackFile(rootObject, bw, header, order, layout, state, describeOnly, packFile, baseline);
+                }
                 return state.ObjectOffsets;
             }
             finally
             {
                 Volatile.Write(ref _state, null);
             }
+
+            WriteState CreateState(bool retainStringStorage) => new()
+            {
+                ObjectLocations = objectLocations,
+                LayoutCapture = layoutCapture ?? (baseline is null ? null : new PackFileLayoutCapture()),
+                OriginalStringStorage = retainStringStorage ? baseline?.GetStringStorage() : null,
+                StringStorage = retainStringStorage ? layout?.StringStorage?
+                    .ToDictionary(slot => (slot.Source, slot.Destination), slot => slot.End) : null,
+            };
         }
 
-        private void WritePackFile(IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header,
+        /// \brief Writes the buffer, or returns false before emitting it if the candidate must use ordinary allocation.
+        private bool WritePackFile(IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header,
             IEnumerable<IHavokObject>? objectOrder, PackFileLayout? layout, WriteState state, bool describeOnly,
             PackFile? packFile, PackFileBinaryLayout? baseline)
         {
@@ -314,7 +331,7 @@ namespace HKX3
                 throw new InvalidDataException($"The packfile order is missing a standalone definition for '{target.GetType().Name}'.");
             }
             if (describeOnly)
-                return;
+                return true;
 
             PackFileBinaryLayout? emitted = null;
             bool grew = false;
@@ -322,6 +339,8 @@ namespace HKX3
             {
                 emitted = state.LayoutCapture!.Bind(packFile!);
                 var change = baseline.Classify(emitted);
+                if (state.RetainedStringStorage && change != PackFileLayoutChange.FitsExistingStorage)
+                    return false;
                 if (change == PackFileLayoutChange.FitsExistingStorage)
                     baseline.VerifyStableLocations(emitted);
                 grew = change == PackFileLayoutChange.AddsOrGrowsData;
@@ -375,6 +394,7 @@ namespace HKX3
             classNames.WriteData(bw, classNameData, padding?[classNames.SectionID] ?? default);
             types.WriteData(bw, new ArraySegment<byte>(types.SectionData), padding?[types.SectionID] ?? default);
             data.WriteData(bw, objectData, padding?[data.SectionID] ?? default);
+            return true;
 
             void WriteDefinition(IHavokObject obj)
             {
@@ -670,13 +690,33 @@ namespace HKX3
                 bw.WriteASCII(d, true);
                 if (slot is { } text)
                     capture!.AddAllocation(text, lfu.Dst, checked((int)(bw.Position - lfu.Dst)), null);
-                if (bw.PreservableField is { } preserve)
+
+                long naturalEnd = PackFileStringStorage.AlignedEnd(bw.Position, padding);
+                long storageEnd = naturalEnd;
+                var key = (src, lfu.Dst);
+                if (state.StringStorage is { } storage && storage.TryGetValue(key, out uint retainedEnd) && retainedEnd > naturalEnd)
                 {
-                    int remainder = (int)(bw.Position % padding);
-                    if (remainder != 0)
-                        preserve(bw.Position, padding - remainder, PackFileByteKind.String, true);
+                    if (retainedEnd % padding != 0)
+                        throw new InvalidDataException($"Retained HKX string storage from __data__+0x{lfu.Dst:X} has an unaligned end.");
+                    storageEnd = retainedEnd;
                 }
-                bw.Pad(padding);
+                if (state.OriginalStringStorage is { } original && original.TryGetValue(key, out var span))
+                {
+                    long originalEnd = PackFileStringStorage.AlignedEnd(lfu.Dst + (long)span.Length, padding);
+                    storageEnd = Math.Max(storageEnd, originalEnd);
+                    if (storageEnd > naturalEnd && storageEnd > span.Next)
+                        throw new InvalidDataException($"Retained HKX string storage from __data__+0x{lfu.Dst:X} overlaps the next allocation.");
+                }
+                if (storageEnd > Array.MaxLength)
+                    throw new HKXUnsupportedFormatException("Retained HKX string storage exceeds the maximum supported section length.");
+                state.RetainedStringStorage |= storageEnd > naturalEnd;
+
+                int paddingLength = checked((int)(storageEnd - bw.Position));
+                if (paddingLength != 0)
+                {
+                    bw.PreservableField?.Invoke(bw.Position, paddingLength, PackFileByteKind.String, true);
+                    bw.Position = storageEnd;
+                }
             });
         }
 

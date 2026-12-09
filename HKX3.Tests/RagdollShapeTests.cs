@@ -232,6 +232,56 @@ public partial class RagdollTests
     });
 
     [TestMethod]
+    [DataRow(".hkx")]
+    [DataRow(".xml")]
+    public void ShapeRefitAtCurrentMassPreservesMassAndRecomputesBoxInertia(string extension) => WithScratchDirectory(directory =>
+    {
+        var fixture = CreateRig();
+        var source = fixture.Rig.m_rigidBodies[2]!;
+        source.m_collidable.m_shape = new hkpBoxShape { m_halfExtents = new Vector4(GameUnitsPerMetre) };
+        source.m_motion.m_type = (byte)MotionType.MOTION_BOX_INERTIA;
+        source.m_motion.m_inertiaAndMassInv = new Vector4(1f, 1f, 1f, 0.25f);
+        source.m_motion.m_motionState.m_sweptTransform.m_centerOfMassLocal = new Vector4(GameUnitsPerMetre, 0, 0, 0);
+
+        var model = OpenConstraintFixture(directory, fixture, extension);
+        var physics = model.Armature.Ragdoll!.PhysicsData;
+        var collider = physics.RagdollColliders[2].AsCollider();
+        var shape = collider.Shape!;
+        var placement = collider.ModelFromBody;
+        var target = new ShapeLocation(collider, []);
+        var geometry = new BoxGeometry(new Vector3(0.5f, 1f, 2f), 0.125f);
+        physics.SetCollisionShape(target, geometry,
+            new ShapeEditOptions(ShapeEditScope.EditSharedDefinition, MassPropertyPolicy.RefitAtCurrentMass));
+
+        var refit = collider.Body.GetPhysicsState().LiveMotion;
+        var inertia = refit.InertiaAtCenterOfMass!.Value;
+        Assert.AreEqual(4f, refit.MassKilograms);
+        Assert.AreEqual(Vector3.Zero, refit.CenterOfMassMetres);
+        Assert.AreEqual(20f / 3f, inertia.XX, 1e-6f);
+        Assert.AreEqual(17f / 3f, inertia.YY, 1e-6f);
+        Assert.AreEqual(5f / 3f, inertia.ZZ, 1e-6f);
+        Assert.AreEqual(placement, collider.ModelFromBody);
+        Assert.AreSame(shape, collider.Shape);
+
+        Assert.ThrowsExactly<NotSupportedException>(() => physics.SetCollisionShape(target,
+            new CapsuleGeometry(Vector3.Zero, Vector3.One, 0.5f),
+            new ShapeEditOptions(ShapeEditScope.ReplaceOccurrence, MassPropertyPolicy.RefitAtCurrentMass)));
+        Assert.AreSame(shape, collider.Shape);
+        Assert.AreEqual(geometry, shape.GetGeometry());
+        Assert.AreEqual(refit, collider.Body.GetPhysicsState().LiveMotion);
+
+        string destination = Path.Combine(directory, "current-mass" + extension);
+        SkeletonModel.WriteSkeleton(destination, model, writeSidecar: extension == ".hkx");
+        var reopened = SkeletonModel.ReadSkeleton(destination);
+        var saved = reopened.Armature.Ragdoll!.PhysicsData.RagdollColliders[2].AsCollider();
+        Assert.AreEqual(refit, saved.Body.GetPhysicsState().LiveMotion);
+        Assert.AreEqual(geometry, saved.Shape!.GetGeometry());
+        Assert.AreEqual(shape.ObjectId, saved.Shape.ObjectId);
+        GC.KeepAlive(reopened);
+        GC.KeepAlive(model);
+    });
+
+    [TestMethod]
     public void ShapeInPlaceOccurrenceEditRetainsInlineSlotIdentity() => WithScratchDirectory(directory =>
     {
         var fixture = CreateRig();

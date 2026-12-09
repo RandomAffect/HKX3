@@ -38,6 +38,12 @@ internal readonly record struct PreservedPackFileByte(int Offset, PackFileByteKi
 internal readonly record struct PackFileSectionPadding(int? Data, int? LocalFixups, int? GlobalFixups,
     int? VirtualFixups, int? Exports, int? Imports);
 
+/// \brief End of reserved string storage beyond the ordinary payload alignment.
+internal readonly record struct PackFileStringStorage(uint Source, uint Destination, uint End)
+{
+    internal static long AlignedEnd(long end, int alignment) => end + (alignment - end % alignment) % alignment;
+}
+
 /// \brief Source layout details that are absent from the Havok object model.
 internal sealed class PackFileLayout
 {
@@ -49,10 +55,11 @@ internal sealed class PackFileLayout
     internal PreservedPackFileByte[]? PreservedBytes { get; init; }
     internal PackFileSectionPadding[]? SectionPadding { get; init; }
     internal (uint Source, uint Destination)[]? EmptyArrayFixups { get; init; }
+    internal PackFileStringStorage[]? StringStorage { get; init; }
 
     internal static PackFileLayout? Capture(HKXHeader header, HKXSection classNames, HKXSection types, HKXSection data,
         IReadOnlyDictionary<int, PreservedPackFileByte> bytes, IReadOnlyCollection<uint> stringOffsets,
-        IReadOnlyDictionary<uint, uint> emptyArrayFixups)
+        IReadOnlyDictionary<uint, uint> emptyArrayFixups, PackFileStringStorage[]? stringStorage)
     {
         bool hasEmptyArrayFixups = emptyArrayFixups.Count != 0;
         var local = hasEmptyArrayFixups
@@ -65,7 +72,7 @@ internal sealed class PackFileLayout
             || header.ContentsClassNameSectionOffset != root.Dst;
         bool hasSectionPadding = classNames.Padding != default || types.Padding != default || data.Padding != default;
         if (local is null && global is null && virtualOrder is null && !inconsistentRootClass
-            && bytes.Count == 0 && !hasSectionPadding)
+            && bytes.Count == 0 && !hasSectionPadding && stringStorage is null)
             return null;
 
         var storedStrings = bytes.Values.Any(value => value.Kind == PackFileByteKind.String) ? stringOffsets : null;
@@ -82,6 +89,7 @@ internal sealed class PackFileLayout
             SectionPadding = hasSectionPadding ? [classNames.Padding, types.Padding, data.Padding] : null,
             EmptyArrayFixups = hasEmptyArrayFixups
                 ? emptyArrayFixups.OrderBy(fixup => fixup.Key).Select(fixup => (fixup.Key, fixup.Value)).ToArray() : null,
+            StringStorage = stringStorage,
         };
     }
 

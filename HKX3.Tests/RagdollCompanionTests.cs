@@ -88,4 +88,72 @@ public partial class RagdollTests
             m_position = new Vector4(2f, 3f, 4f, 5f), m_separatingNormal = new Vector4(1f, 0f, 0f, -1f)
         };
     });
+
+    [TestMethod]
+    [DataRow("material", ".xml")]
+    [DataRow("shape", ".hkx")]
+    [DataRow("placement", ".hkx")]
+    public void PhysicsEditInvalidatesOnlyContactsAffectedByTheBody(string edit, string extension) => WithScratchDirectory(directory =>
+    {
+        var fixture = CreateRig();
+        var data = (hkpPhysicsData)fixture.Root.m_namedVariants[4].m_variant!;
+        var bodyA = fixture.Rig.m_rigidBodies[0]!;
+        var bodyB = fixture.Rig.m_rigidBodies[2]!;
+        var namedBody = CreateBody("Bumper", Matrix4x4.Identity);
+        namedBody.m_collidable.m_shape = new hkpSphereShape { m_radius = GameUnitsPerMetre };
+        var affected = new hkpSerializedAgentNnEntry { m_bodyA = bodyA, m_bodyB = namedBody };
+        var entityIds = new hkpSerializedAgentNnEntry { m_useEntityIds = true, m_bodyAId = 42, m_bodyBId = 17 };
+        data.m_systems =
+        [
+            new hkpPhysicsSystemWithContacts
+            {
+                m_rigidBodies = [.. fixture.Rig.m_rigidBodies, namedBody],
+                m_contacts =
+                [
+                    new() { m_bodyA = bodyA, m_bodyB = bodyB, m_propertiesStream = [2, 7, 11] },
+                    affected, null, entityIds,
+                    new() { m_bodyA = bodyB, m_bodyB = bodyA, m_version = 2 }, affected
+                ]
+            },
+            new hkpPhysicsSystemWithContacts
+            {
+                m_rigidBodies = [CreateBody("Other", Matrix4x4.Identity)],
+                m_contacts = [new() { m_useEntityIds = true, m_bodyAId = 42, m_bodyBId = 17 }]
+            }
+        ];
+
+        var model = OpenConstraintFixture(directory, fixture, extension);
+        var physics = model.Armature.Ragdoll!.PhysicsData;
+        var named = physics.NamedColliders.Single();
+        var collider = named.AsCollider();
+        var original = physics.GetCompanionState()!.Contacts;
+        HkxObjectIdentity?[] expectedSlots = [original[0]!.Identity, null, original[4]!.Identity];
+        var retired = new[] { original[1]!.Identity, original[3]!.Identity };
+        var expectedAgents = model.GetObjectIdentities().Where(identity => identity.TypeName == nameof(hkpSerializedAgentNnEntry))
+            .Except(retired).ToArray();
+
+        _ = edit switch
+        {
+            "material" => physics.EditBodyPhysics(new BodyPhysicsEdit(collider.Body, Material: new BodyMaterialEdit(Friction: 0.5f))),
+            "shape" => physics.SetCollisionShape(new ShapeLocation(collider, []), new SphereGeometry(0.5f),
+                new ShapeEditOptions(ShapeEditScope.EditSharedDefinition)),
+            "placement" => physics.SetNamedColliderPlacement(named, new RigidTransform(Vector3.UnitZ, Quaternion.Identity)),
+            _ => throw new ArgumentOutOfRangeException(nameof(edit))
+        };
+        CollectionAssert.AreEqual(expectedSlots, physics.GetCompanionState()!.Contacts.Select(contact => contact?.Identity).ToArray());
+        CollectionAssert.AreEquivalent(expectedAgents, model.GetObjectIdentities()
+            .Where(identity => identity.TypeName == nameof(hkpSerializedAgentNnEntry)).ToArray());
+
+        string destination = Path.Combine(directory, "edited-contacts" + extension);
+        SkeletonModel.WriteSkeleton(destination, model, writeSidecar: extension == ".hkx");
+        var reopened = SkeletonModel.ReadSkeleton(destination);
+        var reread = reopened.Armature.Ragdoll!.PhysicsData.GetCompanionState()!.Contacts;
+        CollectionAssert.AreEqual(expectedSlots, reread.Select(contact => contact?.Identity).ToArray());
+        CollectionAssert.AreEqual(new byte[] { 2, 7, 11 }, reread[0]!.NativeProperties.ToArray());
+        Assert.AreEqual(2u, reread[2]!.Version);
+        CollectionAssert.AreEquivalent(expectedAgents, reopened.GetObjectIdentities()
+            .Where(identity => identity.TypeName == nameof(hkpSerializedAgentNnEntry)).ToArray());
+        GC.KeepAlive(reopened);
+        GC.KeepAlive(model);
+    });
 }

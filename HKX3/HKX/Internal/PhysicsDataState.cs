@@ -312,6 +312,18 @@ internal sealed partial class PhysicsDataState
                 motor is null ? null : GetMotor(motor))).ToArray());
     }
 
+    /// \brief Finds each authored slot referencing the motor in the public constraint graph.
+    internal IEnumerable<MotorSlot> GetSlotsReferencingMotor(hkpConstraintMotor motor)
+    {
+        foreach (var definition in _constraints.NativeObjects)
+        {
+            var slots = SkeletonPhysicsEdits.GetMotorSlots(definition);
+            for (int index = 0; index < slots.Count; index++)
+                if (ReferenceEquals(slots[index], motor))
+                    yield return new MotorSlot(GetConstraint(definition), index);
+        }
+    }
+
     internal ConstraintMotorDefinition GetMotorDefinition(ConstraintMotor handle)
     {
         var source = GetNative(handle);

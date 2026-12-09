@@ -92,8 +92,9 @@ internal sealed class PhysicsEditContext
 
         var colliders = _affected.OfType<hkpRigidBody>().Select(state.FindCollider).OfType<Collider>().ToArray();
         var joints = Joints().Where(IsAffected).Select(state.FindInstance).OfType<ConstraintInstance>().Distinct().ToArray();
+        var motorSlots = _affected.OfType<hkpConstraintMotor>().SelectMany(state.GetSlotsReferencingMotor).ToArray();
         string[] downstream = ReviewNamedConsumers ? ["Skyrim skeleton NIF", "Named collider consumers"] : ["Skyrim skeleton NIF"];
-        return new SkeletonEditResult(colliders, joints, retired, downstream);
+        return new SkeletonEditResult(colliders, joints, motorSlots, retired, downstream);
     }
 
     private bool IsAffected(hkpConstraintInstance instance)

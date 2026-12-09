@@ -18,6 +18,25 @@ internal sealed class PackFileBinaryLayout(
     internal IReadOnlyList<Record> Records { get; } = records;
     internal IReadOnlyList<Allocation> Allocations { get; } = allocations;
 
+    /// \brief Finds each string's encoded length and the upper bound set by the next addressed storage.
+    internal IReadOnlyDictionary<(uint Source, uint Destination), (int Length, uint Next)> GetStringStorage()
+    {
+        var positions = Records.Select(record => record.Location.Offset)
+            .Concat(Allocations.Where(slot => slot.Count != 0 && slot.Offset.HasValue).Select(slot => slot.Offset!.Value))
+            .Distinct().Order().ToArray();
+        var result = new Dictionary<(uint Source, uint Destination), (int Length, uint Next)>();
+        foreach (var slot in Allocations)
+        {
+            if (slot.Count is not null || slot.Offset is not { } destination)
+                continue;
+            int next = Array.BinarySearch(positions, destination) + 1;
+            uint limit = next < positions.Length ? positions[next] : (uint)Array.MaxLength;
+            if (!result.TryAdd((slot.Source, destination), (slot.Length, limit)))
+                throw new InvalidDataException($"Duplicate HKX string storage at __data__+0x{slot.Source:X}.");
+        }
+        return result;
+    }
+
     /// \brief Compares encoded extents and record membership independently of aligned output size.
     internal PackFileLayoutChange Classify(PackFileBinaryLayout candidate)
     {
@@ -113,6 +132,13 @@ internal sealed class PackFileLayoutCapture
     private readonly List<(Slot Slot, uint? Offset, int Length, uint? Count)> _allocations = [];
 
     internal Scope? CurrentScope { get; set; }
+
+    internal void Clear()
+    {
+        _records.Clear();
+        _allocations.Clear();
+        CurrentScope = null;
+    }
 
     internal Record AddRecord(IHavokObject value, PackFileObjectLocation location)
     {
