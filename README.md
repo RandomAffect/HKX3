@@ -65,16 +65,19 @@ The supported format requires a unique `urn:uuid:` in the `name` attribute of ev
 dotnet run --project HKX3.Tools/check-hkx -- --diagnostic "skeleton.hkx"
 ```
 
-Copy `skeleton.hkx` to `skeleton-copy.hkx` before running a repair. The second command also corrects the additional value findings described below.
+Copy `skeleton.hkx` to `skeleton-copy.hkx` before running a repair. Choose additional repairs with the options below.
 
 ```sh
 dotnet run --project HKX3.Tools/sanitize-hkx -- "skeleton-copy.hkx"
 dotnet run --project HKX3.Tools/sanitize-hkx -- --auto-correct "skeleton-copy.hkx"
+dotnet run --project HKX3.Tools/sanitize-hkx -- --remove-mismappings "skeleton-copy.hkx"
 ```
 
 `check-hkx` opens the input read-only. It counts NaNs, infinities, transform problems, unrepresentable string bytes, and structural findings such as unsorted global fixups. It decodes `hkHalf` from the upper 16 bits of a single-precision value and checks whether transform rotations are orthonormal within an absolute tolerance of `0.001`. For a skeleton mapper's `extractedMotionMapping`, it reports each translation or scale W component that differs from the stock value. Use `-d` or `--diagnostic` for individual findings with byte offsets and object information when available. A reader error stops the scan and is reported on standard error.
 
 `sanitize-hkx` repairs the supplied file in place, so point it at a copy when you want to retain the original. It normalizes the stored `hkTransform` W components to `(0, 0, 0, 1)` and the mapper's `extractedMotionMapping` translation and scale W components to `(+0, 1)`. It sorts global fixups by source offset, normalizes nonzero boolean bytes to `1`, and repairs a redundant root-class reference when the root virtual fixup is intact. Use `-a` or `--auto-correct` to also replace other NaNs with zero, infinities with the largest finite value of the same sign and storage type, and unrepresentable payload string bytes with `?`. The tool validates the repaired bytes before replacing the input. It preserves the original on an unrepairable finding, such as an invalid rotation or an unsupported layout. Any change to the HKX bytes makes an existing sidecar stale. [Mapper investigation](docs/hkx3-skeleton-mapper-investigation.md#decisions)
+
+`check-hkx` also reports each simple-mapping destination driven by multiple distinct source bones. Use `sanitize-hkx -m` or `--remove-mismappings` to remove unreciprocated crossed `_L`/`_R` rows when both endpoints have unique reciprocal same-side partners. Default repairs leave those mapping rows intact. Unresolved conflicts remain visible in Check. [Mapper repair rules](docs/hkx3-skeleton-mapper-investigation.md#decisions)
 
 Recursive object traversal is limited to 10,000 levels, with the root at level 1. HKX3 can stop sooner if the current thread has insufficient stack space. The library raises `HKXObjectDepthException` with the attempted depth and object location. The command-line tools report that error on standard error and return `1`.
 
@@ -86,6 +89,16 @@ Recursive object traversal is limited to 10,000 levels, with the root at level 1
 | `3` | | File access error |
 
 Results go to standard output and command errors go to standard error, including when `check-hkx` runs without `--diagnostic`. Missing XML header metadata causes `xml-to-hkx` to return `1` and identify the missing attribute. A pointer to an incompatible Havok class stops processing with status `1` and a message naming the expected and actual classes.
+
+#### Ragdoll consistency
+
+```sh
+dotnet run --project HKX3.Tools/check-hkx -- --ragdoll-consistency --diagnostic "skeleton.hkx"
+```
+
+Use `-r` or `--ragdoll-consistency` to compare the animation and ragdoll reference poses, examine joint placement, and check the stored mass properties against supported collider geometry. The report prints the stored and collider-derived whole-ragdoll centers of mass when available. Each aggregate counts unique live dynamic ragdoll bodies once. `--diagnostic` prints individual measurements and findings. An internal inconsistency returns status `1`. Alignment differences, discrepancies against the uniform-density collider model, and unsupported comparisons are advisory. [Ragdoll consistency check](docs/hkx3-armature-ragdoll-design.md#ragdoll-consistency-check)
+
+The planned `sanitize-hkx --normalize-ragdoll` option will align supported mapped origins, including the COM root. It will scale body mass and collider dimensions by the new-to-old segment length ratio, center each collider on its revised segment, and recalculate uniform-density inertia. The true body axes will use the smallest rotation that reproduces the calculated tensor within tolerance using diagonal inertia. Acceptance tests will measure joint closure, physical ankle pivots, and foot support. [Ragdoll normalization](docs/hkx3-armature-ragdoll-design.md#ragdoll-normalization) · [Acceptance checks](docs/hkx3-armature-ragdoll-design.md#planned-acceptance-checks)
 
 ### Projects and tools
 
@@ -115,6 +128,8 @@ Util.WriteHKX(imported, binary, ids);
 - An incompatible pointer target raises `InvalidDataException` when reading binary HKX and `FormatException` when reading HKX3 XML. Both readers accept targets of derived classes assignable to the declared pointer type.
 
 For typed skeleton inspection and editing, open the asset with `SkeletonModel.ReadSkeleton`. Save with `SkeletonModel.WriteSkeleton(path, model)`. The `.xml` extension stores the model's UUIDs in XML, and `.hkx` publishes just the binary and leaves any adjacent sidecar in place. To preserve the model's UUIDs when reopening the binary, pass `writeSidecar: true` to publish a matching `<path>.ids.json`. [Skeleton API example](docs/hkx3-armature-ragdoll-design.md#current-skeletonmodel-api) · [Skeleton file output](docs/hkx3-requirements.md#skeletonmodel-file-output)
+
+Use `model.CheckRagdollConsistency()` to obtain a detached report for the current skeleton revision, including staged edits. For a binary stream, use `Util.CheckHKX(input, report, out var ragdoll)` to reuse the same decoded snapshot for both checks. The planned normalization operation will use the same report to validate its staged result. [Ragdoll consistency check](docs/hkx3-armature-ragdoll-design.md#ragdoll-consistency-check) · [Ragdoll normalization](docs/hkx3-armature-ragdoll-design.md#ragdoll-normalization)
 
 ### XML reader and writer
 
@@ -187,6 +202,7 @@ The test runner versions below were verified with SDK 10.0.113 and target `net10
 
 - [Current SkeletonModel API and armature and ragdoll design](docs/hkx3-armature-ragdoll-design.md)
 - [Skyrim SE skeleton mapper investigation and decisions](docs/hkx3-skeleton-mapper-investigation.md)
+- [Skyrim SE in-game verification checklist](docs/hkx3-skyrim-se-in-game-verification.md)
 - [SkeletonModel physics coverage and Havok units](docs/hkx3-skeleton-model-coverage.md)
 - [Blender extension import and export design](docs/hkx3-blender-import-export-design.md)
 

@@ -62,6 +62,14 @@ public sealed class SkeletonModel
         }
     }
 
+    /// \brief Checks the current skeleton and physics revision, including staged edits.
+    /// \details The report is detached. The operation neither commits edits nor writes an asset.
+    public RagdollConsistencyReport CheckRagdollConsistency()
+    {
+        lock (_gate)
+            return RagdollConsistency.Check(_armatureData.PrepareCandidate(_pendingPhysics ?? _checkpoint));
+    }
+
     internal ArmatureData ArmatureData
     {
         get

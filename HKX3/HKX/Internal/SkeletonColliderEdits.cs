@@ -648,59 +648,14 @@ internal static class SkeletonColliderEdits
             or (byte)MotionType.MOTION_BOX_INERTIA or (byte)MotionType.MOTION_THIN_BOX_INERTIA))
             throw new NotSupportedException("Mass refit requires a dynamic motion or an authored saved dynamic state.");
 
-        var shape = body.m_collidable.m_shape!;
-        Vector3 center = Vector3.Zero;
-        double volume, iX, iY, iZ;
-        switch (SkeletonShapeGeometry.ReadEditablePrimitive(shape))
-        {
-            case SphereGeometry sphere:
-                double r = sphere.RadiusMetres;
-                volume = 4.0 / 3.0 * Math.PI * r * r * r;
-                iX = iY = iZ = 0.4 * r * r;
-                break;
-            case BoxGeometry box:
-                double x = box.HalfExtentsMetres.X, y = box.HalfExtentsMetres.Y, z = box.HalfExtentsMetres.Z;
-                // Havok's authored box mass comes from the core box half extents. The collision margin is independent.
-                volume = 8 * x * y * z;
-                iX = (y * y + z * z) / 3;
-                iY = (x * x + z * z) / 3;
-                iZ = (x * x + y * y) / 3;
-                break;
-            case CapsuleGeometry capsule:
-                center = capsule.EndpointAMetres / 2f + capsule.EndpointBMetres / 2f;
-                double ax = (double)capsule.EndpointBMetres.X - capsule.EndpointAMetres.X;
-                double ay = (double)capsule.EndpointBMetres.Y - capsule.EndpointAMetres.Y;
-                double az = (double)capsule.EndpointBMetres.Z - capsule.EndpointAMetres.Z;
-                double length = Math.Sqrt(ax * ax + ay * ay + az * az);
-                double radius = capsule.RadiusMetres;
-                double r2 = radius * radius;
-                double cylinderVolume = Math.PI * r2 * length;
-                double endsVolume = 4.0 / 3.0 * Math.PI * r2 * radius;
-                volume = cylinderVolume + endsVolume;
-                double along = (cylinderVolume * r2 / 2 + endsVolume * 0.4 * r2) / volume;
-                double across = (cylinderVolume * (3 * r2 + length * length) / 12
-                    + endsVolume * (0.4 * r2 + length * length / 4 + 3 * length * radius / 8)) / volume;
-                if (length != 0)
-                {
-                    ax /= length;
-                    ay /= length;
-                    az /= length;
-                }
-                double anisotropy = along - across;
-                double tolerance = Math.Max(along, across) * 1e-6;
-                if (Math.Abs(anisotropy * ax * ay) > tolerance || Math.Abs(anisotropy * ax * az) > tolerance
-                    || Math.Abs(anisotropy * ay * az) > tolerance)
-                    throw new NotSupportedException("The capsule inertia is not diagonal in the existing body frame.");
-                iX = across + anisotropy * ax * ax;
-                iY = across + anisotropy * ay * ay;
-                iZ = across + anisotropy * az * az;
-                break;
-            default:
-                throw new NotSupportedException("The collision shape has no supported mass integration.");
-        }
+        var geometry = SkeletonShapeGeometry.ReadEditablePrimitive(body.m_collidable.m_shape!);
+        var properties = SkeletonMassProperties.CalculatePrimitive(geometry);
+        var inertia = properties.InertiaPerKilogram;
+        if (inertia.LargestOffDiagonal > properties.LargestPrincipalMomentPerKilogram * 1e-6)
+            throw new NotSupportedException("The capsule inertia is not diagonal in the existing body frame.");
 
         if (motion.m_type == (byte)MotionType.MOTION_SPHERE_INERTIA
-            && Math.Max(iX, Math.Max(iY, iZ)) - Math.Min(iX, Math.Min(iY, iZ)) > Math.Max(iX, Math.Max(iY, iZ)) * 1e-6)
+            && inertia.LargestDiagonal - Math.Min(inertia.XX, Math.Min(inertia.YY, inertia.ZZ)) > inertia.LargestDiagonal * 1e-6)
             throw new NotSupportedException("This motion type requires spherical inertia.");
 
         double mass;
@@ -708,7 +663,7 @@ internal static class SkeletonColliderEdits
         {
             if (options.DensityKilogramsPerCubicMetre is not { } density || !float.IsFinite(density) || density <= 0f)
                 throw new ArgumentException("Refitting at density requires a positive density in kilograms per cubic metre.", nameof(options));
-            mass = volume * density;
+            mass = properties.Volume * density;
         }
         else
         {
@@ -719,11 +674,11 @@ internal static class SkeletonColliderEdits
         }
 
         double nativeInertiaScale = mass * SkyrimActorUnits.SquaredLengthScale;
-        motion.m_inertiaAndMassInv = new Vector4(Invert(nativeInertiaScale * iX), Invert(nativeInertiaScale * iY),
-            Invert(nativeInertiaScale * iZ), Invert(mass));
+        motion.m_inertiaAndMassInv = new Vector4(Invert(nativeInertiaScale * inertia.XX), Invert(nativeInertiaScale * inertia.YY),
+            Invert(nativeInertiaScale * inertia.ZZ), Invert(mass));
         var state = motion.m_motionState;
         var swept = state.m_sweptTransform;
-        var local = SkyrimActorUnits.ToGameUnits(center);
+        var local = SkyrimActorUnits.ToGameUnits(properties.CenterMetres);
         swept.m_centerOfMassLocal = new Vector4(local, swept.m_centerOfMassLocal.W);
         SetSweptPlacement(state);
 

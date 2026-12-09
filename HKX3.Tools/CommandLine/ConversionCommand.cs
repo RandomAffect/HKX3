@@ -20,15 +20,27 @@ internal static class ConversionCommand
             }, write);
 
     /// \brief Repairs a private copy of the input and publishes it on success.
-    internal static int RunInPlace(string[] args, string command, string description, Action<Stream, bool> repair)
+    internal static int RunInPlace(string[] args, string command, string description, Action<Stream, bool, bool> repair)
     {
-        bool autoCorrect = args is ["-a" or "--auto-correct", ..];
-        return RunCore(autoCorrect ? args[1..] : args, command, description, null, SidecarMode.None,
+        bool autoCorrect = false;
+        bool removeMismappings = false;
+        int firstInput = 0;
+        for (; firstInput < args.Length; firstInput++)
+        {
+            if (args[firstInput] is "-a" or "--auto-correct" && !autoCorrect)
+                autoCorrect = true;
+            else if (args[firstInput] is "-m" or "--remove-mismappings" && !removeMismappings)
+                removeMismappings = true;
+            else
+                break;
+        }
+
+        return RunCore(args[firstInput..], command, description, null, SidecarMode.None,
             (inputPath, _) => inputPath, (inputPath, stage, _) =>
             {
                 using (var input = File.OpenRead(inputPath))
                     input.CopyTo(stage);
-                repair(stage, autoCorrect);
+                repair(stage, autoCorrect, removeMismappings);
             });
     }
 
@@ -73,21 +85,33 @@ internal static class ConversionCommand
     }
 
     /// \brief Checks one input file and prints counts, optionally preceded by individual findings.
-    internal static int RunCheck(string[] args, string command, Func<Stream, Action<HKXIssueKind, string>, bool> check)
+    internal static int RunCheck(string[] args, string command)
     {
-        string usage = $"Usage: {command} [--diagnostic] [--] FILE";
+        string usage = $"Usage: {command} [--diagnostic] [--ragdoll-consistency] [--] FILE";
         if (args is ["-h"] or ["--help"])
         {
             Console.WriteLine(usage);
             Console.WriteLine("Check a Skyrim SE binary HKX packfile and print problem counts.");
-            Console.WriteLine("  -h, --help        Show this help.");
-            Console.WriteLine("  -d, --diagnostic  Show individual findings and their file locations.");
+            Console.WriteLine("  -h, --help                 Show this help.");
+            Console.WriteLine("  -d, --diagnostic           Show individual findings and their locations.");
+            Console.WriteLine("  -r, --ragdoll-consistency  Compare ragdoll poses, physics, and model centers of mass.");
             Console.WriteLine("Exit statuses: 0 clean or help, 1 findings or processing error, 2 invalid arguments, 3 file error.");
             return 0;
         }
 
-        bool diagnostic = args is ["-d" or "--diagnostic", ..];
-        string? input = ReadInputPath(diagnostic ? args[1..] : args, command, usage);
+        bool diagnostic = false;
+        bool ragdollConsistency = false;
+        int firstInput = 0;
+        for (; firstInput < args.Length; firstInput++)
+        {
+            if ((args[firstInput] is "-d" or "--diagnostic") && !diagnostic)
+                diagnostic = true;
+            else if ((args[firstInput] is "-r" or "--ragdoll-consistency") && !ragdollConsistency)
+                ragdollConsistency = true;
+            else
+                break;
+        }
+        string? input = ReadInputPath(args[firstInput..], command, usage);
         if (input is null)
             return 2;
 
@@ -96,13 +120,19 @@ internal static class ConversionCommand
             using var stream = File.OpenRead(input);
             var counts = new int[Enum.GetValues<HKXIssueKind>().Length];
             int total = 0;
-            check(stream, (kind, detail) =>
+            void Report(HKXIssueKind kind, string detail)
             {
                 counts[(int)kind]++;
                 total++;
                 if (diagnostic)
                     Console.WriteLine($"{input}: {detail}");
-            });
+            }
+
+            RagdollConsistencyReport? ragdoll = null;
+            if (ragdollConsistency)
+                Util.CheckHKX(stream, Report, out ragdoll);
+            else
+                Util.CheckHKX(stream, Report);
 
             Console.WriteLine($"{input}: {total} problem(s).");
             Console.WriteLine($"  NaNs: {counts[(int)HKXIssueKind.NaN]}");
@@ -110,6 +140,8 @@ internal static class ConversionCommand
             Console.WriteLine($"  Transform problems: {counts[(int)HKXIssueKind.Transform]}");
             Console.WriteLine($"  String problems: {counts[(int)HKXIssueKind.String]}");
             Console.WriteLine($"  Structural problems: {counts[(int)HKXIssueKind.Structure]}");
+            if (ragdoll is not null)
+                total += PrintRagdollConsistency(input, ragdoll, diagnostic);
             return total == 0 ? 0 : 1;
         }
         catch (Exception error) when (error is (IOException and not EndOfStreamException)
@@ -125,11 +157,55 @@ internal static class ConversionCommand
         }
     }
 
+    /// \brief Prints optional ragdoll results and returns the count of inconsistent records.
+    private static int PrintRagdollConsistency(string input, RagdollConsistencyReport report, bool diagnostic)
+    {
+        if (!report.HasRagdoll && report.Findings.Count == 0)
+        {
+            Console.WriteLine("  Ragdoll consistency: no ragdoll present.");
+            return 0;
+        }
+
+        var counts = new int[Enum.GetValues<RagdollConsistencyKind>().Length];
+        foreach (var finding in report.Findings)
+        {
+            counts[(int)finding.Kind]++;
+            if (diagnostic)
+                Console.WriteLine($"{input}: [{finding.Kind}/{finding.Code}] {finding.Subject}. {finding.Detail}");
+        }
+
+        int inconsistencies = counts[(int)RagdollConsistencyKind.Inconsistency];
+        Console.WriteLine($"  Ragdoll alignment or mass-model differences: {counts[(int)RagdollConsistencyKind.AlignmentDifference]}");
+        Console.WriteLine($"  Ragdoll inconsistencies: {inconsistencies}");
+        Console.WriteLine($"  Unsupported ragdoll comparisons: {counts[(int)RagdollConsistencyKind.UnsupportedComparison]}");
+        if (report.HasRagdoll)
+        {
+            PrintCenter("Stored model center of mass", report.StoredCenterOfMass);
+            PrintCenter("Collider-derived model center of mass", report.ColliderCenterOfMass);
+        }
+
+        return inconsistencies;
+
+        static void PrintCenter(string label, RagdollCenterOfMass? center)
+        {
+            if (center is not { } value)
+            {
+                Console.WriteLine($"  {label}: unavailable");
+                return;
+            }
+
+            var position = value.ModelPositionMetres;
+            Console.WriteLine(FormattableString.Invariant(
+                $"  {label}: ({position.X:G9}, {position.Y:G9}, {position.Z:G9}) m, {value.TotalMassKilograms:G9} kg across {value.BodyCount} bodies"));
+        }
+    }
+
     private static int RunCore<T>(string[] args, string command, string description, string? outputExtension,
         SidecarMode sidecarMode, Func<string, string?, T> prepare, Action<T, Stream, Stream?> write)
     {
         bool inPlace = outputExtension is null;
-        string optionUsage = inPlace ? " [--auto-correct]" : sidecarMode == SidecarMode.None ? "" : " [--sidecar]";
+        string optionUsage = inPlace ? " [--auto-correct] [--remove-mismappings]" :
+            sidecarMode == SidecarMode.None ? "" : " [--sidecar]";
         string usage = $"Usage: {command}{optionUsage} [--] FILE";
         bool withSidecar = sidecarMode != SidecarMode.None && args is ["-s" or "--sidecar", ..];
         if (withSidecar)
@@ -141,7 +217,10 @@ internal static class ConversionCommand
             Console.WriteLine(description);
             Console.WriteLine("  -h, --help  Show this help.");
             if (inPlace)
+            {
                 Console.WriteLine("  -a, --auto-correct  Replace non-finite values and unrepresentable payload string bytes.");
+                Console.WriteLine("  -m, --remove-mismappings  Remove crossed-side rows with reciprocal same-side alternatives.");
+            }
             switch (sidecarMode)
             {
                 case SidecarMode.Read:

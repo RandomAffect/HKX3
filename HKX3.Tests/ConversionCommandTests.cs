@@ -760,6 +760,128 @@ public class ConversionCommandTests
         });
 
     [TestMethod]
+    public Task CheckerReportsCrossedMappingsAndSanitizerRemovesThemOnRequest() => WithScratchDirectory(async directory =>
+    {
+        var fixture = CreateMappedLegs("Leg_R[01]", "Ragdoll_Leg_R[01]");
+        var forward = fixture.Forward.m_mapping;
+        var expectedPairs = new[] { forward.m_simpleMappings[0], forward.m_simpleMappings[2] };
+        var expectedReverse = fixture.Reverse.m_mapping.m_simpleMappings.ToArray();
+        string path = Path.Combine(directory, "mapper.hkx");
+        byte[] bytes = PackFileFixture.WriteHKX(fixture.Root, HKXHeader.SkyrimSE());
+        File.WriteAllBytes(path, bytes);
+
+        var check = await Run("check-hkx", directory, "--diagnostic", path);
+        Assert.AreEqual(1, check.Code, check.Error);
+        Assert.AreEqual(string.Empty, check.Error);
+        StringAssert.Contains(check.Output, "1 problem(s)");
+        StringAssert.Contains(check.Output, "Structural problems: 1");
+        string finding = check.Output.Split('\n').Single(line =>
+            line.Contains("Ragdoll_Leg_L[01]", StringComparison.Ordinal));
+        StringAssert.Contains(finding, "Leg_L[01]");
+        StringAssert.Contains(finding, "Leg_R[01]");
+        StringAssert.Contains(finding, "Animation");
+        StringAssert.Contains(finding, "Ragdoll");
+        CollectionAssert.AreEqual(bytes, File.ReadAllBytes(path));
+
+        using var roundTrip = new MemoryStream();
+        Util.WriteHKX(Util.ReadHKX(bytes), roundTrip);
+        CollectionAssert.AreEqual(bytes, roundTrip.ToArray());
+
+        var defaultRepair = await Run("sanitize-hkx", directory, path);
+        Assert.AreEqual(0, defaultRepair.Code, defaultRepair.Error);
+        CollectionAssert.AreEqual(bytes, File.ReadAllBytes(path));
+        var autoCorrect = await Run("sanitize-hkx", directory, "--auto-correct", path);
+        Assert.AreEqual(0, autoCorrect.Code, autoCorrect.Error);
+        CollectionAssert.AreEqual(bytes, File.ReadAllBytes(path));
+
+        var sanitize = await Run("sanitize-hkx", directory, "--remove-mismappings", path);
+        Assert.AreEqual(0, sanitize.Code, sanitize.Error);
+        var saved = (hkRootLevelContainer)Util.ReadHKX(path).Root;
+        var savedReverse = ((hkaSkeletonMapper)saved.m_namedVariants[2].m_variant!).m_mapping;
+        var savedForward = ((hkaSkeletonMapper)saved.m_namedVariants[3].m_variant!).m_mapping;
+        CollectionAssert.AreEqual(expectedPairs, savedForward.m_simpleMappings.ToArray());
+        CollectionAssert.AreEqual(expectedReverse, savedReverse.m_simpleMappings.ToArray());
+        CollectionAssert.AreEqual(forward.m_chainMappings.ToArray(), savedForward.m_chainMappings.ToArray());
+        CollectionAssert.AreEqual(forward.m_unmappedBones.ToArray(), savedForward.m_unmappedBones.ToArray());
+
+        var recheck = await Run("check-hkx", directory, path);
+        Assert.AreEqual(0, recheck.Code, recheck.Error);
+        byte[] repaired = File.ReadAllBytes(path);
+        var repeat = await Run("sanitize-hkx", directory, "--remove-mismappings", path);
+        Assert.AreEqual(0, repeat.Code, repeat.Error);
+        CollectionAssert.AreEqual(repaired, File.ReadAllBytes(path));
+    });
+
+    [TestMethod]
+    [DataRow("same-side", 1)]
+    [DataRow("missing-reciprocal", 1)]
+    [DataRow("crossed-reciprocal", 2)]
+    [DataRow("same-source", 0)]
+    [DataRow("two-destinations", 2)]
+    public Task SanitizerPreservesDuplicateMappingsWithoutAnUnambiguousRepair(string scenario, int findingCount) => WithScratchDirectory(async directory =>
+    {
+        bool sameSide = scenario is "same-side" or "two-destinations";
+        var fixture = CreateMappedLegs(sameSide ? "Leg_L[02]" : "Leg_R[01]",
+            sameSide ? "Ragdoll_Leg_L[02]" : "Ragdoll_Leg_R[01]");
+        var forward = fixture.Forward.m_mapping;
+        var reverse = fixture.Reverse.m_mapping;
+        if (scenario == "missing-reciprocal")
+            reverse.m_simpleMappings.RemoveAt(1);
+        if (scenario == "crossed-reciprocal")
+            reverse.m_simpleMappings.Add(new hkaSkeletonMapperDataSimpleMapping
+            {
+                m_boneA = 1, m_boneB = 4, m_aFromBTransform = reverse.m_simpleMappings[0].m_aFromBTransform
+            });
+        if (scenario == "same-source")
+            forward.m_simpleMappings[1].m_boneA = 1;
+        if (scenario == "two-destinations")
+            forward.m_simpleMappings.Add(new hkaSkeletonMapperDataSimpleMapping
+            {
+                m_boneA = 1, m_boneB = 4, m_aFromBTransform = forward.m_simpleMappings[0].m_aFromBTransform
+            });
+        string path = Path.Combine(directory, "mapper.hkx");
+        byte[] bytes = PackFileFixture.WriteHKX(fixture.Root, HKXHeader.SkyrimSE());
+        File.WriteAllBytes(path, bytes);
+
+        var check = await Run("check-hkx", directory, "--diagnostic", path);
+        Assert.AreEqual(findingCount == 0 ? 0 : 1, check.Code, check.Error);
+        StringAssert.Contains(check.Output, $"Structural problems: {findingCount}");
+        if (findingCount != 0)
+            StringAssert.Contains(check.Output, "Ragdoll_Leg_L[01]");
+        if (scenario == "two-destinations")
+            StringAssert.Contains(check.Output, "Ragdoll_Leg_L[02]");
+        var sanitize = await Run("sanitize-hkx", directory, "--remove-mismappings", path);
+        Assert.AreEqual(0, sanitize.Code, sanitize.Error);
+        CollectionAssert.AreEqual(bytes, File.ReadAllBytes(path));
+    });
+
+    private static RagdollTests.RigFixture CreateMappedLegs(string otherAnimationBone, string otherRagdollBone)
+    {
+        var fixture = RagdollTests.CreateRig();
+        var forward = fixture.Forward.m_mapping;
+        forward.m_skeletonA!.m_bones[1].m_name = "Leg_L[01]";
+        forward.m_skeletonA.m_bones[4].m_name = otherAnimationBone;
+        forward.m_skeletonB!.m_bones[1].m_name = "Ragdoll_Leg_L[01]";
+        forward.m_skeletonB.m_bones[4].m_name = otherRagdollBone;
+
+        foreach (var data in new[] { forward, fixture.Reverse.m_mapping })
+        {
+            var left = data.m_simpleMappings[0];
+            data.m_simpleMappings = new List<hkaSkeletonMapperDataSimpleMapping>
+            {
+                left, new() { m_boneA = 4, m_boneB = 4, m_aFromBTransform = left.m_aFromBTransform }
+            };
+            data.m_extractedMotionMapping = data.m_extractedMotionMapping with { M34 = 1f };
+            data.m_unmappedBones = [0];
+        }
+        forward.m_simpleMappings.Insert(1, new hkaSkeletonMapperDataSimpleMapping
+        {
+            m_boneA = 4, m_boneB = 1, m_aFromBTransform = forward.m_simpleMappings[0].m_aFromBTransform
+        });
+        return fixture;
+    }
+
+    [TestMethod]
     public Task SanitizerPreservesInputWhenStagedRepairFailsValidation() => WithScratchDirectory(async directory =>
     {
         string path = Path.Combine(directory, "invalid-transform.hkx");
@@ -814,11 +936,70 @@ public class ConversionCommandTests
     });
 
     [TestMethod]
+    public Task CheckerRunsRagdollConsistencyOnlyWhenRequested() => WithScratchDirectory(async directory =>
+    {
+        const string fileName = "-paired.hkx";
+        string path = Path.Combine(directory, fileName);
+        var fixture = RagdollTests.CreateCenterOfMassCheckRig();
+        byte[] source = PackFileFixture.WriteHKX(fixture.Root, HKXHeader.SkyrimSE());
+        File.WriteAllBytes(path, source);
+
+        var ordinary = await Run("check-hkx", directory, "--", fileName);
+        Assert.AreEqual(0, ordinary.Code, ordinary.Error);
+        StringAssert.Contains(ordinary.Output, "0 problem(s)");
+        Assert.IsFalse(ordinary.Output.Contains("Stored model center of mass", StringComparison.OrdinalIgnoreCase));
+
+        var detailed = await Run("check-hkx", directory, "--diagnostic", "--ragdoll-consistency", "--", fileName);
+        Assert.AreEqual(1, detailed.Code, detailed.Error);
+        Assert.AreEqual(string.Empty, detailed.Error);
+        StringAssert.Contains(detailed.Output, "Stored model center of mass");
+        StringAssert.Contains(detailed.Output, "[Inconsistency/joint-pivot]");
+        StringAssert.Contains(detailed.Output, "[Inconsistency/mapper-reciprocity]");
+        CollectionAssert.AreEqual(source, File.ReadAllBytes(path));
+    });
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public Task CheckerRagdollConsistencySucceedsWithOrWithoutAMassModelDifference(bool offsetCenter) =>
+        WithScratchDirectory(async directory =>
+        {
+            string path = Path.Combine(directory, "one-body.hkx");
+            var fixture = RagdollTests.CreateSingleBodyCheckRig(offsetCenter);
+            File.WriteAllBytes(path, PackFileFixture.WriteHKX(fixture.Root, HKXHeader.SkyrimSE()));
+
+            var check = await Run("check-hkx", directory, "-r", "-d", path);
+            Assert.AreEqual(0, check.Code, check.Output + check.Error);
+            Assert.AreEqual(offsetCenter, check.Output.Contains("[AlignmentDifference/model-com]", StringComparison.Ordinal));
+            StringAssert.Contains(check.Output, "Ragdoll inconsistencies: 0");
+        });
+
+    [TestMethod]
+    public Task CheckerAcceptsRagdollConsistencyForAnArmatureOnlyAsset() => WithScratchDirectory(async directory =>
+    {
+        string path = Path.Combine(directory, "armature.hkx");
+        var skeleton = RagdollTests.CreateCenterOfMassCheckRig().Forward.m_mapping.m_skeletonA!;
+        byte[] source = PackFileFixture.WriteHKX(skeleton, HKXHeader.SkyrimSE());
+        File.WriteAllBytes(path, source);
+
+        var check = await Run("check-hkx", directory, "--ragdoll-consistency", path);
+        Assert.AreEqual(0, check.Code, check.Error);
+        Assert.IsFalse(check.Output.Contains("Stored model center of mass", StringComparison.OrdinalIgnoreCase));
+        var report = SkeletonModel.ReadSkeleton(path).CheckRagdollConsistency();
+        Assert.IsFalse(report.HasRagdoll);
+        Assert.HasCount(0, report.Findings);
+        Assert.IsNull(report.StoredCenterOfMass);
+        Assert.IsNull(report.ColliderCenterOfMass);
+        CollectionAssert.AreEqual(source, File.ReadAllBytes(path));
+    });
+
+    [TestMethod]
     public Task CheckerReportsHelpAndUsage() => WithScratchDirectory(async directory =>
     {
         var help = await Run("check-hkx", directory, "-h");
         Assert.AreEqual(0, help.Code, help.Error);
         StringAssert.Contains(help.Output, "--diagnostic");
+        StringAssert.Contains(help.Output, "--ragdoll-consistency");
 
         var usage = await Run("check-hkx", directory, "--unknown");
         Assert.AreEqual(2, usage.Code);

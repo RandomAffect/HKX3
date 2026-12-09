@@ -54,13 +54,20 @@ namespace HKX3
         /// \param autoCorrect Allows lossy replacement of unrepresentable payload string bytes and non-finite values without a prescribed repair.
         /// \throws InvalidDataException If the result cannot be repaired and validated.
         /// \throws HKXUnsupportedFormatException If the binary format, packfile layout, or section content is unsupported.
-        public static void RepairStagedHKX(Stream staged, bool autoCorrect)
+        public static void RepairStagedHKX(Stream staged, bool autoCorrect) =>
+            RepairStagedHKX(staged, autoCorrect, removeMismappings: false);
+
+        /// \brief Repairs and validates a private HKX snapshot in place, leaving the stream open and rewound on success.
+        /// \param staged A readable, writable, seekable stream containing a complete HKX from byte zero. Removing rows requires a resizable stream. A failure can leave partial repairs in this stream.
+        /// \param autoCorrect Allows lossy replacement of unrepresentable payload string bytes and non-finite values without a prescribed repair.
+        /// \param removeMismappings Removes unreciprocated crossed-side simple mappings when both endpoints have unique same-side reciprocal partners.
+        public static void RepairStagedHKX(Stream staged, bool autoCorrect, bool removeMismappings)
         {
             ArgumentNullException.ThrowIfNull(staged);
             if (!staged.CanRead || !staged.CanWrite || !staged.CanSeek)
                 throw new ArgumentException("HKX repair requires a readable, writable, seekable staging stream.", nameof(staged));
 
-            PackFileDeserializer.RepairStagedPackFile(staged, autoCorrect);
+            PackFileDeserializer.RepairStagedPackFile(staged, autoCorrect, removeMismappings);
         }
 
         /// \brief Reports problems in a seekable stream positioned at the start of an HKX packfile.
@@ -71,13 +78,26 @@ namespace HKX3
         /// \throws HKXObjectDepthException If the next object would exceed the allowed depth or stack reserve.
         public static bool CheckHKX(Stream input, Action<HKXIssueKind, string> report)
         {
+            ReadCheckedHKX(input, report);
+            return true;
+        }
+
+        /// \brief Reports packfile issues and returns a typed ragdoll consistency report using the same decoded snapshot.
+        /// \details The input stream stays open. True indicates completion, including checks with findings.
+        public static bool CheckHKX(Stream input, Action<HKXIssueKind, string> report, out RagdollConsistencyReport ragdoll)
+        {
+            ragdoll = RagdollConsistency.Check(ReadCheckedHKX(input, report));
+            return true;
+        }
+
+        private static PackFile ReadCheckedHKX(Stream input, Action<HKXIssueKind, string> report)
+        {
             ArgumentNullException.ThrowIfNull(input);
             ArgumentNullException.ThrowIfNull(report);
             if (!input.CanRead || !input.CanSeek)
                 throw new ArgumentException("HKX checking requires a readable, seekable stream.", nameof(input));
 
-            PackFileDeserializer.ValidatePackFile(input, report);
-            return true;
+            return PackFileDeserializer.ValidatePackFile(input, report, checkSkeletonMappings: true);
         }
 
         /// \brief Reads HKX with the IDs from an optional sidecar for the same snapshot, leaving both streams open.

@@ -505,7 +505,8 @@ namespace HKX3
         }
 
         private PackFile Deserialize(BinaryReaderEx br, Dictionary<PackFileObjectLocation, IHavokObject>? objectLocations,
-            FingerprintCapture? fingerprints, bool captureBinaryLayout = false)
+            FingerprintCapture? fingerprints, bool captureBinaryLayout = false,
+            Action<long, string>? reportSkeletonMappings = null)
         {
             BeginRead();
             var previousSections = _sections;
@@ -523,6 +524,15 @@ namespace HKX3
                     capture.PreservedBytes, capture.StringFieldOffsets, capture.EmptyArrayFixups, stringStorage);
                 var pack = new PackFile(Header, root, sections.Objects, importedDisconnected, layout);
                 VerifyOriginalBytes(br.Stream, pack, captureBinaryLayout);
+                if (reportSkeletonMappings is not null)
+                {
+                    foreach (var (offset, definition) in sections.Objects)
+                    {
+                        if (definition is hkaSkeletonMapper mapper)
+                            SkeletonMappingDiagnostics.ReportMultipleSources(mapper.m_mapping, message =>
+                                reportSkeletonMappings((long)sections.Data.AbsoluteDataStart + offset, message));
+                    }
+                }
                 return pack;
             }
             finally
@@ -583,7 +593,9 @@ namespace HKX3
         }
 
         /// \brief Checks all definitions and reports each value issue once at its physical file offset.
-        internal static void ValidatePackFile(Stream input, Action<HKXIssueKind, string> report)
+        /// \param checkSkeletonMappings Also reports competing simple mapper sources as structural findings.
+        internal static PackFile ValidatePackFile(Stream input, Action<HKXIssueKind, string> report,
+            bool checkSkeletonMappings = false, bool captureBinaryLayout = false)
         {
             var reported = new HashSet<(long Offset, HKXIssueKind Kind)>();
             var reader = new BinaryReaderEx(input)
@@ -594,7 +606,13 @@ namespace HKX3
                         report(kind, $"File offset 0x{offset:X}: {message}");
                 }
             };
-            new PackFileDeserializer().Deserialize(reader);
+            var pack = new PackFileDeserializer().Deserialize(reader, null, null, captureBinaryLayout,
+                checkSkeletonMappings
+                    ? (offset, message) => report(HKXIssueKind.Structure, $"File offset 0x{offset:X}: {message}")
+                    : null);
+            if (captureBinaryLayout)
+                pack.BindCapturedBinaryLayout();
+            return pack;
         }
 
         /// \brief Normalizes stored TYPE_TRANSFORM W components and global fixup order in the original layout.
@@ -621,7 +639,7 @@ namespace HKX3
         }
 
         /// \brief Repairs a private staging stream in place and validates the resulting bytes.
-        internal static void RepairStagedPackFile(Stream binary, bool autoCorrect)
+        internal static void RepairStagedPackFile(Stream binary, bool autoCorrect, bool removeMismappings = false)
         {
             binary.Position = 0;
 
@@ -644,18 +662,34 @@ namespace HKX3
             ApplyRepairs(binary, repairs, deserializer.Header.Endian == 0);
             deserializer.NormalizeTransformsAndFixups(binary);
 
+            var pack = ValidateRepairedPackFile(binary, captureBinaryLayout: removeMismappings);
+            if (removeMismappings && SkeletonMappingDiagnostics.RemoveCrossedRows(pack.SortedObjects.OfType<hkaSkeletonMapper>()))
+            {
+                using var rebuilt = new MemoryStream();
+                Util.WriteHKX(pack, rebuilt);
+                ValidateRepairedPackFile(rebuilt);
+                rebuilt.CopyTo(binary);
+                binary.SetLength(rebuilt.Length);
+            }
+            binary.Position = 0;
+        }
+
+        /// \brief Validates a staged repair and rewinds it for publication or further editing.
+        private static PackFile ValidateRepairedPackFile(Stream binary, bool captureBinaryLayout = false)
+        {
             binary.Position = 0;
             int remaining = 0;
             string? firstIssue = null;
-            ValidatePackFile(binary, (_, message) =>
+            var pack = ValidatePackFile(binary, (_, message) =>
             {
                 firstIssue ??= message;
                 remaining++;
-            });
+            }, captureBinaryLayout: captureBinaryLayout);
             if (remaining != 0)
                 throw new InvalidDataException($"Sanitized HKX would still have {remaining} issue(s). {firstIssue}");
 
             binary.Position = 0;
+            return pack;
         }
 
         /// \brief Applies width-preserving repairs, rejecting incompatible changes to an overlapping byte.
