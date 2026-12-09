@@ -338,6 +338,8 @@ public class ArmatureTests
         var model = SkeletonModel.ReadSkeleton(path);
         var armature = model.Armature;
         var parent = armature.Bones[1];
+        const int referencePoseSlot = 56;
+        const int qsTransformLength = 48;
 
         // Crossing each eight-index boundary grows the padded parent array before the bone records.
         foreach (int boneCount in new[] { 9, 17 })
@@ -346,6 +348,8 @@ public class ArmatureTests
             for (int index = originalCount; index < boneCount; index++)
                 AppendOne(armature, parent, $"Extra {index}");
             var appended = armature.Bones[^1];
+            float parentTranslationY = boneCount == 9 ? 1f : 2f;
+            SetPose(armature, parent, Identity with { TranslationMetres = Vector3.UnitY * parentTranslationY });
             model.Commit();
             Assert.AreEqual(PackFileLayoutChange.AddsOrGrowsData, model.ClassifyBinaryLayout());
             SkeletonModel.WriteSkeleton(path, model, writeSidecar);
@@ -358,6 +362,10 @@ public class ArmatureTests
             Assert.AreNotEqual(lockByte, movedLockByte);
             Assert.AreEqual((byte)0xFE, emitted[movedLockByte]);
             lockByte = movedLockByte;
+            int referencePose = ReadRootAllocationOffset(emitted, referencePoseSlot);
+            int parentTranslationYOffset = referencePose + qsTransformLength + sizeof(float);
+            Assert.AreEqual(parentTranslationY * GameUnitsPerMetre,
+                BinaryPrimitives.ReadSingleLittleEndian(emitted.AsSpan(parentTranslationYOffset)));
 
             byte[]? emittedSidecar = writeSidecar ? File.ReadAllBytes(sidecar) : null;
             SkeletonModel.WriteSkeleton(path, model, writeSidecar);
@@ -366,9 +374,7 @@ public class ArmatureTests
                 CollectionAssert.AreEqual(emittedSidecar, File.ReadAllBytes(sidecar));
 
             // Patch the last bone's X translation in the actual emitted QS transform array.
-            const int referencePoseSlot = 56;
-            const int qsTransformLength = 48;
-            int translationX = ReadRootAllocationOffset(emitted, referencePoseSlot) + (boneCount - 1) * qsTransformLength;
+            int translationX = referencePose + (boneCount - 1) * qsTransformLength;
             Assert.AreEqual(0f, BinaryPrimitives.ReadSingleLittleEndian(emitted.AsSpan(translationX)));
             BinaryPrimitives.WriteSingleLittleEndian(emitted.AsSpan(translationX), GameUnitsPerMetre);
             SetPose(armature, appended, Identity with { TranslationMetres = Vector3.UnitX });
@@ -394,6 +400,50 @@ public class ArmatureTests
 
         static int ReadSecondBoneLockOffset(byte[] snapshot) =>
             ReadRootAllocationOffset(snapshot, source: 40) + 16 + 8;
+    });
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void BinaryStagingFailurePreservesPublishedFilesAndPendingPose(bool writeSidecar) => WithScratchDirectory(directory =>
+    {
+        var fixture = Util.ReadXML(FixturePath);
+        ((hkaSkeleton)fixture.Root).m_name = new string('L', 48);
+        string published = Path.Combine(directory, "published.hkx");
+        string sidecar = published + ".ids.json";
+        byte[] publishedBytes = PackFileFixture.WriteHKX(fixture.Root, fixture.Header);
+        File.WriteAllBytes(published, publishedBytes);
+        Util.WriteHKXIdSidecar(published, sidecar);
+        byte[] publishedSidecar = File.ReadAllBytes(sidecar);
+
+        string xml = Path.Combine(directory, "edited.xml");
+        SkeletonModel.WriteSkeleton(xml, SkeletonModel.ReadSkeleton(published));
+        var document = XDocument.Load(xml);
+        var skeleton = document.Descendants("hkobject")
+            .Single(record => (string?)record.Attribute("class") == nameof(hkaSkeleton));
+        skeleton.Elements("hkparam").Single(field => (string?)field.Attribute("name") == "name").Value = "Short";
+        document.Save(xml);
+
+        var model = SkeletonModel.ReadSkeleton(xml);
+        var armature = model.Armature;
+        var joint = armature.Bones[1];
+        var originalPose = joint.GetReferenceLocalTransform();
+        var pendingPose = Identity with { TranslationMetres = Vector3.UnitX };
+        SetPose(armature, joint, pendingPose);
+
+        // The imported baseline still has space for the longer name, so compacting later allocations must fail staging.
+        var error = Assert.ThrowsExactly<InvalidDataException>(() => SkeletonModel.WriteSkeleton(published, model, writeSidecar));
+
+        StringAssert.Contains(error.Message, "value edit would move");
+        CollectionAssert.AreEqual(publishedBytes, File.ReadAllBytes(published));
+        CollectionAssert.AreEqual(publishedSidecar, File.ReadAllBytes(sidecar));
+        CollectionAssert.AreEquivalent(new[] { published, sidecar, xml }, Directory.GetFileSystemEntries(directory));
+        Assert.AreEqual(pendingPose, joint.GetReferenceLocalTransform());
+
+        model.Restore();
+        Assert.AreSame(joint, armature.Bones[1]);
+        Assert.AreEqual(originalPose, joint.GetReferenceLocalTransform());
+        GC.KeepAlive(model);
     });
 
     [TestMethod]

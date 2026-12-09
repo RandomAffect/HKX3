@@ -381,9 +381,11 @@ namespace HKX3.Tests
         }
 
         /// \brief Reports all failed fixtures before failing the test.
-        private static void CheckFixtures(string route, Action<string, string, List<string>> check)
+        private static void CheckFixtures(string route, Action<string, string, List<string>> check, Func<string, bool>? include = null)
         {
             var paths = GetFixturePaths(out _);
+            if (include is not null)
+                paths = paths.Where(include).ToArray();
             var directory = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, $"compare-{Guid.NewGuid():N}")).FullName;
             int failed = 0;
             try

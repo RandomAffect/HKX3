@@ -145,13 +145,15 @@ The opt-in `SplineReference` comparisons use the pinned synthetic captures recor
 
 ### Corpus tests
 
-Set `HKX3_TEST_CORPUS` to a local fixture directory containing Skyrim SE packfiles. The `Corpus` category runs the four corpus round trips, verifies sparse sample presence and multi-block no-op edits, checks native edits against independently calculated binary changes, measures graph depth during binary reads, and measures decoded frame error after adaptive recompression. With the variable unset, the corpus tests are skipped.
+Set `HKX3_TEST_CORPUS` to a local fixture directory containing Skyrim SE packfiles. The `Corpus` category runs the four corpus round trips, verifies sparse sample presence and multi-block no-op edits, checks native animation edits and `SkeletonModel` scalar edits against independently calculated binary changes, measures graph depth during binary reads, and measures decoded frame error after adaptive recompression. With the variable unset, the corpus tests are skipped.
 
 ```sh
 HKX3_TEST_CORPUS=/absolute/path/to/data dotnet test HKX3.sln --filter 'TestCategory=Corpus'
 ```
 
 The corpus tests scan the configured directory and its subdirectories for `.hkx` case-insensitively, skipping symlinks and other reparse points beneath the root. They read fixture HKX streams directly and keep round-trip outputs in memory. The HKX → XML → HKX test compares the sidecar generated from the original HKX bytes with the rebuilt sidecar. The XML → HKX → XML test uses the intermediate version 3 sidecar to preserve every UUID. Both XML round-trip tests compare the entire XML byte for byte, including inline UUIDs. Known legacy binary tagfiles are excluded from the corpus tests. A self-contained header test verifies their rejection and checks the diagnostic. Byte mismatch diagnostics report the first differing offset or a length mismatch. `ReportLargestBinaryReadDepth` prints the deepest chain of first visits during ordinary binary reads, including the fixture path, object class, and `__data__` offset.
+
+`NativeSkeletonScalarEditsChangeOnlyTheAuthoredBytes` looks for filenames containing `skeleton` and edits joint friction and position motor tau through `SkeletonModel` when a ragdoll joint uses a position motor. For each binary save mode, it locates the fields in the original file, patches a copy with the expected little-endian floats, and compares the entire saved HKX with that copy. Use `--filter 'FullyQualifiedName~NativeSkeletonScalarEditsChangeOnlyTheAuthoredBytes'` to run these cases by themselves.
 
 With VSTest, add `--logger 'console;verbosity=detailed'` to display the depth report from a passing corpus run.
 
