@@ -32,8 +32,9 @@ namespace HKX3
             private readonly PackFileLayout _layout;
             private readonly HashSet<int>? _preservableOffsets;
             private readonly HashSet<uint>? _stringFieldOffsets;
+            private readonly List<(int Start, int End, PackFileByteKind Kind)>? _emittedFields;
 
-            public LayoutRestoration(PackFileLayout layout, BinaryWriterEx writer)
+            public LayoutRestoration(PackFileLayout layout, BinaryWriterEx writer, bool mayRelocate)
             {
                 _layout = layout;
                 if (layout.PreservedBytes is not { } preservedBytes)
@@ -41,6 +42,8 @@ namespace HKX3
 
                 var preservableOffsets = new HashSet<int>();
                 _preservableOffsets = preservableOffsets;
+                if (mayRelocate)
+                    _emittedFields = [];
                 if (preservedBytes.Any(value => value.Kind == PackFileByteKind.String))
                 {
                     var stringFieldOffsets = new HashSet<uint>();
@@ -50,14 +53,42 @@ namespace HKX3
                 var byOffset = preservedBytes.ToDictionary(value => value.Offset);
                 writer.PreservableField = (start, length, kind, terminatedString) =>
                 {
-                    for (int i = 0; i < length; i++)
+                    int first = checked((int)start);
+                    int end = checked(first + length);
+                    if (length != 0)
+                        _emittedFields?.Add((first, end, kind));
+                    for (int offset = first; offset < end; offset++)
                     {
-                        int offset = checked((int)(start + i));
                         if (byOffset.TryGetValue(offset, out var value) && value.Kind == kind
                             && !(terminatedString && value.Value == 0))
                             preservableOffsets.Add(offset);
                     }
                 };
+            }
+
+            /// \brief Restores matched source bytes only at emitted fields of the same kind.
+            public void RestoreRelocated(PackFileBinaryLayout original, PackFileBinaryLayout emitted, Span<byte> objectData)
+            {
+                if (_emittedFields is not { Count: > 0 } fields || _layout.PreservedBytes is not { } bytes)
+                    return;
+
+                var relocated = PackFileLayoutRelocation.MapPreservedBytes(original, emitted, bytes);
+                foreach (var group in relocated.GroupBy(value => value.Kind))
+                {
+                    var ranges = fields.Where(field => field.Kind == group.Key).OrderBy(field => field.Start).ToArray();
+                    int range = 0;
+                    foreach (var value in group.OrderBy(value => value.Offset))
+                    {
+                        int offset = value.Offset;
+                        while (range < ranges.Length && ranges[range].End <= offset)
+                            range++;
+                        if (range == ranges.Length)
+                            break;
+                        if (offset >= ranges[range].Start && (uint)offset < objectData.Length
+                            && objectData[offset] == value.EncodedValue && value.Value != 0)
+                            objectData[offset] = value.Value;
+                    }
+                }
             }
 
             /// \brief Restores source values only when the regenerated layout still identifies their original slots.
@@ -198,13 +229,19 @@ namespace HKX3
             PackFile? packFile, Dictionary<PackFileObjectLocation, IHavokObject>? objectLocations = null,
             PackFileLayoutCapture? layoutCapture = null, bool describeOnly = false)
         {
-            var state = new WriteState { ObjectLocations = objectLocations, LayoutCapture = layoutCapture };
+            var baseline = describeOnly || _splineRepack is not null ? null : packFile?.BinaryLayout;
+            var state = new WriteState
+            {
+                ObjectLocations = objectLocations,
+                LayoutCapture = layoutCapture ?? (baseline is null ? null : new PackFileLayoutCapture())
+            };
             if (Interlocked.CompareExchange(ref _state, state, null) is not null)
                 throw new InvalidOperationException("A packfile write is already in progress on this serializer.");
             try
             {
                 var order = packFile?.SortedObjects;
-                WritePackFile(rootObject, bw, header, order, describeOnly ? null : packFile?.Layout, state, describeOnly);
+                WritePackFile(rootObject, bw, header, order, describeOnly ? null : packFile?.Layout,
+                    state, describeOnly, packFile, baseline);
                 return state.ObjectOffsets;
             }
             finally
@@ -214,11 +251,12 @@ namespace HKX3
         }
 
         private void WritePackFile(IHavokObject rootObject, BinaryWriterEx bw, HKXHeader header,
-            IEnumerable<IHavokObject>? objectOrder, PackFileLayout? layout, WriteState state, bool describeOnly)
+            IEnumerable<IHavokObject>? objectOrder, PackFileLayout? layout, WriteState state, bool describeOnly,
+            PackFile? packFile, PackFileBinaryLayout? baseline)
         {
             _header = header.Copy();
             bw.BigEndian = _header.Endian == 0;
-            if (layout?.EmptyArrayFixups is { } emptyArrayFixups)
+            if (baseline is null && layout?.EmptyArrayFixups is { } emptyArrayFixups)
                 state.EmptyArrayFixups = emptyArrayFixups.ToDictionary(fixup => fixup.Source, fixup => fixup.Destination);
 
             var classesByName = new Dictionary<string, (uint Offset, uint Signature)>();
@@ -234,7 +272,7 @@ namespace HKX3
             using var datams = new MemoryStream();
             var databw = new BinaryWriterEx(
                 _header.Endian == 0, _header.PointerSize == 8, datams);
-            var restoration = layout is null ? null : new LayoutRestoration(layout, databw);
+            var restoration = layout is null ? null : new LayoutRestoration(layout, databw, baseline is not null);
 
             // Populate class names with some stuff havok always has
             var hkClass = new HKXClassName("hkClass", 0x75585EF6);
@@ -278,6 +316,21 @@ namespace HKX3
             if (describeOnly)
                 return;
 
+            PackFileBinaryLayout? emitted = null;
+            bool grew = false;
+            if (baseline is not null)
+            {
+                emitted = state.LayoutCapture!.Bind(packFile!);
+                var change = baseline.Classify(emitted);
+                if (change == PackFileLayoutChange.FitsExistingStorage)
+                    baseline.VerifyStableLocations(emitted);
+                grew = change == PackFileLayoutChange.AddsOrGrowsData;
+                if (grew)
+                    PackFileEmptyArrayFixups.Rebuild(layout, baseline, emitted, state.LocalFixups);
+                else
+                    RestoreOriginalEmptyArrayFixups(layout, emitted, state.LocalFixups);
+            }
+
             if (state.EmptyArrayFixups is { Count: > 0 } unmatchedEmptyArrays)
             {
                 var (source, destination) = unmatchedEmptyArrays.First();
@@ -293,13 +346,14 @@ namespace HKX3
             var outputHeader = Header;
             var classNames = new HKXSection(0, "__classnames__", outputHeader.ContentsVersionString);
             var types = new HKXSection(1, "__types__", outputHeader.ContentsVersionString);
+            var retainedLayout = grew ? null : layout;
             var data = new HKXSection(2, "__data__", outputHeader.ContentsVersionString)
             {
-                LocalFixups = RestoreFixupOrder(state.LocalFixups, layout?.LocalFixupOrder, fixup => fixup.Src,
+                LocalFixups = RestoreFixupOrder(state.LocalFixups, retainedLayout?.LocalFixupOrder, fixup => fixup.Src,
                     fixup => fixup.Dst, requireSourceOrder: _splineRepack is not null),
-                GlobalFixups = RestoreFixupOrder(state.GlobalFixups, layout?.GlobalFixupOrder, fixup => fixup.Src,
+                GlobalFixups = RestoreFixupOrder(state.GlobalFixups, retainedLayout?.GlobalFixupOrder, fixup => fixup.Src,
                     fixup => fixup.Src, requireSourceOrder: _splineRepack is not null),
-                VirtualFixups = RestoreFixupOrder(state.VirtualFixups, layout?.VirtualFixupOrder, fixup => fixup.Src,
+                VirtualFixups = RestoreFixupOrder(state.VirtualFixups, retainedLayout?.VirtualFixupOrder, fixup => fixup.Src,
                     requireSourceOrder: _splineRepack is not null),
             };
 
@@ -307,14 +361,17 @@ namespace HKX3
             outputHeader.ContentsSectionOffset = checked((int)state.ObjectOffsets[rootObject]);
             outputHeader.ContentsClassNameSectionIndex = classNames.SectionID;
             outputHeader.ContentsClassNameSectionOffset = checked((int)classesByName[rootObject.GetType().Name].Offset);
-            restoration?.Restore(outputHeader, classNameData.AsSpan(), data, objectData.AsSpan());
+            if (grew)
+                restoration?.RestoreRelocated(baseline!, emitted!, objectData.AsSpan());
+            else
+                restoration?.Restore(outputHeader, classNameData.AsSpan(), data, objectData.AsSpan());
 
             outputHeader.Write(bw);
             classNames.WriteHeader(bw);
             types.WriteHeader(bw);
             data.WriteHeader(bw);
 
-            var padding = layout?.SectionPadding;
+            var padding = retainedLayout?.SectionPadding;
             classNames.WriteData(bw, classNameData, padding?[classNames.SectionID] ?? default);
             types.WriteData(bw, new ArraySegment<byte>(types.SectionData), padding?[types.SectionID] ?? default);
             data.WriteData(bw, objectData, padding?[data.SectionID] ?? default);
@@ -365,6 +422,20 @@ namespace HKX3
                 }
 
                 databw.Pad(16);
+            }
+        }
+
+        private static void RestoreOriginalEmptyArrayFixups(PackFileLayout? layout, PackFileBinaryLayout emitted,
+            List<LocalFixup> fixups)
+        {
+            if (layout?.EmptyArrayFixups is not { } emptyArrayFixups)
+                return;
+            var emptySources = emitted.Allocations.Where(slot => slot.Count == 0).Select(slot => slot.Source).ToHashSet();
+            foreach (var (source, destination) in emptyArrayFixups)
+            {
+                if (!emptySources.Contains(source))
+                    throw new InvalidDataException($"Cannot restore the HKX {DescribeEmptyArrayFixup(source, destination)}.");
+                fixups.Add(new LocalFixup { Src = source, Dst = destination });
             }
         }
 

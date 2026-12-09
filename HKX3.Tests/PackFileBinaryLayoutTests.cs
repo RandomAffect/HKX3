@@ -13,15 +13,25 @@ public class PackFileBinaryLayoutTests
     private static string SkeletonFixture => Path.Combine(AppContext.BaseDirectory, "Fixtures", "skeleton.xml");
 
     [TestMethod]
-    public void CanonicalBinaryClassifiesScalarEditWithinExistingStorage()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ScalarEditKeepsOriginalOffsetsAndUntouchedBytes(bool preserveRawString)
     {
         byte[] bytes = CreateEventBinary();
+        using var original = new MemoryStream(bytes);
+        var definitions = BinaryWriterOracle.ReadDefinitionsByOffset(original);
+        if (preserveRawString)
+        {
+            const uint payloadTextSlot = 16;
+            uint payload = definitions.Single(definition => definition.ClassName == nameof(hkbStringEventPayload)).Offset;
+            int textOffset = ReadLocalAllocationFileOffset(bytes, payload + payloadTextSlot);
+            Assert.AreEqual((byte)'A', bytes[textOffset]);
+            bytes[textOffset] = 0xE9;
+        }
+
         var pack = ReadTrackedBinary(bytes);
         var baseline = pack.BinaryLayout;
         Assert.IsNotNull(baseline);
-
-        using var original = new MemoryStream(bytes);
-        var definitions = BinaryWriterOracle.ReadDefinitionsByOffset(original);
         CollectionAssert.AreEquivalent(definitions.Select(definition => definition.Offset).ToArray(),
             baseline.Records.Select(record => record.Location.Offset).ToArray());
         Assert.AreEqual(PackFileLayoutChange.FitsExistingStorage, pack.ClassifyBinaryLayout());
@@ -56,6 +66,67 @@ public class PackFileBinaryLayoutTests
         Assert.AreEqual("AB", reopenedPayload.m_data);
         Assert.AreEqual(originalString.Offset, grownString.Offset);
         Assert.AreEqual(originalString.Length + 1, grownString.Length);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void GrowingStringRelocatesUntouchedRawBoneName(bool throughXml)
+    {
+        var fixture = Util.ReadXML(SkeletonFixture);
+        byte[] bytes = WriteBinary(fixture);
+        int originalNameOffset = ReadSecondBoneNameOffset(bytes);
+        Assert.AreEqual((byte)'J', bytes[originalNameOffset]);
+        bytes[originalNameOffset] = 0xE9;
+
+        var pack = ReadTrackedBinary(bytes);
+        if (throughXml)
+        {
+            using var xml = new MemoryStream();
+            Util.WriteXML(pack, xml);
+            xml.Position = 0;
+            pack = Util.ReadXML(xml);
+        }
+
+        var skeleton = (hkaSkeleton)pack.Root;
+        Assert.AreEqual("?oint", skeleton.m_bones[1].m_name);
+        string grownName = new('S', 48);
+        skeleton.m_name = grownName;
+        Assert.AreEqual(PackFileLayoutChange.AddsOrGrowsData, pack.ClassifyBinaryLayout());
+
+        byte[] edited = WriteBinary(pack);
+        int movedNameOffset = ReadSecondBoneNameOffset(edited);
+        Assert.AreNotEqual(originalNameOffset, movedNameOffset);
+        Assert.AreEqual((byte)0xE9, edited[movedNameOffset]);
+        var reopened = (hkaSkeleton)Util.ReadHKX(edited).Root;
+        Assert.AreEqual(grownName, reopened.m_name);
+        Assert.AreEqual("?oint", reopened.m_bones[1].m_name);
+        CollectionAssert.AreEqual(skeleton.m_parentIndices.ToArray(), reopened.m_parentIndices.ToArray());
+
+        static int ReadSecondBoneNameOffset(byte[] snapshot)
+        {
+            const uint bonesArraySlot = 40;
+            const uint secondBoneOffset = 16;
+            int dataStart = BinaryPrimitives.ReadInt32LittleEndian(snapshot.AsSpan(DataStartField));
+            uint secondBone = checked((uint)(ReadLocalAllocationFileOffset(snapshot, bonesArraySlot) - dataStart)) + secondBoneOffset;
+            return ReadLocalAllocationFileOffset(snapshot, secondBone);
+        }
+    }
+
+    [TestMethod]
+    public void ShorteningThatWouldCompactExistingStorageFailsBeforeWriting()
+    {
+        var fixture = Util.ReadXML(SkeletonFixture);
+        ((hkaSkeleton)fixture.Root).m_name = new string('L', 48);
+        var pack = ReadTrackedBinary(WriteBinary(fixture));
+        ((hkaSkeleton)pack.Root).m_name = "Short";
+        Assert.AreEqual(PackFileLayoutChange.FitsExistingStorage, pack.ClassifyBinaryLayout());
+
+        using var binary = new MemoryStream();
+        var error = Assert.ThrowsExactly<InvalidDataException>(() => Util.WriteHKX(pack, binary));
+
+        StringAssert.Contains(error.Message, "value edit would move");
+        Assert.AreEqual(0L, binary.Length);
     }
 
     [TestMethod]
@@ -195,5 +266,18 @@ public class PackFileBinaryLayoutTests
         using var output = new MemoryStream();
         Util.WriteHKX(pack, output);
         return output.ToArray();
+    }
+
+    private static int ReadLocalAllocationFileOffset(byte[] bytes, uint source)
+    {
+        int dataStart = ReadInt32(DataStartField);
+        int localStart = dataStart + ReadInt32(DataStartField + 4);
+        int localEnd = dataStart + ReadInt32(DataStartField + 8);
+        for (int entry = localStart; entry < localEnd; entry += 8)
+            if (ReadInt32(entry) == source)
+                return dataStart + ReadInt32(entry + 4);
+        throw new AssertFailedException($"No local fixup from __data__+0x{source:X}.");
+
+        int ReadInt32(int offset) => BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(offset));
     }
 }

@@ -63,6 +63,44 @@ public class ConversionCommandTests
     });
 
     [TestMethod]
+    public Task ConvertersCarryOriginalLayoutForGrowthEdits() => WithScratchDirectory(async directory =>
+    {
+        string hkx = Path.Combine(directory, "frames.hkx");
+        string xml = Path.ChangeExtension(hkx, ".xml");
+        var root = new hkRootLevelContainer
+        {
+            m_namedVariants =
+            [
+                new() { m_name = "Edited", m_className = nameof(hkSimpleLocalFrame),
+                    m_variant = new hkSimpleLocalFrame { m_name = "Short", m_transform = Matrix4x4.Identity } },
+                new() { m_name = "Untouched", m_className = nameof(hkSimpleLocalFrame),
+                    m_variant = new hkSimpleLocalFrame { m_name = "keep-raw", m_transform = Matrix4x4.Identity } }
+            ]
+        };
+        byte[] source = PackFileFixture.WriteHKX(root, HKXHeader.SkyrimSE());
+        int offset = source.AsSpan().IndexOf("keep-raw"u8);
+        Assert.IsTrue(offset >= 0);
+        source[offset] = 0xE9;
+        File.WriteAllBytes(hkx, source);
+
+        var exported = await Run("hkx-to-xml", directory, hkx);
+        Assert.AreEqual(0, exported.Code, exported.Error);
+        var document = XDocument.Load(xml);
+        string longerName = new('L', 40);
+        document.Descendants("hkparam").Single(field => field.Value == "Short").Value = longerName;
+        document.Save(xml);
+
+        var imported = await Run("xml-to-hkx", directory, "--sidecar", xml);
+        Assert.AreEqual(0, imported.Code, imported.Error);
+        byte[] saved = File.ReadAllBytes(hkx);
+        int moved = saved.AsSpan().IndexOf("eep-raw"u8);
+        Assert.IsTrue(moved > offset + 1);
+        Assert.AreEqual((byte)0xE9, saved[moved - 1]);
+        var reopened = (hkRootLevelContainer)Util.ReadHKX(hkx).Root;
+        Assert.AreEqual(longerName, ((hkSimpleLocalFrame)reopened.m_namedVariants[0].m_variant!).m_name);
+    });
+
+    [TestMethod]
     public Task ConvertersUseStructuredSplineXmlAndPreserveIds() => WithScratchDirectory(async directory =>
     {
         string hkx = Path.Combine(directory, "spline.hkx");

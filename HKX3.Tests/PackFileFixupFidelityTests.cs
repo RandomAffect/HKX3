@@ -56,13 +56,61 @@ public class PackFileFixupFidelityTests
     }
 
     [TestMethod]
-    public void WritingAnEditedEmptyArrayRejectsItsPreservedFixup()
+    public void PopulatingPresentEmptyArrayReplacesItsOldFixup()
     {
-        var pack = Util.ReadHKX(WritePresentEmptyArray());
-        ((hkRootLevelContainer)pack.Root).m_namedVariants = [new hkRootLevelContainerNamedVariant()];
+        const int oldTarget = sizeof(ulong);
+        var pack = ReadWithLayout(WritePresentEmptyArray());
+        ((hkRootLevelContainer)pack.Root).m_namedVariants = [new hkRootLevelContainerNamedVariant { m_name = "Added" }];
 
-        var error = Assert.ThrowsExactly<InvalidDataException>(() => WriteHKX(pack));
-        StringAssert.Contains(error.Message, "empty-array fixup at __data__+0x0 pointing to __data__+0x8");
+        byte[] edited = WriteHKX(pack);
+        int destination = ReadLocalFixups(edited)[0];
+        Assert.AreNotEqual(oldTarget, destination);
+        var reopened = Util.ReadHKX(edited);
+        var variants = ((hkRootLevelContainer)reopened.Root).m_namedVariants;
+        Assert.AreEqual("Added", variants.Single().m_name);
+        CollectionAssert.AreEqual(edited, WriteHKX(reopened));
+    }
+
+    [TestMethod]
+    public void GrowthRebuildsMovedPresentEmptyFixupWithoutPopulatingNullArrays()
+    {
+        const int parentIndices = 0x18;
+        const int bones = 0x28;
+        var skeleton = new hkaSkeleton { m_name = "Rig" };
+        var root = new hkRootLevelContainer
+        {
+            m_namedVariants = [new() { m_name = "Source", m_className = nameof(hkaSkeleton), m_variant = skeleton }]
+        };
+        byte[] bytes = PackFileFixture.WriteHKX(root, HKXHeader.SkyrimSE());
+        int originalSkeleton = FindSkeleton(bytes);
+        byte[] emptyRecord = new byte[16];
+        emptyRecord.AsSpan(2 * sizeof(uint)).Fill(0xFF);
+        WriteWord(emptyRecord, 0, originalSkeleton + parentIndices);
+        WriteWord(emptyRecord, sizeof(uint), originalSkeleton + sizeof(ulong));
+        bytes = InsertBefore(bytes, GlobalFixups, emptyRecord);
+        var pack = ReadWithLayout(bytes);
+        CollectionAssert.AreEqual(bytes, WriteHKX(pack));
+        ((hkRootLevelContainer)pack.Root).m_namedVariants[0].m_name += new string('X', 64);
+
+        byte[] grown = WriteHKX(pack);
+        int movedSkeleton = FindSkeleton(grown);
+        Assert.IsTrue(movedSkeleton > originalSkeleton);
+        var fixups = ReadLocalFixups(grown);
+        Assert.IsTrue(fixups.TryGetValue(movedSkeleton + parentIndices, out int target));
+        Assert.IsTrue(target >= 0 && target < ReadWord(grown, LocalFixups));
+        Assert.IsFalse(fixups.ContainsKey(movedSkeleton + bones));
+        var reopened = Util.ReadHKX(grown);
+        var reopenedSkeleton = (hkaSkeleton)((hkRootLevelContainer)reopened.Root).m_namedVariants[0].m_variant!;
+        Assert.IsEmpty(reopenedSkeleton.m_parentIndices);
+        Assert.IsEmpty(reopenedSkeleton.m_bones);
+        CollectionAssert.AreEqual(grown, WriteHKX(reopened));
+
+        static int FindSkeleton(byte[] bytes)
+        {
+            using var binary = new MemoryStream(bytes);
+            return checked((int)BinaryWriterOracle.ReadDefinitionsByOffset(binary)
+                .Single(definition => definition.ClassName == nameof(hkaSkeleton)).Offset);
+        }
     }
 
     [TestMethod]
@@ -188,6 +236,27 @@ public class PackFileFixupFidelityTests
         using var stream = new MemoryStream();
         Util.WriteHKX(pack, stream);
         return stream.ToArray();
+    }
+
+    private static PackFile ReadWithLayout(byte[] bytes)
+    {
+        using var stream = new MemoryStream(bytes);
+        return Util.ReadHKXWithLayout(stream);
+    }
+
+    private static Dictionary<int, int> ReadLocalFixups(byte[] bytes)
+    {
+        var fixups = new Dictionary<int, int>();
+        int dataStart = ReadWord(bytes, DataStart);
+        int tableEnd = dataStart + ReadWord(bytes, GlobalFixups);
+        for (int entry = dataStart + ReadWord(bytes, LocalFixups); entry + 2 * sizeof(uint) <= tableEnd; entry += 2 * sizeof(uint))
+        {
+            int source = ReadWord(bytes, entry);
+            if (source == -1)
+                break;
+            fixups.Add(source, ReadWord(bytes, entry + sizeof(uint)));
+        }
+        return fixups;
     }
 
     private static void AssertRejected<TException>(byte[] bytes, params string[] diagnosticParts)

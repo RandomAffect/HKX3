@@ -58,11 +58,34 @@ internal sealed class PackFileBinaryLayout(
         static Dictionary<uint, string> DefinitionsByOffset(IReadOnlyList<Record> records) => records
             .Where(record => record.Location.InlinePath.Length == 0)
             .ToDictionary(record => record.Location.DefinitionOffset, record => record.ObjectId);
-
-        static (Guid Owner, string Slot) AllocationKey(Allocation allocation) =>
-            PackFile.TryParseObjectId(allocation.ObjectId, out var owner) ? (owner, allocation.Slot)
-                : throw new InvalidDataException($"Invalid HKX allocation owner UUID '{allocation.ObjectId}'.");
     }
+
+    /// \brief Checks the record and allocation offsets after a value-only edit.
+    internal void VerifyStableLocations(PackFileBinaryLayout emitted)
+    {
+        var originals = Records.ToDictionary(record => record.ObjectId, StringComparer.OrdinalIgnoreCase);
+        foreach (var record in emitted.Records)
+        {
+            var original = originals[record.ObjectId];
+            if (record.Location.Offset != original.Location.Offset)
+                throw new InvalidDataException($"This HKX value edit would move '{record.ClassName}' {record.ObjectId} " +
+                    $"from __data__+0x{original.Location.Offset:X} to __data__+0x{record.Location.Offset:X}.");
+        }
+
+        var allocations = Allocations.ToDictionary(AllocationKey);
+        foreach (var slot in emitted.Allocations)
+        {
+            var original = allocations[AllocationKey(slot)];
+            // Preserved empty-array targets are restored after this check.
+            if (slot.Source != original.Source || (slot.Count != 0 && slot.Offset != original.Offset))
+                throw new InvalidDataException($"This HKX value edit would move storage for {slot.ObjectId} at slot '{slot.Slot}' " +
+                    $"(original source __data__+0x{original.Source:X}).");
+        }
+    }
+
+    private static (Guid Owner, string Slot) AllocationKey(Allocation allocation) =>
+        PackFile.TryParseObjectId(allocation.ObjectId, out var owner) ? (owner, allocation.Slot)
+            : throw new InvalidDataException($"Invalid HKX allocation owner UUID '{allocation.ObjectId}'.");
 }
 
 /// \brief Collects offsets and unpadded lengths during ordinary serialization without assigning object UUIDs.

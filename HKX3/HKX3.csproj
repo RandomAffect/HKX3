@@ -8,6 +8,7 @@
     <ItemGroup>
         <InternalsVisibleTo Include="HKX3.Tests" />
         <InternalsVisibleTo Include="hkx-dump" />
+        <InternalsVisibleTo Include="hkx-to-xml" />
     </ItemGroup>
 
 </Project>

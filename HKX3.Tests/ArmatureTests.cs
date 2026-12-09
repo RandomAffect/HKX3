@@ -322,19 +322,11 @@ public class ArmatureTests
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
-    public void FailedLayoutRestorationKeepsDestinationAndCheckpoint(bool writeSidecar) => WithScratchDirectory(directory =>
+    public void BoneGrowthMovesAndPreservesOriginalBooleanAfterCommit(bool writeSidecar) => WithScratchDirectory(directory =>
     {
         var fixture = Util.ReadXML(FixturePath);
         byte[] bytes = PackFileFixture.WriteHKX(fixture.Root, fixture.Header);
-        const int dataSectionHeader = 0x40 + 2 * 0x30;
-        const int bonesArrayOffset = 40;
-        const int secondBoneLockOffset = 16 + 8;
-        int dataStart = ReadInt32(dataSectionHeader + 0x14);
-        int localStart = dataStart + ReadInt32(dataSectionHeader + 0x18);
-        int localEnd = dataStart + ReadInt32(dataSectionHeader + 0x1C);
-        int bonesFixup = Enumerable.Range(0, (localEnd - localStart) / 8)
-            .Select(index => localStart + index * 8).Single(offset => ReadInt32(offset) == bonesArrayOffset);
-        int lockByte = dataStart + ReadInt32(bonesFixup + 4) + secondBoneLockOffset;
+        int lockByte = ReadSecondBoneLockOffset(bytes);
         Assert.AreEqual((byte)1, bytes[lockByte]);
         bytes[lockByte] = 0xFE;
 
@@ -343,34 +335,52 @@ public class ArmatureTests
         File.WriteAllBytes(path, bytes);
         if (writeSidecar)
             Util.WriteHKXIdSidecar(path, sidecar);
-        byte[]? previousSidecar = writeSidecar ? File.ReadAllBytes(sidecar) : null;
         var model = SkeletonModel.ReadSkeleton(path);
         var armature = model.Armature;
         var parent = armature.Bones[1];
-        model.Commit();
-        var pending = AppendOne(armature, parent, "Pending");
-        string pendingId = pending.ObjectId;
-        var error = Assert.ThrowsExactly<InvalidDataException>(() => SkeletonModel.WriteSkeleton(path, model, writeSidecar));
-        StringAssert.Contains(error.Message, $"boolean byte 0xFE at __data__+0x{lockByte - dataStart:X}");
-        CollectionAssert.AreEqual(bytes, File.ReadAllBytes(path));
-        if (previousSidecar is not null)
-            CollectionAssert.AreEqual(previousSidecar, File.ReadAllBytes(sidecar));
-        Assert.AreEqual(pending, armature.Bones[2]);
-        Assert.AreEqual(pendingId, pending.ObjectId);
+
+        // Crossing each eight-index boundary grows the padded parent array before the bone records.
+        foreach (int boneCount in new[] { 9, 17 })
+        {
+            int originalCount = armature.Bones.Count;
+            for (int index = originalCount; index < boneCount; index++)
+                AppendOne(armature, parent, $"Extra {index}");
+            model.Commit();
+            SkeletonModel.WriteSkeleton(path, model, writeSidecar);
+
+            byte[] emitted = File.ReadAllBytes(path);
+            int movedLockByte = ReadSecondBoneLockOffset(emitted);
+            Assert.AreNotEqual(lockByte, movedLockByte);
+            Assert.AreEqual((byte)0xFE, emitted[movedLockByte]);
+            lockByte = movedLockByte;
+
+            var reopened = SkeletonModel.ReadSkeleton(path);
+            Assert.HasCount(boneCount, reopened.Armature.Bones);
+            Assert.IsTrue(reopened.Armature.Bones[1].LockTranslation);
+            Assert.AreSame(reopened.Armature.Bones[1], reopened.Armature.Bones[^1].Parent);
+            Assert.AreEqual($"Extra {boneCount - 1}", reopened.Armature.Bones[^1].Name);
+            if (writeSidecar)
+                CollectionAssert.AreEquivalent(model.GetObjectIdentities().ToArray(), reopened.GetObjectIdentities().ToArray());
+            GC.KeepAlive(reopened);
+        }
+
         CollectionAssert.AreEquivalent(writeSidecar ? new[] { path, sidecar } : new[] { path },
             Directory.GetFileSystemEntries(directory));
 
-        model.Restore();
-        Assert.AreEqual(2, armature.Bones.Count);
-        Assert.AreSame(parent, armature.Bones[1]);
-        Assert.ThrowsExactly<InvalidOperationException>(() => pending.GetReferenceLocalTransform());
-        SkeletonModel.WriteSkeleton(path, model, writeSidecar);
-        CollectionAssert.AreEqual(bytes, File.ReadAllBytes(path));
-        if (writeSidecar)
-            CollectionAssert.AreEquivalent(model.GetObjectIdentities().ToArray(),
-                SkeletonModel.ReadSkeleton(path).GetObjectIdentities().ToArray());
+        static int ReadSecondBoneLockOffset(byte[] snapshot)
+        {
+            const int dataSectionHeader = 0x40 + 2 * 0x30;
+            const int bonesArrayOffset = 40;
+            const int secondBoneLockOffset = 16 + 8;
+            int dataStart = ReadInt32(dataSectionHeader + 0x14);
+            int localStart = dataStart + ReadInt32(dataSectionHeader + 0x18);
+            int localEnd = dataStart + ReadInt32(dataSectionHeader + 0x1C);
+            int bonesFixup = Enumerable.Range(0, (localEnd - localStart) / 8)
+                .Select(index => localStart + index * 8).Single(offset => ReadInt32(offset) == bonesArrayOffset);
+            return dataStart + ReadInt32(bonesFixup + 4) + secondBoneLockOffset;
 
-        int ReadInt32(int offset) => BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(offset));
+            int ReadInt32(int offset) => BinaryPrimitives.ReadInt32LittleEndian(snapshot.AsSpan(offset));
+        }
     });
 
     [TestMethod]
