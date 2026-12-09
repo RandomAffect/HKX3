@@ -15,6 +15,16 @@ public sealed class Collider
         BodyHandle = body;
     }
 
+    /// \brief The model-local UUID of the rigid body behind this collider.
+    public string ObjectId
+    {
+        get
+        {
+            var data = GetData();
+            return data.GetObjectId(data.GetNative(this));
+        }
+    }
+
     /// \brief The rigid body behind this collider.
     public RigidBody Body
     {
@@ -49,6 +59,9 @@ public sealed class NamedCollider
 
     internal NamedCollider(Collider collider) => Handle = collider;
 
+    /// \brief The model-local UUID of this collider's companion rigid body.
+    public string ObjectId => AsCollider().ObjectId;
+
     /// \brief The body's authored name.
     public string Name => AsCollider().Body.Name ?? "";
 
@@ -63,6 +76,9 @@ public sealed class RagdollCollider
     internal Collider Handle { get; }
 
     internal RagdollCollider(Collider collider) => Handle = collider;
+
+    /// \brief The model-local UUID of this collider's ragdoll rigid body.
+    public string ObjectId => AsCollider().ObjectId;
 
     /// \brief The bones mapped to this body in ragdoll order.
     public IReadOnlyList<RagdollBone> Bones => Handle.GetData().GetColliderBones(this);

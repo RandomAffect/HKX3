@@ -10,6 +10,12 @@ public sealed class Ragdoll
 
     internal Ragdoll(WeakReference<SkeletonModel> owner) => _owner = owner;
 
+    /// \brief The model-local UUID of the serialized ragdoll instance.
+    public string ObjectId => GetData().ObjectId;
+
+    /// \brief The model-local UUID of the skeleton referenced by the ragdoll instance.
+    public string SkeletonObjectId => GetData().SkeletonObjectId;
+
     /// \brief The authored physics skeleton name, if present.
     public string? Name => GetData().Name;
 

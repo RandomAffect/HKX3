@@ -45,7 +45,7 @@ namespace HKX3
                     packFile.Header.RequireSkyrimSELayout();
 
                 foreach (var value in definitions)
-                    operation.StandaloneIds.Add(value, packFile.GetObjectId(value));
+                    operation.StandaloneIds.Add(value, packFile.GetSerializedObjectId(value));
 
                 string rootId = WriteReference(packFile.Root);
                 var dataSection = new XElement("hksection", new XAttribute("name", "__data__"));

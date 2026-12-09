@@ -12,6 +12,16 @@ public sealed class ConstraintInstance
     private readonly WeakReference<SkeletonModel> _owner;
     internal ConstraintInstance(WeakReference<SkeletonModel> owner) => _owner = owner;
 
+    /// \brief The model-local UUID of the serialized constraint instance.
+    public string ObjectId
+    {
+        get
+        {
+            var data = GetData();
+            return data.GetObjectId(data.GetNative(this));
+        }
+    }
+
     /// \brief The concrete Havok instance type, including chain instances.
     public string TypeName => GetData().GetNative(this).GetType().Name;
 

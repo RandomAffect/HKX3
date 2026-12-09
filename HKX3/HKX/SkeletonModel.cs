@@ -22,14 +22,30 @@ public sealed class SkeletonModel
     {
         _checkpoint = source;
         _owner = new WeakReference<SkeletonModel>(this);
-        _ragdollData = BuildRagdoll(binding);
+        RootObjectId = source.GetAssignedObjectId(source.Root);
+        _ragdollData = BuildRagdoll(source, binding);
         _physicsData = BuildPhysics(source, binding, _ragdollData);
-        _armatureData = new ArmatureData(_owner, binding, _ragdollData);
+        _armatureData = new ArmatureData(source, _owner, binding, _ragdollData);
         Armature = new Armature(_owner);
     }
 
+    /// \brief The model-local UUID of the serialized packfile root.
+    public string RootObjectId { get; }
+
     /// \brief A weak handle to the owned animation skeleton.
     public Armature Armature { get; }
+
+    /// \brief Returns a detached, read-only inventory of current HKX object UUIDs and native classes.
+    /// \details Includes pending, private, and disconnected records. Ordering can change as edits are accepted.
+    public IReadOnlyList<HkxObjectIdentity> GetObjectIdentities()
+    {
+        lock (_gate)
+        {
+            var identities = (_pendingPhysics ?? _checkpoint).CopyObjectIdentities();
+            _armatureData.AddPendingObjectIdentities(identities);
+            return identities.AsReadOnly();
+        }
+    }
 
     internal ArmatureData ArmatureData
     {
@@ -82,7 +98,6 @@ public sealed class SkeletonModel
             }
         }
 
-        // Initialize XML IDs before accepting the checkpoint so an attempted write cannot change it.
         SkeletonAssetProfile.Validate(pack, out binding);
         pack.InitializeObjectIds();
 
@@ -141,8 +156,8 @@ public sealed class SkeletonModel
         lock (_gate)
         {
             var binding = SkeletonAssetProfile.Bind(_checkpoint);
-            var ragdoll = BuildRagdoll(binding);
-            var armature = new ArmatureData(_owner, binding, ragdoll, _armatureData);
+            var ragdoll = BuildRagdoll(_checkpoint, binding);
+            var armature = new ArmatureData(_checkpoint, _owner, binding, ragdoll, _armatureData);
             var physics = BuildPhysics(_checkpoint, binding, ragdoll);
             _ragdollData = ragdoll;
             _armatureData = armature;
@@ -175,7 +190,7 @@ public sealed class SkeletonModel
     internal BoneAppendResult AppendBone(BoneDefinition bone)
     {
         lock (_gate)
-            return _armatureData.AppendBone(bone);
+            return _armatureData.AppendBone(_pendingPhysics ?? _checkpoint, bone);
     }
 
     internal SkeletonEditResult SetReferencePose(AnimationReferencePoseEdit edit, ReferencePosePropagation propagation)
@@ -192,14 +207,13 @@ public sealed class SkeletonModel
         if (ReferenceEquals(source, candidate))
             return new SkeletonCandidate(candidate, _ragdollData, _physicsData);
 
-        candidate.InitializeObjectIds();
-        var ragdoll = BuildRagdoll(binding);
+        var ragdoll = BuildRagdoll(candidate, binding);
         var physics = BuildPhysics(candidate, binding, ragdoll);
         return new SkeletonCandidate(candidate, ragdoll, physics);
     }
 
-    private RagdollData? BuildRagdoll(SkeletonAssetBinding binding) => binding.Ragdoll is { } source
-        ? new RagdollData(_owner, source, binding.RagdollSkeleton!, _ragdollData)
+    private RagdollData? BuildRagdoll(PackFile pack, SkeletonAssetBinding binding) => binding.Ragdoll is { } source
+        ? new RagdollData(pack, _owner, source, binding.RagdollSkeleton!, _ragdollData)
         : null;
 
     private PhysicsDataState? BuildPhysics(PackFile pack, SkeletonAssetBinding binding, RagdollData? ragdoll) =>
@@ -211,7 +225,7 @@ public sealed class SkeletonModel
         _ragdollData = candidate.Ragdoll;
         _physicsData = candidate.Physics;
         _pendingPhysics = null;
-        _armatureData.ClearPendingPoseEdits();
+        _armatureData.ClearPendingEdits();
     }
 
     internal TResult EditPhysics<TNative, TResult>(PhysicsData owner, Func<PhysicsEditContext, TNative> apply,
@@ -227,7 +241,7 @@ public sealed class SkeletonModel
             var value = apply(edit);
             var definitions = SkeletonAssetProfile.Validate(edit.Pack, out var binding);
             edit.Pack.InitializeObjectIds();
-            var ragdoll = BuildRagdoll(binding);
+            var ragdoll = BuildRagdoll(edit.Pack, binding);
             var physics = BuildPhysics(edit.Pack, binding, ragdoll)!;
             var result = finish(physics, value, edit.GetResult(physics, definitions));
             _ragdollData = ragdoll;

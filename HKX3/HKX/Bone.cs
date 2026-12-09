@@ -16,6 +16,9 @@ public sealed class Bone
     /// \brief A stable identity unique within the owning skeleton model.
     public long Identity { get; }
 
+    /// \brief The model-local UUID of the serialized bone, available as soon as the bone is appended.
+    public string ObjectId => GetRecord().ObjectId;
+
     /// \brief The authored bone name, if present.
     public string? Name => GetRecord().Name;
 

@@ -7,7 +7,7 @@ namespace HKX3;
 
 /// \brief A pending armature bone with its parent already resolved to a serialized index.
 internal readonly record struct ArmatureBoneAppend(
-    string Name, short ParentIndex, BoneTransform ParentFromBone, bool LockTranslation);
+    hkaBone Bone, string ObjectId, short ParentIndex, BoneTransform ParentFromBone);
 
 /// \brief Converts armature transforms and synchronizes edits into a private HKX candidate.
 internal static class ArmaturePackFile
@@ -90,7 +90,8 @@ internal static class ArmaturePackFile
             int originalCount = bones.Count;
             foreach (var bone in appended)
             {
-                bones.Add(new hkaBone { m_name = bone.Name, m_lockTranslation = bone.LockTranslation });
+                candidate.SetObjectId(bone.Bone, bone.ObjectId);
+                bones.Add(bone.Bone);
                 parents.Add(bone.ParentIndex);
                 poses.Add(EncodePose(bone.ParentFromBone));
             }

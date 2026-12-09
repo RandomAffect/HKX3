@@ -157,6 +157,8 @@ public partial class RagdollTests
         var original = ragdoll.Shape!;
         Assert.AreSame(original, named.Shape);
         Assert.AreSame(original.Children[0], original.Children[1]);
+        var originalSlots = model.GetObjectIdentities().Where(item => item.TypeName == nameof(hkpListShapeChildInfo)).ToArray();
+        Assert.HasCount(2, originalSlots);
 
         var report = physics.SetCollisionShape(new ShapeLocation(named, [1]), new SphereGeometry(0.75f),
             new ShapeEditOptions(ShapeEditScope.ReplaceOccurrence));
@@ -166,6 +168,11 @@ public partial class RagdollTests
         Assert.AreNotSame(original, replacement);
         Assert.AreSame(original.Children[0], replacement.Children[0]);
         Assert.AreNotSame(original.Children[1], replacement.Children[1]);
+        Assert.AreNotEqual(original.ObjectId, replacement.ObjectId);
+        Assert.AreEqual(original.Children[0].ObjectId, replacement.Children[0].ObjectId);
+        var allSlots = model.GetObjectIdentities().Where(item => item.TypeName == nameof(hkpListShapeChildInfo)).ToArray();
+        Assert.HasCount(4, allSlots);
+        Assert.AreEqual(2, allSlots.Except(originalSlots).Count());
         Assert.AreEqual(0.5f, ((SphereGeometry)original.Children[1].GetGeometry()).RadiusMetres, 1e-6f);
         Assert.AreEqual(0.75f, ((SphereGeometry)replacement.Children[1].GetGeometry()).RadiusMetres, 1e-6f);
         var current = model.GetPhysicsData();

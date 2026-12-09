@@ -10,6 +10,16 @@ public sealed class Shape
 
     internal Shape(WeakReference<SkeletonModel> owner) => _owner = owner;
 
+    /// \brief The model-local UUID of the serialized shape definition.
+    public string ObjectId
+    {
+        get
+        {
+            var data = GetData();
+            return data.GetObjectId(data.GetNative(this));
+        }
+    }
+
     /// \brief The concrete authored Havok shape type.
     public string TypeName => GetData().GetNative(this).GetType().Name;
 

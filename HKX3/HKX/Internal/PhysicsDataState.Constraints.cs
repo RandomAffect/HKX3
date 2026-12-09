@@ -98,7 +98,7 @@ internal sealed partial class PhysicsDataState
         {
             if (!seen.Add(modifier))
                 throw new InvalidDataException("The constraint modifier chain contains a cycle.");
-            var info = new ConstraintModifierInfo(_pack.GetObjectId(modifier), modifier.GetType().Name, modifier.m_type,
+            var info = new ConstraintModifierInfo(GetObjectId(modifier), modifier.GetType().Name, modifier.m_type,
                 modifier.m_modifierAtomSize, modifier.m_childSize, modifier.m_child?.GetType().Name);
             modifiers.Add(modifier switch
             {
@@ -119,7 +119,7 @@ internal sealed partial class PhysicsDataState
     /// \brief Reads the action link carried by a serialized chain instance.
     internal ConstraintChainActionData? GetChainAction(ConstraintInstance handle) =>
         GetNative(handle) is hkpConstraintChainInstance { m_action: { } action }
-            ? new ConstraintChainActionData(_pack.GetObjectId(action), action.m_name, action.m_userData) : null;
+            ? new ConstraintChainActionData(GetObjectId(action), action.m_name, action.m_userData) : null;
 
     private static BallAndSocketConstraintData ReadBallAndSocket(hkpBallAndSocketConstraintDataAtoms atoms)
     {
@@ -171,11 +171,11 @@ internal sealed partial class PhysicsDataState
     private ConstraintCurveData? ReadCurve(hkpParametricCurve? curve) => curve switch
     {
         null => null,
-        hkpLinearParametricCurve linear => new LinearConstraintCurveData(_pack.GetObjectId(linear),
+        hkpLinearParametricCurve linear => new LinearConstraintCurveData(GetObjectId(linear),
             linear.m_smoothingFactor, linear.m_closedLoop, linear.m_dirNotParallelToTangentAlongWholePath,
             Snapshot(linear.m_points.Select(point => new ConstraintCurvePoint(Metres(point), point.W))),
             Snapshot(linear.m_distance.Select(Metres))),
-        _ => new ConstraintCurveData(curve.GetType().Name, _pack.GetObjectId(curve))
+        _ => new ConstraintCurveData(curve.GetType().Name, GetObjectId(curve))
     };
 
     private GenericConstraintData ReadGeneric(hkpGenericConstraintDataScheme scheme)

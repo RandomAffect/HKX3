@@ -292,6 +292,9 @@ internal sealed partial class PhysicsDataState
     internal hkpConstraintMotor GetNative(ConstraintMotor motor) => _motors.Get(motor);
     internal hkpConstraintInstance GetNative(ConstraintInstance instance) => _instances.Get(instance);
 
+    /// \brief Returns the UUID already assigned to a native record in this physics snapshot.
+    internal string GetObjectId(IHavokObject record) => _pack.GetAssignedObjectId(record);
+
     internal IReadOnlyList<RagdollBone> GetColliderBones(RagdollCollider view) => _colliderBones.GetValueOrDefault(view)
         ?? throw new InvalidOperationException("The ragdoll collider is no longer available.");
     internal JointRecord GetJoint(JointConstraint joint) => _jointRecords.GetValueOrDefault(joint)
@@ -429,11 +432,11 @@ internal sealed partial class PhysicsDataState
         {
             _byNative.Add(source, handle);
             _byHandle.Add(handle, source);
-            _byId.Add(pack.GetObjectId(source), handle);
+            _byId.Add(pack.GetAssignedObjectId(source), handle);
         }
 
         internal THandle? Existing(PackFile pack, TNative source, Objects<TNative, THandle>? previous) =>
-            previous?._byId.GetValueOrDefault(pack.GetObjectId(source));
+            previous?._byId.GetValueOrDefault(pack.GetAssignedObjectId(source));
 
         internal THandle? Find(TNative source) => _byNative.GetValueOrDefault(source);
 

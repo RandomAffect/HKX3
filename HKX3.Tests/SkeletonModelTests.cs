@@ -1,5 +1,6 @@
 using HKX3.Tests.Support;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Numerics;
 using System.Xml.Linq;
 
 namespace HKX3.Tests;
@@ -48,6 +49,126 @@ public class SkeletonModelTests
             CollectionAssert.AreEqual(original, File.ReadAllBytes(hkx));
         else
             Assert.AreEqual(expected.GetObjectId(expected.Root), actualXml.GetObjectId(actualXml.Root));
+    });
+
+    [TestMethod]
+    [DataRow(".xml", false)]
+    [DataRow(".hkx", false)]
+    [DataRow(".hkx", true)]
+    public void ReadsAllObjectIdentitiesIncludingAnonymousInlineAndDisconnectedRecords(string extension, bool withSidecar) =>
+        WithScratchDirectory(directory =>
+    {
+        const string firstBoneId = "urn:uuid:8c8c6401-0db0-4173-923a-e6f655690b2c";
+        const string frameId = "urn:uuid:44fa88e8-bcae-4a0d-b6f6-f7e58a66e442";
+        var document = XDocument.Load(FixturePath);
+        var section = document.Root!.Element("hksection")!;
+        var skeleton = section.Element("hkobject")!;
+        string rootId = (string)skeleton.Attribute("name")!;
+        var bones = skeleton.Elements("hkparam").Single(field => (string?)field.Attribute("name") == "bones")
+            .Elements("hkobject").ToArray();
+        bones[1].ReplaceWith(new XElement(bones[0]));
+        bones[0].SetAttributeValue("name", firstBoneId);
+        section.Add(new XElement("hkobject", new XAttribute("name", frameId),
+            new XAttribute("class", nameof(hkSimpleLocalFrame)), new XElement("hkparam", new XAttribute("name", "name"), "Orphan")));
+        string source = Path.Combine(directory, "source.xml");
+        document.Save(source);
+
+        string input = Path.Combine(directory, "source" + extension);
+        if (extension == ".hkx")
+        {
+            var pack = Util.ReadXML(source);
+            using var output = File.Create(input);
+            if (withSidecar)
+            {
+                using var sidecar = File.Create(input + ".ids.json");
+                Util.WriteHKX(pack, output, sidecar);
+            }
+            else
+            {
+                Util.WriteHKX(pack, output);
+            }
+        }
+
+        var model = SkeletonModel.ReadSkeleton(input);
+        var inventory = model.GetObjectIdentities();
+        var armature = model.Armature;
+        CollectionAssert.AreEquivalent(new[] { nameof(hkaSkeleton), nameof(hkaBone), nameof(hkaBone), nameof(hkSimpleLocalFrame) },
+            inventory.Select(item => item.TypeName).ToArray());
+        var ids = inventory.Select(item =>
+        {
+            StringAssert.StartsWith(item.ObjectId, "urn:uuid:");
+            return Guid.ParseExact(item.ObjectId["urn:uuid:".Length..], "D");
+        }).ToHashSet();
+        Assert.HasCount(4, ids);
+        Assert.AreEqual(model.RootObjectId, armature.ObjectId);
+        Assert.AreEqual(armature.Bones[0].Name, armature.Bones[1].Name);
+        Assert.AreNotEqual(armature.Bones[0].ObjectId, armature.Bones[1].ObjectId);
+        foreach (var bone in armature.Bones)
+            CollectionAssert.Contains(inventory.ToArray(), new HkxObjectIdentity(bone.ObjectId, nameof(hkaBone)));
+
+        if (extension == ".xml" || withSidecar)
+        {
+            Assert.AreEqual(rootId, model.RootObjectId);
+            Assert.AreEqual(firstBoneId, armature.Bones[0].ObjectId);
+            Assert.AreEqual(frameId, inventory.Single(item => item.TypeName == nameof(hkSimpleLocalFrame)).ObjectId);
+        }
+        else
+        {
+            var reread = SkeletonModel.ReadSkeleton(input);
+            Assert.IsFalse(ids.Overlaps(reread.GetObjectIdentities().Select(item => Guid.Parse(item.ObjectId["urn:uuid:".Length..]))));
+        }
+
+        string saved = Path.Combine(directory, "saved.xml");
+        SkeletonModel.WriteSkeleton(saved, model);
+        CollectionAssert.AreEquivalent(inventory.Select(item => item.ObjectId).ToArray(),
+            XDocument.Load(saved).Descendants("hkobject").Select(item => (string?)item.Attribute("name")).ToArray());
+        CollectionAssert.AreEquivalent(inventory.ToArray(), SkeletonModel.ReadSkeleton(saved).GetObjectIdentities().ToArray());
+    });
+
+    [TestMethod]
+    public void PendingBoneIdsSurviveCommitFailedSaveAndRetryAndDiscardedHandlesStayStale() => WithScratchDirectory(directory =>
+    {
+        var model = SkeletonModel.ReadSkeleton(FixturePath);
+        var armature = model.Armature;
+        var original = model.GetObjectIdentities();
+        var helperDefinition = new BoneDefinition("Helper", armature.Bones[0], new(Vector3.Zero, Quaternion.Identity, Vector3.One), false);
+        var helper = armature.AppendBone(helperDefinition).Bone;
+        var withHelper = model.GetObjectIdentities();
+        var helperIdentity = withHelper.Except(original).Single();
+        Assert.AreEqual(new HkxObjectIdentity(helper.ObjectId, nameof(hkaBone)), helperIdentity);
+        Assert.HasCount(3, original);
+        Assert.HasCount(4, withHelper);
+
+        model.Commit();
+        model.Restore();
+        Assert.AreSame(helper, armature.Bones[^1]);
+        Assert.AreEqual(helperIdentity.ObjectId, helper.ObjectId);
+        CollectionAssert.AreEquivalent(withHelper.ToArray(), model.GetObjectIdentities().ToArray());
+
+        var second = armature.AppendBone(helperDefinition).Bone;
+        string secondId = second.ObjectId;
+        Assert.AreNotEqual(helper.ObjectId, secondId);
+        var pending = model.GetObjectIdentities().ToArray();
+        string destination = Directory.CreateDirectory(Path.Combine(directory, "save.xml")).FullName;
+        var error = Assert.Throws<Exception>(() => SkeletonModel.WriteSkeleton(destination, model));
+        Assert.IsTrue(error is IOException or UnauthorizedAccessException, error.ToString());
+        Assert.AreEqual(secondId, second.ObjectId);
+        CollectionAssert.AreEquivalent(pending, model.GetObjectIdentities().ToArray());
+
+        Directory.Delete(destination);
+        SkeletonModel.WriteSkeleton(destination, model);
+        var saved = SkeletonModel.ReadSkeleton(destination);
+        Assert.AreEqual(secondId, saved.Armature.Bones[^1].ObjectId);
+        CollectionAssert.AreEquivalent(pending, saved.GetObjectIdentities().ToArray());
+
+        var discarded = armature.AppendBone(helperDefinition).Bone;
+        string discardedId = discarded.ObjectId;
+        model.Restore();
+        Assert.ThrowsExactly<InvalidOperationException>(() => _ = discarded.ObjectId);
+        Assert.AreSame(second, armature.Bones[^1]);
+        Assert.AreEqual(secondId, second.ObjectId);
+        CollectionAssert.AreEquivalent(pending, model.GetObjectIdentities().ToArray());
+        Assert.AreNotEqual(discardedId, armature.AppendBone(helperDefinition).Bone.ObjectId);
     });
 
     [TestMethod]

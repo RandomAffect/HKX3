@@ -18,7 +18,7 @@ internal sealed class PhysicsEditContext
         _source = source;
         Current = current;
         Pack = source.CloneForEdit();
-        _stagedObjects = Pack.SortedObjects.ToDictionary(Pack.GetObjectId, StringComparer.Ordinal);
+        _stagedObjects = Pack.SortedObjects.ToDictionary(Pack.GetAssignedObjectId, StringComparer.Ordinal);
         Ragdoll = SkeletonAssetProfile.Bind(Pack).Ragdoll!;
         Companion = current.CompanionSystem is { } system ? Resolve(system) : null;
     }
@@ -29,7 +29,7 @@ internal sealed class PhysicsEditContext
     internal hkpPhysicsSystem? Companion { get; private set; }
     internal bool ReviewNamedConsumers { get; set; }
 
-    internal T Resolve<T>(T source) where T : class, IHavokObject => (T)_stagedObjects[_source.GetObjectId(source)];
+    internal T Resolve<T>(T source) where T : class, IHavokObject => (T)_stagedObjects[_source.GetAssignedObjectId(source)];
 
     internal void Affect(IHavokObject record) => _affected.Add(record);
     internal void Affect(IEnumerable<hkpRigidBody> bodies) => _affected.UnionWith(bodies);
@@ -86,8 +86,8 @@ internal sealed class PhysicsEditContext
 
     internal SkeletonEditResult GetResult(PhysicsDataState state, IReadOnlyList<IHavokObject> retained)
     {
-        var retainedIds = new HashSet<string>(retained.Select(Pack.GetObjectId), StringComparer.Ordinal);
-        var retired = Current.Definitions.Select(_source.GetObjectId).Concat(_removed.Select(Pack.GetObjectId))
+        var retainedIds = new HashSet<string>(retained.Select(Pack.GetAssignedObjectId), StringComparer.Ordinal);
+        var retired = Current.Definitions.Select(_source.GetAssignedObjectId).Concat(_removed.Select(Pack.GetAssignedObjectId))
             .Where(id => !retainedIds.Contains(id)).Distinct(StringComparer.Ordinal).ToArray();
 
         var colliders = _affected.OfType<hkpRigidBody>().Select(state.FindCollider).OfType<Collider>().ToArray();

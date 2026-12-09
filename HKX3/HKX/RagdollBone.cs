@@ -14,6 +14,9 @@ public sealed class RagdollBone
         Slot = slot;
     }
 
+    /// \brief The model-local UUID of this bone's inline HKX record.
+    public string ObjectId => GetRecord().ObjectId;
+
     /// \brief The authored bone name, if present.
     public string? Name => GetRecord().Name;
 

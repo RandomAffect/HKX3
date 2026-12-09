@@ -9,23 +9,26 @@ namespace HKX3;
 /// \details The SkeletonModel serializes access to the editable bone records.
 internal sealed class ArmatureData
 {
-    internal sealed record BoneRecord(Bone Handle, string? Name, bool LockTranslation, Bone? Parent, BoneTransform Pose);
+    internal sealed record BoneRecord(Bone Handle, string ObjectId, string? Name, bool LockTranslation,
+        Bone? Parent, BoneTransform Pose);
 
     private readonly WeakReference<SkeletonModel> _owner;
     private readonly bool _hasRagdoll;
     private readonly SkeletonMap.OffsetRecord? _forwardMap;
     private SkeletonMap.OffsetRecord? _reverseMap;
     private BoneRecord[] _bones;
+    private readonly List<hkaBone> _pendingBones = [];
     private readonly HashSet<int> _pendingPoseEdits = [];
     private readonly Dictionary<long, int> _boneIndices;
     private long _lastIdentity;
 
-    internal ArmatureData(WeakReference<SkeletonModel> owner, SkeletonAssetBinding binding, RagdollData? ragdoll,
+    internal ArmatureData(PackFile pack, WeakReference<SkeletonModel> owner, SkeletonAssetBinding binding, RagdollData? ragdoll,
         ArmatureData? previous = null)
     {
         _owner = owner;
         _lastIdentity = previous?._lastIdentity ?? 0;
         var skeleton = binding.Animation;
+        ObjectId = pack.GetAssignedObjectId(skeleton);
         Name = skeleton.m_name;
         FloatSlots = Array.AsReadOnly(skeleton.m_floatSlots.ToArray());
         ReferenceFloats = Array.AsReadOnly(skeleton.m_referenceFloats.ToArray());
@@ -50,8 +53,8 @@ internal sealed class ArmatureData
             {
                 throw new InvalidDataException($"Skeleton '{Name}' has an invalid reference pose at bone {index}.", ex);
             }
-            _bones[index] = new BoneRecord(handles[index], source.m_name, source.m_lockTranslation,
-                parent == -1 ? null : handles[parent], pose);
+            _bones[index] = new BoneRecord(handles[index], pack.GetAssignedObjectId(source), source.m_name,
+                source.m_lockTranslation, parent == -1 ? null : handles[parent], pose);
         }
         _boneIndices = IndexBones(_bones);
 
@@ -60,18 +63,21 @@ internal sealed class ArmatureData
         {
             if (binding.ForwardMap is { } forward)
             {
-                _forwardMap = new SkeletonMap.OffsetRecord(forward.m_mapping, true, handles, ragdoll.Bones);
+                _forwardMap = new SkeletonMap.OffsetRecord(pack.GetAssignedObjectId(forward), forward.m_mapping, true,
+                    handles, ragdoll.Bones);
                 AnimationToRagdoll = previous?.AnimationToRagdoll ?? new SkeletonMap(owner, fromAnimation: true);
             }
 
             if (binding.ReverseMap is { } reverse)
             {
-                _reverseMap = new SkeletonMap.OffsetRecord(reverse.m_mapping, false, handles, ragdoll.Bones);
+                _reverseMap = new SkeletonMap.OffsetRecord(pack.GetAssignedObjectId(reverse), reverse.m_mapping, false,
+                    handles, ragdoll.Bones);
                 RagdollToAnimation = previous?.RagdollToAnimation ?? new SkeletonMap(owner, fromAnimation: false);
             }
         }
     }
 
+    internal string ObjectId { get; }
     internal string? Name { get; }
     internal IReadOnlyList<string?> FloatSlots { get; }
     internal IReadOnlyList<float> ReferenceFloats { get; }
@@ -85,7 +91,7 @@ internal sealed class ArmatureData
 
     internal BoneRecord GetBoneRecord(Bone handle) => _bones[ResolveBone(handle, nameof(handle))];
 
-    internal BoneAppendResult AppendBone(BoneDefinition bone)
+    internal BoneAppendResult AppendBone(PackFile pack, BoneDefinition bone)
     {
         ArgumentNullException.ThrowIfNull(bone);
         if (_hasRagdoll && _reverseMap is null)
@@ -106,12 +112,16 @@ internal sealed class ArmatureData
         var handle = new Bone(_owner, checked(_lastIdentity + 1));
         var staged = new BoneRecord[checked(index + 1)];
         Array.Copy(_bones, staged, index);
-        staged[index] = new BoneRecord(handle, bone.Name, bone.LockTranslation, bone.Parent, pose);
         var reverse = _reverseMap?.WithAppendedUnmappedBone(handle);
 
+        var nativeBone = new hkaBone { m_name = bone.Name, m_lockTranslation = bone.LockTranslation };
+        string id = pack.GetObjectId(nativeBone);
+        staged[index] = new BoneRecord(handle, id, bone.Name, bone.LockTranslation, bone.Parent, pose);
         var result = new BoneAppendResult(handle, "Skyrim skeleton NIF", "Affected skinned meshes",
             "Affected animation clips", "Applicable character and behavior assets");
+        _pendingBones.EnsureCapacity(checked(_pendingBones.Count + 1));
         _boneIndices.Add(handle.Identity, index);
+        _pendingBones.Add(nativeBone);
         _bones = staged;
         _reverseMap = reverse;
         _lastIdentity = handle.Identity;
@@ -135,10 +145,10 @@ internal sealed class ArmatureData
 
     internal PackFile PrepareCandidate(PackFile pack)
     {
-        int committedCount = SkeletonAssetProfile.Bind(pack).Animation.m_bones.Count;
-        if (_bones.Length == committedCount && _pendingPoseEdits.Count == 0)
+        if (_pendingBones.Count == 0 && _pendingPoseEdits.Count == 0)
             return pack;
 
+        int committedCount = _bones.Length - _pendingBones.Count;
         var poseEdits = new BoneTransform?[committedCount];
         foreach (int index in _pendingPoseEdits)
         {
@@ -146,17 +156,27 @@ internal sealed class ArmatureData
                 poseEdits[index] = _bones[index].Pose;
         }
 
-        var appended = new ArmatureBoneAppend[_bones.Length - committedCount];
+        var appended = new ArmatureBoneAppend[_pendingBones.Count];
         for (int index = 0; index < appended.Length; index++)
         {
             var bone = _bones[committedCount + index];
             int parent = bone.Parent is { } handle ? ResolveBone(handle, nameof(bone)) : -1;
-            appended[index] = new ArmatureBoneAppend(bone.Name!, checked((short)parent), bone.Pose, bone.LockTranslation);
+            appended[index] = new ArmatureBoneAppend(_pendingBones[index], bone.ObjectId, checked((short)parent), bone.Pose);
         }
         return ArmaturePackFile.Synchronize(pack, poseEdits, appended);
     }
 
-    internal void ClearPendingPoseEdits() => _pendingPoseEdits.Clear();
+    internal void AddPendingObjectIdentities(List<HkxObjectIdentity> identities)
+    {
+        for (int index = _bones.Length - _pendingBones.Count; index < _bones.Length; index++)
+            identities.Add(new HkxObjectIdentity(_bones[index].ObjectId, nameof(hkaBone)));
+    }
+
+    internal void ClearPendingEdits()
+    {
+        _pendingBones.Clear();
+        _pendingPoseEdits.Clear();
+    }
 
     private int ResolveBone(Bone? handle, string parameterName)
     {

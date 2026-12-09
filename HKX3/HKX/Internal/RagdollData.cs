@@ -8,15 +8,17 @@ namespace HKX3;
 /// \brief Owns the read-only ragdoll bones, bodies, and constraint instances imported from HKX.
 internal sealed class RagdollData
 {
-    internal sealed record BoneRecord(RagdollBone Handle, string? Name, bool LockTranslation, RagdollBone? Parent,
-        RigidBody? Body, BoneTransform Pose);
+    internal sealed record BoneRecord(RagdollBone Handle, string ObjectId, string? Name, bool LockTranslation,
+        RagdollBone? Parent, RigidBody? Body, BoneTransform Pose);
     private readonly BoneRecord[] _bones;
 
     /// \brief Builds the ragdoll from a validated instance and preserves handles across a checkpoint restore.
-    internal RagdollData(WeakReference<SkeletonModel> owner, hkaRagdollInstance instance, hkaSkeleton skeleton,
+    internal RagdollData(PackFile pack, WeakReference<SkeletonModel> owner, hkaRagdollInstance instance, hkaSkeleton skeleton,
         RagdollData? previous = null)
     {
         Handle = previous?.Handle ?? new Ragdoll(owner);
+        ObjectId = pack.GetAssignedObjectId(instance);
+        SkeletonObjectId = pack.GetAssignedObjectId(skeleton);
         Name = skeleton.m_name;
 
         var bodiesBySource = new Dictionary<hkpRigidBody, RigidBody>(ReferenceEqualityComparer.Instance);
@@ -51,8 +53,8 @@ internal sealed class RagdollData
             {
                 throw new InvalidDataException($"Ragdoll skeleton '{Name}' has an invalid reference pose at bone {index}.", ex);
             }
-            _bones[index] = new BoneRecord(bones[index], source.m_name, source.m_lockTranslation,
-                parent == -1 ? null : bones[parent], body == -1 ? null : Bodies[body], pose);
+            _bones[index] = new BoneRecord(bones[index], pack.GetAssignedObjectId(source), source.m_name,
+                source.m_lockTranslation, parent == -1 ? null : bones[parent], body == -1 ? null : Bodies[body], pose);
         }
         Bones = Array.AsReadOnly(bones);
 
@@ -72,6 +74,8 @@ internal sealed class RagdollData
     }
 
     internal Ragdoll Handle { get; }
+    internal string ObjectId { get; }
+    internal string SkeletonObjectId { get; }
     internal string? Name { get; }
     internal IReadOnlyList<RagdollBone> Bones { get; }
     internal IReadOnlyList<RigidBody> Bodies { get; }

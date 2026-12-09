@@ -9,7 +9,7 @@ Keep the menu operators, collection creation, identity validation, and format se
 | Dependency | Current HKX3 behavior | Blender integration requirement |
 | --- | --- | --- |
 | Import | `ReadSkeleton` accepts binary HKX and HKX XML. For binary input it validates an adjacent sidecar when present, otherwise assigning fresh UUIDs in memory. A stale sidecar fails the read. | Use the accepted model as the source of the imported values and UUIDs. |
-| Read-only UUID access | The model holds imported UUIDs and fills in missing IDs during a successful read. The general read-only public API for root and record UUIDs is pending. | Read the root UUID and each mapped record's UUID through the public API. Create new records through HKX3 and use the UUIDs the model assigns at creation. |
+| Read-only UUID access | `RootObjectId`, record `ObjectId` properties, and `GetObjectIdentities()` expose the accepted model's UUIDs, including UUIDs assigned when an edit creates a record. | Read the root UUID and each mapped record's UUID through the public API. Create new records through HKX3 and use the UUIDs the model assigns at creation. |
 | Exact source SHA-256 | Public access to the hash of the bytes `ReadSkeleton` actually read is an open design decision for both encodings. | Obtain the source hash and UUIDs for the same accepted import snapshot. |
 | Export | `WriteSkeleton` stages one output. For binary HKX, it validates any existing destination sidecar against the staged bytes. | Use the planned binary writer once implemented. Request a matching sidecar from the model UUIDs when the binary export needs persistent correspondence. XML output stores the model UUIDs in the document. |
 

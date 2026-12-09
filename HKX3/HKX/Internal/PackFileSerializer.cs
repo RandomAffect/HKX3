@@ -130,7 +130,7 @@ namespace HKX3
             var ids = new Dictionary<PackFileObjectLocation, string>(objects.Count);
             foreach (var (location, obj) in objects)
                 if (location.InlinePath.Length == 0)
-                    ids.Add(location, packFile.GetObjectId(obj));
+                    ids.Add(location, packFile.GetSerializedObjectId(obj));
 
             var inlineObjects = objects.Where(entry => entry.Key.InlinePath.Length != 0)
                 .OrderBy(entry => entry.Key.DefinitionOffset).ThenBy(entry => entry.Key.InlinePath, StringComparer.Ordinal)

@@ -39,6 +39,9 @@ public sealed class SkeletonMap
         _fromAnimation = fromAnimation;
     }
 
+    /// \brief The model-local UUID of the serialized directional mapper.
+    public string ObjectId => GetRecord().ObjectId;
+
     /// \brief Whether source bones belong to the armature. Otherwise source bones belong to the ragdoll.
     public bool FromAnimation => GetRecord().FromAnimation;
 
@@ -90,9 +93,10 @@ public sealed class SkeletonMap
     /// \brief Stores the validated mapper bindings with weak endpoints and authored offset values.
     internal sealed record OffsetRecord
     {
-        internal OffsetRecord(hkaSkeletonMapperData source, bool fromAnimation, IReadOnlyList<Bone> animationBones,
-            IReadOnlyList<RagdollBone> ragdollBones)
+        internal OffsetRecord(string objectId, hkaSkeletonMapperData source, bool fromAnimation,
+            IReadOnlyList<Bone> animationBones, IReadOnlyList<RagdollBone> ragdollBones)
         {
+            ObjectId = objectId;
             FromAnimation = fromAnimation;
             MappingType = source.m_mappingType;
             KeepUnmappedLocal = source.m_keepUnmappedLocal;
@@ -124,6 +128,7 @@ public sealed class SkeletonMap
                 animation ? new SkeletonMapBone(animationBones[index]) : new SkeletonMapBone(ragdollBones[index]);
         }
 
+        internal string ObjectId { get; }
         internal bool FromAnimation { get; }
         internal int MappingType { get; }
         internal bool KeepUnmappedLocal { get; }

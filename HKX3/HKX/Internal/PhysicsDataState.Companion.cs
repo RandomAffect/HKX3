@@ -39,7 +39,7 @@ internal sealed partial class PhysicsDataState
             new NativePhysicsContactPoint(Identity(point), point.m_position, point.m_separatingNormal)).ToArray()),
         Array.AsReadOnly(agent.m_propertiesStream.ToArray()));
 
-    private HkxObjectIdentity Identity(IHavokObject value) => new(_pack.GetObjectId(value), value.GetType().Name);
+    private HkxObjectIdentity Identity(IHavokObject value) => new(GetObjectId(value), value.GetType().Name);
 
     private HkxObjectIdentity? IdentityOrNull(IHavokObject? value) => value is null ? null : Identity(value);
 

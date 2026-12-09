@@ -12,6 +12,16 @@ public sealed class RigidBody
     private readonly WeakReference<SkeletonModel> _owner;
     internal RigidBody(WeakReference<SkeletonModel> owner) => _owner = owner;
 
+    /// \brief The model-local UUID of the serialized rigid body.
+    public string ObjectId
+    {
+        get
+        {
+            var data = GetData();
+            return data.GetObjectId(data.GetNative(this));
+        }
+    }
+
     /// \brief The authored rigid-body name, if present.
     public string? Name => GetRecord().m_name;
 
@@ -25,6 +35,8 @@ public sealed class RigidBody
     /// \brief Reads the authored body data independently of its rigid transform and collision geometry.
     public BodyPhysicsState GetPhysicsState() => SkeletonPhysicsEdits.ReadBody(GetRecord());
 
-    private hkpRigidBody GetRecord() => _owner.TryGetTarget(out var model)
-        ? model.GetPhysicsData().GetNative(this) : throw new InvalidOperationException("The rigid body is no longer available.");
+    private hkpRigidBody GetRecord() => GetData().GetNative(this);
+
+    private PhysicsDataState GetData() => _owner.TryGetTarget(out var model)
+        ? model.GetPhysicsData() : throw new InvalidOperationException("The rigid body is no longer available.");
 }

@@ -28,8 +28,11 @@ public class PackFile
 
     private readonly ConditionalWeakTable<IHavokObject, Dictionary<int, string>> _inlineCopyIds = new();
 
-    /// \brief Reserves assigned UUID values for the lifetime of the pack without holding their objects.
+    /// \brief Checks UUID uniqueness within this pack without holding its objects.
     private readonly HashSet<Guid> _assignedIds = new();
+
+    /// \brief Shares UUID reservations, including pending and retired records, across skeleton edit stages.
+    private HashSet<Guid>? _editIdReservations;
 
     internal PackFileLayout? Layout { get; }
 
@@ -39,7 +42,9 @@ public class PackFile
         using var stream = new MemoryStream();
         Util.WriteXML(this, stream);
         stream.Position = 0;
-        return Util.ReadXML(stream, Header);
+        var copy = Util.ReadXML(stream, Header);
+        copy._editIdReservations = _editIdReservations;
+        return copy;
     }
 
     /// \brief Parses a UUID URN without changing the spelling retained for XML output.
@@ -80,11 +85,19 @@ public class PackFile
             if (_objectIds.TryGetValue(value, out string? existing))
                 return existing;
 
-            string id = ReserveObjectId(_assignedIds);
+            string id = ReserveNewObjectId();
             _objectIds.Add(value, id);
             return id;
         }
     }
+
+    /// \brief Returns an existing UUID without adding to the registry.
+    internal string GetAssignedObjectId(IHavokObject value) => _objectIds.TryGetValue(value, out string? id)
+        ? id : throw new InvalidDataException($"HKX object '{value.GetType().Name}' has no assigned UUID.");
+
+    /// \brief Uses existing UUIDs for skeletons and assigns missing ones for generic authored packs.
+    internal string GetSerializedObjectId(IHavokObject value) => _editIdReservations is null
+        ? GetObjectId(value) : GetAssignedObjectId(value);
 
     /// \brief Assigns inline UUIDs in standalone definition order and ordinal containment path order.
     /// \details XML and binary writers supply this same order so deferred binary array writes
@@ -92,6 +105,13 @@ public class PackFile
     internal IEnumerable<(T Target, string Id)> GetInlineObjectIds<T>(
         IEnumerable<(T Target, IHavokObject Object)> inlineObjects, Predicate<IHavokObject> isStandalone)
     {
+        if (_editIdReservations is not null)
+        {
+            foreach (var (target, obj) in inlineObjects)
+                yield return (target, GetAssignedObjectId(obj));
+            yield break;
+        }
+
         var occurrences = new Dictionary<IHavokObject, int>(ReferenceEqualityComparer.Instance);
         foreach (var (target, obj) in inlineObjects)
         {
@@ -119,7 +139,9 @@ public class PackFile
     }
 
     /// \brief Reserves a fresh UUID in a set to which the caller has exclusive access.
-    internal static string ReserveObjectId(HashSet<Guid> assignedIds)
+    internal static string ReserveObjectId(HashSet<Guid> assignedIds) => $"{ObjectIdPrefix}{ReserveUuid(assignedIds):D}";
+
+    private static Guid ReserveUuid(HashSet<Guid> assignedIds)
     {
         Guid uuid;
         do
@@ -127,13 +149,44 @@ public class PackFile
             uuid = Guid.NewGuid();
         } while (!assignedIds.Add(uuid));
 
+        return uuid;
+    }
+
+    private string ReserveNewObjectId()
+    {
+        if (_editIdReservations is not { } reservations)
+            return ReserveObjectId(_assignedIds);
+
+        Guid uuid;
+        lock (reservations)
+            uuid = ReserveUuid(reservations);
+        _assignedIds.Add(uuid);
         return $"{ObjectIdPrefix}{uuid:D}";
     }
 
-    /// \brief Assigns IDs to the objects in a checkpoint before a staged XML copy can use them.
-    internal void InitializeObjectIds() =>
+    /// \brief Assigns missing UUIDs before accepting an imported or newly edited skeleton graph.
+    internal void InitializeObjectIds()
+    {
+        lock (_assignedIds)
+            _editIdReservations ??= new HashSet<Guid>(_assignedIds);
+        foreach (var obj in GetDistinctObjects())
+            GetObjectId(obj);
+    }
+
+    /// \brief Copies current UUIDs and native class names, including private and disconnected records.
+    internal List<HkxObjectIdentity> CopyObjectIdentities()
+    {
+        var objects = GetDistinctObjects();
+        return objects.ConvertAll(obj => new HkxObjectIdentity(GetAssignedObjectId(obj), obj.GetType().Name));
+    }
+
+    private List<IHavokObject> GetDistinctObjects()
+    {
+        var objects = new List<IHavokObject>();
         CollectStandaloneObjects(new HashSet<IHavokObject>(ReferenceEqualityComparer.Instance), _importedDisconnected,
-            initializeIds: true);
+            objects);
+        return objects;
+    }
 
     /// \brief Returns a read-only snapshot of standalone definitions reachable from the root or an imported disconnected definition.
     /// Definitions from the input retain their relative order. Other definitions follow in depth-first order.
@@ -160,7 +213,7 @@ public class PackFile
         CollectStandaloneObjects(new HashSet<IHavokObject>(ReferenceEqualityComparer.Instance), []).AsReadOnly();
 
     private List<IHavokObject> CollectStandaloneObjects(HashSet<IHavokObject> standalone,
-        IEnumerable<IHavokObject> additionalRoots, bool initializeIds = false)
+        IEnumerable<IHavokObject> additionalRoots, List<IHavokObject>? distinctObjects = null)
     {
         var order = new List<IHavokObject>();
         var scanned = new HashSet<IHavokObject>(ReferenceEqualityComparer.Instance);
@@ -173,6 +226,9 @@ public class PackFile
         {
             if (obj is null) return;
 
+            if (distinctObjects is not null && scanned.Contains(obj) && !(isStandalone && standalone.Contains(obj)))
+                throw new InvalidDataException($"HKX inline occurrence of '{obj.GetType().Name}' shares its managed record.");
+
             if (isStandalone && standalone.Add(obj))
                 order.Add(obj);
 
@@ -184,8 +240,7 @@ public class PackFile
                 throw new HKXObjectDepthException(depth, $"'{obj.GetType().Name}' ({location})");
             }
 
-            if (initializeIds)
-                GetObjectId(obj);
+            distinctObjects?.Add(obj);
 
             foreach (var (field, isPointer) in s_binaryMembers.GetOrAdd(obj.GetType(), GetBinaryMembers))
             {

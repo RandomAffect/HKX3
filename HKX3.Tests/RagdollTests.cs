@@ -118,6 +118,16 @@ public partial class RagdollTests
         Assert.AreEqual(fixture.Rig, savedRig);
         Assert.AreSame(savedRig.m_rigidBodies[2], savedSystem.m_rigidBodies[0]);
         Assert.AreSame(savedRig.m_rigidBodies[0], savedSystem.m_rigidBodies[1]);
+        if (extension == ".xml")
+        {
+            Assert.AreEqual(native.GetObjectId(savedAnimation), armature.ObjectId);
+            Assert.AreEqual(native.GetObjectId(savedRig), ragdoll.ObjectId);
+            Assert.AreEqual(native.GetObjectId(savedRig.m_skeleton!), ragdoll.SkeletonObjectId);
+            Assert.AreEqual(native.GetObjectId(written.m_namedVariants[2].m_variant!), reverse.ObjectId);
+            Assert.AreEqual(native.GetObjectId(written.m_namedVariants[3].m_variant!), forward.ObjectId);
+            Assert.AreEqual(native.GetObjectId(savedRig.m_skeleton!.m_bones[3]), ragdollBones[3].ObjectId);
+            Assert.AreEqual(native.GetObjectId(savedRig.m_constraints[0]!), constraints[0].ObjectId);
+        }
 
         var reopened = SkeletonModel.ReadSkeleton(destination);
         var reopenedUnmapped = reopened.Armature.RagdollToAnimation!.UnmappedBones;
@@ -195,6 +205,7 @@ public partial class RagdollTests
         GC.Collect();
         Assert.IsFalse(owner.TryGetTarget(out _));
         Assert.ThrowsExactly<InvalidOperationException>(() => _ = ragdoll.Bones);
+        Assert.ThrowsExactly<InvalidOperationException>(() => _ = ragdoll.ObjectId);
         Assert.ThrowsExactly<InvalidOperationException>(() => _ = bone.Body);
         Assert.ThrowsExactly<InvalidOperationException>(() => body.GetReferenceModelTransform());
         Assert.ThrowsExactly<InvalidOperationException>(() => _ = constraint.Endpoints);
@@ -226,6 +237,7 @@ public partial class RagdollTests
         CollectionAssert.AreEqual(new[] { ragdoll.Bones[0], ragdoll.Bones[3] }, ragdollCollider.Bones.ToArray());
         Assert.AreSame(collider.Shape, ragdollCollider.AsCollider().Shape);
         var shared = collider.Shape!;
+        string sharedShapeId = shared.ObjectId;
         var joint = physics.JointConstraints[0];
         Assert.AreSame(ragdoll.Constraints[0], joint.RagdollInstance);
         Assert.AreSame(ragdollCollider.AsCollider(), joint.Endpoints.A);
@@ -233,6 +245,7 @@ public partial class RagdollTests
         var ragdollDefinition = joint.RagdollDefinition!;
         var companionDefinition = joint.PhysicsSystemDefinition!;
         Assert.AreNotSame(ragdollDefinition, companionDefinition);
+        Assert.AreNotEqual(ragdollDefinition.ObjectId, companionDefinition.ObjectId);
 
         model.Commit();
         physics.RenameNamedCollider(named, "Renamed");
@@ -244,6 +257,7 @@ public partial class RagdollTests
             new ShapeEditOptions(ShapeEditScope.EditSharedDefinition));
         CollectionAssert.AreEquivalent(new[] { collider, ragdollCollider.AsCollider() }, report.AffectedColliders.ToArray());
         Assert.AreSame(shared, collider.Shape);
+        Assert.AreEqual(sharedShapeId, ragdollCollider.AsCollider().Shape!.ObjectId);
         Assert.AreEqual(0.75f, ((SphereGeometry)shared.GetGeometry()).RadiusMetres, 1e-6f);
 
         model.Restore();
@@ -283,8 +297,26 @@ public partial class RagdollTests
         var physics = ragdoll.PhysicsData;
         Assert.IsFalse(physics.HasCompanion);
         var original = physics.JointConstraints[0].RagdollDefinition!;
-        physics.CreateMotorAndSetLink(new PositionConstraintMotorDefinition(-1f, 2f, 0.5f, 0.5f, 1f, 30f), new MotorSlot(original, 0));
+        var originalInventory = model.GetObjectIdentities();
+        var bone = model.Armature.AppendBone(new BoneDefinition("Helper", model.Armature.Bones[0],
+            new BoneTransform(Vector3.Zero, Quaternion.Identity, Vector3.One), false)).Bone;
+        string boneId = bone.ObjectId;
+        var (motor, _) = physics.CreateMotorAndSetLink(
+            new PositionConstraintMotorDefinition(-1f, 2f, 0.5f, 0.5f, 1f, 30f), new MotorSlot(original, 0));
         var (named, _) = physics.AddNamedCollider("Extra", new RigidTransform(Vector3.UnitY, Quaternion.Identity), new SphereGeometry(0.5f));
+        var newIdentities = model.GetObjectIdentities().Except(originalInventory).ToArray();
+        var companion = physics.GetCompanionState()!;
+        CollectionAssert.Contains(newIdentities, companion.System);
+        CollectionAssert.Contains(newIdentities, companion.PhysicsData);
+        CollectionAssert.Contains(newIdentities, new HkxObjectIdentity(boneId, nameof(hkaBone)));
+        Assert.AreEqual(boneId, bone.ObjectId);
+        CollectionAssert.Contains(newIdentities, new HkxObjectIdentity(motor.ObjectId, nameof(hkpPositionConstraintMotor)));
+        string bodyId = named.AsCollider().Body.ObjectId;
+        Assert.AreEqual(bodyId, named.ObjectId);
+        string shapeId = named.AsCollider().Shape!.ObjectId;
+        CollectionAssert.Contains(newIdentities, new HkxObjectIdentity(bodyId, nameof(hkpRigidBody)));
+        CollectionAssert.Contains(newIdentities, new HkxObjectIdentity(shapeId, nameof(hkpSphereShape)));
+        Assert.IsTrue(newIdentities.Any(item => item.TypeName == nameof(hkMemoryResourceHandle)));
 
         Assert.IsTrue(physics.HasCompanion);
         Assert.AreSame(named, physics.NamedColliders.Single());
@@ -294,10 +326,15 @@ public partial class RagdollTests
         Assert.IsTrue(pair.PhysicsSystemDefinition!.Motors.All(motor => motor is null));
         Assert.AreSame(pair.RagdollInstance!.Endpoints.A, pair.PhysicsSystemInstance!.Endpoints.A);
         Assert.AreSame(pair.RagdollInstance.Endpoints.B, pair.PhysicsSystemInstance.Endpoints.B);
+        Assert.AreEqual(pair.RagdollInstance.Endpoints.A.ObjectId, pair.PhysicsSystemInstance.Endpoints.A.ObjectId);
         Assert.AreEqual(Vector3.UnitY, named.AsCollider().ModelFromBody.TranslationMetres);
         physics.SetNamedColliderPlacement(named, new RigidTransform(Vector3.UnitZ, Quaternion.Identity));
+        var beforeSave = model.GetObjectIdentities().ToArray();
         var destination = Path.Combine(directory, "companion.xml");
         SkeletonModel.WriteSkeleton(destination, model);
+        var reopened = SkeletonModel.ReadSkeleton(destination);
+        CollectionAssert.AreEquivalent(beforeSave, reopened.GetObjectIdentities().ToArray());
+        Assert.AreEqual(boneId, reopened.Armature.Bones[^1].ObjectId);
         var native = (hkRootLevelContainer)Util.ReadXML(destination).Root;
         var resources = native.m_namedVariants.Select(variant => variant.m_variant).OfType<hkMemoryResourceContainer>().Single();
         var namedResource = resources.m_children.Single()!;
@@ -310,11 +347,15 @@ public partial class RagdollTests
         Assert.IsNotEmpty(removal.RetiredIdentities);
         Assert.ThrowsExactly<InvalidOperationException>(() => _ = named.Name);
         Assert.ThrowsExactly<InvalidOperationException>(() => retiredShape.GetGeometry());
+        Assert.ThrowsExactly<InvalidOperationException>(() => _ = retiredShape.ObjectId);
+        Assert.IsFalse(model.GetObjectIdentities().Any(item => item.ObjectId == shapeId || item.ObjectId == bodyId));
 
         model.Restore();
         var restored = physics.NamedColliders.Single();
         Assert.AreNotSame(named, restored);
         Assert.AreNotSame(retiredShape, restored.AsCollider().Shape);
+        Assert.AreEqual(bodyId, restored.AsCollider().Body.ObjectId);
+        Assert.AreEqual(shapeId, restored.AsCollider().Shape!.ObjectId);
         Assert.AreEqual(Vector3.UnitZ, restored.AsCollider().ModelFromBody.TranslationMetres);
         Assert.ThrowsExactly<InvalidOperationException>(() => _ = named.Name);
         GC.KeepAlive(model);
@@ -359,6 +400,9 @@ public partial class RagdollTests
         var (copy, report) = physics.CopyConstraintAndSetLink(first, target);
         Assert.AreSame(copy, target.Definition);
         Assert.AreNotSame(first, copy);
+        Assert.AreNotEqual(first.ObjectId, copy.ObjectId);
+        string copyId = copy.ObjectId;
+        CollectionAssert.Contains(model.GetObjectIdentities().ToArray(), new HkxObjectIdentity(copyId, copy.TypeName));
         Assert.IsTrue(copy.Motors.All(motor => motor is null));
         Assert.AreEqual(endpoints, target.Endpoints);
         Assert.HasCount(1, report.RetiredIdentities);
@@ -368,6 +412,8 @@ public partial class RagdollTests
         Assert.AreSame(first, target.Definition);
         Assert.AreEqual(endpoints, target.Endpoints);
         Assert.ThrowsExactly<InvalidOperationException>(() => copy.GetLimits());
+        Assert.ThrowsExactly<InvalidOperationException>(() => _ = copy.ObjectId);
+        Assert.IsFalse(model.GetObjectIdentities().Any(item => item.ObjectId == copyId));
         GC.KeepAlive(model);
     });
 

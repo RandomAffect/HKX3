@@ -9,6 +9,16 @@ public sealed class ConstraintMotor
 
     internal ConstraintMotor(WeakReference<SkeletonModel> owner) => _owner = owner;
 
+    /// \brief The model-local UUID of the serialized motor definition.
+    public string ObjectId
+    {
+        get
+        {
+            var data = GetData();
+            return data.GetObjectId(data.GetNative(this));
+        }
+    }
+
     /// \brief The concrete authored Havok motor type.
     public string TypeName => GetData().GetNative(this).GetType().Name;
 
