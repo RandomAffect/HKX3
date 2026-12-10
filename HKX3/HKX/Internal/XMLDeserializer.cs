@@ -59,8 +59,8 @@ namespace HKX3
             {
                 var packfile = LoadPackfile(stream);
                 var xmlHeader = ReadHeader(packfile, header);
-                var (layout, restoredHeader, binaryLayout) = PackFileLayoutXml.Read(packfile, xmlHeader);
                 var dataSection = IndexDefinitions(operation, packfile, inputPath ?? (stream as FileStream)?.Name);
+                var (layout, restoredHeader, binaryLayout) = PackFileLayoutXml.Read(packfile, xmlHeader);
                 var root = ReadRootDefinition(operation, packfile, dataSection);
                 var result = CreatePackFile(operation, restoredHeader, root, dataSection, layout);
                 result.BinaryLayout = binaryLayout;
@@ -186,17 +186,12 @@ namespace HKX3
             }
 
             var packFile = new PackFile(header, root, definitions, importedDisconnected: disconnected, layout: layout);
-            // Install all imported UUIDs before allocating any IDs for legacy XML.
+            // Install all imported UUIDs before explicit normalization assigns IDs to legacy records.
             foreach (string name in operation.UuidDefinitionNames.Values)
                 packFile.SetObjectId(operation.Objects[name], name);
             foreach (var (element, instance) in operation.InlineObjects)
                 if (element.Attribute("name") is { } name)
                     packFile.SetObjectId(instance, name.Value);
-
-            foreach (var instance in definitions.Values)
-                packFile.GetObjectId(instance);
-            foreach (var instance in operation.InlineObjects.Values)
-                packFile.GetObjectId(instance);
 
             return packFile;
         }
@@ -267,8 +262,12 @@ namespace HKX3
                     else if (operation.Definitions.ContainsKey(name))
                         errors.Add($"Duplicate legacy object name '{name}' at {DescribeDefinition(element)}.");
                 }
+                else if (name is null && !allowLegacyNames)
+                    errors.Add($"Missing required object UUID in the 'name' attribute at {DescribeObject(element)}. Expected 'urn:uuid:<uuid>'.");
                 else if (name is not null && element.Parent?.Name != "hksection")
                     errors.Add($"Invalid inline object UUID '{name}' in the 'name' attribute at {DescribeObject(element)}. Expected 'urn:uuid:<uuid>'.");
+                else if (!allowLegacyNames)
+                    errors.Add($"Invalid object UUID '{name}' in the 'name' attribute at {DescribeObject(element)}. Expected 'urn:uuid:<uuid>'.");
 
                 if (tracked && name is not null)
                     operation.Definitions.TryAdd(name, element);
@@ -283,7 +282,11 @@ namespace HKX3
 
             string source = inputPath is null ? "HKX XML" : $"HKX XML '{inputPath}'";
             if (errors.Count != 0)
+            {
+                if (!allowLegacyNames)
+                    errors.Add("Correct the object IDs or regenerate the XML with hkx-to-xml from a known-good binary HKX.");
                 throw new FormatException($"{source} has invalid object IDs.{Environment.NewLine}{string.Join(Environment.NewLine, errors)}");
+            }
             if (unsupportedObject is not null)
                 throw new FormatException($"{source} contains an object outside its data section at {DescribeObject(unsupportedObject)}.");
 

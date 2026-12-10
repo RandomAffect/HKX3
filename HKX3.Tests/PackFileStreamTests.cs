@@ -833,12 +833,12 @@ namespace HKX3.Tests
                     </hkobject>
                     <hkobject name="urn:uuid:807e26af-cd72-438f-9ed7-32ee66b096bd" class="hkRootLevelContainer">
                       <hkparam name="namedVariants" numelements="2">
-                        <hkobject>
+                        <hkobject name="urn:uuid:6b149cc5-c9a5-44a2-8c2a-8292ef250835">
                           <hkparam name="name">Last variant</hkparam>
                           <hkparam name="className">hkSimpleLocalFrame</hkparam>
                           <hkparam name="variant">urn:uuid:a58e373b-e179-4f88-ae30-7329c394b7c7</hkparam>
                         </hkobject>
-                        <hkobject>
+                        <hkobject name="urn:uuid:6b149cc5-c9a5-44a2-8c2a-8292ef250836">
                           <hkparam name="name">First variant</hkparam>
                           <hkparam name="className">hkSimpleLocalFrame</hkparam>
                           <hkparam name="variant">urn:uuid:45bc3c61-6935-40c5-bad5-4b0320f9fd56</hkparam>

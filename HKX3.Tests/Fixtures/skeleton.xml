@@ -5,11 +5,11 @@
       <hkparam name="name">Test rig</hkparam>
       <hkparam name="parentIndices" numelements="2">-1 0</hkparam>
       <hkparam name="bones" numelements="2">
-        <hkobject>
+        <hkobject name="urn:uuid:02a81cde-aaa1-4375-929b-de578d27f001">
           <hkparam name="name">Base</hkparam>
           <hkparam name="lockTranslation">false</hkparam>
         </hkobject>
-        <hkobject>
+        <hkobject name="urn:uuid:02a81cde-aaa1-4375-929b-de578d27f002">
           <hkparam name="name">Joint</hkparam>
           <hkparam name="lockTranslation">true</hkparam>
         </hkobject>

@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+set -euo pipefail
+
+usage() {
+    printf 'Usage: %s [--] [PACKAGE-ZIP]\n' "$0"
+    printf 'Validate and test the HKX3 extension in an isolated Blender profile.\n'
+    printf 'Without PACKAGE-ZIP, build a fresh archive for the test.\n'
+    printf 'Exit status: 0 on success, 2 for invalid arguments, or the failing command status.\n'
+}
+
+case ${1-} in
+    -h|--help) usage; exit 0 ;;
+    --) shift ;;
+    -*) usage >&2; exit 2 ;;
+esac
+if (( $# > 1 )); then
+    usage >&2
+    exit 2
+fi
+
+archive=""
+if (( $# == 1 )); then
+    if [[ ! -f $1 ]]; then
+        printf 'Package archive is not a file: %s\n' "$1" >&2
+        exit 2
+    fi
+    archive=$(realpath -- "$1")
+fi
+
+test_dir=$(cd -- "$(dirname -- "$0")" && pwd -P)
+extension_dir=$(dirname -- "$test_dir")
+repository_dir=$(dirname -- "$extension_dir")
+mkdir -p -- "$extension_dir/bin"
+run_dir=$(mktemp -d "$extension_dir/bin/package-smoke.XXXXXXXX")
+trap 'rm -rf -- "$run_dir"' EXIT
+
+unset BLENDER_USER_CONFIG BLENDER_USER_SCRIPTS BLENDER_USER_EXTENSIONS BLENDER_USER_DATAFILES
+export BLENDER_USER_RESOURCES="$run_dir/blender"
+export ALSOFT_DRIVERS=null
+
+cd -- "$repository_dir"
+if [[ -z $archive ]]; then
+    "$extension_dir/build.sh" "$run_dir/package"
+    archives=("$run_dir/package"/*.zip)
+    archive=${archives[0]}
+fi
+blender --factory-startup --offline-mode --command extension validate "$archive"
+
+cp -- "$repository_dir/HKX3.Tests/Fixtures/skeleton.xml" "$run_dir/skeleton.xml"
+dotnet run --project "$repository_dir/HKX3.Tools/xml-to-hkx" --configuration Release \
+    --no-launch-profile --artifacts-path "$run_dir/converter" -- --sidecar "$run_dir/skeleton.xml"
+dotnet run --project "$repository_dir/HKX3.Tools/hkx-to-xml" --configuration Release \
+    --no-launch-profile --artifacts-path "$run_dir/converter" -- --sidecar "$run_dir/skeleton.hkx"
+
+blender --background --factory-startup --offline-mode --disable-autoexec --python-exit-code 1 \
+    --python "$test_dir/test_installed_extension.py" -- "$archive" "$run_dir/skeleton.hkx" "$run_dir"

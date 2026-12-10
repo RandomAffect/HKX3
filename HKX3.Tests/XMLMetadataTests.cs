@@ -91,13 +91,43 @@ public class XMLMetadataTests
     }
 
     [TestMethod]
-    public void ReadXMLReportsEveryUuidCollisionBeforeResolvingReferences()
+    public void ReadXMLReportsEveryUuidCollisionBeforeReadingLayoutOrResolvingReferences()
     {
-        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(CollidingDefinitions));
+        const string dataSection = "<hksection name=\"__data__\">";
+        string source = CollidingDefinitions.Replace(dataSection,
+            "<hkx3:layout xmlns:hkx3=\"urn:hkx3:layout\" unexpected=\"1\" />" + dataSection);
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(source));
 
         var error = Assert.ThrowsExactly<FormatException>(() => Util.ReadXML(stream, HKXHeader.SkyrimSE()));
 
         AssertCollisionDetails(error.Message);
+    }
+
+    [TestMethod]
+    [DataRow("hkbClipTrigger", "event", "")]
+    [DataRow("hkaSkeleton", "bones", "")]
+    [DataRow("hkbGeneratorSyncInfo", "syncPoints", " type=\"hkFixedArray8\"")]
+    public void ReadersReportMissingInlineUuidInDisconnectedObjectBeforeMaterializingRoot(string className, string field, string attributes)
+    {
+        using var input = InlinePack($"""
+            <hkobject name="{RootId}" class="UnknownRootClass" />
+            <hkobject name="{FirstDuplicate}" class="{className}">
+              <hkparam name="{field}"{attributes}>
+                <hkobject />
+              </hkparam>
+            </hkobject>
+            """);
+
+        var error = Assert.ThrowsExactly<FormatException>(() => Util.ReadXML(input));
+        StringAssert.Contains(error.Message, "Missing required object UUID in the 'name' attribute at line 6");
+        StringAssert.Contains(error.Message, $"inline field '{field}' at index 0");
+        StringAssert.Contains(error.Message, $"class '{className}'");
+        StringAssert.Contains(error.Message, "hkx-to-xml");
+        Assert.IsFalse(error.Message.Contains("Unknown Havok class", StringComparison.Ordinal));
+
+        input.Position = 0;
+        Assert.AreEqual(error.Message,
+            Assert.ThrowsExactly<FormatException>(() => new XMLDeserializer().Deserialize(input, HKXHeader.SkyrimSE())).Message);
     }
 
     [TestMethod]
@@ -119,13 +149,14 @@ public class XMLMetadataTests
 
         var error = Assert.ThrowsExactly<FormatException>(() => Util.ReadXML(input));
 
-        foreach (var text in new[] { RootId, SecondDuplicate, "oldHandle", "bones", "line 3", "line 5", "line 9", "line 10" })
-            StringAssert.Contains(error.Message, text, StringComparison.OrdinalIgnoreCase);
-        Assert.IsFalse(error.Message.Contains("Reference symbol", StringComparison.Ordinal));
-
         input.Position = 0;
-        Assert.AreEqual(error.Message,
-            Assert.ThrowsExactly<FormatException>(() => Util.NormalizeXMLObjectIds(input, output)).Message);
+        var normalizerError = Assert.ThrowsExactly<FormatException>(() => Util.NormalizeXMLObjectIds(input, output));
+        foreach (var diagnostic in new[] { error.Message, normalizerError.Message })
+        {
+            foreach (var text in new[] { RootId, SecondDuplicate, "oldHandle", "bones", "line 3", "line 5", "line 9", "line 10" })
+                StringAssert.Contains(diagnostic, text, StringComparison.OrdinalIgnoreCase);
+            Assert.IsFalse(diagnostic.Contains("Reference symbol", StringComparison.Ordinal));
+        }
         Assert.AreEqual(0L, output.Length);
     }
 
@@ -143,12 +174,11 @@ public class XMLMetadataTests
         using var output = new MemoryStream();
 
         var error = Assert.ThrowsExactly<FormatException>(() => Util.ReadXML(input));
-        foreach (var text in new[] { "line 4", "event", "urn:uuid:" })
-            StringAssert.Contains(error.Message, text, StringComparison.OrdinalIgnoreCase);
-
         input.Position = 0;
-        Assert.AreEqual(error.Message,
-            Assert.ThrowsExactly<FormatException>(() => Util.NormalizeXMLObjectIds(input, output)).Message);
+        var normalizerError = Assert.ThrowsExactly<FormatException>(() => Util.NormalizeXMLObjectIds(input, output));
+        foreach (var diagnostic in new[] { error.Message, normalizerError.Message })
+            foreach (var text in new[] { $"Invalid inline object UUID '{id}'", "line 4", "event", "urn:uuid:" })
+                StringAssert.Contains(diagnostic, text, StringComparison.OrdinalIgnoreCase);
         Assert.AreEqual(0L, output.Length);
     }
 

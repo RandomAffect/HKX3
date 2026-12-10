@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Xml;
 
@@ -150,11 +152,25 @@ namespace HKX3
             });
 
         /// \brief Returns the result from the private stage after publishing it.
-        internal static TResult WriteFileAtomically<TResult>(string filePath, Func<Stream, TResult> write)
+        internal static TResult WriteFileAtomically<TResult>(string filePath, Func<Stream, TResult> write) =>
+            WriteFileAtomically(filePath, write, overwrite: true).Result;
+
+        /// \brief Publishes a private stage without replacing an existing file.
+        /// \returns False if another file already occupies the destination.
+        internal static bool TryCreateFileAtomically(string filePath, Action<Stream> write) =>
+            WriteFileAtomically(filePath, output =>
+            {
+                write(output);
+                return true;
+            }, overwrite: false).Published;
+
+        private static (TResult Result, bool Published) WriteFileAtomically<TResult>(string filePath,
+            Func<Stream, TResult> write, bool overwrite)
         {
             string tempPath = Path.Combine(Path.GetDirectoryName(filePath)!, Path.GetRandomFileName());
             var output = new FileStream(tempPath, FileMode.CreateNew, FileAccess.ReadWrite);
-            bool published = false;
+            bool moved = false;
+            bool linked = false;
             try
             {
                 TResult result;
@@ -163,15 +179,63 @@ namespace HKX3
                     result = write(output);
                     output.Flush(flushToDisk: true);
                 }
-                File.Move(tempPath, filePath, overwrite: true);
-                published = true;
-                return result;
+                if (!overwrite && !OperatingSystem.IsWindows())
+                {
+                    linked = TryLinkNewFile(tempPath, filePath);
+                    return (result, linked);
+                }
+
+                try
+                {
+                    File.Move(tempPath, filePath, overwrite);
+                }
+                catch (IOException) when (!overwrite && File.Exists(filePath))
+                {
+                    return (result, false);
+                }
+                moved = true;
+                return (result, true);
             }
             finally
             {
-                if (!published)
-                    File.Delete(tempPath);
+                if (!moved)
+                {
+                    try
+                    {
+                        File.Delete(tempPath);
+                    }
+                    catch (Exception error) when (linked && error is IOException or UnauthorizedAccessException)
+                    {
+                        throw new IOException($"Published '{filePath}', but could not remove the stage '{tempPath}'.", error);
+                    }
+                }
             }
+        }
+
+        /// \brief Creates the destination atomically on Unix, where File.Move can race with another creator.
+        /// \details The sibling stage remains for the caller to unlink after creating the destination entry.
+        private static bool TryLinkNewFile(string stage, string destination)
+        {
+            if (UnixNative.Link(stage, destination) == 0)
+                return true;
+
+            const int alreadyExists = 17; // EEXIST on the supported Unix platforms.
+            int error = Marshal.GetLastPInvokeError();
+            if (error == alreadyExists)
+                return false;
+
+            var cause = new Win32Exception(error);
+            throw new IOException($"Could not publish '{destination}' without replacing an existing file: {cause.Message}", cause);
+        }
+
+        private static class UnixNative
+        {
+            [UnmanagedFunctionPointer(CallingConvention.Cdecl, SetLastError = true)]
+            internal delegate int LinkFunction([MarshalAs(UnmanagedType.LPUTF8Str)] string stage,
+                [MarshalAs(UnmanagedType.LPUTF8Str)] string destination);
+
+            internal static readonly LinkFunction Link = Marshal.GetDelegateForFunctionPointer<LinkFunction>(
+                NativeLibrary.GetExport(NativeLibrary.GetMainProgramHandle(), "link"));
         }
 
         /// \brief Computes the lowercase SHA-256 of a complete private snapshot and rewinds the stream.

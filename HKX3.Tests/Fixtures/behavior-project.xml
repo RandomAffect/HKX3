@@ -3,12 +3,12 @@
   <hksection name="__data__">
     <hkobject name="urn:uuid:0acdfd77-1db2-4ff1-88ee-5cf937270c62" class="hkRootLevelContainer" signature="0x2772c11e">
       <hkparam name="namedVariants" numelements="2">
-        <hkobject>
+        <hkobject name="urn:uuid:02a81cde-aaa1-4375-929b-de578d27f003">
           <hkparam name="name">Project strings</hkparam>
           <hkparam name="className">hkbProjectStringData</hkparam>
           <hkparam name="variant">urn:uuid:e16ebe1e-042e-42ee-83b0-581cc4b9df59</hkparam>
         </hkobject>
-        <hkobject>
+        <hkobject name="urn:uuid:02a81cde-aaa1-4375-929b-de578d27f004">
           <hkparam name="name">Shared strings</hkparam>
           <hkparam name="className">hkbProjectStringData</hkparam>
           <hkparam name="variant">urn:uuid:e16ebe1e-042e-42ee-83b0-581cc4b9df59</hkparam>

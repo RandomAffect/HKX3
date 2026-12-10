@@ -55,6 +55,8 @@ An ordinary binary read must validate a supplied sidecar before restoring any UU
 
 Any failed check makes the input sidecar stale. A read or conversion that uses that sidecar must fail before restoring UUIDs or opening conversion output. The diagnostic must identify the stale sidecar, describe the failed check, include the sidecar and HKX paths when available, and tell the user to request a new sidecar. A version diagnostic must report the required version and the stored version if present. The CLI must print the diagnostic to standard error and return its documented processing-error status, currently `1`.
 
+`SkeletonModel.ReadSkeletonForImport` opens a Skyrim SE skeleton from binary HKX or HKX3 XML by content. XML supplies the UUIDs in the document. For binary input, `ReadSkeletonForImport` and `ReadBinarySkeletonWithSidecar` share the same sidecar rules. If the adjacent sidecar is absent, validate the complete skeleton and create a version 3 sidecar for the exact accepted HKX bytes at `pathname + ".ids.json"`. Publish without replacing an existing file. If another import publishes first, validate the published sidecar against the same HKX bytes and return the published UUIDs. A failed read preserves the input and any existing sidecar. [Skeleton API](../HKX3/HKX/SkeletonModel.cs)
+
 An explicit new-sidecar request for an existing binary snapshot generates a complete set of fresh UUIDs and starts a new tracing history. A sidecar published by `SkeletonModel.WriteSkeleton` carries forward the UUIDs already assigned by the model. [File output and publication](#file-output-and-publication)
 
 ## XML validation

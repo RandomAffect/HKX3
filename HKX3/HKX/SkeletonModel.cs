@@ -8,6 +8,8 @@ namespace HKX3;
 /// \brief Owns an open Skyrim SE skeleton and its private in-memory HKX checkpoint.
 public sealed class SkeletonModel
 {
+    private enum ReadMode { ReadOnly, BinaryImport, Import }
+
     private readonly record struct SkeletonCandidate(PackFile Pack, RagdollData? Ragdoll, PhysicsDataState? Physics);
     private readonly record struct PersistedSnapshot(string Sha256,
         (PackFileLayout? Layout, PackFileBinaryLayout BinaryLayout)? Binary = null);
@@ -100,8 +102,28 @@ public sealed class SkeletonModel
     /// \throws HKXUnsupportedFormatException If the input uses an unsupported HKX format or layout.
     public static SkeletonModel ReadSkeleton(string pathname) => ReadSkeleton(pathname, out _, out _);
 
+    /// \brief Opens a binary Skyrim SE skeleton and creates its adjacent .ids.json if absent.
+    /// \details The HKX is never rewritten. An existing sidecar must match the accepted snapshot and is left unchanged.
+    /// \throws InvalidDataException If the input is not binary HKX, violates the skeleton profile, or has a stale sidecar.
+    /// \throws HKXUnsupportedFormatException If the binary format or layout is unsupported.
+    public static SkeletonModel ReadBinarySkeletonWithSidecar(string pathname) =>
+        ReadSkeleton(pathname, out _, out _, ReadMode.BinaryImport);
+
+    /// \brief Opens a Skyrim SE skeleton for import from HKX binary or HKX3 XML, detected by content.
+    /// \details Binary input restores a valid adjacent sidecar or creates one from the accepted snapshot.
+    /// XML input supplies its object UUIDs directly. Both formats retain the input file unchanged.
+    /// \throws InvalidDataException If the asset violates the skeleton profile or a binary sidecar is stale.
+    /// \throws FormatException If the XML packfile has invalid object UUIDs or fields.
+    /// \throws HKXUnsupportedFormatException If the input uses an unsupported HKX format or layout.
+    public static SkeletonModel ReadSkeletonForImport(string pathname) =>
+        ReadSkeleton(pathname, out _, out _, ReadMode.Import);
+
     /// \brief Opens a skeleton and returns the decoded packfile and bindings used by the read-only dump.
-    internal static SkeletonModel ReadSkeleton(string pathname, out PackFile pack, out SkeletonAssetBinding binding)
+    internal static SkeletonModel ReadSkeleton(string pathname, out PackFile pack, out SkeletonAssetBinding binding) =>
+        ReadSkeleton(pathname, out pack, out binding, ReadMode.ReadOnly);
+
+    private static SkeletonModel ReadSkeleton(string pathname, out PackFile pack, out SkeletonAssetBinding binding,
+        ReadMode mode)
     {
         using var input = File.OpenRead(pathname);
         using var snapshot = new MemoryStream();
@@ -109,12 +131,20 @@ public sealed class SkeletonModel
         string hash = Util.HashSnapshot(snapshot);
         if (HKXHeader.HasHavokBinarySignature(snapshot))
         {
-            using var sidecar = Util.OpenOptionalSidecar(input.Name + ".ids.json");
-            pack = sidecar is null ? Util.ReadHKXWithLayout(snapshot)
-                : HKXIdSidecar.ReadValidatedSnapshot(snapshot, hash, sidecar, input.Name, sidecar.Name, captureBinaryLayout: true).Pack;
+            string sidecarPath = input.Name + ".ids.json";
+            using var sidecar = Util.OpenOptionalSidecar(sidecarPath);
+            if (sidecar is not null)
+                pack = HKXIdSidecar.ReadValidatedSnapshot(snapshot, hash, sidecar, input.Name, sidecarPath, captureBinaryLayout: true).Pack;
+            else if (mode != ReadMode.ReadOnly)
+                return ReadAndCreateBinarySidecar(snapshot, hash, input.Name, sidecarPath, out pack, out binding);
+            else
+                pack = Util.ReadHKXWithLayout(snapshot);
         }
         else
         {
+            if (mode == ReadMode.BinaryImport)
+                throw new InvalidDataException($"'{pathname}' is not a binary Skyrim SE HKX packfile.");
+
             try
             {
                 pack = Util.ReadXML(snapshot, HKXHeader.SkyrimSE(), input.Name);
@@ -125,9 +155,29 @@ public sealed class SkeletonModel
             }
         }
 
+        return CreateModel(pack, hash, out binding);
+    }
+
+    /// \brief Publishes IDs for a validated model, or reopens the same snapshot with a concurrently published sidecar.
+    private static SkeletonModel ReadAndCreateBinarySidecar(Stream snapshot, string hash, string pathname, string sidecarPath,
+        out PackFile pack, out SkeletonAssetBinding binding)
+    {
+        var identified = HKXIdSidecar.CreateSnapshot(snapshot, hash, captureBinaryLayout: true);
+        pack = identified.Pack;
+        var model = CreateModel(pack, hash, out binding);
+        if (Util.TryCreateFileAtomically(sidecarPath, output => HKXIdSidecar.Write(identified, output)))
+            return model;
+
+        using var published = File.OpenRead(sidecarPath);
+        snapshot.Position = 0;
+        pack = HKXIdSidecar.ReadValidatedSnapshot(snapshot, hash, published, pathname, sidecarPath, captureBinaryLayout: true).Pack;
+        return CreateModel(pack, hash, out binding);
+    }
+
+    private static SkeletonModel CreateModel(PackFile pack, string hash, out SkeletonAssetBinding binding)
+    {
         SkeletonAssetProfile.Validate(pack, out binding);
         pack.InitializeObjectIds();
-
         return new SkeletonModel(pack, binding, hash);
     }
 

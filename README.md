@@ -102,7 +102,20 @@ The planned `sanitize-hkx --normalize-ragdoll` option will align supported mappe
 
 ### Projects and tools
 
-`HKX3.sln` builds the `HKX3` library, the six command-line projects in `HKX3.Tools/`, and the MSTest suite. The library has no external runtime package dependencies. Public API sources live in `HKX3/HKX/`. The `Internal/` subdirectory contains file codecs and other implementation code, with raw Havok classes under `Internal/Models/`. [Public API sources](HKX3/HKX/) · [Havok model classes](HKX3/HKX/Internal/Models/)
+`HKX3.sln` builds the `HKX3` library, the six command-line projects in `HKX3.Tools/`, the Blender bridge, and the MSTest suite. The library has no external runtime package dependencies. Public API sources live in `HKX3/HKX/`. The `Internal/` subdirectory contains file codecs and other implementation code, with raw Havok classes under `Internal/Models/`. [Public API sources](HKX3/HKX/) · [Havok model classes](HKX3/HKX/Internal/Models/)
+
+## Build and smoke-test the Blender extension
+
+The supported target is Fedora 44 x86-64 with Blender 5.2 LTS. Build with `blender` on `PATH` and the .NET 10 SDK selected by `global.json`. Run the installed extension with Fedora's `dotnet-runtime-10.0` package or the runtime that comes with the SDK. [Fedora .NET installation](https://learn.microsoft.com/en-us/dotnet/core/install/linux-fedora?tabs=dotnet10)
+
+```sh
+HKX3.Blend/build.sh
+HKX3.Blend/tests/smoke-test.sh
+```
+
+The build prints the versioned ZIP path in `dist/`. Pass an output directory to `build.sh` to change that location. Install the ZIP through **Preferences → Add-ons → Install from Disk** and use **File → Import → HKX (.hkx, .xml)** to import an animation skeleton from binary HKX or HKX3 XML. XML requires UUIDs on every object. Regenerate older XML with `hkx-to-xml` from a known-good binary. Use `--sidecar` when the binary has a matching sidecar and you want to preserve its UUIDs. [Blender extension design](docs/hkx3-blender-import-export-design.md) · [XML object IDs](docs/hkx3-xml-encoding-design.md#packfile-xml-uuid-validation)
+
+The smoke test builds a fresh ZIP by default. Pass a ZIP pathname to test an existing package. The test validates the archive, installs it in an isolated offline Blender profile, and checks binary and XML import, sidecar reuse, and `.blend` persistence using the tracked skeleton fixture and the conversion tools. [Smoke test runner](HKX3.Blend/tests/smoke-test.sh) · [Fixture](HKX3.Tests/Fixtures/skeleton.xml)
 
 ## Use HKX3 from C#
 
@@ -205,6 +218,7 @@ The test runner versions below were verified with SDK 10.0.113 and target `net10
 - [Skyrim SE in-game verification checklist](docs/hkx3-skyrim-se-in-game-verification.md)
 - [SkeletonModel physics coverage and Havok units](docs/hkx3-skeleton-model-coverage.md)
 - [Blender extension import and export design](docs/hkx3-blender-import-export-design.md)
+- [HKX bone scale in Blender investigation](docs/hkx3-blender-bone-scale-investigation.md)
 
 ### Animation and spline compression
 

@@ -41,7 +41,7 @@ internal static class HKXIdSidecar
     }
 
     /// \brief Allocates provisional UUIDs for fingerprinting a snapshot without a previous sidecar.
-    private static Snapshot CreateSnapshot(Stream snapshot, string hash, bool captureBinaryLayout)
+    internal static Snapshot CreateSnapshot(Stream snapshot, string hash, bool captureBinaryLayout)
     {
         var assignedIds = new HashSet<Guid>();
         var pack = new PackFileDeserializer().DeserializeWithFingerprints(new BinaryReaderEx(snapshot),

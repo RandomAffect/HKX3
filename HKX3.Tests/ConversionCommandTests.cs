@@ -359,6 +359,31 @@ public class ConversionCommandTests
     });
 
     [TestMethod]
+    public Task XmlConverterRejectsMissingInlineUuidAndKeepsExistingOutputs() => WithScratchDirectory(async directory =>
+    {
+        string input = Path.Combine(directory, "anonymous.xml");
+        string output = Path.ChangeExtension(input, ".hkx");
+        string sidecar = output + ".ids.json";
+        var source = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "skeleton.xml"));
+        source.Descendants("hkobject").Skip(1).First().Attribute("name")!.Remove();
+        source.Save(input);
+        File.WriteAllText(output, "previous HKX");
+        File.WriteAllText(sidecar, "previous sidecar");
+
+        var failed = await Run("xml-to-hkx", directory, "--sidecar", input);
+
+        Assert.AreEqual(1, failed.Code, failed.Error);
+        Assert.AreEqual(string.Empty, failed.Output);
+        StringAssert.Contains(failed.Error, input);
+        StringAssert.Contains(failed.Error, "Missing required object UUID");
+        StringAssert.Contains(failed.Error, "inline field 'bones' at index 0");
+        StringAssert.Contains(failed.Error, "hkx-to-xml");
+        Assert.AreEqual("previous HKX", File.ReadAllText(output));
+        Assert.AreEqual("previous sidecar", File.ReadAllText(sidecar));
+        CollectionAssert.AreEquivalent(new[] { input, output, sidecar }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
     public Task SidecarCommandPreservesExistingSidecarWhenInputIsMalformed() =>
         WithScratchDirectory(async directory =>
         {

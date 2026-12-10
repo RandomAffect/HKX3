@@ -69,7 +69,7 @@ public class InlineObjectSerializationTests
     }
 
     [TestMethod]
-    public void ReadAndNormalizePreserveInlineIdsInScalarsAndBothArrayKinds()
+    public void ExplicitNormalizationProducesReadableInlineIdsInScalarsAndBothArrayKinds()
     {
         const string boneId = "urn:uuid:7DA7303B-5CA7-4485-BC79-838217E2FA79";
         const string eventId = "urn:uuid:682004C4-407D-4B5B-878B-C4BC612A9F96";
@@ -97,17 +97,7 @@ public class InlineObjectSerializationTests
             </hkx3packfile>
             """;
         using var input = new MemoryStream(Encoding.ASCII.GetBytes(source));
-        var pack = Util.ReadXML(input);
-        var objects = InlineObjects(WriteXML(pack));
-        Assert.AreEqual(11, objects.Length);
-        Assert.AreEqual(boneId, ObjectId(objects[0]));
-        Assert.AreEqual(eventId, ObjectId(objects[2]));
-        Assert.AreEqual(syncPointId, ObjectId(objects[3]));
-        AssertUniqueObjectIds(objects);
-
-        var bones = pack.SortedObjects.OfType<hkaSkeleton>().Single().m_bones;
-        Assert.AreEqual(bones[0], bones[1]);
-        Assert.AreNotSame(bones[0], bones[1]);
+        Assert.ThrowsExactly<FormatException>(() => Util.ReadXML(input));
 
         input.Position = 0;
         using var normalized = new MemoryStream();
@@ -115,12 +105,20 @@ public class InlineObjectSerializationTests
         normalized.Position = 0;
         var normalizedDocument = XDocument.Load(normalized, LoadOptions.PreserveWhitespace);
         var normalizedObjects = InlineObjects(normalizedDocument);
-        Assert.AreEqual(objects.Length, normalizedObjects.Length);
+        Assert.AreEqual(11, normalizedObjects.Length);
+        Assert.AreEqual(boneId, ObjectId(normalizedObjects[0]));
+        Assert.AreEqual(eventId, ObjectId(normalizedObjects[2]));
+        Assert.AreEqual(syncPointId, ObjectId(normalizedObjects[3]));
         AssertUniqueObjectIds(normalizedObjects);
 
         normalized.Position = 0;
+        var pack = Util.ReadXML(normalized);
         CollectionAssert.AreEqual(normalizedObjects.Select(ObjectId).ToArray(),
-            InlineObjects(WriteXML(Util.ReadXML(normalized))).Select(ObjectId).ToArray());
+            InlineObjects(WriteXML(pack)).Select(ObjectId).ToArray());
+
+        var bones = pack.SortedObjects.OfType<hkaSkeleton>().Single().m_bones;
+        Assert.AreEqual(bones[0], bones[1]);
+        Assert.AreNotSame(bones[0], bones[1]);
 
         var original = XDocument.Parse(source, LoadOptions.PreserveWhitespace);
         var originalObjects = InlineObjects(original);

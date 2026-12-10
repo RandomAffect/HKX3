@@ -1,0 +1,225 @@
+# SPDX-License-Identifier: GPL-3.0-only
+
+"""Load and call the .NET HKX3 bridge in the Blender process."""
+
+import ctypes
+import json
+import os
+import platform
+import sys
+from pathlib import Path
+from threading import Lock
+
+
+# Values declared by the .NET SDK's hostfxr.h and coreclr_delegates.h.
+_LOAD_ASSEMBLY_AND_GET_FUNCTION_POINTER = 5
+_UNMANAGED_CALLERS_ONLY = ctypes.c_void_p(-1)
+_BRIDGE_TYPE = b"HKX3.Blend.Bridge, HKX3.Blend"
+_RESPONSE_POINTER = ctypes.POINTER(ctypes.c_void_p)
+_RESPONSE_LENGTH = ctypes.POINTER(ctypes.c_int)
+_LOAD_ASSEMBLY = ctypes.CFUNCTYPE(
+    ctypes.c_int,
+    ctypes.c_char_p,
+    ctypes.c_char_p,
+    ctypes.c_char_p,
+    ctypes.c_void_p,
+    ctypes.c_void_p,
+    ctypes.POINTER(ctypes.c_void_p),
+)
+_READ_SKELETON = ctypes.CFUNCTYPE(
+    ctypes.c_int, ctypes.c_char_p, ctypes.c_int, _RESPONSE_POINTER, _RESPONSE_LENGTH
+)
+
+_bridge = None
+_bridge_lock = Lock()
+
+
+def _path_bytes(path):
+    """Return the native path bytes if they are valid UTF-8 for .NET."""
+    try:
+        encoded = os.fsencode(path)
+        encoded.decode("utf-8")
+    except UnicodeError as error:
+        raise ValueError("The path must be representable as UTF-8.") from error
+    if not encoded or b"\0" in encoded:
+        raise ValueError("The path must be nonempty and cannot contain a NUL byte.")
+    return encoded
+
+
+def _find_hostfxr():
+    if sys.platform != "linux" or platform.machine() != "x86_64":
+        raise RuntimeError("This HKX3 extension package requires Linux x86-64.")
+
+    dotnet_root = Path(
+        os.environ.get("DOTNET_ROOT_X64")
+        or os.environ.get("DOTNET_ROOT")
+        or "/usr/lib64/dotnet"
+    ).resolve()
+    hostfxr_directory = dotnet_root / "host" / "fxr"
+    versions = []
+    for library in hostfxr_directory.glob("10.0.*/libhostfxr.so"):
+        version = library.parent.name.split(".")
+        if len(version) == 3 and version[2].isascii() and version[2].isdecimal() and library.is_file():
+            versions.append((int(version[2]), library))
+    if not versions:
+        raise RuntimeError(
+            f"Could not find .NET 10 hostfxr under {hostfxr_directory}. "
+            "Install Fedora's dotnet-runtime-10.0 package or set DOTNET_ROOT_X64."
+        )
+    return max(versions)[1]
+
+
+def _runtime_error(operation, status):
+    return RuntimeError(f"{operation} failed with status 0x{status & 0xffffffff:08x}.")
+
+
+def _load_runtime_delegate(hostfxr, config):
+    initialize = hostfxr.hostfxr_initialize_for_runtime_config
+    initialize.argtypes = (ctypes.c_char_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p))
+    initialize.restype = ctypes.c_int
+
+    get_delegate = hostfxr.hostfxr_get_runtime_delegate
+    get_delegate.argtypes = (ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(ctypes.c_void_p))
+    get_delegate.restype = ctypes.c_int
+
+    close = hostfxr.hostfxr_close
+    close.argtypes = (ctypes.c_void_p,)
+    close.restype = ctypes.c_int
+
+    context = ctypes.c_void_p()
+    status = initialize(_path_bytes(config), None, ctypes.byref(context))
+    if status not in (0, 1, 2) or not context.value:
+        if context.value:
+            close(context)
+        raise _runtime_error(f"Initializing .NET from {config}", status)
+
+    delegate = ctypes.c_void_p()
+    try:
+        status = get_delegate(context, _LOAD_ASSEMBLY_AND_GET_FUNCTION_POINTER, ctypes.byref(delegate))
+    finally:
+        close_status = close(context)
+    if status != 0 or not delegate.value:
+        raise _runtime_error("Obtaining the .NET assembly loading delegate", status)
+    if close_status != 0:
+        raise _runtime_error("Closing the .NET host context", close_status)
+    return _LOAD_ASSEMBLY(delegate.value)
+
+
+def _get_bridge_method(load_assembly, assembly, name, signature):
+    pointer = ctypes.c_void_p()
+    status = load_assembly(
+        assembly, _BRIDGE_TYPE, name, _UNMANAGED_CALLERS_ONLY, None, ctypes.byref(pointer)
+    )
+    if status != 0 or not pointer.value:
+        raise _runtime_error(f"Loading HKX3 bridge method {name.decode('ascii')}", status)
+    return signature(pointer.value)
+
+
+class _Bridge:
+    """Own the native host and the callable entry points for this process."""
+
+    def __init__(self):
+        lib_root = Path(__file__).resolve().parent / "lib"
+        # .NET caches loaded assemblies by pathname for the lifetime of Blender.
+        assemblies = sorted(path for path in lib_root.glob("*/HKX3.Blend.dll") if path.is_file())
+        if not assemblies:
+            raise RuntimeError(
+                f"The HKX3 extension package is missing HKX3.Blend.dll in a subdirectory of {lib_root}."
+            )
+        if len(assemblies) > 1:
+            directories = ", ".join(path.parent.name for path in assemblies)
+            raise RuntimeError(
+                f"The HKX3 extension package contains multiple managed bundles under {lib_root} ({directories})."
+            )
+
+        assembly = assemblies[0]
+        lib = assembly.parent
+        config = lib / "HKX3.Blend.runtimeconfig.json"
+        for required in (config, lib / "HKX3.Blend.deps.json", lib / "HKX3.dll"):
+            if not required.is_file():
+                raise RuntimeError(f"The HKX3 extension package is missing {required}.")
+
+        self._hostfxr = ctypes.CDLL(os.fspath(_find_hostfxr()))
+        load_assembly = _load_runtime_delegate(self._hostfxr, config)
+        assembly_path = _path_bytes(assembly)
+        initialize = _get_bridge_method(
+            load_assembly,
+            assembly_path,
+            b"Initialize",
+            ctypes.CFUNCTYPE(ctypes.c_int, _RESPONSE_POINTER, _RESPONSE_LENGTH),
+        )
+        self._read_binary = _get_bridge_method(
+            load_assembly, assembly_path, b"ReadBinarySkeleton", _READ_SKELETON
+        )
+        self._read = _get_bridge_method(load_assembly, assembly_path, b"ReadSkeleton", _READ_SKELETON)
+        self._free = _get_bridge_method(
+            load_assembly, assembly_path, b"FreeResponse", ctypes.CFUNCTYPE(None, ctypes.c_void_p)
+        )
+        if self._call("Initializing the HKX3 bridge", initialize) is not None:
+            raise RuntimeError("The HKX3 bridge returned an unexpected initialization response.")
+
+    def read_binary_skeleton(self, path):
+        """Read an animation skeleton from a binary HKX file."""
+        return self._read_snapshot(path, self._read_binary, "binary HKX")
+
+    def read_skeleton(self, path):
+        """Read binary HKX or HKX3 XML by content, retaining binary UUIDs in a sidecar."""
+        return self._read_snapshot(path, self._read, "HKX skeleton")
+
+    def _read_snapshot(self, path, entry_point, source_kind):
+        encoded = _path_bytes(path)
+        operation = f"Reading {source_kind} {os.fsdecode(encoded)!r}"
+        result = self._call(operation, entry_point, encoded, len(encoded))
+        if result is None:
+            raise RuntimeError(f"{operation} returned no skeleton data.")
+        return result
+
+    def _call(self, operation, entry_point, *arguments):
+        response = ctypes.c_void_p()
+        length = ctypes.c_int()
+        try:
+            status = entry_point(*arguments, ctypes.byref(response), ctypes.byref(length))
+            if status == 0 and not response.value and length.value == 0:
+                return None
+            if status not in (0, 1) or not response.value or length.value <= 0:
+                raise _runtime_error(operation, status)
+            content = ctypes.string_at(response, length.value)
+        finally:
+            if response.value:
+                self._free(response)
+
+        try:
+            result = json.loads(content.decode("utf-8"))
+        except (UnicodeError, json.JSONDecodeError) as error:
+            raise RuntimeError("The HKX3 bridge returned malformed UTF-8 JSON.") from error
+        if not isinstance(result, dict):
+            raise RuntimeError("The HKX3 bridge returned a JSON value other than an object.")
+        if status == 1:
+            message = result.get("error")
+            if not isinstance(message, str):
+                raise RuntimeError("The HKX3 bridge returned an invalid error response.")
+            error = RuntimeError(f"{operation} failed. {message}")
+            details = result.get("details")
+            if isinstance(details, str) and details and details != message:
+                error.add_note(details)
+            raise error
+        return result
+
+
+def load_bridge():
+    """Load HKX3 into this process once and return its bridge."""
+    global _bridge
+    with _bridge_lock:
+        if _bridge is None:
+            _bridge = _Bridge()
+        return _bridge
+
+
+def read_binary_skeleton(path):
+    """Return the HKX3 bridge's decoded binary skeleton response."""
+    return load_bridge().read_binary_skeleton(path)
+
+
+def read_skeleton(path):
+    """Return the decoded skeleton response for binary HKX or HKX3 XML."""
+    return load_bridge().read_skeleton(path)

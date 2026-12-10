@@ -1,0 +1,13 @@
+schema_version = "1.0.0"
+id = "hkx3"
+version = "0.1.0"
+name = "HKX3"
+tagline = "Import Skyrim Special Edition animation skeletons"
+maintainer = "HKX3 contributors"
+type = "add-on"
+blender_version_min = "5.2.0"
+license = ["SPDX:GPL-3.0-only"]
+platforms = ["linux-x64"]
+
+[permissions]
+files = "Read HKX and XML files and write binary HKX UUID sidecars"

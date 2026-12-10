@@ -35,6 +35,7 @@ public class SkeletonModelTests
 
         var model = SkeletonModel.ReadSkeleton(input);
         Assert.AreEqual(originalHash, model.PersistedSnapshotSha256);
+        Assert.IsFalse(File.Exists(input + ".ids.json"));
         model.Reset();
         model.Commit();
         CollectionAssert.AreEqual(original, File.ReadAllBytes(input));
@@ -61,10 +62,156 @@ public class SkeletonModelTests
     });
 
     [TestMethod]
+    public void BinaryReadCreatesSidecarForExactSourceAndReusesItWithoutRewriting() => WithScratchDirectory(directory =>
+    {
+        string input = Path.Combine(directory, "source.HKX");
+        var fixture = WithResourceData(Util.ReadXML(FixturePath));
+        byte[] original = PackFileFixture.WriteHKX(fixture.Root, fixture.Header);
+        File.WriteAllBytes(input, original);
+        DateTime lastWrite = File.GetLastWriteTimeUtc(input);
+        string sidecar = input + ".ids.json";
+
+        var imported = SkeletonModel.ReadSkeletonForImport(input);
+        Assert.AreEqual(HashFile(input), imported.PersistedSnapshotSha256);
+        using (var document = JsonDocument.Parse(File.ReadAllBytes(sidecar)))
+        {
+            Assert.AreEqual(3, document.RootElement.GetProperty("version").GetInt32());
+            Assert.AreEqual(imported.PersistedSnapshotSha256, document.RootElement.GetProperty("hkxSha256").GetString());
+        }
+
+        File.AppendAllText(sidecar, "\n");
+        byte[] savedSidecar = File.ReadAllBytes(sidecar);
+        var reopened = SkeletonModel.ReadSkeleton(input);
+        var reimported = SkeletonModel.ReadBinarySkeletonWithSidecar(input);
+        Assert.AreEqual(imported.RootObjectId, reopened.RootObjectId);
+        Assert.AreEqual(imported.RootObjectId, reimported.RootObjectId);
+        CollectionAssert.AreEquivalent(imported.GetObjectIdentities().ToArray(), reopened.GetObjectIdentities().ToArray());
+        CollectionAssert.AreEquivalent(imported.GetObjectIdentities().ToArray(), reimported.GetObjectIdentities().ToArray());
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(input));
+        Assert.AreEqual(lastWrite, File.GetLastWriteTimeUtc(input));
+        CollectionAssert.AreEqual(savedSidecar, File.ReadAllBytes(sidecar));
+        CollectionAssert.AreEquivalent(new[] { input, sidecar }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
+    public void ImportReadsXmlByContentAndPreservesExactDigestAndUuidSpelling() => WithScratchDirectory(directory =>
+    {
+        string input = Path.Combine(directory, "source.hkx");
+        var document = XDocument.Load(FixturePath);
+        var root = document.Root!.Descendants("hkobject").First();
+        string rootId = root.Attribute("name")!.Value.ToUpperInvariant();
+        root.SetAttributeValue("name", rootId);
+        var firstBone = root.Descendants("hkobject").First();
+        string firstBoneId = firstBone.Attribute("name")!.Value.ToUpperInvariant();
+        firstBone.SetAttributeValue("name", firstBoneId);
+        document.Save(input);
+        byte[] source = File.ReadAllBytes(input);
+
+        var imported = SkeletonModel.ReadSkeletonForImport(input);
+
+        Assert.AreEqual(Convert.ToHexStringLower(SHA256.HashData(source)), imported.PersistedSnapshotSha256);
+        Assert.AreEqual(rootId, imported.RootObjectId);
+        Assert.AreEqual(rootId, imported.Armature.ObjectId);
+        Assert.AreEqual(firstBoneId, imported.Armature.Bones[0].ObjectId);
+        CollectionAssert.AreEqual(source, File.ReadAllBytes(input));
+        CollectionAssert.AreEqual(new[] { input }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
+    public void ImportRejectsXmlWithoutInlineIdsAndReportsSource() => WithScratchDirectory(directory =>
+    {
+        string input = Path.Combine(directory, "source.xml");
+        var document = XDocument.Load(FixturePath);
+        document.Descendants("hkobject").Skip(1).First().Attribute("name")!.Remove();
+        document.Save(input);
+
+        var error = Assert.ThrowsExactly<FormatException>(() => SkeletonModel.ReadSkeletonForImport(input));
+
+        StringAssert.Contains(error.Message, input);
+        StringAssert.Contains(error.Message, "Missing required object UUID");
+        StringAssert.Contains(error.Message, "inline field 'bones' at index 0");
+        StringAssert.Contains(error.Message, "hkx-to-xml");
+        CollectionAssert.AreEqual(new[] { input }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
+    public void ConcurrentBinaryReadsUseOnePersistedSidecar() => WithScratchDirectory(directory =>
+    {
+        string input = Path.Combine(directory, "source.hkx");
+        var fixture = WithResourceData(Util.ReadXML(FixturePath));
+        File.WriteAllBytes(input, PackFileFixture.WriteHKX(fixture.Root, fixture.Header));
+
+        var readers = new SkeletonModel[8];
+        Parallel.For(0, readers.Length, index => readers[index] = SkeletonModel.ReadBinarySkeletonWithSidecar(input));
+
+        var reopened = SkeletonModel.ReadSkeleton(input);
+        foreach (var reader in readers)
+        {
+            Assert.AreEqual(reopened.RootObjectId, reader.RootObjectId);
+            CollectionAssert.AreEquivalent(reopened.GetObjectIdentities().ToArray(), reader.GetObjectIdentities().ToArray());
+        }
+        CollectionAssert.AreEquivalent(new[] { input, input + ".ids.json" }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
+    public void BinaryReadRejectsAndPreservesStaleSidecar() => WithScratchDirectory(directory =>
+    {
+        string input = Path.Combine(directory, "source.hkx");
+        var fixture = Util.ReadXML(FixturePath);
+        File.WriteAllBytes(input, PackFileFixture.WriteHKX(fixture.Root, fixture.Header));
+        string sidecar = input + ".ids.json";
+        const string stale = """{"version":3,"hkxSha256":"0000000000000000000000000000000000000000000000000000000000000000","objects":[]}""";
+        File.WriteAllText(sidecar, stale);
+
+        var error = Assert.ThrowsExactly<InvalidDataException>(() => SkeletonModel.ReadBinarySkeletonWithSidecar(input));
+        StringAssert.Contains(error.Message, "is stale");
+        StringAssert.Contains(error.Message, "SHA-256 does not match");
+        Assert.AreEqual(stale, File.ReadAllText(sidecar));
+    });
+
+    [TestMethod]
+    public void BinaryReadDoesNotPublishSidecarBeforeValidatingReferencePose() => WithScratchDirectory(directory =>
+    {
+        string input = Path.Combine(directory, "invalid.hkx");
+        var fixture = Util.ReadXML(FixturePath);
+        var skeleton = (hkaSkeleton)fixture.Root;
+        var pose = skeleton.m_referencePose[0];
+        pose.M21 = pose.M22 = pose.M23 = pose.M24 = 0;
+        skeleton.m_referencePose[0] = pose;
+        File.WriteAllBytes(input, PackFileFixture.WriteHKX(fixture.Root, fixture.Header));
+
+        var error = Assert.ThrowsExactly<InvalidDataException>(() => SkeletonModel.ReadBinarySkeletonWithSidecar(input));
+        StringAssert.Contains(error.Message, "invalid reference pose");
+        CollectionAssert.AreEqual(new[] { input }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
+    public void BinaryReadRejectsDisguisedXmlWithoutCreatingSidecar() => WithScratchDirectory(directory =>
+    {
+        string input = Path.Combine(directory, "source.hkx");
+        File.Copy(FixturePath, input);
+
+        var error = Assert.ThrowsExactly<InvalidDataException>(() => SkeletonModel.ReadBinarySkeletonWithSidecar(input));
+        StringAssert.Contains(error.Message, "not a binary Skyrim SE HKX packfile");
+        CollectionAssert.AreEqual(new[] { input }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
+    public void BinaryReadPreservesUnsupportedLegacyTagfileDiagnostic() => WithScratchDirectory(directory =>
+    {
+        string input = Path.Combine(directory, "source.hkx");
+        File.WriteAllBytes(input, [0x1E, 0x0D, 0xB0, 0xCA, 0xCE, 0xFA, 0x11, 0xD0]);
+
+        var error = Assert.ThrowsExactly<HKXUnsupportedFormatException>(() => SkeletonModel.ReadBinarySkeletonWithSidecar(input));
+        StringAssert.Contains(error.Message, "Unsupported legacy Havok binary tagfile");
+        CollectionAssert.AreEqual(new[] { input }, Directory.GetFileSystemEntries(directory));
+    });
+
+    [TestMethod]
     [DataRow(".xml", false)]
     [DataRow(".hkx", false)]
     [DataRow(".hkx", true)]
-    public void ReadsAllObjectIdentitiesIncludingAnonymousInlineAndDisconnectedRecords(string extension, bool withSidecar) =>
+    public void ReadsAllObjectIdentitiesIncludingInlineAndDisconnectedRecords(string extension, bool withSidecar) =>
         WithScratchDirectory(directory =>
     {
         const string firstBoneId = "urn:uuid:8c8c6401-0db0-4173-923a-e6f655690b2c";
@@ -75,7 +222,7 @@ public class SkeletonModelTests
         string rootId = (string)skeleton.Attribute("name")!;
         var bones = skeleton.Elements("hkparam").Single(field => (string?)field.Attribute("name") == "bones")
             .Elements("hkobject").ToArray();
-        bones[1].ReplaceWith(new XElement(bones[0]));
+        bones[1].ReplaceNodes(bones[0].Elements().Select(element => new XElement(element)));
         bones[0].SetAttributeValue("name", firstBoneId);
         section.Add(new XElement("hkobject", new XAttribute("name", frameId),
             new XAttribute("class", nameof(hkSimpleLocalFrame)), new XElement("hkparam", new XAttribute("name", "name"), "Orphan")));
