@@ -94,6 +94,56 @@ public class SkeletonModelTests
     });
 
     [TestMethod]
+    public void BinaryImportReportsRequiredSidecarWhenSourceDirectoryIsReadOnly() => WithScratchDirectory(directory =>
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Inconclusive("This test uses Unix directory permissions.");
+            return;
+        }
+
+        string input = Path.Combine(directory, "source.hkx");
+        var fixture = Util.ReadXML(FixturePath);
+        byte[] original = PackFileFixture.WriteHKX(fixture.Root, fixture.Header);
+        File.WriteAllBytes(input, original);
+        UnixFileMode originalMode = File.GetUnixFileMode(directory);
+        const UnixFileMode writePermissions = UnixFileMode.UserWrite | UnixFileMode.GroupWrite | UnixFileMode.OtherWrite;
+        File.SetUnixFileMode(directory, originalMode & ~writePermissions);
+        try
+        {
+            if (CanCreateFileInDirectory(directory))
+                Assert.Inconclusive("The current account can write even with the directory's write permissions removed.");
+
+            var error = Assert.ThrowsExactly<UnauthorizedAccessException>(() => SkeletonModel.ReadSkeletonForImport(input));
+
+            Assert.IsInstanceOfType<UnauthorizedAccessException>(error.InnerException);
+            StringAssert.Contains(error.Message, "UUID sidecar");
+            StringAssert.Contains(error.Message, input + ".ids.json");
+            StringAssert.Contains(error.Message, "writable");
+            CollectionAssert.AreEqual(original, File.ReadAllBytes(input));
+            CollectionAssert.AreEqual(new[] { input }, Directory.GetFileSystemEntries(directory));
+        }
+        finally
+        {
+            File.SetUnixFileMode(directory, originalMode);
+        }
+
+        static bool CanCreateFileInDirectory(string path)
+        {
+            try
+            {
+                using var probe = new FileStream(Path.Combine(path, "permission-probe"), FileMode.CreateNew,
+                    FileAccess.Write, FileShare.None, bufferSize: 1, FileOptions.DeleteOnClose);
+                return true;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return false;
+            }
+        }
+    });
+
+    [TestMethod]
     public void ImportReadsXmlByContentAndPreservesExactDigestAndUuidSpelling() => WithScratchDirectory(directory =>
     {
         string input = Path.Combine(directory, "source.hkx");

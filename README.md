@@ -115,6 +115,8 @@ HKX3.Blend/tests/smoke-test.sh
 
 The build prints the versioned ZIP path in `dist/`. Pass an output directory to `build.sh` to change that location. Install the ZIP through **Preferences → Add-ons → Install from Disk** and use **File → Import → HKX (.hkx, .xml)** to import an animation skeleton from binary HKX or HKX3 XML. XML requires UUIDs on every object. Regenerate older XML with `hkx-to-xml` from a known-good binary. Use `--sidecar` when the binary has a matching sidecar and you want to preserve its UUIDs. [Blender extension design](docs/hkx3-blender-import-export-design.md) · [XML object IDs](docs/hkx3-xml-encoding-design.md#packfile-xml-uuid-validation)
 
+The first binary import creates a `.hkx.ids.json` beside the source if it is missing. For a read-only asset directory, import a working copy in a writable directory. Copy an existing matching sidecar with the HKX to retain its UUIDs. [Sidecar rules](docs/hkx3-requirements.md#sidecar-validation-and-replacement)
+
 The smoke test builds a fresh ZIP by default. Pass a ZIP pathname to test an existing package. The test validates the archive, installs it in an isolated offline Blender profile, and checks binary and XML import, sidecar reuse, and `.blend` persistence using the tracked skeleton fixture and the conversion tools. [Smoke test runner](HKX3.Blend/tests/smoke-test.sh) · [Fixture](HKX3.Tests/Fixtures/skeleton.xml)
 
 ## Use HKX3 from C#

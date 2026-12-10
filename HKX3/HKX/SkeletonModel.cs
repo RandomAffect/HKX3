@@ -105,6 +105,7 @@ public sealed class SkeletonModel
     /// \brief Opens a binary Skyrim SE skeleton and creates its adjacent .ids.json if absent.
     /// \details The HKX is never rewritten. An existing sidecar must match the accepted snapshot and is left unchanged.
     /// \throws InvalidDataException If the input is not binary HKX, violates the skeleton profile, or has a stale sidecar.
+    /// \throws UnauthorizedAccessException If file permissions prevent reading the input or creating a required sidecar.
     /// \throws HKXUnsupportedFormatException If the binary format or layout is unsupported.
     public static SkeletonModel ReadBinarySkeletonWithSidecar(string pathname) =>
         ReadSkeleton(pathname, out _, out _, ReadMode.BinaryImport);
@@ -114,6 +115,7 @@ public sealed class SkeletonModel
     /// XML input supplies its object UUIDs directly. Both formats retain the input file unchanged.
     /// \throws InvalidDataException If the asset violates the skeleton profile or a binary sidecar is stale.
     /// \throws FormatException If the XML packfile has invalid object UUIDs or fields.
+    /// \throws UnauthorizedAccessException If file permissions prevent reading the input or creating a required sidecar.
     /// \throws HKXUnsupportedFormatException If the input uses an unsupported HKX format or layout.
     public static SkeletonModel ReadSkeletonForImport(string pathname) =>
         ReadSkeleton(pathname, out _, out _, ReadMode.Import);
@@ -165,8 +167,16 @@ public sealed class SkeletonModel
         var identified = HKXIdSidecar.CreateSnapshot(snapshot, hash, captureBinaryLayout: true);
         pack = identified.Pack;
         var model = CreateModel(pack, hash, out binding);
-        if (Util.TryCreateFileAtomically(sidecarPath, output => HKXIdSidecar.Write(identified, output)))
-            return model;
+        try
+        {
+            if (Util.TryCreateFileAtomically(sidecarPath, output => HKXIdSidecar.Write(identified, output)))
+                return model;
+        }
+        catch (UnauthorizedAccessException error)
+        {
+            throw new UnauthorizedAccessException($"Could not prepare the required UUID sidecar '{sidecarPath}'. "
+                + "Import a copy of the HKX from a writable directory or provide a matching sidecar beside the source.", error);
+        }
 
         using var published = File.OpenRead(sidecarPath);
         snapshot.Position = 0;
