@@ -4,11 +4,13 @@
 
 import json
 import math
+from os.path import basename
 
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
 from .bone_names import blender_bone_names
+from .source_link import store_source_path
 
 
 _DISPLAY_BONE_LENGTH_METRES = 0.1
@@ -16,10 +18,11 @@ _MIN_DISPLAY_BONE_LENGTH = 1e-4
 _REFERENCE_TRANSFORM = "hkx_reference_transform"
 
 
-def project_animation_skeleton(context, snapshot):
-    """Create a collection and an armature from read_binary_skeleton's detached result.
+def project_animation_skeleton(context, snapshot, *, relative_to=None):
+    """! Create a collection and an armature from the reader's detached result.
 
     Call in Object Mode. The projection preserves the active object and selection.
+    @param relative_to Directory for a relative HKX source link, or None for an absolute link.
     """
     if context.mode != "OBJECT":
         raise RuntimeError("Project the HKX animation skeleton in Object Mode.")
@@ -35,15 +38,23 @@ def project_animation_skeleton(context, snapshot):
     rest_frames = _rest_frames(bones, metres_per_unit)
     bone_names = blender_bone_names([bone["name"] for bone in bones])
 
-    collection = bpy.data.collections.new("skeleton")
+    source_path = snapshot["sourcePath"]
+    collection = bpy.data.collections.new(f"HKX {basename(source_path)}")
     armature = rig = None
     complete = False
     try:
-        collection["hkx_source_path"] = snapshot["sourcePath"]
+        store_source_path(collection, source_path, relative_to)
         collection["hkx_snapshot_sha256"] = snapshot["persistedSnapshotSha256"]
         collection["hkx_root_object_id"] = snapshot["rootObjectId"]
         armature = bpy.data.armatures.new(source["name"] or "skeleton")
-        rig = bpy.data.objects.new(armature.name, armature)
+        armature.display_type = "OCTAHEDRAL"
+        armature.show_names = True
+        armature.show_bone_custom_shapes = True
+        armature.show_bone_colors = True
+        armature.show_axes = True
+        armature.relation_line_position = "HEAD"
+        rig = bpy.data.objects.new("HKX animation skeleton", armature)
+        rig.show_in_front = True
         rig["hkx_object_id"] = source["objectId"]
         rig["hkx_armature_metadata"] = json.dumps({
             "name": source["name"],

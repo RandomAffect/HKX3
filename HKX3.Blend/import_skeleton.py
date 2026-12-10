@@ -2,13 +2,16 @@
 
 """Blender file browser and operator for HKX animation skeletons."""
 
+from os.path import abspath
+
 import bpy
-from bpy.props import EnumProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, StringProperty
 from bpy.types import Operator
 from bpy_extras.io_utils import ImportHelper
 
 from .hkx3_bridge import read_skeleton
 from .skeleton_projection import project_animation_skeleton
+from .source_link import blend_save_directory
 
 
 _CONTEXT_REQUIRED = "HKX import requires Object Mode and an editable scene."
@@ -22,11 +25,24 @@ class HKX3_OT_import_skeleton(Operator, ImportHelper):
     bl_options = {"UNDO"}
 
     filename_ext = ".hkx"
+    filepath: StringProperty(
+        name="File Path",
+        description="HKX skeleton file to import",
+        maxlen=1024,
+        subtype="FILE_PATH",
+        options={"SKIP_PRESET", "HIDDEN", "PATH_SUPPORTS_BLEND_RELATIVE"},
+    )
     filter_glob: StringProperty(default="*.hkx;*.xml", options={"HIDDEN", "SKIP_SAVE"})
     import_type: EnumProperty(
         name="Import Type",
         items=[("SKELETON", "Skeleton", "Import the animation skeleton as an armature")],
         default="SKELETON",
+    )
+    use_absolute_path: BoolProperty(
+        name="Use Absolute Path",
+        description="Store the HKX source as an absolute path",
+        default=False,
+        options={"SKIP_SAVE"},
     )
 
     @classmethod
@@ -41,7 +57,12 @@ class HKX3_OT_import_skeleton(Operator, ImportHelper):
         header, body = self.layout.panel("HKX3_import_type", default_closed=False)
         header.label(text="Import Type")
         if body is not None:
-            body.prop(self, "import_type", expand=True, text="")
+            body.prop_enum(self, "import_type", "SKELETON")
+
+        header, body = self.layout.panel("HKX3_import_options", default_closed=False)
+        header.label(text="Import Options")
+        if body is not None:
+            body.prop(self, "use_absolute_path")
 
     def execute(self, context):
         # The scene and mode can change while the file browser is open.
@@ -53,8 +74,14 @@ class HKX3_OT_import_skeleton(Operator, ImportHelper):
             return {"CANCELLED"}
 
         try:
-            snapshot = read_skeleton(bpy.path.abspath(self.filepath))
-            collection = project_animation_skeleton(context, snapshot)
+            directory = None
+            if not self.use_absolute_path or self.filepath.startswith("//"):
+                directory = blend_save_directory(context)
+            source_path = abspath(bpy.path.abspath(self.filepath, start=directory))
+            snapshot = read_skeleton(source_path)
+            collection = project_animation_skeleton(
+                context, snapshot, relative_to=None if self.use_absolute_path else directory
+            )
         except (OSError, RuntimeError, ValueError) as error:
             self.report({"ERROR"}, str(error))
             return {"CANCELLED"}

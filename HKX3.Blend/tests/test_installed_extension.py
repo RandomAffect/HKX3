@@ -4,6 +4,7 @@
 
 from hashlib import sha256
 import json
+from os.path import relpath
 from pathlib import Path
 from shutil import copyfile
 import sys
@@ -59,10 +60,10 @@ def check_registration(module, enabled):
     assert sum(owner == module or owner.startswith(module + ".") for owner in owners) == int(enabled)
 
 
-def import_fixture(path):
+def import_fixture(path, **options):
     children = bpy.context.scene.collection.children
     before = set(children.keys())
-    assert bpy.ops.import_scene.hkx3(filepath=str(path)) == {"FINISHED"}
+    assert bpy.ops.import_scene.hkx3(filepath=str(path), **options) == {"FINISHED"}
     name, = set(children.keys()) - before
     return name
 
@@ -76,6 +77,19 @@ def read_linkage(name):
     root = collection["hkx_root_object_id"]
     assert root == rig["hkx_object_id"]
     return collection["hkx_source_path"], collection["hkx_snapshot_sha256"], root, bones
+
+
+def check_linkage(name, source, identity, relative_to=None):
+    source_path, digest, root, bones = read_linkage(name)
+    expected = str(source) if relative_to is None else "//" + relpath(source, relative_to)
+    assert (source_path, digest, root, bones) == (expected, *identity)
+    start = None if bpy.data.is_saved or relative_to is None else str(relative_to)
+    assert Path(bpy.path.abspath(source_path, start=start)).resolve(strict=True) == source
+
+
+def check_relative_linkages(linkages, save_directory=None):
+    for name, (source, identity, initial_base) in linkages.items():
+        check_linkage(name, source, identity, save_directory or initial_base)
 
 
 def scene_objects():
@@ -98,21 +112,19 @@ def check_rejected(path, *diagnostics):
     assert not path.with_name(path.name + ".ids.json").exists()
 
 
-def import_xml_fixtures(run, source_bytes):
-    properties = bpy.ops.import_scene.hkx3.get_rna_type().properties
-    assert {"*.hkx", "*.xml"} <= set(properties["filter_glob"].default.split(";"))
-
+def import_xml_fixtures(run, source_bytes, home):
     digest = sha256(source_bytes).hexdigest()
     imported = {}
     for filename in ("import-fixture.XML", "import-fixture.hkx.xml"):
         path = run / filename
         path.write_bytes(source_bytes)
         name = import_fixture(path)
-        expected = (str(path), digest, XML_ROOT_ID, XML_BONE_IDS)
-        assert read_linkage(name) == expected
+        assert name == f"HKX {filename}"
+        identity = (digest, XML_ROOT_ID, XML_BONE_IDS)
+        check_linkage(name, path, identity, home)
         assert path.read_bytes() == source_bytes
         assert not path.with_name(path.name + ".ids.json").exists()
-        imported[name] = expected
+        imported[name] = path, identity, home
     return imported
 
 
@@ -149,8 +161,9 @@ def main():
 
     prefs = bpy.context.preferences
     profile = run / "blender"
+    config = Path(bpy.utils.user_resource("CONFIG")).resolve()
     repository = next(repo for repo in prefs.extensions.repos if repo.module == "user_default")
-    for path in (repository.directory, bpy.utils.user_resource("CONFIG")):
+    for path in (repository.directory, config):
         assert Path(path).resolve().is_relative_to(profile), f"Expected an isolated Blender profile in {profile}, got {path}"
 
     module = f"bl_ext.{repository.module}.hkx3"
@@ -159,6 +172,14 @@ def main():
         filepath=str(archive), repo=repository.module, enable_on_install=True
     ) == {"FINISHED"}
     check_registration(module, True)
+    properties = bpy.ops.import_scene.hkx3.get_rna_type().properties
+    assert {"*.hkx", "*.xml"} <= set(properties["filter_glob"].default.split(";"))
+    absolute_option = properties["use_absolute_path"]
+    assert absolute_option.default is False and absolute_option.is_skip_save
+
+    history = config / "recent-files.txt"
+    home = Path.home()
+    assert not bpy.data.is_saved and not history.exists()
 
     source = run / "import-fixture.HkX"
     sidecar = source.with_name(source.name + ".ids.json")
@@ -166,9 +187,10 @@ def main():
     copyfile(fixture, source)
     source_bytes = source.read_bytes()
     first = import_fixture(source)
-    linkage = read_linkage(first)
-    source_path, digest, root, bones = linkage
-    assert source_path == str(source) and digest == sha256(source_bytes).hexdigest()
+    _, digest, root, bones = read_linkage(first)
+    linkage = (digest, root, bones)
+    assert digest == sha256(source_bytes).hexdigest()
+    check_linkage(first, source, linkage, home)
     sidecar_bytes = sidecar.read_bytes()
     identity = json.loads(sidecar_bytes)
     assert identity["version"] == 3 and identity["hkxSha256"] == digest
@@ -178,9 +200,22 @@ def main():
     sidecar_bytes += b"\n"
     sidecar.write_bytes(sidecar_bytes)
 
+    absolute = import_fixture(source, use_absolute_path=True)
+    check_linkage(absolute, source, linkage)
+
     xml_bytes = (run / "skeleton.xml").read_bytes()
-    xml_linkages = import_xml_fixtures(run, xml_bytes)
+    relative_linkages = import_xml_fixtures(run, xml_bytes, home)
+    relative_linkages[first] = source, linkage, home
     check_xml_ids(run, xml_bytes)
+
+    recent_directory = run / "history" / "recent"
+    recent_directory.mkdir(parents=True)
+    config.mkdir(parents=True, exist_ok=True)
+    history.write_text(f"\n{recent_directory / 'previous.blend'}\n", encoding="utf-8")
+    recent = import_fixture(source)
+    check_linkage(recent, source, linkage, recent_directory)
+    relative_linkages[recent] = source, linkage, recent_directory
+    history.unlink()
 
     invalid = run / "invalid.hkx"
     invalid.write_text("<not-hkx/>", encoding="utf-8")
@@ -189,20 +224,51 @@ def main():
     check_rejected(missing, missing.name)
 
     prefs.filepaths.file_preview_type = "NONE"
-    blend = str(run / "imported.blend")
-    assert bpy.ops.wm.save_as_mainfile(filepath=blend) == {"FINISHED"}
+    project = run / "project"
+    project.mkdir()
+    bad_destination = project / "directory.blend"
+    bad_destination.mkdir()
+    try:
+        bpy.ops.wm.save_as_mainfile(filepath=str(bad_destination), check_existing=False)
+    except RuntimeError as error:
+        assert "is a directory" in str(error), str(error)
+    else:
+        raise AssertionError("Expected saving to a directory to fail")
+    assert not bpy.data.is_saved
+    check_relative_linkages(relative_linkages)
+    check_linkage(absolute, source, linkage)
+
+    blend = project / "imported.blend"
+    assert bpy.ops.wm.save_as_mainfile(filepath=str(blend)) == {"FINISHED"}
+    check_relative_linkages(relative_linkages, blend.parent)
+    check_linkage(absolute, source, linkage)
+
+    copied = recent_directory / "copied.blend"
+    assert bpy.ops.wm.save_as_mainfile(filepath=str(copied), copy=True) == {"FINISHED"}
+    assert bpy.data.filepath == str(blend)
+    check_relative_linkages(relative_linkages, blend.parent)
+    check_linkage(absolute, source, linkage)
+
     assert bpy.ops.preferences.addon_disable(module=module) == {"FINISHED"}
     check_registration(module, False)
-    assert bpy.ops.wm.open_mainfile(filepath=blend) == {"FINISHED"}
-    check_registration(module, False)
-    assert read_linkage(first) == linkage
-    for name, expected in xml_linkages.items():
-        assert read_linkage(name) == expected
+    for saved in (copied, blend):
+        assert bpy.ops.wm.open_mainfile(filepath=str(saved)) == {"FINISHED"}
+        check_registration(module, False)
+        check_relative_linkages(relative_linkages, saved.parent)
+        check_linkage(absolute, source, linkage)
 
     assert bpy.ops.preferences.addon_enable(module=module) == {"FINISHED"}
     check_registration(module, True)
-    second = import_fixture(source)
-    assert second != first and read_linkage(second) == read_linkage(first) == linkage
+    second = import_fixture("//../import-fixture.HkX")
+    assert second != first and read_linkage(second) == read_linkage(first)
+    check_linkage(second, source, linkage, blend.parent)
+    relative_linkages[second] = source, linkage, blend.parent
+
+    relocated = recent_directory / "relocated.blend"
+    assert bpy.ops.wm.save_as_mainfile(filepath=str(relocated)) == {"FINISHED"}
+    assert bpy.ops.wm.open_mainfile(filepath=str(relocated)) == {"FINISHED"}
+    check_relative_linkages(relative_linkages, relocated.parent)
+    check_linkage(absolute, source, linkage)
     assert source.read_bytes() == source_bytes and sidecar.read_bytes() == sidecar_bytes
     print(f"HKX3 installed extension smoke test passed on Blender {bpy.app.version_string}.", flush=True)
 

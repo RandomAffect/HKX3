@@ -82,13 +82,23 @@ def scene_state():
     )
 
 
-def check_projection(collection, source):
+def check_projection(collection, source, suffix=""):
+    assert collection.name == f"HKX synthetic.HkX{suffix}"
+    assert bpy.context.scene.collection.children.get(collection.name) == collection
     assert collection["hkx_source_path"] == source["sourcePath"]
     assert collection["hkx_snapshot_sha256"] == source["persistedSnapshotSha256"]
     assert collection["hkx_root_object_id"] == source["rootObjectId"]
     obj, = collection.objects
+    assert obj.name == f"HKX animation skeleton{suffix}" and obj.parent is None
     armature = source["armature"]
     assert obj.type == "ARMATURE" and obj["hkx_object_id"] == armature["objectId"]
+    assert obj.data.display_type == "OCTAHEDRAL"
+    assert obj.data.show_names
+    assert obj.data.show_bone_custom_shapes
+    assert obj.data.show_bone_colors
+    assert obj.show_in_front
+    assert obj.data.show_axes
+    assert obj.data.relation_line_position == "HEAD"
     assert json.loads(obj["hkx_armature_metadata"]) == {key: armature[key] for key in ("name", "floatSlots", "referenceFloats")}
     near(obj.matrix_world.translation, (0.0, 0.0, 0.0))
 
@@ -189,13 +199,13 @@ def main():
     bpy.data.objects["Camera"].select_set(True)
     selection = context_state()
     first = project(bpy.context, source)
-    assert first.name == "skeleton" and context_state() == selection
+    assert context_state() == selection
     check_projection(first, source)
     first.objects[0].select_set(True)
     selection = context_state()
     second = project(bpy.context, source)
-    assert second.name != first.name and context_state() == selection
-    check_projection(second, source)
+    assert context_state() == selection
+    check_projection(second, source, ".001")
     assert first.objects[0].data != second.objects[0].data
 
     for parent in (UUID(int=99).urn, UUID(int=1).urn):
@@ -211,7 +221,7 @@ def main():
     with deny_first_edit_exit():
         check_rejected(project, source)
 
-    names = first.name, second.name
+    first_name, second_name = first.name, second.name
     scratch = EXTENSION_DIR / "bin"
     scratch.mkdir(exist_ok=True)
     with TemporaryDirectory(prefix="projection-test-", dir=scratch) as directory:
@@ -219,10 +229,10 @@ def main():
         bpy.context.preferences.filepaths.file_preview_type = "NONE"
         assert bpy.ops.wm.save_as_mainfile(filepath=blend) == {"FINISHED"}
         assert bpy.ops.wm.open_mainfile(filepath=blend) == {"FINISHED"}
-        for name in names:
-            check_projection(bpy.data.collections[name], source)
-        check_mirror_and_rename(bpy.data.collections[names[0]], bone_names.authored_bone_name)
-    print("Animation skeleton projection passed geometry, pose, naming, metadata, rollback and .blend reopen checks.", flush=True)
+        check_projection(bpy.data.collections[first_name], source)
+        check_projection(bpy.data.collections[second_name], source, ".001")
+        check_mirror_and_rename(bpy.data.collections[first_name], bone_names.authored_bone_name)
+    print("Animation skeleton projection passed geometry, pose, naming, display, metadata, rollback and .blend reopen checks.", flush=True)
 
 
 if __name__ == "__main__":

@@ -39,7 +39,7 @@ managed_digest=$(cd -- "$managed_dir" &&
 mkdir -p -- "$package_source/lib"
 mv -T -- "$managed_dir" "$package_source/lib/${managed_digest%% *}"
 
-cp -- "$extension_dir"/{__init__.py,blender_manifest.toml,bone_names.py,hkx3_bridge.py,import_skeleton.py,skeleton_projection.py} "$package_source/"
+cp -- "$extension_dir"/{__init__.py,blender_manifest.toml,bone_names.py,hkx3_bridge.py,import_skeleton.py,skeleton_projection.py,source_link.py} "$package_source/"
 cp -- "$repository_dir"/{LICENSE.HKX3.txt,LICENSE.HKX2Library.txt} "$package_source/"
 ALSOFT_DRIVERS=null blender --factory-startup --offline-mode --command extension build \
     --source-dir "$package_source" --output-dir "$stage"
