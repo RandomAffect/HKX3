@@ -42,6 +42,7 @@ internal sealed class RagdollData
         for (int index = 0; index < bones.Length; index++)
         {
             var source = skeleton.m_bones[index];
+            string boneId = pack.GetAssignedObjectId(source);
             int parent = skeleton.m_parentIndices[index];
             int body = instance.m_boneToRigidBodyMap[index];
             BoneTransform pose;
@@ -51,9 +52,13 @@ internal sealed class RagdollData
             }
             catch (InvalidDataException ex)
             {
-                throw new InvalidDataException($"Ragdoll skeleton '{Name}' has an invalid reference pose at bone {index}.", ex);
+                var nativeBody = body < 0 ? null : instance.m_rigidBodies[body];
+                string binding = nativeBody is null ? string.Empty
+                    : $" bound to rigid body '{nativeBody.m_name}' ({pack.GetAssignedObjectId(nativeBody)})";
+                throw new InvalidDataException($"Ragdoll skeleton '{Name}' has an invalid reference pose at bone {index} "
+                    + $"'{source.m_name}' ({boneId}){binding}. {ex.Message}", ex);
             }
-            _bones[index] = new BoneRecord(bones[index], pack.GetAssignedObjectId(source), source.m_name,
+            _bones[index] = new BoneRecord(bones[index], boneId, source.m_name,
                 source.m_lockTranslation, parent == -1 ? null : bones[parent], body == -1 ? null : Bodies[body], pose);
         }
         Bones = Array.AsReadOnly(bones);
@@ -83,6 +88,42 @@ internal sealed class RagdollData
 
     internal BoneRecord GetBone(RagdollBone handle) => ReferenceEquals(_bones[handle.Slot].Handle, handle)
         ? _bones[handle.Slot] : throw new InvalidOperationException("The ragdoll bone is no longer available.");
+
+    /// \brief Returns the composed model-space bone poses after validating their bound body frames.
+    /// \throws InvalidDataException If a ragdoll reference frame is invalid or a bound body differs from its bone.
+    internal BoneTransform?[] ValidateReferenceBodyPlacement()
+    {
+        var modelPose = SkeletonReferencePose.ReadModelPose(_bones.Length, index => _bones[index].Parent?.Slot ?? -1,
+            index => _bones[index].Pose, (index, error) => throw new InvalidDataException(
+                $"{PlacementSubject(_bones[index])} has an invalid model-space reference pose. {error.Message}", error));
+
+        for (int index = 0; index < _bones.Length; index++)
+        {
+            var bone = _bones[index];
+            if (bone.Body is not { } body)
+                continue;
+
+            RigidTransform bodyFrame;
+            try
+            {
+                bodyFrame = body.GetReferenceModelTransform();
+            }
+            catch (InvalidDataException error)
+            {
+                throw new InvalidDataException($"{PlacementSubject(bone)} has an invalid saved body frame. {error.Message}", error);
+            }
+
+            if (RagdollConsistency.BodyPlacementMismatch(modelPose[index]!.Value, bodyFrame, BodySubject(body)) is { } mismatch)
+                throw new InvalidDataException($"{BoneSubject(bone)}: {mismatch}");
+        }
+
+        return modelPose;
+
+        static string BoneSubject(BoneRecord bone) => $"Ragdoll bone '{bone.Name}' ({bone.ObjectId})";
+        static string BodySubject(RigidBody body) => $"Rigid body '{body.Name}' ({body.ObjectId})";
+        static string PlacementSubject(BoneRecord bone) => bone.Body is { } body
+            ? $"{BoneSubject(bone)} bound to {BodySubject(body)}" : BoneSubject(bone);
+    }
 
     /// \brief Resolves the required ragdoll skeleton and validates owner-local bone, body, and joint links.
     internal static hkaSkeleton Validate(hkaRagdollInstance instance)

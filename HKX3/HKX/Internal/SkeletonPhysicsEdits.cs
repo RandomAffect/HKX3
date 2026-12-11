@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Numerics;
 
 namespace HKX3;
 
@@ -19,7 +20,7 @@ internal static partial class SkeletonPhysicsEdits
     };
 
     /// \brief Changes one definition without replacing the records or links shared by its instances.
-    internal static void EditJoint(hkpConstraintData definition, JointPhysicsEdit edit)
+    internal static void EditJoint(hkpConstraintData definition, JointPhysicsEdit edit, bool preserveUnchangedComponents = false)
     {
         if (edit.Frames is { } frames)
         {
@@ -30,8 +31,8 @@ internal static partial class SkeletonPhysicsEdits
                 hkpRagdollConstraintData ragdoll => ragdoll.m_atoms.m_transforms,
                 _ => throw new NotSupportedException($"{definition.GetType().Name} has no supported authored frame fields.")
             };
-            var transformA = SkeletonColliderEdits.EncodePlacement(frames.A, atoms.m_transformA);
-            var transformB = SkeletonColliderEdits.EncodePlacement(frames.B, atoms.m_transformB);
+            var transformA = EncodeJointFrame(frames.A, atoms.m_transformA, preserveUnchangedComponents);
+            var transformB = EncodeJointFrame(frames.B, atoms.m_transformB, preserveUnchangedComponents);
             atoms.m_transformA = transformA;
             atoms.m_transformB = transformB;
         }
@@ -42,19 +43,19 @@ internal static partial class SkeletonPhysicsEdits
             {
                 case (hkpLimitedHingeConstraintData hinge, HingeLimits limits):
                     ValidateAngleRange(limits.MinDegrees, limits.MaxDegrees);
-                    hinge.m_atoms.m_angLimit.m_minAngle = ToRadians(limits.MinDegrees);
-                    hinge.m_atoms.m_angLimit.m_maxAngle = ToRadians(limits.MaxDegrees);
+                    hinge.m_atoms.m_angLimit.m_minAngle = EncodeAngle(hinge.m_atoms.m_angLimit.m_minAngle, limits.MinDegrees);
+                    hinge.m_atoms.m_angLimit.m_maxAngle = EncodeAngle(hinge.m_atoms.m_angLimit.m_maxAngle, limits.MaxDegrees);
                     break;
                 case (hkpRagdollConstraintData ragdoll, RagdollLimits limits):
                     ValidateAngleRange(limits.PlaneMinDegrees, limits.PlaneMaxDegrees);
                     ValidateAngleRange(limits.TwistMinDegrees, limits.TwistMaxDegrees);
                     if (!float.IsFinite(limits.ConeMaxDegrees) || limits.ConeMaxDegrees < 0 || limits.ConeMaxDegrees > 180)
                         throw new ArgumentOutOfRangeException(nameof(edit), "The cone half-angle must be in [0, 180] degrees.");
-                    ragdoll.m_atoms.m_coneLimit.m_maxAngle = ToRadians(limits.ConeMaxDegrees);
-                    ragdoll.m_atoms.m_planesLimit.m_minAngle = ToRadians(limits.PlaneMinDegrees);
-                    ragdoll.m_atoms.m_planesLimit.m_maxAngle = ToRadians(limits.PlaneMaxDegrees);
-                    ragdoll.m_atoms.m_twistLimit.m_minAngle = ToRadians(limits.TwistMinDegrees);
-                    ragdoll.m_atoms.m_twistLimit.m_maxAngle = ToRadians(limits.TwistMaxDegrees);
+                    ragdoll.m_atoms.m_coneLimit.m_maxAngle = EncodeAngle(ragdoll.m_atoms.m_coneLimit.m_maxAngle, limits.ConeMaxDegrees);
+                    ragdoll.m_atoms.m_planesLimit.m_minAngle = EncodeAngle(ragdoll.m_atoms.m_planesLimit.m_minAngle, limits.PlaneMinDegrees);
+                    ragdoll.m_atoms.m_planesLimit.m_maxAngle = EncodeAngle(ragdoll.m_atoms.m_planesLimit.m_maxAngle, limits.PlaneMaxDegrees);
+                    ragdoll.m_atoms.m_twistLimit.m_minAngle = EncodeAngle(ragdoll.m_atoms.m_twistLimit.m_minAngle, limits.TwistMinDegrees);
+                    ragdoll.m_atoms.m_twistLimit.m_maxAngle = EncodeAngle(ragdoll.m_atoms.m_twistLimit.m_maxAngle, limits.TwistMaxDegrees);
                     break;
                 default:
                     throw new NotSupportedException($"{edit.Limits.GetType().Name} does not apply to {definition.GetType().Name}.");
@@ -71,6 +72,31 @@ internal static partial class SkeletonPhysicsEdits
             };
             atom.m_maxFrictionTorque = EncodeTorque(RequireNonnegative(torque, nameof(edit)), nameof(edit));
         }
+
+        float EncodeAngle(float native, float degrees) => preserveUnchangedComponents && ToDegrees(native).Equals(degrees)
+            ? native : ToRadians(degrees);
+    }
+
+    /// \brief Preserves the native lanes that a partial edit supplied from its decoded baseline.
+    private static Matrix4x4 EncodeJointFrame(RigidTransform placement, Matrix4x4 original, bool preserveUnchangedComponents)
+    {
+        if (!preserveUnchangedComponents)
+            return SkeletonColliderEdits.EncodePlacement(placement, original);
+
+        var baseline = RagdollData.DecodeRigidTransform(original, "Joint endpoint frame");
+        if (placement == baseline)
+            return original;
+
+        var encoded = SkeletonColliderEdits.EncodePlacement(placement, original);
+        var translation = encoded.Translation;
+        for (int axis = 0; axis < 3; axis++)
+            if (placement.TranslationMetres[axis].Equals(baseline.TranslationMetres[axis]))
+                translation[axis] = original.Translation[axis];
+
+        if (placement.Rotation == baseline.Rotation)
+            encoded = original;
+        encoded.Translation = translation;
+        return encoded;
     }
 
     /// \brief Copies the authored definition and clears its motor assignments and enable controls.

@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<hkx3packfile classversion="8" contentsversion="hk_2010.2.0-r1" usertag="0" flags="0" maxpredicate="-1" toplevelobject="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950001">
+  <hksection name="__data__">
+    <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950001" class="hkRootLevelContainer">
+      <hkparam name="namedVariants" numelements="4">
+        <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950011">
+          <hkparam name="name">Animation container</hkparam>
+          <hkparam name="className">hkaAnimationContainer</hkparam>
+          <hkparam name="variant">urn:uuid:7d5465ac-ca5d-43bc-b038-405475950002</hkparam>
+        </hkobject>
+        <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950012">
+          <hkparam name="name">Ragdoll instance</hkparam>
+          <hkparam name="className">hkaRagdollInstance</hkparam>
+          <hkparam name="variant">urn:uuid:7d5465ac-ca5d-43bc-b038-405475950003</hkparam>
+        </hkobject>
+        <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950013">
+          <hkparam name="name">Forward map</hkparam>
+          <hkparam name="className">hkaSkeletonMapper</hkparam>
+          <hkparam name="variant">urn:uuid:7d5465ac-ca5d-43bc-b038-405475950007</hkparam>
+        </hkobject>
+        <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950014">
+          <hkparam name="name">Reverse map</hkparam>
+          <hkparam name="className">hkaSkeletonMapper</hkparam>
+          <hkparam name="variant">urn:uuid:7d5465ac-ca5d-43bc-b038-405475950008</hkparam>
+        </hkobject>
+      </hkparam>
+    </hkobject>
+    <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950002" class="hkaAnimationContainer">
+      <hkparam name="skeletons" numelements="1">urn:uuid:7d5465ac-ca5d-43bc-b038-405475950004</hkparam>
+    </hkobject>
+    <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950003" class="hkaRagdollInstance">
+      <hkparam name="rigidBodies" numelements="1">urn:uuid:7d5465ac-ca5d-43bc-b038-405475950006</hkparam>
+      <hkparam name="boneToRigidBodyMap" numelements="2">-1 0</hkparam>
+      <hkparam name="skeleton">urn:uuid:7d5465ac-ca5d-43bc-b038-405475950005</hkparam>
+    </hkobject>
+    <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950004" class="hkaSkeleton">
+      <hkparam name="name">Animation rig</hkparam>
+      <hkparam name="parentIndices" numelements="2">-1 0</hkparam>
+      <hkparam name="bones" numelements="2">
+        <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950015"><hkparam name="name">Animated bone</hkparam></hkobject>
+        <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950024"><hkparam name="name">Unmapped child</hkparam></hkobject>
+      </hkparam>
+      <hkparam name="referencePose" numelements="2">
+        (0 0 0)(0 0 0 1)(1 1 1)
+        (0 0 70)(0 0 0 1)(1 1 1)
+      </hkparam>
+    </hkobject>
+    <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950005" class="hkaSkeleton">
+      <hkparam name="name">Ragdoll rig</hkparam>
+      <hkparam name="parentIndices" numelements="2">-1 0</hkparam>
+      <hkparam name="bones" numelements="2">
+        <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950016"><hkparam name="name">Ragdoll root</hkparam></hkobject>
+        <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950017"><hkparam name="name">Bound bone</hkparam></hkobject>
+      </hkparam>
+      <hkparam name="referencePose" numelements="2">
+        (70 0 0)(0 0 0.70710678 0.70710678)(1 1 1)
+        (140 0 0)(0 0 0 1)(1 1 1)
+      </hkparam>
+    </hkobject>
+    <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950006" class="hkpRigidBody">
+      <hkparam name="name">Bound body</hkparam>
+      <hkparam name="collidable">
+        <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950025">
+          <hkparam name="shape">urn:uuid:7d5465ac-ca5d-43bc-b038-405475950026</hkparam>
+        </hkobject>
+      </hkparam>
+      <hkparam name="motion">
+        <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950018">
+          <hkparam name="type">MOTION_SPHERE_INERTIA</hkparam>
+          <hkparam name="deactivationNumInactiveFrames" type="hkFixedArray2">0 0</hkparam>
+          <hkparam name="motionState">
+            <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950019">
+              <!-- Independently stored body pose differs by 0.05 mm and 0.05 degrees. -->
+              <hkparam name="transform">(-0.0008726645 0.9999996192 0)(-0.9999996192 -0.0008726645 0)(0 0 1)(70.0035 140 0)</hkparam>
+            </hkobject>
+          </hkparam>
+          <hkparam name="inertiaAndMassInv">(1 1 1 1)</hkparam>
+          <hkparam name="deactivationRefPosition" type="hkFixedArray2">(0 0 0 0)(0 0 0 0)</hkparam>
+          <hkparam name="deactivationRefOrientation" type="hkFixedArray2">0 0</hkparam>
+          <hkparam name="gravityFactor">1</hkparam>
+        </hkobject>
+      </hkparam>
+    </hkobject>
+    <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950026" class="hkpSphereShape">
+      <hkparam name="radius">7</hkparam>
+    </hkobject>
+    <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950007" class="hkaSkeletonMapper">
+      <hkparam name="mapping">
+        <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950020">
+          <hkparam name="skeletonA">urn:uuid:7d5465ac-ca5d-43bc-b038-405475950004</hkparam>
+          <hkparam name="skeletonB">urn:uuid:7d5465ac-ca5d-43bc-b038-405475950005</hkparam>
+          <hkparam name="simpleMappings" numelements="1">
+            <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950021">
+              <hkparam name="boneA">0</hkparam><hkparam name="boneB">1</hkparam>
+              <hkparam name="aFromBTransform">(70 140 0)(0 0 0.70710678 0.70710678)(1 1 1)</hkparam>
+            </hkobject>
+          </hkparam>
+          <hkparam name="unmappedBones" numelements="1">0</hkparam>
+          <hkparam name="extractedMotionMapping">(0 0 0)(0 0 0 1)(1 1 1)</hkparam>
+          <hkparam name="keepUnmappedLocal">true</hkparam>
+        </hkobject>
+      </hkparam>
+    </hkobject>
+    <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950008" class="hkaSkeletonMapper">
+      <hkparam name="mapping">
+        <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950022">
+          <hkparam name="skeletonA">urn:uuid:7d5465ac-ca5d-43bc-b038-405475950005</hkparam>
+          <hkparam name="skeletonB">urn:uuid:7d5465ac-ca5d-43bc-b038-405475950004</hkparam>
+          <hkparam name="simpleMappings" numelements="1">
+            <hkobject name="urn:uuid:7d5465ac-ca5d-43bc-b038-405475950023">
+              <hkparam name="boneA">1</hkparam><hkparam name="boneB">0</hkparam>
+              <hkparam name="aFromBTransform">(-140 70 0)(0 0 -0.70710678 0.70710678)(1 1 1)</hkparam>
+            </hkobject>
+          </hkparam>
+          <hkparam name="unmappedBones" numelements="1">1</hkparam>
+          <hkparam name="extractedMotionMapping">(0 0 0)(0 0 0 1)(1 1 1)</hkparam>
+          <hkparam name="keepUnmappedLocal">true</hkparam>
+        </hkobject>
+      </hkparam>
+    </hkobject>
+  </hksection>
+</hkx3packfile>

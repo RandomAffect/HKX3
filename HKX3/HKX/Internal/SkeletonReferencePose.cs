@@ -10,22 +10,28 @@ internal static class SkeletonReferencePose
 {
     /// \brief Resolves each pose parent-first because the stored bone order need not be topological.
     /// \details Requires a validated skeleton hierarchy. A pose with an invalid ancestor remains unresolved.
-    internal static BoneTransform?[] ReadModelPose(hkaSkeleton skeleton, Action<int, InvalidDataException> reportInvalid)
+    internal static BoneTransform?[] ReadModelPose(hkaSkeleton skeleton, Action<int, InvalidDataException> reportInvalid) =>
+        ReadModelPose(skeleton.m_bones.Count, index => skeleton.m_parentIndices[index],
+            index => ArmaturePackFile.DecodePose(skeleton.m_referencePose[index]), reportInvalid);
+
+    /// \brief Composes a validated hierarchy supplied with parent indices and decoded local poses.
+    internal static BoneTransform?[] ReadModelPose(int count, Func<int, int> getParent, Func<int, BoneTransform> readLocal,
+        Action<int, InvalidDataException> reportInvalid)
     {
-        var result = new BoneTransform?[skeleton.m_bones.Count];
+        var result = new BoneTransform?[count];
         var resolved = new bool[result.Length];
         var path = new Stack<int>();
         for (int index = 0; index < result.Length; index++)
         {
-            for (int current = index; current >= 0 && !resolved[current]; current = skeleton.m_parentIndices[current])
+            for (int current = index; current >= 0 && !resolved[current]; current = getParent(current))
                 path.Push(current);
             while (path.TryPop(out int current))
             {
-                int parent = skeleton.m_parentIndices[current];
+                int parent = getParent(current);
                 resolved[current] = true;
                 try
                 {
-                    var local = ArmaturePackFile.DecodePose(skeleton.m_referencePose[current]);
+                    var local = readLocal(current);
                     result[current] = parent < 0 ? local
                         : result[parent] is { } parentPose ? Compose(parentPose, local) : null;
                 }

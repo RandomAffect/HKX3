@@ -8,7 +8,7 @@ namespace HKX3;
 /// \brief Owns an open Skyrim SE skeleton and its private in-memory HKX checkpoint.
 public sealed class SkeletonModel
 {
-    private enum ReadMode { ReadOnly, BinaryImport, Import }
+    private enum ReadMode { ReadOnly, BinaryImport, Import, Linked }
 
     private readonly record struct SkeletonCandidate(PackFile Pack, RagdollData? Ragdoll, PhysicsDataState? Physics);
     private readonly record struct PersistedSnapshot(string Sha256,
@@ -124,20 +124,31 @@ public sealed class SkeletonModel
     internal static SkeletonModel ReadSkeleton(string pathname, out PackFile pack, out SkeletonAssetBinding binding) =>
         ReadSkeleton(pathname, out pack, out binding, ReadMode.ReadOnly);
 
+    /// \brief Opens the existing linked skeleton and requires a matching UUID sidecar for binary input.
+    /// \details The model is read without creating or replacing either file.
+    internal static SkeletonModel ReadLinkedSkeleton(string pathname, out bool binary) =>
+        ReadSkeleton(pathname, out _, out _, ReadMode.Linked, out binary);
+
     private static SkeletonModel ReadSkeleton(string pathname, out PackFile pack, out SkeletonAssetBinding binding,
-        ReadMode mode)
+        ReadMode mode) => ReadSkeleton(pathname, out pack, out binding, mode, out _);
+
+    private static SkeletonModel ReadSkeleton(string pathname, out PackFile pack, out SkeletonAssetBinding binding,
+        ReadMode mode, out bool binary)
     {
         using var input = File.OpenRead(pathname);
         using var snapshot = new MemoryStream();
         input.CopyTo(snapshot);
         string hash = Util.HashSnapshot(snapshot);
-        if (HKXHeader.HasHavokBinarySignature(snapshot))
+        binary = HKXHeader.HasHavokBinarySignature(snapshot);
+        if (binary)
         {
             string sidecarPath = input.Name + ".ids.json";
             using var sidecar = Util.OpenOptionalSidecar(sidecarPath);
             if (sidecar is not null)
                 pack = HKXIdSidecar.ReadValidatedSnapshot(snapshot, hash, sidecar, input.Name, sidecarPath, captureBinaryLayout: true).Pack;
-            else if (mode != ReadMode.ReadOnly)
+            else if (mode == ReadMode.Linked)
+                throw new FileNotFoundException($"The linked binary skeleton requires its UUID sidecar '{sidecarPath}'.", sidecarPath);
+            else if (mode is ReadMode.Import or ReadMode.BinaryImport)
                 return ReadAndCreateBinarySidecar(snapshot, hash, input.Name, sidecarPath, out pack, out binding);
             else
                 pack = Util.ReadHKXWithLayout(snapshot);

@@ -1,0 +1,300 @@
+diff --git a/intern/rigidbody/RBI_api.h b/intern/rigidbody/RBI_api.h
+index ca317da2168d660c491fa81f399ce56651b427d1..3df6ed27792260ff929fda9c2f35dfb801c43f7c 100644
+--- a/intern/rigidbody/RBI_api.h
++++ b/intern/rigidbody/RBI_api.h
+@@ -132,6 +132,21 @@ void RB_body_set_collision_shape(rbRigidBody *object, rbCollisionShape *shape);
+ float RB_body_get_mass(rbRigidBody *object);
+ void RB_body_set_mass(rbRigidBody *object, float value);
+ 
++typedef enum rbInertiaSource {
++  RB_INERTIA_COLLISION_SHAPE,
++  RB_INERTIA_BOX,
++  RB_INERTIA_PRINCIPAL,
++} rbInertiaSource;
++
++/**
++ * Set the local inertia source and apply mass properties to the existing rigid body.
++ * Box values are local half extents. Principal values are moments in the body's local axes.
++ */
++void RB_body_set_inertia_override(rbRigidBody *object,
++                                  rbInertiaSource source,
++                                  const float values[3],
++                                  float mass);
++
+ /* Friction */
+ float RB_body_get_friction(rbRigidBody *object);
+ void RB_body_set_friction(rbRigidBody *object, float value);
+diff --git a/intern/rigidbody/rb_bullet_api.cpp b/intern/rigidbody/rb_bullet_api.cpp
+index 283ccef078e7e296f3061ac3021d60a096ac0217..c4a87a4752ede59630a0482c416ebfdb68af01ca 100644
+--- a/intern/rigidbody/rb_bullet_api.cpp
++++ b/intern/rigidbody/rb_bullet_api.cpp
+@@ -63,6 +63,8 @@ struct rbDynamicsWorld {
+ struct rbRigidBody {
+   btRigidBody *body;
+   int col_groups;
++  rbInertiaSource inertia_source = RB_INERTIA_COLLISION_SHAPE;
++  btVector3 inertia_values{0, 0, 0};
+ };
+ 
+ struct rbVert {
+@@ -365,7 +367,7 @@ void RB_body_set_collision_shape(rbRigidBody *object, rbCollisionShape *shape)
+   /* set new collision shape */
+   body->setCollisionShape(shape->cshape);
+ 
+-  /* recalculate inertia, since that depends on the collision shape... */
++  /* Recalculate mass properties using the current inertia source. */
+   RB_body_set_mass(object, RB_body_get_mass(object));
+ }
+ 
+@@ -394,8 +396,22 @@ void RB_body_set_mass(rbRigidBody *object, float value)
+ 
+   /* calculate new inertia if non-zero mass */
+   if (value) {
+-    btCollisionShape *shape = body->getCollisionShape();
+-    shape->calculateLocalInertia(value, localInertia);
++    switch (object->inertia_source) {
++      case RB_INERTIA_COLLISION_SHAPE:
++        body->getCollisionShape()->calculateLocalInertia(value, localInertia);
++        break;
++      case RB_INERTIA_BOX: {
++        /* This shape supplies mass properties only and is never registered for contact. */
++        btBoxShape inertia_box(object->inertia_values);
++        inertia_box.setMargin(0);
++        inertia_box.setImplicitShapeDimensions(object->inertia_values);
++        inertia_box.calculateLocalInertia(value, localInertia);
++        break;
++      }
++      case RB_INERTIA_PRINCIPAL:
++        localInertia = object->inertia_values;
++        break;
++    }
+   }
+ 
+   btVector3 minAabb, maxAabb;
+@@ -406,6 +422,16 @@ void RB_body_set_mass(rbRigidBody *object, float value)
+   body->updateInertiaTensor();
+ }
+ 
++void RB_body_set_inertia_override(rbRigidBody *object,
++                                  rbInertiaSource source,
++                                  const float values[3],
++                                  float mass)
++{
++  object->inertia_source = source;
++  object->inertia_values.setValue(values[0], values[1], values[2]);
++  RB_body_set_mass(object, mass);
++}
++
+ float RB_body_get_friction(rbRigidBody *object)
+ {
+   btRigidBody *body = object->body;
+diff --git a/source/blender/blenkernel/BKE_rigidbody.h b/source/blender/blenkernel/BKE_rigidbody.h
+index ebf43f644e77a769ae7d81da342e9d5e05df2d0d..d6373dfb10ecdfd5b526681b30e99a99ea51fe6b 100644
+--- a/source/blender/blenkernel/BKE_rigidbody.h
++++ b/source/blender/blenkernel/BKE_rigidbody.h
+@@ -87,6 +87,12 @@ struct RigidBodyWorld *BKE_rigidbody_create_world(struct Scene *scene);
+ struct RigidBodyOb *BKE_rigidbody_create_object(struct Scene *scene,
+                                                 struct Object *ob,
+                                                 eRigidBodyOb_Type type);
++#ifdef WITH_BULLET
++/**
++ * Synchronize the stored local inertia source and mass with the existing native body.
++ */
++void BKE_rigidbody_object_apply_mass_properties(struct RigidBodyOb *rbo);
++#endif
+ /**
+  * Add rigid body constraint to the specified object.
+  */
+diff --git a/source/blender/blenkernel/intern/rigidbody.cc b/source/blender/blenkernel/intern/rigidbody.cc
+index 9dbf52e3e59699ca081fb905f8bc6c38c35f86b3..6be22dbbc0836192629fef6b7312cae95d9aafb3 100644
+--- a/source/blender/blenkernel/intern/rigidbody.cc
++++ b/source/blender/blenkernel/intern/rigidbody.cc
+@@ -699,6 +699,19 @@ void BKE_rigidbody_calc_center_of_mass(Object *ob, float r_center[3])
+  *
+  * \param rebuild: Even if an instance already exists, replace it
+  */
++void BKE_rigidbody_object_apply_mass_properties(RigidBodyOb *rbo)
++{
++  static_assert(int(RBO_INERTIA_COLLISION_SHAPE) == int(RB_INERTIA_COLLISION_SHAPE));
++  static_assert(int(RBO_INERTIA_BOX) == int(RB_INERTIA_BOX));
++  static_assert(int(RBO_INERTIA_PRINCIPAL) == int(RB_INERTIA_PRINCIPAL));
++  if (rbo->shared->physics_object) {
++    RB_body_set_inertia_override(static_cast<rbRigidBody *>(rbo->shared->physics_object),
++                                  rbInertiaSource(rbo->inertia_source),
++                                  rbo->inertia_values,
++                                  RBO_GET_MASS(rbo));
++  }
++}
++
+ static void rigidbody_validate_sim_object(RigidBodyWorld *rbw, Object *ob, bool rebuild)
+ {
+   RigidBodyOb *rbo = (ob) ? ob->rigidbody_object : nullptr;
+@@ -769,7 +782,7 @@ static void rigidbody_validate_sim_object(RigidBodyWorld *rbw, Object *ob, bool
+                                (ob->protectflag & OB_LOCK_ROTY) == 0,
+                                (ob->protectflag & OB_LOCK_ROTZ) == 0);
+ 
+-    RB_body_set_mass(static_cast<rbRigidBody *>(rbo->shared->physics_object), RBO_GET_MASS(rbo));
++    BKE_rigidbody_object_apply_mass_properties(rbo);
+     RB_body_set_kinematic_state(static_cast<rbRigidBody *>(rbo->shared->physics_object),
+                                 rbo->flag & RBO_FLAG_KINEMATIC || rbo->flag & RBO_FLAG_DISABLED);
+   }
+diff --git a/source/blender/makesdna/DNA_rigidbody_types.h b/source/blender/makesdna/DNA_rigidbody_types.h
+index 3426a0bb3c36023560177fec0ee823e1433e1de2..22dfa4013cc4a405b37131e5e8633773f9b39477 100644
+--- a/source/blender/makesdna/DNA_rigidbody_types.h
++++ b/source/blender/makesdna/DNA_rigidbody_types.h
+@@ -233,6 +233,12 @@ struct RigidBodyOb_Shared {
+   void *physics_shape = nullptr;
+ };
+ 
++enum eRigidBody_InertiaSource : short {
++  RBO_INERTIA_COLLISION_SHAPE = 0,
++  RBO_INERTIA_BOX = 1,
++  RBO_INERTIA_PRINCIPAL = 2,
++};
++
+ /* RigidBodyObject (rbo)
+  *
+  * Represents an object participating in a RigidBody sim.
+@@ -251,7 +257,7 @@ struct RigidBodyOb {
+   int col_groups = 0;
+   /** Mesh source for mesh based collision shapes. */
+   eRigidBody_MeshSource mesh_source = RBO_MESH_BASE;
+-  char _pad[2] = {};
++  eRigidBody_InertiaSource inertia_source = RBO_INERTIA_COLLISION_SHAPE;
+ 
+   /* Physics Parameters */
+   /** How much object 'weighs' (i.e. absolute 'amount of stuff' it holds). */
+@@ -279,7 +285,8 @@ struct RigidBodyOb {
+   float orn[4] = {};
+   /** Rigid body position. */
+   float pos[3] = {};
+-  char _pad1[4] = {};
++  /** Optional local half extents or principal moments, according to inertia_source. */
++  float inertia_values[3] = {};
+ 
+   /** This pointer is shared between all evaluated copies. */
+   struct RigidBodyOb_Shared *shared = nullptr;
+diff --git a/source/blender/makesrna/intern/rna_rigidbody.cc b/source/blender/makesrna/intern/rna_rigidbody.cc
+index 3117c433748d5355db4c8310d44bd8b13a9f10e6..6c53a03332d5d3a618f3fcb7c5aace89c51d9ab9 100644
+--- a/source/blender/makesrna/intern/rna_rigidbody.cc
++++ b/source/blender/makesrna/intern/rna_rigidbody.cc
+@@ -7,8 +7,10 @@
+  * \brief RNA property definitions for Rigid Body data-types
+  */
+ 
++#include <cmath>
+ #include <cstdlib>
+ #include <cstring>
++#include <limits>
+ 
+ #include "BLI_math_base.h"
+ 
+@@ -125,18 +127,31 @@ static const EnumPropertyItem rigidbody_mesh_source_items[] = {
+     {RBO_MESH_FINAL, "FINAL", 0, "Final", "All modifiers"},
+     {0, nullptr, 0, nullptr, nullptr},
+ };
++
++#  ifdef WITH_BULLET
++static const EnumPropertyItem rigidbody_inertia_source_items[] = {
++    {RBO_INERTIA_COLLISION_SHAPE, "COLLISION_SHAPE", 0, "Collision Shape", "Use the contact shape"},
++    {RBO_INERTIA_BOX, "BOX", 0, "Box", "Use the half extents of a separate box"},
++    {RBO_INERTIA_PRINCIPAL, "PRINCIPAL", 0, "Principal Moments", "Use specified local moments"},
++    {0, nullptr, 0, nullptr, nullptr},
++};
++#  endif
+ #endif
+ 
+ }  // namespace blender
+ 
+ #ifdef RNA_RUNTIME
+ 
++#  include "DNA_ID.h"
+ #  include "DNA_scene_types.h"
+ 
+ #  ifdef WITH_BULLET
+ #    include "RBI_api.h"
+ #  endif
+ 
++#  include "BKE_context.hh"
++#  include "BKE_library.hh"
++#  include "BKE_report.hh"
+ #  include "BKE_rigidbody.h"
+ 
+ #  include "DEG_depsgraph.hh"
+@@ -301,6 +316,41 @@ static void rna_RigidBodyOb_mass_set(PointerRNA *ptr, float value)
+ #  endif
+ }
+ 
++#  ifdef WITH_BULLET
++static void rna_RigidBodyOb_set_inertia_override_v1(ID *owner_id,
++                                                    RigidBodyOb *rbo,
++                                                    bContext *C,
++                                                    ReportList *reports,
++                                                    int source,
++                                                    const float values[3])
++{
++  if (!ID_IS_EDITABLE(owner_id) || (owner_id->tag & ID_TAG_COPIED_ON_EVAL)) {
++    BKE_report(reports, RPT_ERROR, "Inertia overrides require an editable original object");
++    return;
++  }
++
++  if (source != RBO_INERTIA_COLLISION_SHAPE) {
++    for (int axis = 0; axis < 3; axis++) {
++      if (!std::isfinite(values[axis]) || values[axis] <= 0.0f) {
++        BKE_report(reports, RPT_ERROR, "Inertia override values must be finite and positive");
++        return;
++      }
++    }
++  }
++
++  rbo->inertia_source = eRigidBody_InertiaSource(source);
++  for (int axis = 0; axis < 3; axis++) {
++    rbo->inertia_values[axis] = source == RBO_INERTIA_COLLISION_SHAPE ? 0.0f : values[axis];
++  }
++  BKE_rigidbody_object_apply_mass_properties(rbo);
++  if (Scene *scene = CTX_data_scene(C)) {
++    BKE_rigidbody_cache_reset(scene->rigidbody_world);
++  }
++  DEG_id_tag_update(owner_id, ID_RECALC_SYNC_TO_EVAL | ID_RECALC_PARAMETERS);
++  WM_main_add_notifier(NC_OBJECT | ND_POINTCACHE, owner_id);
++}
++#  endif
++
+ static void rna_RigidBodyOb_friction_set(PointerRNA *ptr, float value)
+ {
+   RigidBodyOb *rbo = static_cast<RigidBodyOb *>(ptr->data);
+@@ -1050,6 +1100,34 @@ static void rna_def_rigidbody_object(BlenderRNA *brna)
+       srna, "Rigid Body Object", "Settings for object participating in Rigid Body Simulation");
+   RNA_def_struct_path_func(srna, "rna_RigidBodyOb_path");
+ 
++#  ifdef WITH_BULLET
++  FunctionRNA *func = RNA_def_function(
++      srna, "set_inertia_override_v1", "rna_RigidBodyOb_set_inertia_override_v1");
++  RNA_def_function_ui_description(func, "Set the source of local inertia independently of contacts");
++  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_CONTEXT | FUNC_USE_REPORTS);
++  PropertyRNA *parm = RNA_def_enum(func,
++                                   "source",
++                                   rigidbody_inertia_source_items,
++                                   RBO_INERTIA_COLLISION_SHAPE,
++                                   "Source",
++                                   "Inertia calculation source");
++  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
++  /* Let the setter reject non-finite input before it is clipped to a finite range. */
++  const float infinity = std::numeric_limits<float>::infinity();
++  parm = RNA_def_float_vector(func,
++                              "inertia",
++                              3,
++                              nullptr,
++                              -infinity,
++                              infinity,
++                              "Values",
++                              "Local box half extents or principal moments, ignored for collision "
++                              "shape inertia",
++                              -FLT_MAX,
++                              FLT_MAX);
++  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
++#  endif
++
+   /* Enums */
+   prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
+   RNA_def_property_enum_sdna(prop, nullptr, "type");

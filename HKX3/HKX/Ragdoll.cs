@@ -31,6 +31,9 @@ public sealed class Ragdoll
     /// \brief The physics records for this ragdoll and its optional companion.
     public PhysicsData PhysicsData => GetModel().GetPhysicsData().Handle;
 
+    /// \brief Returns the composed bone reference poses after checking the bound body frames required by Blender import.
+    internal BoneTransform?[] ValidateReferenceBodyPlacement() => GetData().ValidateReferenceBodyPlacement();
+
     private SkeletonModel GetModel() => _owner.TryGetTarget(out var model)
         ? model : throw new InvalidOperationException("The ragdoll is no longer available.");
 

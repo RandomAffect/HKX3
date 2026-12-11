@@ -85,13 +85,16 @@ public sealed partial class PhysicsData
     }
 
     /// \brief Applies one patch to an explicit joint definition.
-    public SkeletonEditResult EditJointPhysics(JointPhysicsEdit edit)
+    public SkeletonEditResult EditJointPhysics(JointPhysicsEdit edit) => EditJointPhysics(edit, preserveUnchangedComponents: false);
+
+    /// \brief Applies a patch assembled from the decoded baseline while preserving untouched native components.
+    internal SkeletonEditResult EditJointPhysics(JointPhysicsEdit edit, bool preserveUnchangedComponents)
     {
         ArgumentNullException.ThrowIfNull(edit);
         return GetModel().EditPhysics(this, context =>
         {
             var definition = context.Resolve(context.Current.GetNative(edit.Definition));
-            SkeletonPhysicsEdits.EditJoint(definition, edit);
+            SkeletonPhysicsEdits.EditJoint(definition, edit, preserveUnchangedComponents);
             context.Affect(definition);
         });
     }

@@ -152,6 +152,11 @@ class _Bridge:
             load_assembly, assembly_path, b"ReadBinarySkeleton", _READ_SKELETON
         )
         self._read = _get_bridge_method(load_assembly, assembly_path, b"ReadSkeleton", _READ_SKELETON)
+        self._read_with_ground = _get_bridge_method(load_assembly, assembly_path, b"ReadSkeletonWithGround", _READ_SKELETON)
+        self._read_preview = _get_bridge_method(load_assembly, assembly_path, b"ReadRagdollPreview", _READ_SKELETON)
+        self._read_linked_physics = _get_bridge_method(load_assembly, assembly_path, b"ReadLinkedPhysics", _READ_SKELETON)
+        self._read_edited_preview = _get_bridge_method(load_assembly, assembly_path, b"ReadEditedRagdollPreview", _READ_SKELETON)
+        self._export_skeleton = _get_bridge_method(load_assembly, assembly_path, b"ExportSkeleton", _READ_SKELETON)
         self._free = _get_bridge_method(
             load_assembly, assembly_path, b"FreeResponse", ctypes.CFUNCTYPE(None, ctypes.c_void_p)
         )
@@ -159,12 +164,35 @@ class _Bridge:
             raise RuntimeError("The HKX3 bridge returned an unexpected initialization response.")
 
     def read_binary_skeleton(self, path):
-        """Read an animation skeleton from a binary HKX file."""
+        """Read the skeleton and any ragdoll from a binary HKX file."""
         return self._read_snapshot(path, self._read_binary, "binary HKX")
 
-    def read_skeleton(self, path):
+    def read_skeleton(self, path, *, include_ground=False):
         """Read binary HKX or HKX3 XML by content, retaining binary UUIDs in a sidecar."""
-        return self._read_snapshot(path, self._read, "HKX skeleton")
+        entry_point = self._read_with_ground if include_ground else self._read
+        return self._read_snapshot(path, entry_point, "HKX skeleton")
+
+    def read_ragdoll_preview(self, path):
+        """! Read detached collision bodies and joints without writing the linked file."""
+        return self._read_snapshot(path, self._read_preview, "HKX ragdoll preview")
+
+    def read_linked_physics(self, link):
+        return self._request("Reading linked HKX physics", self._read_linked_physics, link)
+
+    def read_edited_preview(self, link, patches):
+        return self._request("Reading edited HKX preview", self._read_edited_preview, {"link": link, "patches": patches})
+
+    def export_skeleton(self, link, patches, destination, sidecar):
+        return self._request("Exporting HKX skeleton", self._export_skeleton, {
+            "link": link, "patches": patches, "destinationPath": destination, "writeSidecar": sidecar,
+        })
+
+    def _request(self, operation, entry_point, payload):
+        encoded = json.dumps(payload, allow_nan=False).encode("utf-8")
+        result = self._call(operation, entry_point, encoded, len(encoded))
+        if result is None:
+            raise RuntimeError(f"{operation} returned no result.")
+        return result
 
     def _read_snapshot(self, path, entry_point, source_kind):
         encoded = _path_bytes(path)
@@ -220,6 +248,26 @@ def read_binary_skeleton(path):
     return load_bridge().read_binary_skeleton(path)
 
 
-def read_skeleton(path):
-    """Return the decoded skeleton response for binary HKX or HKX3 XML."""
-    return load_bridge().read_skeleton(path)
+def read_skeleton(path, *, include_ground=False):
+    """! Return the skeleton and optionally calculate its reference collision footprint."""
+    return load_bridge().read_skeleton(path, include_ground=include_ground)
+
+
+def read_ragdoll_preview(path):
+    """! Return the linked HKX's detached ragdoll preview input."""
+    return load_bridge().read_ragdoll_preview(path)
+
+
+def read_linked_physics(link):
+    """! Read authored physics from a verified linked file without modifying it."""
+    return load_bridge().read_linked_physics(link)
+
+
+def read_edited_preview(link, patches):
+    """! Read preview physics with the Blender patches applied in memory."""
+    return load_bridge().read_edited_preview(link, patches)
+
+
+def export_skeleton(link, patches, destination, *, sidecar=False):
+    """! Apply staged Blender edits and publish the requested HKX output."""
+    return load_bridge().export_skeleton(link, patches, destination, sidecar)

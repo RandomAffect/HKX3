@@ -49,7 +49,7 @@ def fixture():
         (5, RIG_ROOT_ID, "NPC R Hand [RHnd]", False, (0.0, 0.0, 0.0), identity, (1.0, 1.0, 1.0)),
     ]
     return {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "sourcePath": str(EXTENSION_DIR / "bin" / "synthetic.HkX"),
         "persistedSnapshotSha256": "a" * 64,
         "rootObjectId": ROOT_ID,
@@ -63,6 +63,7 @@ def fixture():
                 for number, parent, name, lock, translation, rotation, scale in bones
             ],
         },
+        "ragdoll": None,
     }
 
 
@@ -77,9 +78,8 @@ def context_state():
 
 
 def scene_state():
-    return context_state(), tuple(
-        set(data.keys()) for data in (bpy.data.collections, bpy.data.armatures, bpy.data.objects, bpy.data.texts)
-    )
+    datablocks = (bpy.data.collections, bpy.data.armatures, bpy.data.objects, bpy.data.texts, bpy.data.meshes)
+    return context_state(), tuple(set(data.keys()) for data in datablocks)
 
 
 def check_projection(collection, source, suffix=""):
@@ -189,9 +189,37 @@ def check_rejected(project, source):
     assert scene_state() == before, (scene_state(), before)
 
 
+def check_ground_rollback(projection, source):
+    paired = deepcopy(source)
+    bound = dict(paired["armature"]["bones"][2], objectId=UUID(int=205).urn, bodyObjectId=UUID(int=206).urn)
+    paired["ragdoll"] = {
+        "objectId": UUID(int=207).urn, "skeletonObjectId": UUID(int=208).urn, "name": "Ragdoll with floor",
+        "bones": [bound], "bodyObjectIds": [bound["bodyObjectId"]], "maps": [],
+    }
+    paired["groundBounds"] = {"minimumMetres": (-4.0, -8.0, 1.0), "maximumMetres": (5.0, -6.0, 2.0)}
+    create_ground = projection.create_ground
+    staged_floor = False
+
+    def fail_after_ground(*args, **kwargs):
+        nonlocal staged_floor
+        floor = create_ground(*args, **kwargs)
+        bpy.context.view_layer.update()
+        near(floor.dimensions, (52.0, 40.0, 0.8))
+        near(floor.location, (2.0, -28.0, -0.4))
+        staged_floor = floor.get("hkx_preview_ground") is True
+        raise RuntimeError("Injected projection failure after ground creation")
+
+    projection.create_ground = fail_after_ground
+    try:
+        check_rejected(projection.project_skeleton, paired)
+        assert staged_floor
+    finally:
+        projection.create_ground = create_ground
+
+
 def main():
     projection, bone_names = load_extension_modules()
-    project = projection.project_animation_skeleton
+    project = projection.project_skeleton
     source = fixture()
     units = bpy.context.scene.unit_settings
     units.system = "METRIC"
@@ -215,11 +243,20 @@ def main():
     malformed = deepcopy(source)
     malformed["armature"]["bones"][1]["objectId"] = malformed["armature"]["bones"][0]["objectId"]
     check_rejected(project, malformed)
+    malformed = deepcopy(source)
+    bound_bone = dict(malformed["armature"]["bones"][0], objectId=UUID(int=200).urn, bodyObjectId=UUID(int=201).urn)
+    malformed["ragdoll"] = {
+        "objectId": UUID(int=202).urn, "skeletonObjectId": UUID(int=203).urn, "name": "Broken ragdoll",
+        "bones": [bound_bone], "bodyObjectIds": [bound_bone["bodyObjectId"]], "maps": [{"objectId": UUID(int=204).urn}],
+    }
+    # The rig and its map text are staged before the ragdoll projection sees the missing parent.
+    check_rejected(project, malformed)
     assert bpy.ops.object.mode_set(mode="EDIT") == {"FINISHED"}
     check_rejected(project, source)
     assert bpy.ops.object.mode_set(mode="OBJECT") == {"FINISHED"}
     with deny_first_edit_exit():
         check_rejected(project, source)
+    check_ground_rollback(projection, source)
 
     first_name, second_name = first.name, second.name
     scratch = EXTENSION_DIR / "bin"

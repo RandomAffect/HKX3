@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Blender file browser and operator for HKX animation skeletons."""
+"""Blender file browser and operator for HKX skeletons."""
 
 from os.path import abspath
 
@@ -10,7 +10,7 @@ from bpy.types import Operator
 from bpy_extras.io_utils import ImportHelper
 
 from .hkx3_bridge import read_skeleton
-from .skeleton_projection import project_animation_skeleton
+from .skeleton_projection import project_skeleton
 from .source_link import blend_save_directory
 
 
@@ -18,7 +18,7 @@ _CONTEXT_REQUIRED = "HKX import requires Object Mode and an editable scene."
 
 
 class HKX3_OT_import_skeleton(Operator, ImportHelper):
-    """Import a Skyrim Special Edition animation skeleton from binary HKX or HKX3 XML"""
+    """Import a Skyrim Special Edition skeleton from binary HKX or HKX3 XML"""
 
     bl_idname = "import_scene.hkx3"
     bl_label = "Import HKX"
@@ -35,12 +35,18 @@ class HKX3_OT_import_skeleton(Operator, ImportHelper):
     filter_glob: StringProperty(default="*.hkx;*.xml", options={"HIDDEN", "SKIP_SAVE"})
     import_type: EnumProperty(
         name="Import Type",
-        items=[("SKELETON", "Skeleton", "Import the animation skeleton as an armature")],
+        items=[("SKELETON", "Skeleton", "Import the animation skeleton and any ragdoll")],
         default="SKELETON",
     )
     use_absolute_path: BoolProperty(
         name="Use Absolute Path",
         description="Store the HKX source as an absolute path",
+        default=False,
+        options={"SKIP_SAVE"},
+    )
+    create_ground_plane: BoolProperty(
+        name="Create Ground Plane",
+        description="Add a floor beneath the imported ragdoll for simulation",
         default=False,
         options={"SKIP_SAVE"},
     )
@@ -63,6 +69,7 @@ class HKX3_OT_import_skeleton(Operator, ImportHelper):
         header.label(text="Import Options")
         if body is not None:
             body.prop(self, "use_absolute_path")
+            body.prop(self, "create_ground_plane")
 
     def execute(self, context):
         # The scene and mode can change while the file browser is open.
@@ -78,15 +85,18 @@ class HKX3_OT_import_skeleton(Operator, ImportHelper):
             if not self.use_absolute_path or self.filepath.startswith("//"):
                 directory = blend_save_directory(context)
             source_path = abspath(bpy.path.abspath(self.filepath, start=directory))
-            snapshot = read_skeleton(source_path)
-            collection = project_animation_skeleton(
-                context, snapshot, relative_to=None if self.use_absolute_path else directory
+            snapshot = read_skeleton(source_path, include_ground=self.create_ground_plane)
+            collection = project_skeleton(
+                context, snapshot, relative_to=None if self.use_absolute_path else directory,
+                report_warning=lambda message: self.report({"WARNING"}, message),
             )
         except (OSError, RuntimeError, ValueError) as error:
             self.report({"ERROR"}, str(error))
             return {"CANCELLED"}
 
-        self.report({"INFO"}, f"Imported HKX animation skeleton into {collection.name!r}.")
+        if warning := snapshot.get("groundWarning"):
+            self.report({"WARNING"}, warning)
+        self.report({"INFO"}, f"Imported HKX skeleton into {collection.name!r}.")
         return {"FINISHED"}
 
 

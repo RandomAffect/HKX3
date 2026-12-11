@@ -46,6 +46,14 @@ def store_source_path(collection, source_path, relative_to):
     collection[_SOURCE_PATH] = source_path
 
 
+def resolve_source_path(collection):
+    """! Resolve one source link against the same base used when it was stored."""
+    path = collection.get(_SOURCE_PATH)
+    if not isinstance(path, str) or not path:
+        raise ValueError("The HKX collection has no linked source file.")
+    return bpy.path.abspath(path, start=collection.get(_UNSAVED_BASE))
+
+
 @persistent
 def _rebase_before_save(filepath):
     """! Rebase local HKX links before Blender writes the destination file."""

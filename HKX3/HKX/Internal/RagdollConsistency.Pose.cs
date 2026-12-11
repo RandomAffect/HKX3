@@ -203,6 +203,16 @@ internal static partial class RagdollConsistency
         return 2f * MathF.Atan2(new Vector3(rotation.X, rotation.Y, rotation.Z).Length(), MathF.Abs(rotation.W)) * 180f / MathF.PI;
     }
 
+    /// \brief Describes a saved body frame outside the tolerances of its model-space reference bone.
+    internal static string? BodyPlacementMismatch(BoneTransform bone, RigidTransform frame, string bodySubject)
+    {
+        float distance = Vector3.Distance(bone.TranslationMetres, frame.TranslationMetres);
+        float angle = PoseAngleDegrees(bone.Rotation, frame.Rotation);
+        if (distance > PoseDistanceTolerance || angle > PoseAngleTolerance)
+            return FormattableString.Invariant($"{bodySubject} is at {PoseVector(frame.TranslationMetres)} m vs bone at {PoseVector(bone.TranslationMetres)} m in model space. Differences are {distance:G6} m and {angle:G6} deg, expected zero within {PoseDistanceTolerance:G6} m and {PoseAngleTolerance:G6} deg.");
+        return null;
+    }
+
     private static float PoseScaleDifference(Vector3 expected, Vector3 actual)
     {
         var difference = Vector3.Abs(actual - expected);
@@ -250,11 +260,8 @@ internal static partial class RagdollConsistency
                 continue;
             var body = rig.m_rigidBodies[bodyIndex]!;
             string subject = BoneSubject("ragdoll", ragdoll, index);
-            float distance = Vector3.Distance(bone.TranslationMetres, frame.TranslationMetres);
-            float angle = PoseAngleDegrees(bone.Rotation, frame.Rotation);
-            if (distance > PoseDistanceTolerance || angle > PoseAngleTolerance)
-                findings.Add(new(RagdollConsistencyKind.Inconsistency, "body-placement", subject,
-                    FormattableString.Invariant($"Body {bodyIndex} '{body.m_name}' is at {PoseVector(frame.TranslationMetres)} m vs bone at {PoseVector(bone.TranslationMetres)} m in model space. Differences are {distance:G6} m and {angle:G6} deg, expected zero within {PoseDistanceTolerance:G6} m and {PoseAngleTolerance:G6} deg.")));
+            if (BodyPlacementMismatch(bone, frame, $"Body {bodyIndex} '{body.m_name}'") is { } mismatch)
+                findings.Add(new(RagdollConsistencyKind.Inconsistency, "body-placement", subject, mismatch));
             if (!correspondences.TryGetValue(index, out int mapped) || animationPose[mapped] is not { } anchor
                 || !IsHumanFoot(animation.m_bones[mapped].m_name))
                 continue;

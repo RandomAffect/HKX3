@@ -5,6 +5,7 @@ usage() {
     printf 'Usage: %s [--] [OUTPUT-DIRECTORY]\n' "$0"
     printf 'Build the Fedora 44 Blender extension ZIP using Blender 5.2 and the .NET 10 SDK.\n'
     printf 'The output directory defaults to dist/ in the repository root.\n'
+    printf 'Set HKX3_BLENDER to select a Blender executable. The default is blender on PATH.\n'
     printf 'Exit status: 0 on success, 2 for invalid arguments, or the failing command status.\n'
 }
 
@@ -17,6 +18,13 @@ if (( $# > 1 )); then
     usage >&2
     exit 2
 fi
+
+blender_name=${HKX3_BLENDER:-blender}
+if ! blender_bin=$(type -P -- "$blender_name") || [[ ! -f $blender_bin || ! -x $blender_bin ]]; then
+    printf 'Blender executable not found or not executable: %s\n' "$blender_name" >&2
+    exit 2
+fi
+blender_bin=$(realpath -- "$blender_bin")
 
 extension_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 repository_dir=$(dirname -- "$extension_dir")
@@ -39,9 +47,9 @@ managed_digest=$(cd -- "$managed_dir" &&
 mkdir -p -- "$package_source/lib"
 mv -T -- "$managed_dir" "$package_source/lib/${managed_digest%% *}"
 
-cp -- "$extension_dir"/{__init__.py,blender_manifest.toml,bone_names.py,hkx3_bridge.py,import_skeleton.py,skeleton_projection.py,source_link.py} "$package_source/"
+cp -- "$extension_dir"/{__init__.py,blender_manifest.toml,bone_names.py,export_skeleton.py,hkx3_bridge.py,import_skeleton.py,linked_skeleton.py,ragdoll_colliders.py,ragdoll_contact_policy.py,ragdoll_contacts.py,ragdoll_display.py,ragdoll_dynamics.py,ragdoll_ground.py,ragdoll_inertia.py,ragdoll_physics.py,ragdoll_pose.py,ragdoll_preview.py,ragdoll_solver.py,skeleton_projection.py,source_link.py} "$package_source/"
 cp -- "$repository_dir"/{LICENSE.HKX3.txt,LICENSE.HKX2Library.txt} "$package_source/"
-ALSOFT_DRIVERS=null blender --factory-startup --offline-mode --command extension build \
+ALSOFT_DRIVERS=null "$blender_bin" --factory-startup --offline-mode --command extension build \
     --source-dir "$package_source" --output-dir "$stage"
 
 archives=("$stage"/*.zip)
