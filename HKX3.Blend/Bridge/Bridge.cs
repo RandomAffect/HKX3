@@ -94,11 +94,10 @@ public static partial class Bridge
         ReadPathResponse(utf8Path, pathLength, response, responseLength, "An HKX pathname is required.",
             static pathname => ReadSnapshot(pathname, binaryOnly: false, includeGround: true));
 
-    /// \brief Reopens the linked skeleton read-only and returns the detached ragdoll physics for simulation.
-    /// \details The status and response contract matches ReadBinarySkeleton.
+    /// \brief Reopens the skeleton read-only and returns the authored body and joint simulation inputs.
     [UnmanagedCallersOnly]
-    public static unsafe int ReadRagdollPreview(nint utf8Path, int pathLength, nint* response, int* responseLength) =>
-        ReadPathResponse(utf8Path, pathLength, response, responseLength, "An HKX pathname is required.", ReadPreviewSnapshot);
+    public static unsafe int ReadRagdollSimulation(nint utf8Path, int pathLength, nint* response, int* responseLength) =>
+        ReadPathResponse(utf8Path, pathLength, response, responseLength, "An HKX pathname is required.", ReadJoltSimulationSnapshot);
 
     private static unsafe int ReadPathResponse<T>(nint utf8Path, int pathLength, nint* response, int* responseLength,
         string missingPath, Func<string, T> read) => ReadResponse(utf8Path, pathLength, response, responseLength,

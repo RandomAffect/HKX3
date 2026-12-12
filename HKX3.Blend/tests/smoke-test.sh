@@ -3,19 +3,12 @@
 set -euo pipefail
 
 usage() {
-    printf 'Usage: %s [--native-inertia] [--] [PACKAGE-ZIP]\n' "$0"
+    printf 'Usage: %s [--] [PACKAGE-ZIP]\n' "$0"
     printf 'Validate and test the HKX3 extension in an isolated Blender profile.\n'
     printf 'Without PACKAGE-ZIP, build a fresh archive for the test.\n'
     printf 'Set HKX3_BLENDER to select a Blender executable. The default is blender on PATH.\n'
-    printf 'Use --native-inertia to require and test the patched native inertia API.\n'
     printf 'Exit status: 0 on success, 2 for invalid arguments, or the failing command status.\n'
 }
-
-native_inertia=false
-if [[ ${1-} == --native-inertia ]]; then
-    native_inertia=true
-    shift
-fi
 
 case ${1-} in
     -h|--help) usage; exit 0 ;;
@@ -55,11 +48,6 @@ export BLENDER_USER_RESOURCES="$run_dir/blender"
 export ALSOFT_DRIVERS=null
 
 cd -- "$repository_dir"
-if "$native_inertia"; then
-    "$blender_bin" --background --factory-startup --offline-mode --disable-autoexec --python-exit-code 1 \
-        --python "$test_dir/test_native_inertia.py"
-fi
-
 if [[ -z $archive ]]; then
     HKX3_BLENDER="$blender_bin" "$extension_dir/build.sh" "$run_dir/package"
     archives=("$run_dir/package"/*.zip)

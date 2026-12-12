@@ -106,32 +106,42 @@ The planned `sanitize-hkx --normalize-ragdoll` option will align supported mappe
 
 ## Build and smoke-test the Blender extension
 
-The supported target is Fedora 44 x86-64 with Blender 5.2 LTS. Build with `blender` on `PATH` and the .NET 10 SDK selected by `global.json`. Run the installed extension with Fedora's `dotnet-runtime-10.0` package or the runtime that comes with the SDK. [Fedora .NET installation](https://learn.microsoft.com/en-us/dotnet/core/install/linux-fedora?tabs=dotnet10)
+The same ZIP targets stock Blender 5.2 LTS on Fedora 44, Windows 10, and Windows 11 x86-64. Build on Fedora 44 with `blender` on `PATH`, the .NET 10 SDK selected by `global.json`, CMake, native C and C++ tools, GNU binutils, and Fedora's `mingw64-gcc-c++` and `mingw64-winpthreads-static` packages. Initialize `Third-Part/JoltPhysics` at the commit pinned by HKX3. Run the installed extension with Fedora's `dotnet-runtime-10.0` package or the Windows .NET 10 x64 Runtime. The SDK can also supply the runtime. Use `DOTNET_ROOT_X64` for a non-default .NET installation. [Fedora .NET](https://learn.microsoft.com/en-us/dotnet/core/install/linux-fedora?tabs=dotnet10) · [Windows .NET](https://learn.microsoft.com/en-us/dotnet/core/install/windows) · [Fedora MinGW-w64 GCC](https://packages.fedoraproject.org/pkgs/mingw-gcc/mingw64-gcc-c%2B%2B/)
 
 ```sh
+git submodule update --init -- Third-Part/JoltPhysics
 HKX3.Blend/build.sh
-HKX3.Blend/tests/smoke-test.sh
 ```
 
-The build prints the versioned ZIP path in `dist/`. Pass an output directory to `build.sh` to change that location. Install the ZIP through **Preferences → Add-ons → Install from Disk** and use **File → Import → HKX (.hkx, .xml)** to import the animation skeleton and any ragdoll from binary HKX or HKX3 XML. The importer checks the saved placements of bound ragdoll bodies against their bones before creating Blender objects. XML requires UUIDs on every object. Regenerate older XML with `hkx-to-xml` from a known-good binary. Use `--sidecar` when the binary has a matching sidecar and you want to preserve its UUIDs. [Blender ragdoll import](docs/hkx3-blender-import-export-design.md#ragdoll-import) · [XML object IDs](docs/hkx3-xml-encoding-design.md#packfile-xml-uuid-validation)
+Each successful build to the repository's `dist/` directory increments the patch in `HKX3.Blend/blender_manifest.toml`, publishes a ZIP with the new version, and prints its path. Earlier ZIPs remain available. Failed builds leave the version unchanged. Pass a different output directory to build a local ZIP at the current manifest version. [Extension packaging design](docs/hkx3-blender-import-export-design.md)
+
+Install the ZIP through **Preferences → Add-ons → Install from Disk** and use **File → Import → HKX (.hkx, .xml)** to import the animation skeleton and any ragdoll from binary HKX or HKX3 XML. The importer checks the saved placements of bound ragdoll bodies against their bones before creating Blender objects. XML requires UUIDs on every object. Regenerate older XML with `hkx-to-xml` from a known-good binary. Use `--sidecar` when the binary has a matching sidecar and you want to preserve its UUIDs. [Blender ragdoll import](docs/hkx3-blender-import-export-design.md#ragdoll-import) · [XML object IDs](docs/hkx3-xml-encoding-design.md#packfile-xml-uuid-validation)
 
 By default, the importer stores `hkx_source_path` relative to the `.blend` directory. Before the first save, it uses Blender's default Save As directory. To store an absolute pathname, check **Use Absolute Path** in the **Import Options** panel beneath **Import Type**. [Source path behavior](docs/hkx3-blender-import-export-design.md#collections-and-object-correspondence)
 
-Select an imported animation armature and open **HKX3 → Ragdoll** in the viewport sidebar. The ragdoll follows the animation in **Pose**. Choose **Simulate** to release it at the current frame and have physics drive the animation armature during playback. Step from the preceding frame first to carry motion into release. [Pose and simulation](docs/hkx3-blender-import-export-design.md#pose-and-simulation)
+Select an imported animation armature and open **HKX3 → Ragdoll** in the viewport sidebar. The ragdoll follows the animation in **Pose**. Choose **Simulate** to release it into Jolt at the current frame and drive the animation armature during playback. Step from the preceding frame first to carry motion into release. [Pose and simulation](docs/hkx3-blender-import-export-design.md#pose-and-simulation)
 
 Expand **Bone Transforms** to inspect a ragdoll bone's authored and evaluated frames. New imports display posed bone links and translucent collider meshes in separate child collections. [Ragdoll viewport display](docs/hkx3-blender-import-export-design.md#ragdoll-display-and-physics-properties)
 
-New imports also create read-only inertia boxes for dynamic bodies with a valid fit. Reveal **Ragdoll Inertia** under **Ragdoll Physics** to view them. The mass marker shows the fitted dimensions and authored moments. [Inertia box projection](docs/hkx3-blender-import-export-design.md#proposed-native-blender-bodies-and-inertia-shapes)
+Select a bound bone span or leaf marker to inspect its body's mass properties. **Simulate** uses the authored HKX center of mass and inertia tensor. [Jolt design](docs/hkx3-blender-import-export-design.md#jolt-simulation-design) · [Body data on bone spans](docs/hkx3-blender-import-export-design.md#body-data-on-bone-spans)
 
-Select a mass, joint, or motor marker in Object Mode to inspect and edit it under **HKX3 → Ragdoll Physics**. Save the `.blend` to keep staged edits. Use **File → Export → HKX** to write them to a binary or XML skeleton. XML and binary exports with **Write UUID Sidecar** become the collection's verified working source. [Physics inspector](docs/hkx3-blender-import-export-design.md#ragdoll-display-and-physics-properties) · [Export modes](docs/hkx3-blender-import-export-design.md#delivery-and-resumable-exports)
+Use **HKX3 → Ragdoll Physics** in Object Mode to inspect and stage mass, joint, and motor edits. Save the `.blend` to keep staged edits. Use **File → Export → HKX** to write them to a binary or XML skeleton. XML and binary exports with **Write UUID Sidecar** become the collection's verified working source. [Physics inspector](docs/hkx3-blender-import-export-design.md#ragdoll-display-and-physics-properties) · [Export modes](docs/hkx3-blender-import-export-design.md#delivery-and-resumable-exports)
 
 Check **Create Ground Plane** in **Import Options** to add a movable floor for the imported ragdoll's simulation. After moving or resizing the floor, start a fresh simulation to use the updated collider. [Ground plane](docs/hkx3-blender-import-export-design.md#ground-plane)
 
 The first binary import creates a `.hkx.ids.json` beside the source if it is missing. For a read-only asset directory, import a working copy in a writable directory. Copy an existing matching sidecar with the HKX to retain its UUIDs. [Sidecar rules](docs/hkx3-requirements.md#sidecar-validation-and-replacement)
 
-The smoke test builds a fresh ZIP by default. Pass a ZIP pathname to test an existing package. The test validates and installs the archive in an isolated offline Blender profile and checks binary and XML import, sidecar reuse, `.blend` persistence, and ragdoll simulation with known HKX units. [Smoke test runner](HKX3.Blend/tests/smoke-test.sh) · [Blender simulation units verification](docs/hkx3-armature-ragdoll-design.md#blender-simulation-units-verification)
+Run the Fedora and Windows smoke tests with the same ZIP. Replace `MAJOR.MINOR.PATCH` in the commands with the version printed by the build. The Fedora runner also builds a temporary ZIP at the current manifest version when invoked without a ZIP pathname. On Windows, run the PowerShell command from an x64 Visual Studio developer shell with the .NET 10 SDK and stock Blender installed. Both runners validate and install the archive in an isolated offline Blender profile. They check import, sidecar reuse, `.blend` persistence, export, the packaged Jolt adapter, and the **Simulate** and **Pose** controls. [Fedora smoke runner](HKX3.Blend/tests/smoke-test.sh) · [Windows smoke runner](HKX3.Blend/tests/smoke-test.ps1) · [Jolt units verification](docs/hkx3-armature-ragdoll-design.md#blender-simulation-units-verification)
 
-Set `HKX3_BLENDER` to select the executable used by both runners. To test the native inertia API, use the patched Blender host and pass `--native-inertia` to the smoke runner. [Native Blender build and tests](docs/hkx3-blender-import-export-design.md#native-inertia-host-build-and-tests)
+```sh
+HKX3.Blend/tests/smoke-test.sh dist/hkx3-MAJOR.MINOR.PATCH.zip
+```
+
+```powershell
+& .\HKX3.Blend\tests\smoke-test.ps1 -Archive .\dist\hkx3-MAJOR.MINOR.PATCH.zip
+```
+
+Set `HKX3_BLENDER` to select a Blender executable for the build or smoke tests. Set `HKX3_MINGW_TOOLCHAIN` if Fedora's MinGW-w64 CMake toolchain file is outside its default location. [Jolt implementation and test plan](docs/hkx3-blender-import-export-design.md#jolt-implementation-and-test-plan)
 
 ## Use HKX3 from C#
 

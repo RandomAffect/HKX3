@@ -9,14 +9,13 @@ from dataclasses import dataclass
 import bpy
 from bpy.app.handlers import persistent
 
-from .hkx3_bridge import read_edited_preview, read_ragdoll_preview
-from .linked_skeleton import linked_skeleton_request, ragdoll_child, selected_hkx_collection
+from .jolt_projection import read_linked_simulation, unbound_body_frames
+from .jolt_simulation import create_jolt_simulation
+from .linked_skeleton import ragdoll_child, selected_hkx_collection
 from .ragdoll_display import read_bone_transforms
 from .ragdoll_ground import Ground, capture_ground
-from .ragdoll_physics import authored_physics, physics_patches
+from .ragdoll_physics import needs_physics_layout
 from .ragdoll_pose import RagdollPose
-from .ragdoll_solver import create_simulation
-from .source_link import resolve_source_path
 
 
 @dataclass
@@ -36,6 +35,7 @@ class _Run:
     ragdoll_collection: object
     ground: Ground | None
     settings: tuple
+    gravity: tuple
     release: int
     solver: object
     reverse: dict
@@ -47,6 +47,53 @@ _pose_errors = {}
 _run = None
 _run_error = None
 _updating = False
+_JOLT_TARGETS = "hkx_jolt_preview_targets"
+_JOLT_SAMPLER = "hkx_jolt_animation_sampler"
+
+
+class _AnimationTargets:
+    """! Sample keyframed targets at independent whole-frame times."""
+
+    def __init__(self, context, model, metres_per_unit, unbound_frames):
+        self._context = context
+        self._source = context.scene
+        self._view_layer_name = context.view_layer.name
+        self._model = model
+        self._metres_per_unit = metres_per_unit
+        self._unbound_frames = unbound_frames
+        self._scene = None
+
+    def _create_scene(self):
+        # A linked scene retains the same dependency graph inputs and exclusions.
+        with ExitStack() as rollback:
+            scene = self._source.copy()
+            rollback.callback(bpy.data.scenes.remove, scene)
+            scene.name = "HKX3 Keyframed Animation"
+            scene[_JOLT_SAMPLER] = True
+            if scene.rigidbody_world is not None:
+                with self._context.temp_override(scene=scene, view_layer=scene.view_layers[self._view_layer_name]):
+                    if bpy.ops.rigidbody.world_remove("EXEC_DEFAULT", False) != {"FINISHED"}:
+                        raise RuntimeError("Could not isolate the keyframed animation from the working physics world.")
+            rollback.pop_all()
+        self._scene = scene
+
+    def __call__(self, frame):
+        if self._scene is None:
+            self._create_scene()
+        scene = self._scene
+        with self._context.temp_override(scene=scene, view_layer=scene.view_layers[self._view_layer_name]):
+            scene.frame_set(frame)
+            capture = self._model.capture(self._context.evaluated_depsgraph_get())
+        return self._model.targets(capture, self._metres_per_unit, unbound_frames=self._unbound_frames)
+
+    def close(self):
+        """! Remove the private animation scene when the run ends."""
+        if self._scene is not None:
+            scene, self._scene = self._scene, None
+            try:
+                bpy.data.scenes.remove(scene)
+            except ReferenceError:
+                pass
 
 
 def _collections(scene):
@@ -71,7 +118,16 @@ def _selected_ragdoll(context):
 
 
 def _settings(scene):
-    return scene.unit_settings.scale_length, scene.render.fps / scene.render.fps_base
+    base = scene.render.fps_base
+    fps = scene.render.fps / base if math.isfinite(base) and base > 0 else 0.0
+    return scene.unit_settings.scale_length, fps
+
+
+def _scene_gravity(scene, metres_per_unit):
+    gravity = tuple(axis * metres_per_unit for axis in scene.gravity) if scene.use_gravity else (0.0, 0.0, 0.0)
+    if not all(math.isfinite(axis) for axis in gravity):
+        raise ValueError("Jolt simulation requires finite scene gravity.")
+    return gravity
 
 
 def _apply_ragdoll(model, matrices):
@@ -93,12 +149,14 @@ def _apply_ragdoll(model, matrices):
 
 
 def _remember(scene, collection, capture):
-    if scene.frame_subframe != 0.0:
-        return
     key = scene.as_pointer(), collection.as_pointer()
     frame = scene.frame_current
     settings = _settings(scene)
     before = _samples.get(key)
+    if scene.frame_subframe != 0.0:
+        if before is not None and (before.settings != settings or frame not in {before.frame, before.frame + 1}):
+            _samples.pop(key, None)
+        return
     previous = None
     if before is not None and before.settings == settings:
         if before.frame == frame:
@@ -163,34 +221,20 @@ def _after_frame(scene, depsgraph):
         try:
             if _settings(scene) != run.settings:
                 raise ValueError("Scene units or frame rate changed. Start the ragdoll simulation again.")
+            if _scene_gravity(scene, run.settings[0]) != run.gravity:
+                raise ValueError("Scene gravity changed. Start the ragdoll simulation again.")
             if capture_ground(run.ragdoll_collection, depsgraph, run.settings[0]) != run.ground:
                 raise ValueError("The ground plane changed. Start the ragdoll simulation again.")
             if scene.frame_current >= run.release:
-                _apply_simulation(run, run.model.capture(depsgraph), scene.frame_current)
+                capture = run.model.capture(depsgraph)
+                _remember(scene, run.collection, capture)
+                _apply_simulation(run, capture, scene.frame_current)
         except (RuntimeError, ValueError, ReferenceError) as error:
             _end_failed_run(run, str(error))
             return
         finally:
             _updating = False
     _pose_update(scene, depsgraph)
-
-
-def _read_physics(collection, ragdoll, model):
-    patches = physics_patches(ragdoll)
-    if patches:
-        physics = read_edited_preview(linked_skeleton_request(collection, ragdoll), patches)
-    else:
-        physics = read_ragdoll_preview(resolve_source_path(collection))
-    if physics.get("schemaVersion") != 1:
-        raise ValueError("Unsupported HKX ragdoll preview snapshot version.")
-    if physics["persistedSnapshotSha256"] != collection["hkx_snapshot_sha256"]:
-        raise ValueError("The linked HKX has changed since import. Reimport it to simulate this ragdoll.")
-    if (physics["rootObjectId"] != collection["hkx_root_object_id"]
-            or physics["ragdollObjectId"] != ragdoll["hkx_object_id"]
-            or physics["skeletonObjectId"] != model.ragdoll["hkx_object_id"]
-            or {body["objectId"] for body in physics["bodies"]} != set(model.body_ids)):
-        raise ValueError("The linked HKX UUIDs do not match the import. Check its binary sidecar or reimport it.")
-    return physics
 
 
 def _remove_constraint(pose, constraint):
@@ -214,6 +258,7 @@ def _restore_generated_pose(rig, bases):
 def _reverse_outputs(scene, model, cleanup):
     helpers = bpy.data.collections.new("HKX3 Simulation Targets")
     cleanup.callback(bpy.data.collections.remove, helpers)
+    helpers[_JOLT_TARGETS] = True
     scene.collection.children.link(helpers)
     reverse = {}
     ids = model.animation_driven_ids if model.keep_unmapped_local else model.animation_names
@@ -235,7 +280,7 @@ def _reverse_outputs(scene, model, cleanup):
     return reverse
 
 
-def _start(context, collection, *, native_bodies=False):
+def _start(context, collection):
     global _run, _run_error, _updating
     scene = context.scene
     if scene.frame_subframe != 0.0:
@@ -247,7 +292,10 @@ def _start(context, collection, *, native_bodies=False):
     sample_key = scene.as_pointer(), collection.as_pointer()
     model = RagdollPose.from_collection(collection)
     ragdoll = next(child for parent, child in _collections(scene) if parent == collection)
-    physics = _read_physics(collection, ragdoll, model)
+    physics = read_linked_simulation(collection, ragdoll)
+    gravity = _scene_gravity(scene, settings[0])
+    unbound_frames = unbound_body_frames(physics)
+    samples = _samples.get(sample_key)
 
     _updating = True
     try:
@@ -256,28 +304,28 @@ def _start(context, collection, *, native_bodies=False):
         ground = capture_ground(ragdoll, depsgraph, settings[0])
         capture = model.capture(depsgraph)
         targets = {}
-        samples = _samples.get(sample_key)
         if samples is not None and samples.settings == settings:
             if samples.frame == release - 1:
-                targets[release - 1] = model.targets(samples.current, settings[0])
+                targets[release - 1] = model.targets(samples.current, settings[0], unbound_frames=unbound_frames)
             elif samples.frame == release and samples.previous is not None:
-                targets[release - 1] = model.targets(samples.previous, settings[0])
-        targets[release] = model.targets(capture, settings[0])
+                targets[release - 1] = model.targets(samples.previous, settings[0], unbound_frames=unbound_frames)
+        targets[release] = model.targets(capture, settings[0], unbound_frames=unbound_frames)
 
         with ExitStack() as cleanup:
-            solver = create_simulation(context, physics, targets, release, settings[1], ground=ground,
-                                       native_bodies=native_bodies)
+            sampler = _AnimationTargets(context, model, settings[0], unbound_frames)
+            cleanup.callback(sampler.close)
+            solver = create_jolt_simulation(physics, targets, release, settings[1], last_frame=scene.frame_end,
+                                            gravity=gravity, ground=ground, sample_targets=sampler)
             cleanup.callback(solver.close)
             reverse = _reverse_outputs(scene, model, cleanup)
             bases = {pose.name: pose.matrix_basis.copy() for pose in model.ragdoll.pose.bones}
             cleanup.callback(_restore_generated_pose, model.ragdoll, bases)
-            run = _Run(scene, collection, sample_key, model, ragdoll, ground, settings, release, solver, reverse, cleanup)
+            run = _Run(scene, collection, sample_key, model, ragdoll, ground, settings, gravity, release, solver, reverse, cleanup)
             _apply_simulation(run, capture, release)
             run.cleanup = cleanup.pop_all()
         _run = run
         _run_error = None
         _pose_errors.pop(collection.as_pointer(), None)
-        return solver.diagnostics
     finally:
         _updating = False
 
@@ -305,17 +353,36 @@ def _reset(*_args):
     _pose_errors.clear()
 
 
+@persistent
+def _remove_restored_jolt_data(*_args):
+    """! Drop owned proxies restored by an undo snapshot taken during a run."""
+    if _run is not None:
+        return
+    for scene in list(bpy.data.scenes):
+        if scene.get(_JOLT_SAMPLER) is True:
+            bpy.data.scenes.remove(scene)
+    collections = [collection for collection in bpy.data.collections if collection.get(_JOLT_TARGETS) is True]
+    if not collections:
+        return
+    targets = {target for collection in collections for target in collection.objects}
+    for obj in bpy.data.objects:
+        if obj.pose is None:
+            continue
+        for bone in obj.pose.bones:
+            for constraint in list(bone.constraints):
+                if constraint.type == "COPY_TRANSFORMS" and constraint.target in targets:
+                    bone.constraints.remove(constraint)
+    for target in targets:
+        bpy.data.objects.remove(target, do_unlink=True)
+    for collection in collections:
+        bpy.data.collections.remove(collection)
+
+
 class HKX3_OT_simulate_ragdoll(bpy.types.Operator):
     """! Release the selected imported ragdoll at the current frame."""
 
     bl_idname = "hkx3.simulate_ragdoll"
     bl_label = "Simulate"
-
-    native_bodies: bpy.props.BoolProperty(
-        name="Require Native Bullet Bodies",
-        description="Start the native Bullet preview using the authored mass properties and contact rules",
-        options={"HIDDEN", "SKIP_SAVE"},
-    )
 
     @classmethod
     def poll(cls, context):
@@ -324,12 +391,10 @@ class HKX3_OT_simulate_ragdoll(bpy.types.Operator):
     def execute(self, context):
         collection = _selected_collection(context)
         try:
-            diagnostics = _start(context, collection, native_bodies=self.native_bodies)
+            _start(context, collection)
         except (OSError, RuntimeError, ValueError) as error:
             self.report({"ERROR"}, str(error))
             return {"CANCELLED"}
-        if diagnostics:
-            self.report({"WARNING"}, " ".join(diagnostics))
         return {"FINISHED"}
 
 
@@ -377,7 +442,7 @@ class HKX3_PT_ragdoll_preview(bpy.types.Panel):
                 self.layout.label(text=_run.solver.backend, icon="PHYSICS")
             ragdoll = _selected_ragdoll(context)
             if ragdoll is not None:
-                if authored_physics(ragdoll) is None:
+                if needs_physics_layout(ragdoll):
                     self.layout.operator("hkx3.load_physics")
                 for warning in ragdoll.get("hkx_collider_warnings", "").splitlines():
                     self.layout.label(text=warning, icon="INFO")
@@ -428,8 +493,11 @@ _HANDLERS = (
     (bpy.app.handlers.frame_change_pre, _before_frame),
     (bpy.app.handlers.frame_change_post, _after_frame),
     (bpy.app.handlers.load_pre, _reset),
+    (bpy.app.handlers.load_post, _remove_restored_jolt_data),
     (bpy.app.handlers.undo_pre, _reset),
+    (bpy.app.handlers.undo_post, _remove_restored_jolt_data),
     (bpy.app.handlers.redo_pre, _reset),
+    (bpy.app.handlers.redo_post, _remove_restored_jolt_data),
     (bpy.app.handlers.save_pre, _reset),
 )
 

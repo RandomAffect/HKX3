@@ -1,0 +1,13 @@
+{
+    global:
+        hkx3_jolt_abi_version;
+        hkx3_jolt_world_create_v5;
+        hkx3_jolt_world_step;
+        hkx3_jolt_world_step_targets_v3;
+        hkx3_jolt_world_read_poses;
+        hkx3_jolt_world_read_body_states_v2;
+        hkx3_jolt_world_set_drive_targets_v5;
+        hkx3_jolt_world_read_drive_states_v5;
+        hkx3_jolt_world_destroy;
+    local: *;
+};

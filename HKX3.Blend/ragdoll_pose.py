@@ -9,6 +9,15 @@ from dataclasses import dataclass
 from mathutils import Matrix, Quaternion, Vector
 
 
+def _rotation_vector(rotation):
+    """! Convert a unit quaternion to the shortest rotation vector in radians."""
+    if rotation.w < 0.0:
+        rotation = -rotation
+    imaginary = Vector((rotation.x, rotation.y, rotation.z))
+    length = imaginary.length
+    return imaginary * (2.0 * math.atan2(length, rotation.w) / length) if length else imaginary
+
+
 @dataclass(frozen=True)
 class _Frame:
     translation: Vector
@@ -117,8 +126,8 @@ class RagdollPose:
         """! Return the animation-driven ragdoll pose in ragdoll armature space."""
         return self._ragdoll_matrices(capture, self._forward_pose(capture, metres_per_unit))
 
-    def targets(self, capture, metres_per_unit):
-        """! Return rigid solver targets keyed by body UUID in world metres."""
+    def targets(self, capture, metres_per_unit, *, unbound_frames=None):
+        """! Return world-metre body targets, using supplied reference frames for unbound bodies."""
         if not self._body_bones:
             raise ValueError("The HKX ragdoll has no physical bodies to simulate.")
         forward_frames = self._forward_pose(capture, metres_per_unit)
@@ -132,7 +141,13 @@ class RagdollPose:
                 elif not _same_body_target(targets[body_id], world):
                     raise ValueError(f"Ragdoll body {body_id!r} has competing bone targets.")
             if body_id not in targets:
-                raise ValueError(f"Ragdoll body {body_id!r} has no bound bone target.")
+                if unbound_frames is None or body_id not in unbound_frames:
+                    raise ValueError(f"Ragdoll body {body_id!r} has no bound bone target.")
+                model_frame = unbound_frames[body_id].copy()
+                model_frame.translation /= metres_per_unit
+                world = capture.animation_world @ model_frame
+                world.translation *= metres_per_unit
+                targets[body_id] = world
         return targets
 
     def simulated_pose(self, capture, body_poses, metres_per_unit):
@@ -143,6 +158,8 @@ class RagdollPose:
         for body_id, bones in self._body_bones.items():
             if body_id not in body_poses:
                 raise ValueError(f"The simulation has no pose for ragdoll body {body_id!r}.")
+            if not bones:
+                continue
             world = body_poses[body_id].copy()
             world.translation /= metres_per_unit
             rigid = _matrix_frame(to_animation @ world, f"Simulated ragdoll body {body_id!r}")

@@ -1,27 +1,27 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Project and edit the authored physics records behind ragdoll markers."""
+"""Project and edit authored physics records on ragdoll spans and markers."""
 
 import json
 import math
 import struct
+from contextlib import ExitStack
 
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
-from .ragdoll_display import _child_collection, _target_bone
-from .ragdoll_ground import box_vertices
-from .ragdoll_inertia import fit_inertia
+from .ragdoll_display import _child_collection, _target_bone, bone_displays, owned_display_collections
 
 
 _COLLECTION_ROLE = "hkx_ragdoll_physics"
 _AUTHORED = "hkx_authored_physics"
+_BODY_LAYOUT = "hkx_physics_body_layout"
+_BODY_DATA = "hkx_physics_body"
 _MARKER = "hkx_physics_marker"
 _RECORD_ID = "hkx_physics_object_id"
 _JOINT_ID = "hkx_physics_joint_id"
 _ENDPOINT = "hkx_physics_endpoint"
 _SLOT = "hkx_physics_motor_slot"
-_DYNAMIC_MOTION_TYPES = {"Dynamic", "SphereInertia", "BoxInertia", "ThinBoxInertia"}
 _COLORS = {
     "mass": (0.16, 0.82, 0.42, 1.0),
     "jointA": (1.0, 0.57, 0.12, 1.0),
@@ -40,28 +40,44 @@ def physics_collection(ragdoll_collection):
     return collections[0] if collections else None
 
 
-def _marker_collection(marker):
+def physics_owner(scene, marker):
+    """! Resolve a physics span or marker within exactly one imported ragdoll."""
     if marker is None or _MARKER not in marker:
         return None
-    collections = [collection for collection in marker.users_collection if collection.get(_COLLECTION_ROLE) is True]
-    if len(collections) != 1:
-        raise ValueError("The physics marker must belong to exactly one physics editor collection.")
-    return collections[0]
-
-
-def physics_owner(scene, marker):
-    """! Resolve the owning ragdoll collection of a selected physics marker."""
-    collection = _marker_collection(marker)
-    if collection is None:
-        return None
     owners = [child for child in scene.collection.children_recursive
-              if "hkx_ragdoll_metadata" in child and child.children.get(collection.name) == collection]
+              if "hkx_ragdoll_metadata" in child and child.all_objects.get(marker.name) == marker]
     if len(owners) != 1:
         raise ValueError("The selected physics marker does not have one imported ragdoll owner.")
     return owners[0]
 
 
-def _read_authored(collection):
+def _body_rows(physics):
+    """! Pair each body projection with its canonical authored fields by UUID."""
+    try:
+        records = {row["objectId"]: row for row in physics["records"] if row["kind"] == "body"}
+        bodies = {row["objectId"]: row for row in physics["bodies"]}
+        body_record_count = sum(row["kind"] == "body" for row in physics["records"])
+    except (KeyError, TypeError) as error:
+        raise ValueError("The imported ragdoll has malformed authored body records.") from error
+    if (len(bodies) != len(physics["bodies"]) or len(records) != body_record_count
+            or records.keys() != bodies.keys() or any(not isinstance(identity, str) or not identity for identity in bodies)):
+        raise ValueError("The imported ragdoll has inconsistent authored body UUIDs.")
+    return {identity: {"body": body, "record": records[identity]} for identity, body in bodies.items()}
+
+
+def _body_owners(ragdoll_collection):
+    owners = {}
+    for obj in ragdoll_collection.all_objects:
+        if _BODY_DATA not in obj:
+            continue
+        identity = obj.get(_RECORD_ID)
+        if obj.get(_MARKER) not in {"body", "mass"} or not isinstance(identity, str) or identity in owners:
+            raise ValueError("The imported ragdoll has inconsistent physics body owners.")
+        owners[identity] = obj
+    return owners
+
+
+def _read_authored(collection, ragdoll_collection):
     text = collection.get(_AUTHORED)
     if not isinstance(text, bpy.types.Text):
         raise ValueError("The imported ragdoll is missing its authored physics records.")
@@ -71,13 +87,38 @@ def _read_authored(collection):
         raise ValueError("The imported ragdoll has malformed authored physics records.") from error
     if not isinstance(data, dict) or any(not isinstance(data.get(key), list) for key in ("records", "bodies", "joints")):
         raise ValueError("The imported ragdoll has malformed authored physics records.")
+    version = collection.get(_BODY_LAYOUT)
+    if version is None:
+        return data
+    if version != 1:
+        raise ValueError("The imported ragdoll uses an unsupported physics body layout.")
+    owners = _body_owners(ragdoll_collection)
+    try:
+        bodies = data["bodies"]
+        if len(owners) != len(bodies) or owners.keys() != set(bodies):
+            raise ValueError("The stored body owners do not match the authored physics UUIDs.")
+        rows = {identity: json.loads(obj[_BODY_DATA]) for identity, obj in owners.items()}
+        for identity, row in rows.items():
+            if row["body"]["objectId"] != identity or row["record"]["objectId"] != identity or row["record"]["kind"] != "body":
+                raise ValueError(f"The stored body record on {owners[identity].name!r} has broken UUID correspondence.")
+        data["bodies"] = [rows[identity]["body"] for identity in bodies]
+        data["records"] = [rows[row]["record"] if isinstance(row, str) else row for row in data["records"]]
+    except (KeyError, TypeError) as error:
+        raise ValueError("The imported ragdoll has malformed authored body records.") from error
+    _body_rows(data)
     return data
 
 
 def authored_physics(ragdoll_collection):
     """! Return the imported authored physics snapshot when the editor is present."""
     collection = physics_collection(ragdoll_collection)
-    return _read_authored(collection) if collection is not None else None
+    return _read_authored(collection, ragdoll_collection) if collection is not None else None
+
+
+def needs_physics_layout(ragdoll_collection):
+    """! Report whether an imported ragdoll can load or upgrade its physics layout."""
+    collection = physics_collection(ragdoll_collection)
+    return collection is None or _BODY_LAYOUT not in collection
 
 
 def _editable_fields(physics):
@@ -126,7 +167,7 @@ def physics_patches(ragdoll_collection):
     collection = physics_collection(ragdoll_collection)
     if collection is None:
         return []
-    expected = _editable_fields(_read_authored(collection))
+    expected = _editable_fields(_read_authored(collection, ragdoll_collection))
     entries = _entries(collection)
     if entries.keys() != expected.keys():
         raise ValueError("The stored ragdoll physics fields do not match their authored records.")
@@ -147,10 +188,12 @@ def adopt_physics(ragdoll_collection, physics):
     entries = _entries(collection)
     if entries.keys() != expected.keys():
         raise ValueError("The exported ragdoll physics fields do not match the editor.")
-    payload = json.dumps(physics, allow_nan=False)
-    text = collection[_AUTHORED]
-    text.clear()
-    text.write(payload)
+    with ExitStack() as rollback:
+        if _BODY_LAYOUT in collection:
+            _store_body_layout(collection, physics, _body_owners(ragdoll_collection), rollback)
+        else:
+            _write_text(collection[_AUTHORED], json.dumps(physics, allow_nan=False))
+        rollback.pop_all()
     for key, value in expected.items():
         entries[key].value = value
 
@@ -280,94 +323,130 @@ def _frame_drivers(obj, collection, entries, identity, endpoint, metres_per_unit
                 _edited_value_driver(obj, path, axis, collection, entry, expression)
 
 
-def _record_inertia(record, mass_entry):
-    fields = {field["key"]: field.get("value") for field in record["fields"]}
-    if fields.get("motionType") not in _DYNAMIC_MOTION_TYPES:
-        return None
-    mass = mass_entry.value if mass_entry is not None else fields.get("massKg")
-    return fit_inertia(mass, tuple(fields.get(key) for key in ("inertiaXX", "inertiaYY", "inertiaZZ")))
+def _restore_property(owner, key, prior):
+    if prior is None:
+        del owner[key]
+    else:
+        owner[key] = prior
 
 
-def _inertia_boxes(collection, bodies, frames, records, entries, metres_per_unit, rollback, warnings):
-    """! Draw derived inertia boxes on ragdoll bones in a hidden, non-physics collection."""
-    display = None
-    for body in bodies:
-        if body.get("boneObjectId") is None:
-            continue
-        identity = body["objectId"]
-        record = records[identity]
-        mass_entry = entries.get((identity, "massKg"))
-        try:
-            fitted = _record_inertia(record, mass_entry)
-        except ValueError as error:
-            warnings.append(f"Inertia box unavailable for body {identity}. {error}")
-            continue
-        if fitted is None:
-            continue
-        mode, half_extents = fitted
-        if mode == "PRINCIPAL":
-            warnings.append(f"Inertia box unavailable for body {identity}. The limiting fit uses principal moments.")
-            continue
-        center = body.get("centerOfMassMetres")
-        if identity not in frames or center is None:
-            warnings.append(f"Inertia box unavailable for body {identity}. The center of mass or bone frame is missing.")
-            continue
+def _set_property(owner, key, value, rollback):
+    prior = owner.get(key)
+    owner[key] = value
+    rollback.callback(_restore_property, owner, key, prior)
 
-        if display is None:
-            display = _child_collection(collection, "Ragdoll Inertia", rollback)
-            display["hkx_ragdoll_inertia"] = True
-            display.hide_viewport = True
-            mesh = bpy.data.meshes.new("HKX Inertia Box")
-            rollback.callback(bpy.data.meshes.remove, mesh)
-            edges = [(index, index | bit) for index in range(8) for bit in (1, 2, 4) if not index & bit]
-            mesh.from_pydata(box_vertices((1, 1, 1)), edges, [])
-        name = record["name"] or identity
-        obj = bpy.data.objects.new(f"Inertia {name}", mesh)
-        rollback.callback(bpy.data.objects.remove, obj, do_unlink=True)
-        obj["hkx_inertia_box"] = True
-        obj["hkx_body_object_id"] = identity
-        obj.display_type = "WIRE"
-        obj.hide_select = True
-        obj.hide_render = True
-        obj.lock_location = obj.lock_rotation = obj.lock_scale = (True, True, True)
-        display.objects.link(obj)
-        obj.parent = frames[identity]
+
+def _write_text(text, payload):
+    text.clear()
+    text.write(payload)
+
+
+def _store_body_layout(collection, physics, owners, rollback):
+    rows = _body_rows(physics)
+    if rows.keys() != owners.keys():
+        raise ValueError("The imported ragdoll does not have one physics owner per authored body.")
+    records = [record["objectId"] if record["kind"] == "body" else record for record in physics["records"]]
+    payload = json.dumps({**physics, "records": records, "bodies": list(rows)}, allow_nan=False)
+    serialized_rows = {identity: json.dumps(row, allow_nan=False) for identity, row in rows.items()}
+    for identity, obj in owners.items():
+        _set_property(obj, _BODY_DATA, serialized_rows[identity], rollback)
+    text = collection[_AUTHORED]
+    rollback.callback(_write_text, text, text.as_string())
+    _write_text(text, payload)
+    _set_property(collection, _BODY_LAYOUT, 1, rollback)
+
+
+def _body_span_plan(ragdoll_collection, rig, physics):
+    """! Resolve aliases and canonical owners in source bone and child order."""
+    displays = bone_displays(ragdoll_collection, rig)
+    indexed_bones = {bone.get("hkx_source_index"): bone for bone in rig.data.bones}
+    if len(indexed_bones) != len(rig.data.bones) or indexed_bones.keys() != set(range(len(indexed_bones))):
+        raise ValueError("The imported ragdoll has missing or duplicate source bone indices.")
+    bones = [indexed_bones[index] for index in range(len(indexed_bones))]
+    bindings = {bone["hkx_object_id"]: bone.get("hkx_body_object_id") for bone in bones}
+    rows = _body_rows(physics)
+    if len(bindings) != len(bones) or any(identity not in rows for identity in bindings.values() if identity is not None):
+        raise ValueError("The imported ragdoll has inconsistent bone-to-body UUID bindings.")
+    for row in rows.values():
+        body = row["body"]
+        bone = body.get("boneObjectId")
+        if bone is not None and bindings.get(bone) != body["objectId"]:
+            raise ValueError(f"The imported bone-to-body binding does not match body {body['objectId']}.")
+
+    children = {bone["hkx_object_id"]: [] for bone in bones}
+    for bone in bones:
+        if bone.parent is not None:
+            children[bone.parent["hkx_object_id"]].append(bone["hkx_object_id"])
+    expected = {(bone, child) for bone, descendants in children.items() for child in descendants or (None,)}
+    if not displays.keys() <= expected:
+        raise ValueError("The imported ragdoll has stale span or leaf endpoint UUIDs.")
+    candidates = {}
+    aliases = {}
+    for bone, descendants in children.items():
+        identity = bindings[bone]
+        if identity is None:
+            continue
+        endpoints = descendants or (None,)
+        candidates.setdefault(identity, displays.get((bone, endpoints[0])))
+        for child in endpoints:
+            if (obj := displays.get((bone, child))) is not None:
+                aliases[obj] = identity
+    return {identity: obj for identity, obj in candidates.items() if obj is not None}, aliases
+
+
+def _enable_body_spans(aliases, rollback):
+    for obj, identity in aliases.items():
+        _set_property(obj, _MARKER, "body", rollback)
+        _set_property(obj, _RECORD_ID, identity, rollback)
+        for prop, value in (("hide_select", False), ("lock_location", (True, True, True)),
+                            ("lock_rotation", (True, True, True)), ("lock_scale", (True, True, True))):
+            prior = tuple(getattr(obj, prop)) if isinstance(value, tuple) else getattr(obj, prop)
+            setattr(obj, prop, value)
+            rollback.callback(setattr, obj, prop, prior)
+
+
+def _mass_marker(collection, body, record, frames, mesh, metres_per_unit, rollback, warnings):
+    identity = body["objectId"]
+    name = record["name"] or identity
+    parent = frames.get(identity)
+    obj = _marker(collection, mesh, f"Mass {name}", "mass", parent, identity, rollback)
+    center = body.get("centerOfMassMetres")
+    if parent is not None and center is not None:
         obj.location = Vector(center) / metres_per_unit
-        obj.scale = tuple(extent / metres_per_unit for extent in half_extents)
-        if mass_entry is not None:
-            for axis, extent in enumerate(obj.scale):
-                # At fixed inertia each length is proportional to the inverse square root of mass.
-                factor = extent * math.sqrt(mass_entry.value)
-                expression = f"{factor!r} / sqrt(edited) if edited > 0.0 else 0.0"
-                _edited_value_driver(obj, "scale", axis, collection, mass_entry, expression)
+    if parent is None or center is None:
+        warnings.append(f"The authored location of mass marker {name!r} is unavailable.")
+    return obj
+
+
+def _add_entry(collection, key, value, rollback):
+    index = len(collection.hkx3_physics_values)
+    entry = collection.hkx3_physics_values.add()
+    rollback.callback(collection.hkx3_physics_values.remove, index)
+    entry.object_id, entry.field_key = key
+    entry.value = value
 
 
 def project_physics(ragdoll_collection, rig, physics, metres_per_unit, rollback):
-    """! Store canonical authored records and create selectable pose-following markers."""
+    """! Store canonical body records on spans and create pose-following markers."""
     if physics is None or not physics["records"]:
         return []
     if physics_collection(ragdoll_collection) is not None:
         raise ValueError("The imported ragdoll already has a physics editor.")
-    payload = json.dumps(physics, allow_nan=False)
     expected = _editable_fields(physics)
+    owners, aliases = _body_span_plan(ragdoll_collection, rig, physics)
     collection = _child_collection(ragdoll_collection, "Ragdoll Physics", rollback)
     collection[_COLLECTION_ROLE] = True
     text = bpy.data.texts.new(f"{collection.name} Records")
     rollback.callback(bpy.data.texts.remove, text)
-    text.write(payload)
     collection[_AUTHORED] = text
-    for (identity, field), value in expected.items():
-        entry = collection.hkx3_physics_values.add()
-        entry.object_id = identity
-        entry.field_key = field
-        entry.value = value
+    for key, value in expected.items():
+        _add_entry(collection, key, value, rollback)
 
     entries = _entries(collection)
     records = {record["objectId"]: record for record in physics["records"]}
     frames = _body_frames(collection, rig, physics["bodies"], metres_per_unit, rollback)
     warnings = []
     meshes = {}
-    _inertia_boxes(collection, physics["bodies"], frames, records, entries, metres_per_unit, rollback, warnings)
 
     def marker(name, kind, frame, identity, axis=None):
         key = kind, axis
@@ -377,12 +456,11 @@ def project_physics(ragdoll_collection, rig, physics, metres_per_unit, rollback)
 
     for body in physics["bodies"]:
         identity = body["objectId"]
-        name = records[identity]["name"] or identity
-        if identity not in frames or body.get("centerOfMassMetres") is None:
-            warnings.append(f"Mass marker unavailable for {name!r}.")
-            continue
-        obj = marker(f"Mass {name}", "mass", frames[identity], identity)
-        obj.location = Vector(body["centerOfMassMetres"]) / metres_per_unit
+        if identity not in owners:
+            if ("mass", None) not in meshes:
+                meshes["mass", None] = _marker_mesh("mass", None, metres_per_unit, rollback)
+            owners[identity] = _mass_marker(collection, body, records[identity], frames, meshes["mass", None],
+                                            metres_per_unit, rollback, warnings)
 
     for joint in physics["joints"]:
         identity = joint["definitionObjectId"]
@@ -417,6 +495,108 @@ def project_physics(ragdoll_collection, rig, physics, metres_per_unit, rollback)
             obj[_SLOT] = slot["index"]
             obj.matrix_basis = _frame_matrix(frame, metres_per_unit)
             _frame_drivers(obj, collection, entries, identity, endpoint, metres_per_unit)
+    _enable_body_spans(aliases, rollback)
+    _store_body_layout(collection, physics, owners, rollback)
+    return warnings
+
+
+def _verify_legacy_records(legacy, verified):
+    if (legacy.get("identitySha256") != verified.get("identitySha256") or legacy["joints"] != verified["joints"]
+            or any(verified.get(key) != value for key, value in legacy.items() if key not in {"records", "bodies"})):
+        raise ValueError("The stored physics snapshot does not match the verified source.")
+    source_bodies = {identity: row["body"] for identity, row in _body_rows(verified).items()}
+    legacy_bodies = _body_rows(legacy)
+    if source_bodies.keys() != legacy_bodies.keys() or any(
+            source_bodies[identity].get(key) != value for identity, row in legacy_bodies.items()
+            for key, value in row["body"].items()):
+        raise ValueError("The stored body records do not match the verified source.")
+    try:
+        source_records = {record["objectId"]: record for record in verified["records"]}
+        if source_records.keys() != {record["objectId"] for record in legacy["records"]}:
+            raise ValueError("The stored physics records do not match the verified source UUIDs.")
+        for record in legacy["records"]:
+            source = source_records[record["objectId"]]
+            fields = {field["key"]: field for field in source["fields"]}
+            if (any(source.get(key) != value for key, value in record.items() if key != "fields")
+                    or any(fields.get(field["key"]) != field for field in record["fields"])):
+                raise ValueError(f"The stored physics record {record['objectId']} does not match the verified source.")
+    except (KeyError, TypeError) as error:
+        raise ValueError("The stored ragdoll has malformed legacy physics records.") from error
+
+
+def _remove_retired_inertia(ragdoll_collection, rollback):
+    # Follow exclusively owned links, leaving any objects linked elsewhere available there.
+    for parent, collection in reversed(owned_display_collections(ragdoll_collection)):
+        for obj in list(collection.objects):
+            if obj.get("hkx_inertia_box") is True and _MARKER not in obj:
+                collection.objects.unlink(obj)
+                rollback.callback(collection.objects.link, obj)
+        if (parent is not None and collection.get("hkx_ragdoll_inertia") is True
+                and not collection.objects and not collection.children):
+            parent.children.unlink(collection)
+            rollback.callback(parent.children.link, collection)
+
+
+def upgrade_physics(ragdoll_collection, rig, verified, metres_per_unit, rollback):
+    """! Install the verified body layout while preserving the existing staged registry."""
+    if not needs_physics_layout(ragdoll_collection):
+        return []
+    collection = physics_collection(ragdoll_collection)
+    if collection is None:
+        warnings = project_physics(ragdoll_collection, rig, verified, metres_per_unit, rollback)
+        _remove_retired_inertia(ragdoll_collection, rollback)
+        return warnings
+    legacy = _read_authored(collection, ragdoll_collection)
+    _verify_legacy_records(legacy, verified)
+    previous = _editable_fields(legacy)
+    expected = _editable_fields(verified)
+    entries = _entries(collection)
+    if (entries.keys() != previous.keys() or not previous.keys() <= expected.keys()
+            or any(not math.isfinite(entry.value) for entry in entries.values())):
+        raise ValueError("The staged fields do not match the verified authored physics records.")
+    text = collection[_AUTHORED]
+    if (not collection.is_editable or collection.users - collection.use_fake_user != 1
+            or text.users - text.use_fake_user != 1):
+        raise ValueError("The imported legacy physics editor does not belong exclusively to this ragdoll.")
+
+    owners, aliases = _body_span_plan(ragdoll_collection, rig, verified)
+    body_rows = _body_rows(verified)
+    mass_markers = {}
+    for obj in collection.objects:
+        if obj.get(_MARKER) != "mass":
+            continue
+        identity = obj.get(_RECORD_ID)
+        if identity not in body_rows or identity in mass_markers or len(obj.users_collection) != 1 or not obj.is_editable:
+            raise ValueError("The imported legacy mass markers have inconsistent body ownership.")
+        mass_markers[identity] = obj
+
+    for key in expected.keys() - previous.keys():
+        _add_entry(collection, key, expected[key], rollback)
+
+    warnings = []
+    missing = body_rows.keys() - owners.keys() - mass_markers.keys()
+    if missing:
+        frames = _body_frames(collection, rig, [row["body"] for identity, row in body_rows.items() if identity in missing],
+                              metres_per_unit, rollback)
+        mesh = _marker_mesh("mass", None, metres_per_unit, rollback)
+        for identity, row in body_rows.items():
+            if identity in missing:
+                mass_markers[identity] = _mass_marker(collection, row["body"], row["record"], frames, mesh,
+                                                       metres_per_unit, rollback, warnings)
+    for identity, obj in mass_markers.items():
+        if identity in owners:
+            # Retire the old inspector binding while preserving the existing marker data.
+            for key in (_MARKER, _RECORD_ID):
+                rollback.callback(obj.__setitem__, key, obj[key])
+                del obj[key]
+            for prop in ("hide_select", "hide_viewport"):
+                rollback.callback(setattr, obj, prop, getattr(obj, prop))
+                setattr(obj, prop, True)
+        else:
+            owners[identity] = obj
+    _enable_body_spans(aliases, rollback)
+    _store_body_layout(collection, verified, owners, rollback)
+    _remove_retired_inertia(ragdoll_collection, rollback)
     return warnings
 
 
@@ -448,8 +628,11 @@ class HKX3_PT_ragdoll_physics(bpy.types.Panel):
         marker = context.object
         layout = self.layout
         try:
-            collection = _marker_collection(marker)
-            physics = _read_authored(collection)
+            ragdoll = physics_owner(context.scene, marker)
+            collection = physics_collection(ragdoll)
+            if collection is None:
+                raise ValueError("The imported ragdoll has no physics editor.")
+            physics = _read_authored(collection, ragdoll)
             entries = _entries(collection)
         except ValueError as error:
             layout.label(text=str(error), icon="ERROR")
@@ -499,18 +682,6 @@ class HKX3_PT_ragdoll_physics(bpy.types.Panel):
                 layout.prop(entry, "value", text=field["label"])
             else:
                 _readout(layout, field["label"], field.get("value"))
-        if marker[_MARKER] == "mass" and any(body["objectId"] == identity and body.get("boneObjectId")
-                                            for body in physics["bodies"]):
-            try:
-                fitted = _record_inertia(record, entries.get((identity, "massKg")))
-            except ValueError as error:
-                _readout(layout, "Inertia box", "Unavailable")
-                layout.label(text=str(error))
-            else:
-                if fitted is not None:
-                    mode, values = fitted
-                    label = " × ".join(f"{2 * value:.6g}" for value in values) if mode == "BOX" else "Principal moments"
-                    _readout(layout, "Inertia box dimensions (m)" if mode == "BOX" else "Inertia source", label)
 
 
 def register():

@@ -7,6 +7,34 @@ import bpy
 from .ragdoll_colliders import create_colliders
 
 
+def owned_display_collections(collection):
+    """! Return parent/child pairs within the ragdoll's locally owned collection tree."""
+    collections = [(None, collection)]
+    for _, parent in collections:
+        collections.extend((parent, child) for child in parent.children if child.users - child.use_fake_user == 1)
+    return collections
+
+
+def bone_displays(collection, rig):
+    """! Index generated spans and leaves by their stored endpoint UUIDs."""
+    owned = {child for _, child in owned_display_collections(collection)}
+    displays = {}
+    for obj in collection.all_objects:
+        if obj.get("hkx_ragdoll_link") is True:
+            key = obj.get("hkx_parent_bone_object_id"), obj.get("hkx_child_bone_object_id")
+        elif obj.get("hkx_ragdoll_leaf") is True:
+            key = obj.get("hkx_bone_object_id"), None
+        else:
+            continue
+        if (len(obj.users_collection) != 1 or obj.users_collection[0] not in owned or not obj.is_editable or not obj.constraints
+                or obj.constraints[0].target != rig):
+            raise ValueError(f"Ragdoll bone display {obj.name!r} does not belong exclusively to the imported rig.")
+        if key in displays:
+            raise ValueError(f"The imported ragdoll has duplicate displays for bone endpoints {key!r}.")
+        displays[key] = obj
+    return displays
+
+
 def create_ragdoll_display(collection, rig, collider_records, metres_per_unit, rollback):
     """! Project bone links and collider surfaces into separate viewport collections."""
     bones = list(rig.data.bones)

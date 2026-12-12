@@ -14,7 +14,8 @@ public static partial class Bridge
     }
     private sealed record PhysicsRecord(string ObjectId, string? Name, string Kind, string TypeName, PhysicsField[] Fields);
     private sealed record PhysicsField(string Key, string Label, object? Value, bool Editable = false);
-    private sealed record PhysicsBody(string ObjectId, string? BoneObjectId, float[]? CenterOfMassMetres, PreviewFrame? ModelFrame);
+    private sealed record PhysicsBody(string ObjectId, string? BoneObjectId, float[]? CenterOfMassMetres, PreviewFrame? ModelFrame,
+        string? ShapeObjectId, string MotionObjectId, string? SavedMotionObjectId);
     private sealed record PhysicsJoint(string ObjectId, string DefinitionObjectId, string? Name, string Variant,
         string BodyAObjectId, string BodyBObjectId, PreviewFrame? FrameA, PreviewFrame? FrameB, PhysicsSlot[] MotorSlots);
     private sealed record PhysicsSlot(int Index, string? MotorObjectId, string Coordinate, int? AxisIndex, bool? Enabled,
@@ -36,9 +37,9 @@ public static partial class Bridge
         var records = new Dictionary<string, PhysicsBinding>(StringComparer.OrdinalIgnoreCase);
         var bodies = new List<PhysicsBody>();
         foreach (var occurrence in data.RagdollColliders)
-            ReadBody(occurrence.AsCollider().Body, occurrence.Bones.FirstOrDefault()?.ObjectId);
+            ReadBody(occurrence.AsCollider(), occurrence.Bones.FirstOrDefault()?.ObjectId);
         foreach (var occurrence in data.NamedColliders)
-            ReadBody(occurrence.AsCollider().Body, null);
+            ReadBody(occurrence.AsCollider(), null);
 
         var instances = new Dictionary<string, (ConstraintInstance Joint, string Variant)>(StringComparer.OrdinalIgnoreCase);
         foreach (var instance in ragdoll.Constraints)
@@ -68,8 +69,9 @@ public static partial class Bridge
         bindings = records;
         return new PhysicsSnapshot(records.Values.Select(binding => binding.Record).ToArray(), bodies.ToArray(), joints.ToArray());
 
-        void ReadBody(RigidBody body, string? boneId)
+        void ReadBody(Collider collider, string? boneId)
         {
+            var body = collider.Body;
             var state = body.GetPhysicsState();
             var motion = state.LiveMotion;
             var fields = new List<PhysicsField>
@@ -99,9 +101,10 @@ public static partial class Bridge
                 catch (InvalidDataException error) { fields.Add(new("placementDiagnostic", "Placement", error.Message)); }
             }
             var center = motion.CenterOfMassMetres;
+            var (motionId, savedMotionId) = ReadBodyMotionIds(collider);
             bodies.Add(new PhysicsBody(body.ObjectId, boneId,
                 float.IsFinite(center.X) && float.IsFinite(center.Y) && float.IsFinite(center.Z) ? PreviewVector(center) : null,
-                frame));
+                frame, collider.Shape?.ObjectId, motionId, savedMotionId));
             Add(body.ObjectId, body.Name, "body", "hkpRigidBody", fields, values => ApplyBody(data, body, values));
         }
 

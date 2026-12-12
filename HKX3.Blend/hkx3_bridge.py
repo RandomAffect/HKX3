@@ -14,14 +14,15 @@ from threading import Lock
 # Values declared by the .NET SDK's hostfxr.h and coreclr_delegates.h.
 _LOAD_ASSEMBLY_AND_GET_FUNCTION_POINTER = 5
 _UNMANAGED_CALLERS_ONLY = ctypes.c_void_p(-1)
-_BRIDGE_TYPE = b"HKX3.Blend.Bridge, HKX3.Blend"
+_BRIDGE_TYPE = "HKX3.Blend.Bridge, HKX3.Blend"
 _RESPONSE_POINTER = ctypes.POINTER(ctypes.c_void_p)
 _RESPONSE_LENGTH = ctypes.POINTER(ctypes.c_int)
-_LOAD_ASSEMBLY = ctypes.CFUNCTYPE(
+_HOSTFXR_TEXT = ctypes.c_wchar_p if sys.platform == "win32" else ctypes.c_char_p
+_LOAD_ASSEMBLY = (ctypes.WINFUNCTYPE if sys.platform == "win32" else ctypes.CFUNCTYPE)(
     ctypes.c_int,
-    ctypes.c_char_p,
-    ctypes.c_char_p,
-    ctypes.c_char_p,
+    _HOSTFXR_TEXT,
+    _HOSTFXR_TEXT,
+    _HOSTFXR_TEXT,
     ctypes.c_void_p,
     ctypes.c_void_p,
     ctypes.POINTER(ctypes.c_void_p),
@@ -46,25 +47,37 @@ def _path_bytes(path):
     return encoded
 
 
-def _find_hostfxr():
-    if sys.platform != "linux" or platform.machine() != "x86_64":
-        raise RuntimeError("This HKX3 extension package requires Linux x86-64.")
+def _hostfxr_text(value):
+    """! Marshal hostfxr strings as UTF-16 on Windows and UTF-8 on Linux."""
+    return os.fspath(value) if sys.platform == "win32" else _path_bytes(value)
 
-    dotnet_root = Path(
-        os.environ.get("DOTNET_ROOT_X64")
-        or os.environ.get("DOTNET_ROOT")
-        or "/usr/lib64/dotnet"
-    ).resolve()
+
+def _find_hostfxr():
+    if platform.machine().lower() not in ("x86_64", "amd64") or ctypes.sizeof(ctypes.c_void_p) != 8:
+        raise RuntimeError("The HKX3 bridge requires Blender x86-64.")
+    if sys.platform == "win32":
+        program_files = Path(os.environ.get("ProgramFiles", r"C:\Program Files"))
+        default_root = program_files / "dotnet"
+        library_name = "hostfxr.dll"
+        install_hint = "Install the .NET 10 x64 Runtime"
+    elif sys.platform == "linux":
+        default_root = Path("/usr/lib64/dotnet")
+        library_name = "libhostfxr.so"
+        install_hint = "Install Fedora's dotnet-runtime-10.0 package"
+    else:
+        raise RuntimeError("The HKX3 bridge supports Windows and Linux.")
+
+    dotnet_root = Path(os.environ.get("DOTNET_ROOT_X64") or os.environ.get("DOTNET_ROOT") or default_root).resolve()
     hostfxr_directory = dotnet_root / "host" / "fxr"
     versions = []
-    for library in hostfxr_directory.glob("10.0.*/libhostfxr.so"):
+    for library in hostfxr_directory.glob(f"10.0.*/{library_name}"):
         version = library.parent.name.split(".")
         if len(version) == 3 and version[2].isascii() and version[2].isdecimal() and library.is_file():
             versions.append((int(version[2]), library))
     if not versions:
         raise RuntimeError(
             f"Could not find .NET 10 hostfxr under {hostfxr_directory}. "
-            "Install Fedora's dotnet-runtime-10.0 package or set DOTNET_ROOT_X64."
+            f"{install_hint} or set DOTNET_ROOT_X64."
         )
     return max(versions)[1]
 
@@ -75,7 +88,7 @@ def _runtime_error(operation, status):
 
 def _load_runtime_delegate(hostfxr, config):
     initialize = hostfxr.hostfxr_initialize_for_runtime_config
-    initialize.argtypes = (ctypes.c_char_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p))
+    initialize.argtypes = (_HOSTFXR_TEXT, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p))
     initialize.restype = ctypes.c_int
 
     get_delegate = hostfxr.hostfxr_get_runtime_delegate
@@ -87,7 +100,7 @@ def _load_runtime_delegate(hostfxr, config):
     close.restype = ctypes.c_int
 
     context = ctypes.c_void_p()
-    status = initialize(_path_bytes(config), None, ctypes.byref(context))
+    status = initialize(_hostfxr_text(config), None, ctypes.byref(context))
     if status not in (0, 1, 2) or not context.value:
         if context.value:
             close(context)
@@ -108,10 +121,11 @@ def _load_runtime_delegate(hostfxr, config):
 def _get_bridge_method(load_assembly, assembly, name, signature):
     pointer = ctypes.c_void_p()
     status = load_assembly(
-        assembly, _BRIDGE_TYPE, name, _UNMANAGED_CALLERS_ONLY, None, ctypes.byref(pointer)
+        assembly, _hostfxr_text(_BRIDGE_TYPE), _hostfxr_text(name),
+        _UNMANAGED_CALLERS_ONLY, None, ctypes.byref(pointer)
     )
     if status != 0 or not pointer.value:
-        raise _runtime_error(f"Loading HKX3 bridge method {name.decode('ascii')}", status)
+        raise _runtime_error(f"Loading HKX3 bridge method {name}", status)
     return signature(pointer.value)
 
 
@@ -141,24 +155,24 @@ class _Bridge:
 
         self._hostfxr = ctypes.CDLL(os.fspath(_find_hostfxr()))
         load_assembly = _load_runtime_delegate(self._hostfxr, config)
-        assembly_path = _path_bytes(assembly)
+        assembly_path = _hostfxr_text(assembly)
         initialize = _get_bridge_method(
             load_assembly,
             assembly_path,
-            b"Initialize",
+            "Initialize",
             ctypes.CFUNCTYPE(ctypes.c_int, _RESPONSE_POINTER, _RESPONSE_LENGTH),
         )
         self._read_binary = _get_bridge_method(
-            load_assembly, assembly_path, b"ReadBinarySkeleton", _READ_SKELETON
+            load_assembly, assembly_path, "ReadBinarySkeleton", _READ_SKELETON
         )
-        self._read = _get_bridge_method(load_assembly, assembly_path, b"ReadSkeleton", _READ_SKELETON)
-        self._read_with_ground = _get_bridge_method(load_assembly, assembly_path, b"ReadSkeletonWithGround", _READ_SKELETON)
-        self._read_preview = _get_bridge_method(load_assembly, assembly_path, b"ReadRagdollPreview", _READ_SKELETON)
-        self._read_linked_physics = _get_bridge_method(load_assembly, assembly_path, b"ReadLinkedPhysics", _READ_SKELETON)
-        self._read_edited_preview = _get_bridge_method(load_assembly, assembly_path, b"ReadEditedRagdollPreview", _READ_SKELETON)
-        self._export_skeleton = _get_bridge_method(load_assembly, assembly_path, b"ExportSkeleton", _READ_SKELETON)
+        self._read = _get_bridge_method(load_assembly, assembly_path, "ReadSkeleton", _READ_SKELETON)
+        self._read_with_ground = _get_bridge_method(load_assembly, assembly_path, "ReadSkeletonWithGround", _READ_SKELETON)
+        self._read_simulation = _get_bridge_method(load_assembly, assembly_path, "ReadRagdollSimulation", _READ_SKELETON)
+        self._read_linked_physics = _get_bridge_method(load_assembly, assembly_path, "ReadLinkedPhysics", _READ_SKELETON)
+        self._read_edited_simulation = _get_bridge_method(load_assembly, assembly_path, "ReadEditedRagdollSimulation", _READ_SKELETON)
+        self._export_skeleton = _get_bridge_method(load_assembly, assembly_path, "ExportSkeleton", _READ_SKELETON)
         self._free = _get_bridge_method(
-            load_assembly, assembly_path, b"FreeResponse", ctypes.CFUNCTYPE(None, ctypes.c_void_p)
+            load_assembly, assembly_path, "FreeResponse", ctypes.CFUNCTYPE(None, ctypes.c_void_p)
         )
         if self._call("Initializing the HKX3 bridge", initialize) is not None:
             raise RuntimeError("The HKX3 bridge returned an unexpected initialization response.")
@@ -172,15 +186,17 @@ class _Bridge:
         entry_point = self._read_with_ground if include_ground else self._read
         return self._read_snapshot(path, entry_point, "HKX skeleton")
 
-    def read_ragdoll_preview(self, path):
-        """! Read detached collision bodies and joints without writing the linked file."""
-        return self._read_snapshot(path, self._read_preview, "HKX ragdoll preview")
+    def read_ragdoll_simulation(self, path):
+        """! Read authored bodies and joint data together from an HKX source."""
+        return self._read_snapshot(path, self._read_simulation, "HKX ragdoll simulation input")
 
     def read_linked_physics(self, link):
         return self._request("Reading linked HKX physics", self._read_linked_physics, link)
 
-    def read_edited_preview(self, link, patches):
-        return self._request("Reading edited HKX preview", self._read_edited_preview, {"link": link, "patches": patches})
+    def read_edited_ragdoll_simulation(self, link, patches):
+        """! Read verified linked bodies and joint limits with staged edits applied."""
+        return self._request("Reading edited HKX simulation input", self._read_edited_simulation,
+                             {"link": link, "patches": patches})
 
     def export_skeleton(self, link, patches, destination, sidecar):
         return self._request("Exporting HKX skeleton", self._export_skeleton, {
@@ -253,19 +269,19 @@ def read_skeleton(path, *, include_ground=False):
     return load_bridge().read_skeleton(path, include_ground=include_ground)
 
 
-def read_ragdoll_preview(path):
-    """! Return the linked HKX's detached ragdoll preview input."""
-    return load_bridge().read_ragdoll_preview(path)
+def read_ragdoll_simulation(path):
+    """! Return the detached body and joint records from a skeleton file."""
+    return load_bridge().read_ragdoll_simulation(path)
+
+
+def read_edited_ragdoll_simulation(link, patches):
+    """! Return the verified linked body and joint snapshot for a Jolt run."""
+    return load_bridge().read_edited_ragdoll_simulation(link, patches)
 
 
 def read_linked_physics(link):
     """! Read authored physics from a verified linked file without modifying it."""
     return load_bridge().read_linked_physics(link)
-
-
-def read_edited_preview(link, patches):
-    """! Read preview physics with the Blender patches applied in memory."""
-    return load_bridge().read_edited_preview(link, patches)
 
 
 def export_skeleton(link, patches, destination, *, sidecar=False):

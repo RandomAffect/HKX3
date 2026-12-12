@@ -1,0 +1,3 @@
+[submodule "Third-Part/JoltPhysics"]
+	path = Third-Part/JoltPhysics
+	url = https://github.com/RandomAffect/JoltPhysics.git

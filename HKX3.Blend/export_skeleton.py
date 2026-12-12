@@ -11,7 +11,7 @@ from bpy_extras.io_utils import ExportHelper
 
 from .hkx3_bridge import export_skeleton, read_linked_physics
 from .linked_skeleton import imported_armature, linked_skeleton_request, ragdoll_child, selected_hkx_collection
-from .ragdoll_physics import adopt_physics, authored_physics, physics_patches, project_physics
+from .ragdoll_physics import adopt_physics, authored_physics, needs_physics_layout, physics_patches, upgrade_physics
 from .source_link import blend_save_directory, store_source_path
 
 
@@ -119,7 +119,7 @@ class HKX3_OT_export_skeleton(bpy.types.Operator, ExportHelper):
 
 
 class HKX3_OT_load_physics(bpy.types.Operator):
-    """! Add the authored physics inspector to an existing linked ragdoll import."""
+    """! Load or upgrade the authored physics inspector on a linked ragdoll import."""
 
     bl_idname = "hkx3.load_physics"
     bl_label = "Load Physics Properties"
@@ -128,11 +128,11 @@ class HKX3_OT_load_physics(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         collection = selected_hkx_collection(context)
-        if collection is None or not collection.is_editable:
+        if collection is None or not collection.is_editable or context.mode != "OBJECT":
             return False
         try:
             ragdoll = ragdoll_child(collection)
-            return ragdoll is not None and authored_physics(ragdoll) is None
+            return ragdoll is not None and needs_physics_layout(ragdoll)
         except ValueError:
             return False
 
@@ -145,7 +145,7 @@ class HKX3_OT_load_physics(bpy.types.Operator):
                 raise ValueError("The linked HKX has no authored ragdoll physics records.")
             rig = imported_armature(ragdoll)
             with ExitStack() as rollback:
-                warnings = project_physics(ragdoll, rig, result["physics"], context.scene.unit_settings.scale_length, rollback)
+                warnings = upgrade_physics(ragdoll, rig, result["physics"], context.scene.unit_settings.scale_length, rollback)
                 rollback.pop_all()
         except (OSError, RuntimeError, ValueError) as error:
             self.report({"ERROR"}, str(error))

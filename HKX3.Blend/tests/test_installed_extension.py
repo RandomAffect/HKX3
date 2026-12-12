@@ -53,7 +53,7 @@ def check_archive(path):
 
         manifest = tomllib.loads(package.read("blender_manifest.toml").decode("utf-8"))
         assert manifest["id"] == "hkx3" and manifest["type"] == "add-on"
-        assert manifest["platforms"] == ["linux-x64"], manifest["platforms"]
+        assert sorted(manifest["platforms"]) == ["linux-x64", "windows-x64"], manifest["platforms"]
         runtime = json.loads(package.read(config_name))["runtimeOptions"]
         assert runtime["tfm"] == "net10.0" and runtime["framework"]["name"] == "Microsoft.NETCore.App", runtime
 
@@ -91,7 +91,13 @@ def read_linkage(name):
 def check_linkage(name, source, identity, relative_to=None):
     source_path, digest, root, bones = read_linkage(name)
     expected = str(source) if relative_to is None else "//" + relpath(source, relative_to)
-    assert (source_path, digest, root, bones) == (expected, *identity)
+    if sys.platform == "win32":
+        assert source_path.startswith("//") == expected.startswith("//")
+        offset = 2 if expected.startswith("//") else 0
+        assert Path(source_path[offset:]) == Path(expected[offset:]), (source_path, expected)
+    else:
+        assert source_path == expected, (source_path, expected)
+    assert (digest, root, bones) == identity
     start = None if bpy.data.is_saved or relative_to is None else str(relative_to)
     assert Path(bpy.path.abspath(source_path, start=start)).resolve(strict=True) == source
 
@@ -185,7 +191,8 @@ def check_ragdoll_display(collection):
             child = obj["hkx_child_bone_object_id"]
             actual_edges.append((parent, child))
             matrix = obj.evaluated_get(depsgraph).matrix_world
-            assert obj.type == "MESH" and obj.data.polygons and obj.hide_select
+            assert obj.type == "MESH" and obj.data.polygons
+            assert obj.hide_select == (obj.get("hkx_physics_marker") != "body")
             assert any(vertex.co.length < 1e-6 for vertex in obj.data.vertices)
             assert any((vertex.co - Vector((0, 1, 0))).length < 1e-6 for vertex in obj.data.vertices)
             check_position(matrix.translation, world[parent].translation)
@@ -193,7 +200,7 @@ def check_ragdoll_display(collection):
         elif obj.get("hkx_ragdoll_leaf"):
             bone = obj["hkx_bone_object_id"]
             actual_leaves.append(bone)
-            assert obj.hide_select
+            assert obj.hide_select == (obj.get("hkx_physics_marker") != "body")
             check_position(obj.evaluated_get(depsgraph).matrix_world.translation, world[bone].translation)
         elif obj.get("hkx_ragdoll_collider"):
             bone = obj["hkx_bone_object_id"]
@@ -301,6 +308,45 @@ def check_ragdoll_fixtures(run):
     return imported
 
 
+def write_simulation_fixture(source, filename, body_records):
+    """! Give a synthetic source explicit contact and metric gravity settings."""
+    document = ElementTree.parse(source)
+
+    def record(serial):
+        return document.find(f".//hkobject[@name='{ragdoll_id(serial)}']")
+
+    for body_id, motion_id, state_id, material_id in body_records:
+        material = ElementTree.SubElement(record(body_id), "hkparam", name="material")
+        fields = ElementTree.SubElement(material, "hkobject", name=ragdoll_id(material_id))
+        ElementTree.SubElement(fields, "hkparam", name="responseType").text = "RESPONSE_SIMPLE_CONTACT"
+        record(motion_id).find("hkparam[@name='gravityFactor']").text = "1.875"
+        ElementTree.SubElement(record(state_id), "hkparam", name="timeFactor").text = "1.875"
+    path = source.with_name(filename)
+    document.write(path, encoding="utf-8", xml_declaration=True)
+    return path
+
+
+def select_animation(collection):
+    animation, = collection.objects
+    bpy.context.view_layer.objects.active = animation
+    animation.select_set(True)
+    return animation
+
+
+def reject_simulation(module, *diagnostics):
+    preview = import_module(f"{module}.ragdoll_preview")
+    before = scene_objects()
+    scenes = set(bpy.data.scenes.keys())
+    try:
+        bpy.ops.hkx3.simulate_ragdoll()
+    except RuntimeError as error:
+        assert all(part.casefold() in str(error).casefold() for part in diagnostics), str(error)
+    else:
+        raise AssertionError(f"Expected Simulate to report {diagnostics!r}.")
+    assert preview._run is None and not bpy.ops.hkx3.pose_ragdoll.poll()
+    assert scene_objects() == before and set(bpy.data.scenes.keys()) == scenes
+
+
 def check_ragdoll_preview(collection, module):
     scene = bpy.context.scene
     animation, = collection.objects
@@ -348,7 +394,7 @@ def check_ragdoll_preview(collection, module):
 
     assert bpy.ops.hkx3.simulate_ragdoll() == {"FINISHED"}
     preview = import_module(f"{module}.ragdoll_preview")
-    assert preview._run.solver.backend == "Blender rigid bodies"
+    assert preview._run.solver.backend == "Jolt Physics"
     check_position(sample(animation, root.name).translation, release)
     check_position(sample(ragdoll, "Bound bone").translation, offset + release)
     scene.frame_set(8)
@@ -411,7 +457,7 @@ def ground_height(floor, metres_per_unit):
     return max((floor.matrix_world @ Vector(corner)).z for corner in floor.bound_box) * metres_per_unit
 
 
-def check_ground_planes(run, armature_source):
+def check_ground_planes(run, armature_source, simulation_source, simulation_name):
     scene = bpy.context.scene
     working_world = scene.rigidbody_world
     working_bodies = working_world.collection
@@ -426,7 +472,7 @@ def check_ground_planes(run, armature_source):
     # Exercise the skips through the real operator even though the remaining rig still imports.
     name = import_fixture(armature_source, create_ground_plane=True)
     assert not scene.collection.children[name].children
-    xml = run / "ragdoll.xml"
+    xml = simulation_source
     no_shape = run / "ragdoll-no-shape.xml"
     shape_link = f'<hkparam name="shape">{ragdoll_id(26)}</hkparam>'.encode()
     xml_bytes = xml.read_bytes()
@@ -436,9 +482,12 @@ def check_ground_planes(run, armature_source):
     ragdoll, = scene.collection.children[name].children
     assert all(not obj.get("hkx_preview_ground") for obj in ragdoll.objects)
 
+    binary_source = simulation_source.with_suffix(".hkx")
+    select_animation(scene.collection.children[simulation_name])
+    assert bpy.ops.export_scene.hkx3(filepath=str(binary_source), export_format="BINARY", write_sidecar=True) == {"FINISHED"}
     for suffix, scale in (("xml", 1.0), ("hkx", 0.25)):
         scene.unit_settings.scale_length = scale
-        source = run / f"ragdoll.{suffix}"
+        source = xml if suffix == "xml" else binary_source
         before = source.read_bytes()
         name = import_fixture(source, use_absolute_path=True, create_ground_plane=True)
         floor = ground_plane(name)
@@ -476,7 +525,7 @@ def check_ground_planes(run, armature_source):
         dependency = bpy.context.evaluated_depsgraph_get()
         return animation.evaluated_get(dependency).pose.bones[bone].matrix.translation.z * metric_scale
 
-    bare = start_drop("HKX ragdoll.xml")
+    bare = start_drop(simulation_name)
     assert finish_drop(*bare) < top - 1.0
     assert bpy.ops.hkx3.pose_ragdoll() == {"FINISHED"}
     settled = start_drop(binary)
@@ -726,6 +775,7 @@ def check_metric_preview(run, module, physics_source):
     preview = import_module(f"{module}.ragdoll_preview")
     scene = bpy.context.scene
     original = scene.unit_settings.scale_length, scene.render.fps, scene.render.fps_base
+    original_gravity = scene.use_gravity, scene.gravity.copy()
 
     def posed_body(armature):
         bpy.context.view_layer.update()
@@ -735,6 +785,7 @@ def check_metric_preview(run, module, physics_source):
     def start(source, metres_per_unit, fps, height_metres, ground=False):
         scene.unit_settings.scale_length = metres_per_unit
         scene.render.fps, scene.render.fps_base = fps, 1.0
+        scene.use_gravity, scene.gravity = True, (0.0, 0.0, -9.81 / metres_per_unit)
         name = import_fixture(source, use_absolute_path=True, create_ground_plane=ground)
         collection = scene.collection.children[name]
         animation, = collection.objects
@@ -747,7 +798,7 @@ def check_metric_preview(run, module, physics_source):
         scene.frame_set(10)
         bpy.context.view_layer.update()
         assert bpy.ops.hkx3.simulate_ragdoll() == {"FINISHED"}
-        assert preview._run.solver.backend == "Detached HKX physics preview", preview._run.solver.diagnostics
+        assert preview._run.solver.backend == "Jolt Physics"
         return rig
 
     def write_metric_source(source, filename, with_motor):
@@ -772,7 +823,7 @@ def check_metric_preview(run, module, physics_source):
         inverse = 1 / scale ** 2
         motion = record(18)
         set_field(motion, "type", "MOTION_BOX_INERTIA")
-        set_field(motion, "inertiaAndMassInv", f"({inverse} {inverse / 2} {inverse / 4} 0.5)")
+        set_field(motion, "inertiaAndMassInv", f"({inverse / 2} {inverse / 3} {inverse / 4} 0.5)")
         # XML exposes the word as IEEE Half. The physics reader decodes the
         # same high binary32 word as Havok half (0x3f00 -> 0.5, 0x3f80 -> 1).
         set_field(motion, "gravityFactor", "0" if with_motor else "1.75")
@@ -803,15 +854,17 @@ def check_metric_preview(run, module, physics_source):
     fall = write_metric_source(run / "ragdoll.xml", "metric-drop.xml", False)
     driven = write_metric_source(physics_source, "metric-motor.xml", True)
 
-    drop_body, = bridge.read_ragdoll_preview(fall)["bodies"]
-    assert isclose(drop_body["shape"]["radiusMetres"], 7 / scale, rel_tol=1e-6)
+    drop, = bridge.read_ragdoll_simulation(fall)["bodies"]
+    drop_shape, = drop["shapeOccurrences"]
+    drop_body = drop["liveMotion"]
+    assert isclose(drop_shape["shape"]["radiusMetres"], 7 / scale, rel_tol=1e-6)
     assert drop_body["massKilograms"] == 2.0
     assert drop_body["gravityMultiplier"] == 0.5
     for i, row in enumerate(drop_body["inertiaAtCenterOfMassKgM2"]):
         for j, lane in enumerate(row):
-            assert isclose(lane, (1.0, 2.0, 4.0)[i] if i == j else 0.0, abs_tol=1e-6)
+            assert isclose(lane, (2.0, 3.0, 4.0)[i] if i == j else 0.0, abs_tol=1e-6)
 
-    for metres_per_unit, fps, substep_seconds in ((0.25, 24, 1 / 120), (2.0, 48, 1 / 144)):
+    for metres_per_unit, fps in ((0.25, 24), (2.0, 48), (0.25, 60)):
         rig = start(fall, metres_per_unit, fps, height_metres=3.0, ground=True)
         z = [posed_body(rig).translation.z * metres_per_unit]
         assert isclose(z[0], 3.0, abs_tol=1e-5)
@@ -820,17 +873,22 @@ def check_metric_preview(run, module, physics_source):
             z.append(posed_body(rig).translation.z * metres_per_unit)
         gravity = (2 * z[1] - z[0] - z[2]) / 0.25 ** 2
         assert isclose(gravity, 4.905, abs_tol=0.005), (metres_per_unit, fps, gravity, z)
-        expected_drop = 0.5 * 4.905 * 0.5 * (0.5 + substep_seconds)
+        expected_drop = 0.5 * 4.905 * 0.5 * (0.5 + 1 / 240)
         assert isclose(z[0] - z[2], expected_drop, abs_tol=2e-5), (metres_per_unit, fps, z)
         scene.frame_set(10 + 3 * fps)
         support = posed_body(rig).translation.z * metres_per_unit
-        assert isclose(support, -0.001, abs_tol=0.004), support
+        scene.frame_set(11 + 3 * fps)
+        settled = posed_body(rig).translation.z * metres_per_unit
+        # The authored floor tops out 1 mm below the reference sphere and the
+        # preview configures a 5 mm contact penetration slop.
+        assert -0.0065 <= support <= 0.001 and isclose(settled, support, abs_tol=1e-5), (support, settled)
         assert bpy.ops.hkx3.pose_ragdoll() == {"FINISHED"}
         print(f"Metric drop at {metres_per_unit} m/BU, {fps} fps: g={gravity:.6f} m/s², "
               f"vertical displacement after 0.5 s={z[2]-z[0]:.6f} m, supported center Z={support:.6f} m.")
 
-    joint, = bridge.read_ragdoll_preview(driven)["joints"]
-    motor, = joint["motors"]
+    joint, = bridge.read_ragdoll_simulation(driven)["joints"]
+    slot, = joint["motorSlots"]
+    motor = slot["metricParameters"]
     assert isclose(joint["frameB"]["translationMetres"][0], 140 / scale, rel_tol=1e-6)
     assert isclose(joint["hingeLimit"]["maxDegrees"], 90, abs_tol=1e-5)
     assert isclose(motor["maxEffort"], 5, abs_tol=1e-6)
@@ -853,78 +911,12 @@ def check_metric_preview(run, module, physics_source):
     print(f"Metric hinge: angular acceleration={acceleration:.6f} rad/s² at 5 N·m on 4 kg·m², "
           f"settled speed={rate:.6f} rad/s for a stored target of 1 rad/s.")
     scene.unit_settings.scale_length, scene.render.fps, scene.render.fps_base = original
-
-
-def check_detached_contacts(module):
-    from dataclasses import replace
-
-    create_contacts = import_module(f"{module}.ragdoll_contacts").make_contact_callback
-    ground_type = import_module(f"{module}.ragdoll_ground").Ground
-    capsule = {"kind": "capsule", "pointAMetres": (0, 0, -0.5), "pointBMetres": (0, 0, 0.5), "radiusMetres": 0.2}
-    box = {"kind": "box", "halfExtentsMetres": (0.5, 0.5, 0.5), "convexRadiusMetres": 0.0}
-    body = {"motionType": "dynamic", "responseType": "simpleContact", "friction": 0.25, "restitution": 0.16}
-    a = {**body, "objectId": "a", "shape": capsule,
-         "filter": {"layer": 3, "systemGroup": 7, "subsystemId": 1, "subsystemDontCollideWith": 0}}
-    b = {**body, "objectId": "b", "shape": box, "motionType": "fixed",
-         "filter": {"layer": 4, "systemGroup": 7, "subsystemId": 2, "subsystemDontCollideWith": 0}}
-    masks = [0] * 32
-    joint = {"bodyAObjectId": "a", "bodyBObjectId": "b"}
-    physics = {"bodies": [a, b], "joints": [joint], "collisionFilter": {"kind": "group", "layerMasks": masks}}
-    poses = {"a": Matrix.Translation((0, 0, 0.65)) @ Matrix.Rotation(pi / 2, 4, "Y"),
-             "b": Matrix.Identity(4)}
-
-    def contacts(ground=None):
-        evaluate, _ = create_contacts(physics, ground)
-        return list(evaluate(poses))
-
-    # Same nonzero system group overrides the blocked layer pair, and any one-sided exclusion then wins.
-    contact, = contacts()
-    assert (contact.normal - Vector((0, 0, 1))).length < 1e-5
-    assert isclose(contact.penetration, 0.05, abs_tol=1e-5)
-    b["filter"]["subsystemDontCollideWith"] = 1
-    assert not contacts()
-    b["filter"]["subsystemDontCollideWith"] = 0
-    a["filter"]["subsystemDontCollideWith"] = 2
-    assert not contacts()
-    a["filter"]["subsystemDontCollideWith"] = 0
-    b["filter"]["systemGroup"] = 0
-    assert not contacts()
-    masks[3], masks[4] = 1 << 4, 1 << 3
-    assert len(contacts()) == 1
-
-    # Null filter ignores packed fields. Absent world data retains direct pairs' exclusion.
-    physics["collisionFilter"] = {"kind": "null"}
-    masks[3], masks[4] = 0, 0
-    assert len(contacts()) == 1
-    physics["collisionFilter"] = {"kind": "default"}
-    assert not contacts()
-    physics["joints"] = []
-    b["responseType"] = "reporting"
-    assert not contacts()
-    b["responseType"] = "none"
-    assert not contacts()
-
-    # The synthetic floor is independent of the actor filter and is a finite, solid box.
-    half = (1.5, 1.0, 0.1)
-    floor = ground_type(half, tuple(tuple(row) for row in Matrix.Translation((0, 0, 0.4))))
-    floor_contact, = contacts(floor)
-    assert floor_contact.body_b is None and floor_contact.restitution == 0
-    a["shape"] = box
-    poses["a"] = Matrix.Translation((0, 0, 0.95))
-    floor_contact, = contacts(floor)
-    assert (floor_contact.normal - Vector((0, 0, 1))).length < 1e-5
-    assert isclose(floor_contact.penetration, 0.05, abs_tol=1e-5)
-    shifted = replace(floor, world_from_box=tuple(tuple(row) for row in Matrix.Translation((3, 0, 0.4))))
-    assert not contacts(shifted)
-
-    # A tilted box has a real edge support away from its center, even on a wide floor.
-    a["shape"] = {**box, "halfExtentsMetres": (1.0, 1.0, 0.2)}
-    poses["a"] = Matrix.Translation((0, 0, 1.34)) @ Matrix.Rotation(pi / 4, 4, "Y")
-    tilted, = contacts(floor)
-    assert isclose(tilted.point.x, 0.566, abs_tol=0.015), tuple(tilted.point)
+    scene.use_gravity, scene.gravity = original_gravity
 
 
 def check_physics_editing(run, module, source):
+    source = write_simulation_fixture(source, "ragdoll-editable-simulation.xml",
+                                      ((6, 18, 19, 53), (40, 42, 43, 54)))
     source_bytes = source.read_bytes()
     name = import_fixture(source, use_absolute_path=True, create_ground_plane=True)
     inspector = import_module(f"{module}.ragdoll_physics")
@@ -935,7 +927,7 @@ def check_physics_editing(run, module, source):
         ragdoll, = collection.children
         physics, = [child for child in ragdoll.children if child.get("hkx_ragdoll_physics")]
         fields = {(item.object_id, item.field_key): item for item in physics.hkx3_physics_values}
-        markers = [obj for obj in physics.all_objects if obj.get("hkx_physics_marker")]
+        markers = [obj for obj in ragdoll.all_objects if obj.get("hkx_physics_marker")]
         return collection, ragdoll, physics, fields, markers
 
     def select(obj):
@@ -978,6 +970,12 @@ def check_physics_editing(run, module, source):
     animation, = collection.objects
     select(animation)
     assert markers and not bpy.ops.hkx3.load_physics.poll()
+    for marker in markers:
+        if marker.get("hkx_physics_marker") == "body":
+            for key in ("hkx_physics_marker", "hkx_physics_object_id", "hkx_physics_body"):
+                if key in marker:
+                    del marker[key]
+            marker.hide_select = True
     bpy.data.collections.remove(physics)
     legacy = run / "project" / "legacy-ragdoll.blend"
     assert bpy.ops.wm.save_as_mainfile(filepath=str(legacy)) == {"FINISHED"}
@@ -987,7 +985,7 @@ def check_physics_editing(run, module, source):
     assert not bpy.ops.hkx3.load_physics.poll() and source.read_bytes() == source_bytes
 
     collection, ragdoll, physics, fields, markers = collect()
-    motion, = for_owner(markers, "mass", 6)
+    motion, = for_owner(markers, "body", 6)
     select(motion)
     assert inspector.HKX3_PT_ragdoll_physics.poll(bpy.context)
     joints = for_owner(markers, "joint", 45)
@@ -996,10 +994,10 @@ def check_physics_editing(run, module, source):
     motor_slots = for_owner(markers, "motor", 48)
     assert {obj["hkx_physics_joint_id"] for obj in motor_slots} == {ragdoll_id(44), ragdoll_id(46)}
     assert all(obj["hkx_physics_motor_slot"] == 0 for obj in motor_slots)
-    assert all(obj.type == "MESH" and len(obj.data.polygons) and obj.visible_get()
-               and not obj.hide_select and obj.rigid_body is None for obj in markers)
+    assert all(obj.visible_get() and not obj.hide_select and obj.rigid_body is None for obj in markers)
+    assert all(obj.type == "MESH" and len(obj.data.polygons) for obj in markers if obj.get("hkx_physics_marker") != "body")
     assert (ragdoll_id(6), "inertiaXX") not in fields and (ragdoll_id(40), "massKg") not in fields
-    inventory = json.loads(physics["hkx_authored_physics"].as_string())
+    inventory = inspector.authored_physics(ragdoll)
     body = next(record for record in inventory["records"] if record["objectId"] == ragdoll_id(6))
     inertia = {field["key"]: field for field in body["fields"]}["inertiaXX"]
     assert not inertia["editable"] and inertia["value"] > 0
@@ -1009,8 +1007,7 @@ def check_physics_editing(run, module, source):
     rig_pose = rig.evaluated_get(depsgraph)
     metres_per_unit = bpy.context.scene.unit_settings.scale_length
     bound_frame = rig_pose.matrix_world @ rig_pose.pose.bones["Bound bone"].matrix
-    expected_com = bound_frame @ Vector((0, 7 / (69.99125 * metres_per_unit), 0))
-    check_position(motion.evaluated_get(depsgraph).matrix_world.translation, expected_com)
+    check_position(motion.evaluated_get(depsgraph).matrix_world.translation, bound_frame.translation)
 
     desired = {
         (ragdoll_id(6), "massKg"): 4.0,
@@ -1038,9 +1035,10 @@ def check_physics_editing(run, module, source):
     scene.frame_set(15)
     select(animation)
     assert bpy.ops.hkx3.simulate_ragdoll() == {"FINISHED"}
-    native_mass, = [obj.rigid_body.mass for preview in bpy.data.scenes if preview != scene
-                    for obj in preview.objects if obj.rigid_body is not None and obj.rigid_body.type == "ACTIVE"]
-    assert isclose(native_mass, 4.0, abs_tol=1e-6)
+    preview = import_module(f"{module}.ragdoll_preview")
+    assert preview._run.solver.backend == "Jolt Physics"
+    state = preview._run.solver._world.body_states()[0]
+    assert isclose(state.mass, 4.0, abs_tol=1e-6)
     scene.frame_set(19)
     assert bpy.ops.hkx3.pose_ragdoll.poll()
     assert source.read_bytes() == source_bytes
@@ -1158,6 +1156,10 @@ def main():
     archive, fixture, run = (Path(argument).resolve(strict=True) for argument in arguments)
     assert bpy.app.background and not bpy.app.online_access
     check_archive(archive)
+    tests = Path(__file__).parent
+    jolt_tests = run_path(str(tests / "test_jolt_runtime.py"))
+    with ZipFile(archive) as package:
+        jolt_members = jolt_tests["check_jolt_archive"](package)
 
     prefs = bpy.context.preferences
     profile = run / "blender"
@@ -1169,10 +1171,18 @@ def main():
     module = f"bl_ext.{repository.module}.hkx3"
     check_registration(module, False)
     assert bpy.ops.extensions.package_install_files(
-        filepath=str(archive), repo=repository.module, enable_on_install=True
+        filepath=str(archive), repo=repository.module, enable_on_install=False
     ) == {"FINISHED"}
-    check_registration(module, True)
+    jolt_libraries = {platform: (Path(repository.directory) / "hkx3" / member).resolve(strict=True)
+                      for platform, member in jolt_members.items()}
+    assert all(library.is_relative_to(profile) for library in jolt_libraries.values()), profile
+    jolt_library = jolt_libraries[jolt_tests["current_platform"]()]
+    with jolt_tests["without_library"](jolt_library):
+        assert bpy.ops.preferences.addon_enable(module=module) == {"FINISHED"}
+        check_registration(module, True)
+        jolt_tests["check_missing_library"](module, jolt_library)
     properties = bpy.ops.import_scene.hkx3.get_rna_type().properties
+    assert "native_bodies" not in bpy.ops.hkx3.simulate_ragdoll.get_rna_type().properties
     assert {"*.hkx", "*.xml"} <= set(properties["filter_glob"].default.split(";"))
     absolute_option = properties["use_absolute_path"]
     assert absolute_option.default is False and absolute_option.is_skip_save
@@ -1234,7 +1244,9 @@ def main():
     try:
         bpy.ops.wm.save_as_mainfile(filepath=str(bad_destination), check_existing=False)
     except RuntimeError as error:
-        assert "is a directory" in str(error), str(error)
+        if sys.platform != "win32":
+            assert "is a directory" in str(error), str(error)
+        assert bad_destination.is_dir()
     else:
         raise AssertionError("Expected saving to a directory to fail")
     assert not bpy.data.is_saved
@@ -1274,24 +1286,66 @@ def main():
     check_linkage(absolute, source, linkage)
     for name, ragdoll_source in ragdoll_linkages.items():
         check_ragdoll_linkage(name, ragdoll_source)
-    check_ragdoll_preview(bpy.context.scene.collection.children["HKX ragdoll.hkx"], module)
-    check_ground_planes(run, source)
+
+    simulation_source = write_simulation_fixture(run / "ragdoll.xml", "ragdoll-simulate.xml", ((6, 18, 19, 53),))
+    with jolt_tests["without_library"](jolt_library):
+        simulation_name = import_fixture(simulation_source, use_absolute_path=True)
+        collection = bpy.context.scene.collection.children[simulation_name]
+        animation = select_animation(collection)
+        animation.pose.bones["Animated bone"].location.x = 1.0
+        assert set(check_ragdoll_display(collection)) == {ragdoll_id(26)}
+        ragdoll, = collection.children
+        rig, = ragdoll.objects
+        depsgraph = bpy.context.evaluated_depsgraph_get()
+        posed = rig.evaluated_get(depsgraph).pose.bones["Bound bone"].matrix.translation
+        units = 69.99125 * bpy.context.scene.unit_settings.scale_length
+        check_position(posed, (1 + 70 / units, 140 / units, 0))
+        reject_simulation(module, "missing", jolt_library.name)
+        inspector = import_module(f"{module}.ragdoll_physics")
+        assert inspector.authored_physics(ragdoll)["records"]
+        original = simulation_source.read_bytes()
+        offline_output = run / "while-jolt-missing.hkx"
+        assert bpy.ops.export_scene.hkx3(filepath=str(offline_output), export_format="BINARY",
+                                        write_sidecar=False) == {"FINISHED"}
+        assert offline_output.is_file()
+        assert simulation_source.read_bytes() == original
+        animation.pose.bones["Animated bone"].location.x = 0.0
+
+    assert bpy.ops.preferences.addon_disable(module=module) == {"FINISHED"}
+    check_registration(module, False)
+    assert bpy.ops.extensions.package_install_files(filepath=str(archive), repo=repository.module,
+                                                     enable_on_install=False) == {"FINISHED"}
+    assert bpy.ops.preferences.addon_enable(module=module) == {"FINISHED"}
+    check_registration(module, True)
+    def reject_preview(*parts):
+        reject_simulation(module, *parts)
+
+    select_animation(bpy.context.scene.collection.children[simulation_name])
+    jolt_tests["run"](module, jolt_libraries, run, reject_preview)
+    check_ragdoll_preview(bpy.context.scene.collection.children[simulation_name], module)
+    check_ground_planes(run, source, simulation_source, simulation_name)
     check_branch_and_compound_display(run, module)
-    check_detached_contacts(module)
     physics_source = write_physics_fixture(run)
-    tests = Path(__file__).parent
     projection = run_path(str(tests / "test_ragdoll_preview_projection.py"))
-    read_preview = import_module(f"{module}.hkx3_bridge").read_ragdoll_preview
-    projection["check_preview_projection"](run, read_preview, physics_source, ragdoll_id)
+    bridge = import_module(f"{module}.hkx3_bridge")
+    projection["check_slider_projection"](run, bridge.read_ragdoll_simulation, physics_source, ragdoll_id)
+    saved_source = projection["check_jolt_body_projection"](run, bridge.read_ragdoll_simulation, physics_source, ragdoll_id)
+    run_path(str(tests / "test_jolt_joint_projection.py"))["run"](run, bridge, physics_source, ragdoll_id)
     check_metric_preview(run, module, physics_source)
     check_physics_editing(run, module, physics_source)
-    run_path(str(tests / "test_ragdoll_dynamics.py"))["run"](f"{module}.ragdoll_dynamics")
+    run_path(str(tests / "test_ragdoll_body_spans.py"))["run"](run, module, import_fixture, ragdoll_id, physics_source)
+    body_fixtures = run_path(str(tests / "test_ragdoll_body_display.py"))
+    run_path(str(tests / "test_jolt_bodies.py"))["run"](module, run, saved_source, import_fixture, ragdoll_id, body_fixtures)
+    run_path(str(tests / "test_jolt_contact_policy.py"))["run"](module)
+    run_path(str(tests / "test_jolt_handoff.py"))["run"](run, module, import_fixture, ragdoll_id)
+    run_path(str(tests / "test_jolt_joint_limits.py"))["run"](module, run, physics_source, import_fixture, ragdoll_id)
+    run_path(str(tests / "test_jolt_motor_projection.py"))["run"](
+        module, run, physics_source, import_fixture, ragdoll_id, reject_preview
+    )
     run_path(str(tests / "test_ragdoll_pose.py"))["run"](
         import_module(f"{module}.skeleton_projection"), import_module(f"{module}.ragdoll_pose")
     )
-    run_path(str(tests / "test_ragdoll_native_bodies.py"))["run"](run, module, import_fixture, ragdoll_id)
-    run_path(str(tests / "test_ragdoll_bullet_filters.py"))["run"](module)
-    run_path(str(tests / "test_ragdoll_bullet_handoff.py"))["run"](run, module, import_fixture, ragdoll_id)
+    body_fixtures["run"](run, module, import_fixture, ragdoll_id)
     assert source.read_bytes() == source_bytes and sidecar.read_bytes() == sidecar_bytes
     print(f"HKX3 installed extension smoke test passed on Blender {bpy.app.version_string}.", flush=True)
 

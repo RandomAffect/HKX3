@@ -14,7 +14,7 @@ public static partial class Bridge
     private sealed record LinkedSkeleton(string SourcePath, string RootObjectId, string PersistedSnapshotSha256,
         string[] RigObjectIds, string[]? EditableObjectIds, string? PhysicsIdentitySha256);
 
-    private sealed record PreviewRequest(LinkedSkeleton Link, PhysicsPatch[] Patches);
+    private sealed record SimulationRequest(LinkedSkeleton Link, PhysicsPatch[] Patches);
 
     private sealed record ExportRequest(LinkedSkeleton Link, PhysicsPatch[] Patches, string DestinationPath, bool WriteSidecar);
 
@@ -39,15 +39,15 @@ public static partial class Bridge
             return new { SchemaVersion = 1, Physics = physics };
         });
 
-    /// \brief Builds detached preview data with Blender's staged physics edits applied in memory.
+    /// \brief Reads the bodies and joints together from one verified model with staged edits applied.
     [UnmanagedCallersOnly]
-    public static unsafe int ReadEditedRagdollPreview(nint request, int length, nint* response, int* responseLength) =>
-        ReadResponse(request, length, response, responseLength, "An edited preview request is required.", static json =>
+    public static unsafe int ReadEditedRagdollSimulation(nint request, int length, nint* response, int* responseLength) =>
+        ReadResponse(request, length, response, responseLength, "An edited simulation request is required.", static json =>
         {
-            var input = DecodeRequest<PreviewRequest>(json);
+            var input = DecodeRequest<SimulationRequest>(json);
             var model = OpenLinked(input.Link, out _, out _);
             ApplyLinkedPatches(model, input.Link, input.Patches);
-            return ReadPreviewSnapshot(model);
+            return ReadJoltSimulationSnapshot(model);
         });
 
     /// \brief Applies Blender physics edits to the verified linked model and publishes an explicit export.
